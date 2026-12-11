@@ -913,10 +913,10 @@ input[type='range'] {
 }
 .hud-hint {
   position: absolute;
-  top: 150px;
-  left: 50%;
-  transform: translate(-50%, 10px);
-  max-width: min(560px, 90vw);
+  top: 112px;
+  left: 16px;
+  transform: translate(0, 10px);
+  max-width: min(380px, 70vw);
   background: var(--panel-solid);
   border: 1px solid var(--cy);
   border-radius: 12px;
@@ -928,7 +928,7 @@ input[type='range'] {
 }
 .hud-hint.show {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(0, 0);
 }
 .hud-vignette {
   position: absolute;
@@ -1205,6 +1205,63 @@ body.touch .hud-hint {
 .btn:focus, .pilot:focus, .tier:focus { outline: 3px solid var(--cy); outline-offset: 2px; }
 .hud-banner.trick .b-main { font-size: 34px; color: #b8ff7a; }
 .pilot-veh { font: 700 15px 'Cinzel', serif; color: var(--cy); margin-top: 4px; }
+
+/* round 3: the gun's heat and the cast buffs */
+.gun-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim, #b9b3c8);
+}
+.gun-heat {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  min-width: 70px;
+}
+.gun-heat i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #7ee0ff, #ffd36e);
+}
+.gun-heat.hot i {
+  background: linear-gradient(90deg, #ffd36e, #ff6a3d);
+}
+.gun-heat.over i {
+  background: #ff3d3d;
+  animation: heatblink 0.35s steps(2) infinite;
+}
+@keyframes heatblink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.buffs {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  min-height: 0;
+}
+.buff {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.35);
+}
+.buff.el-M { color: var(--M); }
+.buff.el-C { color: var(--C); }
+.buff.el-S { color: var(--S); }
+.buff.el-T { color: var(--T); }
 
 </style>
   </head>
@@ -1990,8 +2047,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   const TIERS = {
     1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger'] },
-    2: { posts: 5, clock: 26, guards: 2, nests: 3, cap: 9, every: 2, kinds: ['biter', 'stinger', 'stinger', 'brute'] },
-    3: { posts: 6, clock: 27, guards: 2, nests: 4, cap: 12, every: 2, kinds: ['biter', 'biter', 'stinger', 'stinger', 'brute'] },
+    2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'stinger', 'brute'] },
+    3: { posts: 6, clock: 22, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'biter', 'stinger', 'stinger', 'brute'] },
   };
 
   const FOES = {
@@ -2001,12 +2058,35 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     nest: { hp: 18, speed: 0, r: 3.2, reach: 0, zone: 0, dmg: 0, name: 'Nest' },
   };
 
-  /* The four casts. Each costs one etherion of its element; Omni pays for any. */
+  /* The four casts. Each costs one etherion of its element; Omni pays for any. A cast's rank (1–3) grows on
+     an expedition; `text(r)` says what it does at that rank. */
   const CASTS = {
-    M: { name: 'Upheaval', text: 'Raise a ramp ahead of you. Hit it fast and fly: a craft in the air is not hit at the downbeat.' },
-    C: { name: 'Arc', text: 'Lightning leaps to up to three foes within 50 m, 5 damage each, the ones ahead first.' },
-    S: { name: 'Fold', text: 'Fold space: jump 30 m ahead, keeping your speed. Foes where you land are thrown aside.' },
-    T: { name: 'Still', text: 'Foes within 40 m are held until the next downbeat: they cannot move, and their marks fade.' },
+    M: {
+      name: 'Upheaval',
+      text: (r) => `Raise a ramp ahead. Fly off it and your landing is a Slam: ${3 + 2 * r} damage and a shove to foes within ${8 + 2 * r} m.`,
+    },
+    C: {
+      name: 'Arc',
+      text: (r) => `Lightning leaps to ${2 + r} foes within 50 m for 5 each, and leaves you charged for ${2 + r} s: rams hit +3 and spark onward.`,
+    },
+    S: {
+      name: 'Fold',
+      text: (r) => `Jump 30 m ahead, keeping your speed. A rift stays where you were: it drags foes in and bursts at the downbeat for ${2 + 2 * r}.`,
+    },
+    T: {
+      name: 'Still',
+      text: (r) => `Foes within ${35 + 5 * r} m are held until the downbeat and their marks fade. Held foes shatter: rams and fire on them hit ×2.`,
+    },
+  };
+
+  /* Each vehicle's own gun. It fires by itself at the nearest foe inside its cone and range, and heats as it
+     fires; at full heat it locks for OVERHEAT seconds. A clean trick landing vents the heat. */
+  const OVERHEAT = 2;
+  const GUNS = {
+    buggy: { name: 'Twin Bolters', every: 0.16, dmg: 1, range: 55, cone: 0.42, heat: 0.075, kind: 'bolt', text: 'Fast twin bolts at whatever is ahead.' },
+    hauler: { name: 'Scattercannon', every: 0.8, dmg: 4, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast; foes beside the one it hits take 2.' },
+    skimmer: { name: 'Needle Lance', every: 0.28, dmg: 1, range: 80, cone: 0.2, heat: 0.08, kind: 'lance', pierce: true, text: 'A long, narrow beam that runs through every foe in line.' },
+    strider: { name: 'Tide Mortar', every: 1.1, dmg: 4, splashR: 6, range: 70, cone: 0.75, heat: 0.22, kind: 'mortar', flight: 0.8, text: 'Lobs a shell that bursts where the foe stands: 4 to all within 6 m.' },
   };
 
   const PILOTS = {
@@ -2046,7 +2126,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       over: false,
       won: false,
       why: '',
-      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0 },
+      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0, slams: 0, shots: 0 },
+      ranks: Object.assign({ M: 1, C: 1, S: 1, T: 1 }, o.ranks || {}),
+      gun: { heat: 0, cd: 0, over: 0 },
+      shells: [], // mortar shells in flight: { id, x, z, t, at }
+      rifts: [], // Fold rifts: { id, x, z, r, dmg }
+      charged: 0, // seconds of Arc charge left
+      slam: 0, // > 0: an Upheaval's ramp arms the next landing's Slam until this runs out
       mint: [], // minted dice: { d, until } — temporary, never part of the 15, gone after beat `until`
       hops: 1, // hops left this beat
       trick: null, // rotation gathered in the air
@@ -2244,6 +2330,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       hurtCraft(m, zn.dmg, zn.kind);
     }
     m.zones = [];
+    for (const r of m.rifts) {
+      emit(m, { t: 'burst', x: r.x, z: r.z, r: 8 });
+      for (const f of m.foes) if (f.alive && Math.hypot(f.x - r.x, f.z - r.z) < 8) hurtFoe(m, f, r.dmg, 'rift');
+    }
+    m.rifts = [];
     m.foes.forEach((f) => {
       f.plan = null;
       if (f.still) f.still = 0;
@@ -2327,6 +2418,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const sp = Math.max(8, V.len(c.v));
       const ahead = clamp(sp * 0.45, 7, 18);
       TO.Land.cast(m.land, { kind: 'ramp', x: c.p[0] + Math.sin(yaw) * ahead, z: c.p[2] + Math.cos(yaw) * ahead, yaw, r: 3.8, h: 3.6, len: 11, dur: 0.35 });
+      m.slam = 5;
     }
     if (a === 'C') {
       const targets = m.foes
@@ -2339,12 +2431,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           return { f, s: d - ahead * 25 };
         })
         .sort((x, y) => x.s - y.s)
-        .slice(0, 3);
+        .slice(0, 2 + m.ranks.C);
       if (!targets.length) return no('No foe within 50 m for the Arc.');
       targets.forEach(({ f }, i) => {
         emit(m, { t: 'arc', from: i ? targets[i - 1].f.id : 0, id: f.id, x: f.x, y: f.y, z: f.z });
         hurtFoe(m, f, 5, 'arc');
       });
+      m.charged = 2 + m.ranks.C;
     }
     if (a === 'S') {
       let d = 30;
@@ -2356,6 +2449,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         d -= 5;
       }
       const from = c.p.slice();
+      m.rifts.push({ id: ++m.uid, x: from[0], z: from[2], dmg: 2 + 2 * m.ranks.S });
       c.p[0] += Math.sin(yaw) * d;
       c.p[2] += Math.cos(yaw) * d;
       c.p[1] = Math.max(c.p[1], m.land.h(c.p[0], c.p[2]) + 1.2);
@@ -2375,13 +2469,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (a === 'T') {
       let n = 0;
       m.foes.forEach((f) => {
-        if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 40) return;
+        if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 35 + 5 * m.ranks.T) return;
         f.still = 1;
         n++;
         m.zones = m.zones.filter((z) => z.by !== f.id);
       });
       if (!n) return no('No foe within 40 m to hold.');
-      emit(m, { t: 'still', n, x: c.p[0], z: c.p[2] });
+      emit(m, { t: 'still', n, x: c.p[0], z: c.p[2], r: 35 + 5 * m.ranks.T });
     }
     spend(m, a);
     m.stats.casts++;
@@ -2415,6 +2509,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         } else if (dist < d.keep + 6) want = 2;
       }
       if (dist > 150) want *= 0.35; // far from the craft a foe idles near its post
+      // a Fold rift drags foes near it toward its heart
+      for (const r of m.rifts) {
+        const rx = r.x - f.x;
+        const rz = r.z - f.z;
+        const rd = Math.hypot(rx, rz);
+        if (rd < 16 && rd > 0.5) {
+          tx = (rx / rd) * 3;
+          tz = (rz / rd) * 3;
+          want = Math.max(want, 9);
+        }
+      }
       // keep apart from each other
       for (const o of m.foes) {
         if (o === f || !o.alive) continue;
@@ -2461,10 +2566,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         continue;
       }
       // damage grows with the closing speed; a boost hits harder
-      const n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
+      let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
+      if (m.charged > 0) n += 3;
+      if (f.still) n *= 2;
       m.stats.rams++;
-      emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing });
+      emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing, shatter: !!f.still, charged: m.charged > 0 });
       hurtFoe(m, f, n, 'ram');
+      if (m.charged > 0) {
+        // the charge sparks on to the nearest other foe
+        const o = nearest(m, f.x, f.z, 25, f);
+        if (o) {
+          emit(m, { t: 'arc', fromXYZ: [f.x, f.y + 1.2, f.z], id: o.id, x: o.x, y: o.y, z: o.z });
+          hurtFoe(m, o, 3, 'arc');
+        }
+      }
       // the craft loses some speed into the foe; a heavy one stops it harder
       const heavy = f.type === 'brute' || f.type === 'nest';
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
@@ -2478,6 +2593,122 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (heavy && f.alive && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
     }
+  }
+
+  function nearest(m, x, z, r, not) {
+    let best = null;
+    let bd = r;
+    for (const f of m.foes) {
+      if (!f.alive || f === not) continue;
+      const d = Math.hypot(f.x - x, f.z - z);
+      if (d < bd) {
+        bd = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+
+  /* ── the gun: fires by itself at the best foe in its cone ── */
+  function gun(m, dt) {
+    const G = GUNS[PILOTS[m.pilot].vehicle];
+    const g = m.gun;
+    const c = m.craft;
+    g.cd = Math.max(0, g.cd - dt);
+    if (g.over > 0) {
+      g.over = Math.max(0, g.over - dt);
+      g.heat = g.over / OVERHEAT;
+      if (!g.over) emit(m, { t: 'cooled' });
+    } else g.heat = Math.max(0, g.heat - dt * 0.25);
+    // shells in flight
+    for (const s of m.shells) s.t += dt;
+    for (const s of m.shells.filter((s) => s.t >= G.flight)) {
+      emit(m, { t: 'shell', x: s.x, z: s.z, r: G.splashR });
+      for (const f of m.foes) if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR) hurtFoe(m, f, G.dmg * (f.still ? 2 : 1), 'gun');
+    }
+    m.shells = m.shells.filter((s) => s.t < G.flight);
+    if (g.over || g.cd > 0) return;
+    const fwd = TO.Q.rot(c.q, [0, 0, 1]);
+    const fl = Math.hypot(fwd[0], fwd[2]) || 1;
+    const fx = fwd[0] / fl;
+    const fz = fwd[2] / fl;
+    let best = null;
+    let bs = Infinity;
+    for (const f of m.foes) {
+      if (!f.alive) continue;
+      const dx = f.x - c.p[0];
+      const dz = f.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d > G.range || d < 1) continue;
+      const a = Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1));
+      if (a > G.cone) continue;
+      const s = d + a * 40;
+      if (s < bs) {
+        bs = s;
+        best = f;
+      }
+    }
+    if (!best) return;
+    g.cd = G.every;
+    g.heat += G.heat;
+    m.stats.shots++;
+    const mul = (f) => (f.still ? 2 : 1);
+    const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
+    if (G.kind === 'mortar') {
+      m.shells.push({ id: ++m.uid, x: best.x + best.vx * G.flight, z: best.z + best.vz * G.flight, t: 0, fx: from[0], fy: from[1], fz: from[2] });
+      emit(m, { t: 'shot', kind: G.kind, from, x: best.x, y: best.y, z: best.z });
+    } else if (G.kind === 'lance') {
+      const dx = best.x - c.p[0];
+      const dz = best.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      const ux = dx / d;
+      const uz = dz / d;
+      const end = [c.p[0] + ux * G.range, best.y + 1, c.p[2] + uz * G.range];
+      emit(m, { t: 'shot', kind: G.kind, from, x: end[0], y: end[1] - 1, z: end[2] });
+      for (const f of m.foes) {
+        if (!f.alive) continue;
+        const px = f.x - c.p[0];
+        const pz = f.z - c.p[2];
+        const along = px * ux + pz * uz;
+        if (along < 0 || along > G.range) continue;
+        if (Math.abs(px * uz - pz * ux) < FOES[f.type].r + 0.6) hurtFoe(m, f, G.dmg * mul(f), 'gun');
+      }
+    } else {
+      emit(m, { t: 'shot', kind: G.kind, from, x: best.x, y: best.y, z: best.z });
+      hurtFoe(m, best, G.dmg * mul(best), 'gun');
+      if (G.splash) for (const f of m.foes) if (f.alive && f !== best && Math.hypot(f.x - best.x, f.z - best.z) < G.splashR) hurtFoe(m, f, G.splash * mul(f), 'gun');
+    }
+    if (g.heat >= 1) {
+      g.heat = 1;
+      g.over = OVERHEAT;
+      emit(m, { t: 'overheat' });
+    }
+  }
+
+  /* ── the Slam: a landing after real air shakes the ground; after an Upheaval it is far stronger ── */
+  function slam(m, air) {
+    const c = m.craft;
+    const armed = m.slam > 0;
+    if (air < (armed ? 0.5 : 1.2)) return;
+    const r = armed ? 8 + 2 * m.ranks.M : 6;
+    const dmg = armed ? 3 + 2 * m.ranks.M : 2;
+    m.slam = 0;
+    m.stats.slams++;
+    let n = 0;
+    for (const f of m.foes) {
+      if (!f.alive) continue;
+      const dx = f.x - c.p[0];
+      const dz = f.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d > r) continue;
+      n++;
+      hurtFoe(m, f, dmg * (f.still ? 2 : 1), 'slam');
+      if (f.alive && f.type !== 'nest') {
+        f.vx += (dx / (d || 1)) * 14;
+        f.vz += (dz / (d || 1)) * 14;
+      }
+    }
+    emit(m, { t: 'slam', x: c.p[0], z: c.p[2], r, n, armed });
   }
 
   /* ── one step ── */
@@ -2494,6 +2725,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     } else if (m.trick && c.air === 0) {
       const t = m.trick;
       m.trick = null;
+      if (!c.flipped) slam(m, t.t);
       if (c.flipped || t.t < 0.6) return;
       const turns = (x) => Math.floor(Math.abs(x) / (Math.PI * 2) + 0.3);
       const names = [];
@@ -2512,6 +2744,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (big || names.length) mint(m, 'A', 'air');
       if (names.length) mint(m, 'O', names.join(' + '));
       if (score >= 4) mint(m, 'O', 'combo');
+      if (names.length && (m.gun.heat > 0 || m.gun.over)) {
+        m.gun.heat = 0;
+        m.gun.over = 0;
+        emit(m, { t: 'vent' });
+      }
     }
   }
 
@@ -2537,6 +2774,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     stepFoes(m, dt);
     collide(m);
+    gun(m, dt);
+    m.charged = Math.max(0, m.charged - dt);
+    if (m.slam > 0 && m.craft.air === 0 && !m.trick) m.slam = Math.max(0, m.slam - dt);
     // the beat
     const b = m.beat;
     const before = b.t / BEAT;
@@ -2573,7 +2813,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -3794,7 +4034,41 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return G;
   }
 
-  TO.Models = { craft, foe, post, EL, FOE_GLOW };
+  /** A Fold rift: three rings of light turning on different axes about a dark heart. */
+  function rift() {
+    const g = new THREE.Group();
+    const add = (r, w, col, tilt) => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.rotation.x = tilt;
+      g.add(m);
+      return m;
+    };
+    const rings = [add(2.2, 0.08, EL.S, Math.PI / 2), add(1.6, 0.06, '#ffffff', 0.6), add(2.8, 0.05, EL.S, -0.9)];
+    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: '#05121a' }));
+    g.add(heart);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: EL.S, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.setScalar(9);
+    g.add(halo);
+    g.spin = (dt, t) => {
+      rings[0].rotation.z += dt * 2.4;
+      rings[1].rotation.y += dt * 3.1;
+      rings[2].rotation.y -= dt * 1.7;
+      const s = 1 + Math.sin(t * 6) * 0.08;
+      g.scale.setScalar(s);
+    };
+    return g;
+  }
+  /** A mortar shell: a bright bead with a halo. */
+  function shell() {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: '#f4ecff' })));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: EL.T, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.setScalar(3);
+    g.add(halo);
+    return g;
+  }
+
+  TO.Models = { craft, foe, post, rift, shell, EL, FOE_GLOW };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -3965,6 +4239,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       bolts.push({ line, life: 0, a: null, b: null });
     }
     let bi = 0;
+    // straight beams and tracers: thin additive boxes stretched between two points
+    const beamGeo = new THREE.BoxGeometry(1, 1, 1);
+    beamGeo.translate(0, 0, 0.5);
+    const beams = [];
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.visible = false;
+      m.frustumCulled = false;
+      scene.add(m);
+      beams.push({ m, life: 0, max: 1, w: 0.1 });
+    }
+    let bmi = 0;
+    const tmpA = new THREE.Vector3();
+    const tmpB = new THREE.Vector3();
     const jag = (B) => {
       const arr = B.line.geometry.attributes.position.array;
       const [ax, ay, az] = B.a;
@@ -4003,7 +4291,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         B.line.visible = true;
         jag(B);
       },
+      /** A straight beam from a to b: a tracer (thin, quick) or a lance (wide, held a moment). */
+      beam(a, b, o) {
+        o = o || {};
+        const B = beams[bmi];
+        bmi = (bmi + 1) % beams.length;
+        tmpA.set(a[0], a[1], a[2]);
+        tmpB.set(b[0], b[1], b[2]);
+        const len = tmpA.distanceTo(tmpB);
+        B.m.position.copy(tmpA);
+        B.m.lookAt(tmpB);
+        B.w = o.width || 0.12;
+        B.m.scale.set(B.w, B.w, len);
+        B.m.material.color.set(o.colour || '#ffffff');
+        B.max = B.life = o.life || 0.08;
+        B.m.visible = true;
+      },
       step(dt) {
+        for (const B of beams) {
+          if (!B.m.visible) continue;
+          B.life -= dt;
+          if (B.life <= 0) {
+            B.m.visible = false;
+            continue;
+          }
+          const u = B.life / B.max;
+          B.m.material.opacity = u;
+          B.m.scale.x = B.m.scale.y = B.w * (0.4 + 0.6 * u);
+        }
         glow.step(dt);
         dust.step(dt);
         for (const R of rings) {
@@ -4084,6 +4399,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const fill = new THREE.DirectionalLight('#8fb7ff', 0.35);
     fill.position.set(-0.6, 0.5, -0.6);
     scene.add(fill);
+    // a soft light from the camera, so the craft's back is never a black shape
+    const camFill = new THREE.DirectionalLight('#ffe6d0', 0.9);
+    scene.add(camFill, camFill.target);
 
     const fx = TO.Fx.make(scene);
     let land = null;
@@ -4100,6 +4418,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let fov = 62;
     let lastP = null;
     let dustAcc = 0;
+    let shotSide = 1;
+    let stillFlash = 0;
+    let riftsM = new Map();
+    let shellsM = new Map();
 
     function resize() {
       const w = canvas.clientWidth || window.innerWidth;
@@ -4124,6 +4446,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       postsM.forEach((o) => scene.remove(o));
       foesM = new Map();
       postsM = [];
+      riftsM.forEach((o) => scene.remove(o));
+      shellsM.forEach((o) => scene.remove(o));
+      riftsM = new Map();
+      shellsM = new Map();
     }
 
     function setMission(m) {
@@ -4161,6 +4487,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             break;
           }
           case 'ram': {
+            if (e.shatter) {
+              fx.glow(e.x, e.y + 1, e.z, { n: 70, speed: 14, colour: '#efe4ff', size: 0.6, life: 0.6 });
+              fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.T, r0: 1, r1: 9, life: 0.4 });
+            }
             shake = Math.min(1.2, shake + 0.15 + e.n * 0.05);
             fx.glow(e.x, e.y, e.z, { n: 20 + e.n * 6, speed: 9 + e.n, colour: '#ffd27a', size: 0.45, life: 0.5 });
             fx.dust(e.x, e.y, e.z, { n: 8, speed: 3, colour: '#5a4a46', size: 2.2, life: 1.2 });
@@ -4245,7 +4575,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case 'arc': {
             const from = e.from ? m.foes.find((f) => f.id === e.from) : null;
-            const a = from ? [from.x, from.y + 1.5, from.z] : [c.p[0], c.p[1] + 1, c.p[2]];
+            const a = e.fromXYZ || (from ? [from.x, from.y + 1.5, from.z] : [c.p[0], c.p[1] + 1, c.p[2]]);
             fx.bolt(a, [e.x, e.y + 1.2, e.z], '#fff0a0');
             fx.bolt(a, [e.x, e.y + 1.2, e.z], '#f2c14e');
             fx.glow(e.x, e.y + 1.2, e.z, { n: 30, speed: 8, colour: '#fff2a8', size: 0.5, life: 0.4 });
@@ -4260,7 +4590,62 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             break;
           }
           case 'still':
-            fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 120, speed: 22, colour: TO.Models.EL.T, size: 0.6, life: 0.8, up: 0.2, grav: 0, drag: 2.5 });
+            fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 200, speed: 30, colour: TO.Models.EL.T, size: 0.7, life: 0.9, up: 0.2, grav: 0, drag: 2.5 });
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: '#e6d4ff', r0: 2, r1: e.r || 40, life: 0.7 });
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.T, r0: e.r || 40, r1: (e.r || 40) * 0.9, life: 1.4 });
+            stillFlash = 0.5;
+            break;
+          case 'shot': {
+            const G = TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle];
+            const to = [e.x, e.y + 1.1, e.z];
+            const col = TO.Models.EL[TO.Mission.PILOTS[m.pilot].el];
+            if (e.kind === 'bolt') {
+              const side = (shotSide = -shotSide) * 0.55;
+              const rt = TO.Q.rot(c.q, [side, 0.5, 1.4]);
+              fx.beam([c.p[0] + rt[0], c.p[1] + rt[1], c.p[2] + rt[2]], to, { colour: '#fff0b0', width: 0.11, life: 0.07 });
+              fx.glow(e.x, e.y + 1.1, e.z, { n: 4, speed: 5, colour: '#ffe08a', size: 0.35, life: 0.25 });
+            } else if (e.kind === 'scatter') {
+              const nose = TO.Q.rot(c.q, [0, 0.8, 2.4]);
+              const a = [c.p[0] + nose[0], c.p[1] + nose[1], c.p[2] + nose[2]];
+              for (let i = 0; i < 5; i++) fx.beam(a, [to[0] + (Math.random() - 0.5) * 4, to[1] + (Math.random() - 0.5) * 2, to[2] + (Math.random() - 0.5) * 4], { colour: '#ffb27a', width: 0.14, life: 0.1 });
+              fx.glow(a[0], a[1], a[2], { n: 24, speed: 9, colour: '#ffd0a0', size: 0.6, life: 0.25, dir: TO.Q.rot(c.q, [0, 0, 1]), spread: 0.35 });
+              fx.glow(e.x, e.y + 1.1, e.z, { n: 20, speed: 7, colour: col, size: 0.5, life: 0.4 });
+              shake = Math.min(1.2, shake + 0.12);
+            } else if (e.kind === 'lance') {
+              fx.beam(e.from, [e.x, e.y + 1, e.z], { colour: '#bff8ff', width: 0.32, life: 0.16 });
+              fx.beam(e.from, [e.x, e.y + 1, e.z], { colour: col, width: 0.8, life: 0.12 });
+            } else if (e.kind === 'mortar') {
+              fx.glow(e.from[0], e.from[1] + 1, e.from[2], { n: 16, speed: 4, colour: '#d9c2ff', size: 0.6, life: 0.4, up: 1 });
+            }
+            void G;
+            break;
+          }
+          case 'shell':
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.T, r0: 1, r1: e.r * 1.4, life: 0.45 });
+            fx.glow(e.x, groundY(e.x, e.z) + 1, e.z, { n: 50, speed: 10, colour: '#e6d4ff', size: 0.6, life: 0.5, up: 1 });
+            fx.dust(e.x, groundY(e.x, e.z) + 0.5, e.z, { n: 14, speed: 5, colour: '#9c8668', size: 2.4, life: 1.2, up: 0.6 });
+            shake = Math.min(1.2, shake + 0.1);
+            break;
+          case 'slam': {
+            const y = groundY(e.x, e.z);
+            const col = e.armed ? TO.Models.EL.M : '#ffe7c8';
+            fx.ring(e.x, y, e.z, { colour: col, r0: 1, r1: e.r * 1.25, life: 0.55 });
+            fx.ring(e.x, y, e.z, { colour: '#ffffff', r0: 1, r1: e.r * 0.8, life: 0.35 });
+            fx.dust(e.x, y + 0.5, e.z, { n: e.armed ? 60 : 26, speed: e.armed ? 12 : 7, colour: '#b89a74', size: 3, life: 1.6, up: 0.35 });
+            if (e.armed) fx.glow(e.x, y + 0.6, e.z, { n: 90, speed: 16, colour: col, size: 0.7, life: 0.7, up: 0.6 });
+            shake = Math.min(1.4, shake + (e.armed ? 0.8 : 0.35));
+            break;
+          }
+          case 'burst':
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.S, r0: 14, r1: 1, life: 0.3 });
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: '#ffffff', r0: 1, r1: e.r * 1.6, life: 0.6 });
+            fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 110, speed: 18, colour: TO.Models.EL.S, size: 0.8, life: 0.7 });
+            break;
+          case 'overheat':
+            fx.dust(c.p[0], c.p[1] + 1, c.p[2], { n: 20, speed: 2, colour: '#6d6d72', size: 2, life: 1.6, up: 1 });
+            break;
+          case 'vent':
+            fx.glow(c.p[0], c.p[1] + 0.8, c.p[2], { n: 50, speed: 8, colour: '#bff8ff', size: 0.5, life: 0.5, up: 1 });
             break;
           case 'spawn':
             fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 40, speed: 6, colour: TO.Models.FOE_GLOW.nest, size: 0.6, life: 0.8, up: 1 });
@@ -4278,6 +4663,60 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     /* ── per-frame sync ── */
     function syncWorld(m, dt) {
+      // Fold rifts: a turning eye of space that drags motes inward
+      const rseen = new Set();
+      for (const r of m.rifts) {
+        rseen.add(r.id);
+        let rm = riftsM.get(r.id);
+        if (!rm) {
+          rm = TO.Models.rift();
+          scene.add(rm);
+          riftsM.set(r.id, rm);
+        }
+        rm.position.set(r.x, groundY(r.x, r.z) + 2.2, r.z);
+        rm.spin(dt, t);
+        if (Math.random() < dt * 40) {
+          const a = Math.random() * Math.PI * 2;
+          const R = 12 + Math.random() * 4;
+          fx.glow(r.x + Math.cos(a) * R, rm.position.y + (Math.random() - 0.3) * 3, r.z + Math.sin(a) * R, { n: 1, speed: 0, colour: TO.Models.EL.S, size: 0.5, life: 0.8, vx: -Math.cos(a) * R * 1.2, vy: 0, vz: -Math.sin(a) * R * 1.2, grav: 0 });
+        }
+      }
+      riftsM.forEach((rm, id) => {
+        if (!rseen.has(id)) {
+          scene.remove(rm);
+          riftsM.delete(id);
+        }
+      });
+      // mortar shells: a glowing lob from the craft to where it falls
+      const G = TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle];
+      const sseen = new Set();
+      for (const s of m.shells) {
+        sseen.add(s.id);
+        let sm = shellsM.get(s.id);
+        if (!sm) {
+          sm = TO.Models.shell();
+          scene.add(sm);
+          shellsM.set(s.id, sm);
+        }
+        const u = Math.min(1, s.t / G.flight);
+        const ty = groundY(s.x, s.z) + 0.5;
+        sm.position.set(s.fx + (s.x - s.fx) * u, s.fy + (ty - s.fy) * u + Math.sin(u * Math.PI) * 14, s.fz + (s.z - s.fz) * u);
+        fx.glow(sm.position.x, sm.position.y, sm.position.z, { n: 1, speed: 0.5, colour: TO.Models.EL.T, size: 0.5, life: 0.35, grav: 0 });
+      }
+      shellsM.forEach((sm, id) => {
+        if (!sseen.has(id)) {
+          scene.remove(sm);
+          shellsM.delete(id);
+        }
+      });
+      // the Arc's charge crackles about the craft
+      if (m.charged > 0 && Math.random() < dt * 14) {
+        const cc = m.craft;
+        const a = [cc.p[0] + (Math.random() - 0.5) * 3, cc.p[1] + Math.random() * 1.5, cc.p[2] + (Math.random() - 0.5) * 3];
+        const b = [cc.p[0] + (Math.random() - 0.5) * 4, cc.p[1] + Math.random() * 2, cc.p[2] + (Math.random() - 0.5) * 4];
+        fx.bolt(a, b, '#fff2a8');
+        fx.glow(a[0], a[1], a[2], { n: 3, speed: 3, colour: TO.Models.EL.C, size: 0.4, life: 0.3 });
+      }
       // foes: make models for new ones, drop the dead
       const seen = new Set();
       for (const f of m.foes) {
@@ -4376,6 +4815,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (mode === 'orbit') cameraOrbit(m, dt);
       else cameraChase(m, dt);
       shake = Math.max(0, shake - dt * 2.2);
+      stillFlash = Math.max(0, stillFlash - dt);
+      renderer.toneMappingExposure = 1.05 + stillFlash * 0.8;
       const s = shake * shake;
       camera.position.set(camPos.x + (Math.random() - 0.5) * s * 0.9, camPos.y + (Math.random() - 0.5) * s * 0.9, camPos.z + (Math.random() - 0.5) * s * 0.9);
       camera.lookAt(camLook);
@@ -4385,6 +4826,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const c = m.craft;
       sun.position.set(c.p[0] + sunDir.x * 200, c.p[1] + sunDir.y * 200, c.p[2] + sunDir.z * 200);
       sun.target.position.set(c.p[0], c.p[1], c.p[2]);
+      camFill.position.copy(camera.position);
+      camFill.target.position.set(c.p[0], c.p[1], c.p[2]);
       L.update(m, t, dt);
       fx.step(dt);
       renderer.render(scene, camera);
@@ -4849,7 +5292,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             sfx('creature-hit', 0.6);
             break;
           case 'hit':
-            if (e.how !== 'ram') sfx('creature-hit', 0.5, 1.1);
+            if (e.how !== 'ram' && (e.how !== 'gun' || Math.random() < 0.3)) sfx('creature-hit', e.how === 'gun' ? 0.3 : 0.5, 1.1);
             break;
           case 'die':
             sfx(e.kind === 'brute' || e.kind === 'nest' ? 'explosion' : ['kill-1', 'kill-3', 'kill-5'][Math.floor(Math.random() * 3)], 0.8);
@@ -4883,6 +5326,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             break;
           case 'arc':
             sfx('laser', 0.35, 1.3);
+            break;
+          case 'shot':
+            if (e.kind === 'bolt') sfx('laser', 0.1, 1.9 + Math.random() * 0.2);
+            else if (e.kind === 'scatter') (sfx('impact', 0.6, 1.5), sfx('laser', 0.2, 0.7));
+            else if (e.kind === 'lance') sfx('laser', 0.25, 0.75);
+            else sfx('bump', 0.5, 1.4);
+            break;
+          case 'shell':
+            sfx('explosion', 0.35, 1.3);
+            break;
+          case 'slam':
+            sfx('explosion', e.armed ? 0.8 : 0.4, e.armed ? 0.8 : 1.2);
+            break;
+          case 'burst':
+            sfx('ally-space', 0.6, 0.7);
+            sfx('explosion', 0.4, 1.1);
+            break;
+          case 'overheat':
+            sfx('shield-down', 0.4, 1.4);
+            break;
+          case 'vent':
+            sfx('drift-release', 0.5, 1.4);
             break;
           case 'spawn':
             sfx('spawn', 0.35);
@@ -4972,6 +5437,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             <div class="hull-name" id="hName"></div>
             <div class="hull-bar"><i id="hHullFill"></i><span id="hHullNum"></span></div>
             <div class="hull-speed"><b id="hSpeed">0</b> km/h <span id="hAir"></span></div>
+            <div class="gun-row"><span class="gun-name" id="hGunName"></span><div class="gun-heat" id="hHeat"><i></i></div></div>
+            <div class="buffs" id="hBuffs"></div>
           </div>
         </div>
         <div class="hud-dice">
@@ -4984,6 +5451,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     `;
     const $ = (id) => root.querySelector('#' + id);
     const el = {
+      gunName: $('hGunName'),
+      heat: $('hHeat'),
+      buffs: $('hBuffs'),
       posts: $('hPosts'),
       arc: $('hArc'),
       plantTick: $('hPlantTick'),
@@ -5066,6 +5536,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const P = TO.Mission.PILOTS[m.pilot];
       el.face.src = `assets/pilots/${P.art}.jpg`;
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
+      el.gunName.textContent = TO.Mission.GUNS[P.vehicle].name;
       miniBase = buildMini(m.land);
       lastDice = '';
       lastPosts = '';
@@ -5121,6 +5592,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
         else if (e.t === 'righted') banner('', 'righted', 'warn');
         else if (e.t === 'no') banner('', e.why, 'warn');
+        else if (e.t === 'slam' && e.armed) banner('SLAM', e.n ? `${e.n} foe${e.n > 1 ? 's' : ''} thrown` : 'the ground shakes', 'bcast el-M');
+        else if (e.t === 'overheat') banner('', 'gun overheated', 'warn');
+        else if (e.t === 'vent') banner('', 'trick vented the gun', 'good');
+        else if (e.t === 'ram' && e.shatter) banner('SHATTER', `${e.n} damage`, 'bcast el-T');
         else if (e.t === 'plant' && m.zones.length) {
           if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
             /* already seen */
@@ -5221,6 +5696,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const c = m.craft;
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
+      const g = m.gun;
+      el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
+      el.heat.classList.toggle('over', g.over > 0);
+      el.heat.classList.toggle('hot', g.heat > 0.7);
+      const buffs = (m.slam > 0 ? '<span class="buff el-M">SLAM ARMED</span>' : '') + (m.charged > 0 ? `<span class="buff el-C">CHARGED ${m.charged.toFixed(1)}</span>` : '') + (m.rifts.length ? '<span class="buff el-S">RIFT OPEN</span>' : '');
+      if (buffs !== el.buffs._h) el.buffs.innerHTML = el.buffs._h = buffs;
       // dice
       const ds = m.held.join('') + '|' + m.pool + '|' + m.mint.map((x) => x.d).join('');
       if (ds !== lastDice) {
@@ -5453,7 +5934,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             <li><b>Dice.</b> Four roll each beat: AP for Boost, element dice for casts. ${P.name}'s element die favours ${I().icon(P.el, 14)} ${TO.Mission.CASTS[P.el].name}.</li>
           </ol>
           <div class="brief-casts">${['M', 'C', 'S', 'T']
-            .map((e) => `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${['M', 'C', 'S', 'T'].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text}</div></div>`)
+            .map((e) => `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${['M', 'C', 'S', 'T'].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(1)}</div></div>`)
             .join('')}</div>
           <button class="btn big" data-go="go">Drive <span class="kbd-hint">(any key)</span></button>
         </div>`,

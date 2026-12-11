@@ -45,6 +45,8 @@
             <div class="hull-name" id="hName"></div>
             <div class="hull-bar"><i id="hHullFill"></i><span id="hHullNum"></span></div>
             <div class="hull-speed"><b id="hSpeed">0</b> km/h <span id="hAir"></span></div>
+            <div class="gun-row"><span class="gun-name" id="hGunName"></span><div class="gun-heat" id="hHeat"><i></i></div></div>
+            <div class="buffs" id="hBuffs"></div>
           </div>
         </div>
         <div class="hud-dice">
@@ -57,6 +59,9 @@
     `;
     const $ = (id) => root.querySelector('#' + id);
     const el = {
+      gunName: $('hGunName'),
+      heat: $('hHeat'),
+      buffs: $('hBuffs'),
       posts: $('hPosts'),
       arc: $('hArc'),
       plantTick: $('hPlantTick'),
@@ -139,6 +144,7 @@
       const P = TO.Mission.PILOTS[m.pilot];
       el.face.src = `assets/pilots/${P.art}.jpg`;
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
+      el.gunName.textContent = TO.Mission.GUNS[P.vehicle].name;
       miniBase = buildMini(m.land);
       lastDice = '';
       lastPosts = '';
@@ -194,6 +200,10 @@
         else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
         else if (e.t === 'righted') banner('', 'righted', 'warn');
         else if (e.t === 'no') banner('', e.why, 'warn');
+        else if (e.t === 'slam' && e.armed) banner('SLAM', e.n ? `${e.n} foe${e.n > 1 ? 's' : ''} thrown` : 'the ground shakes', 'bcast el-M');
+        else if (e.t === 'overheat') banner('', 'gun overheated', 'warn');
+        else if (e.t === 'vent') banner('', 'trick vented the gun', 'good');
+        else if (e.t === 'ram' && e.shatter) banner('SHATTER', `${e.n} damage`, 'bcast el-T');
         else if (e.t === 'plant' && m.zones.length) {
           if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
             /* already seen */
@@ -294,6 +304,12 @@
       const c = m.craft;
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
+      const g = m.gun;
+      el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
+      el.heat.classList.toggle('over', g.over > 0);
+      el.heat.classList.toggle('hot', g.heat > 0.7);
+      const buffs = (m.slam > 0 ? '<span class="buff el-M">SLAM ARMED</span>' : '') + (m.charged > 0 ? `<span class="buff el-C">CHARGED ${m.charged.toFixed(1)}</span>` : '') + (m.rifts.length ? '<span class="buff el-S">RIFT OPEN</span>' : '');
+      if (buffs !== el.buffs._h) el.buffs.innerHTML = el.buffs._h = buffs;
       // dice
       const ds = m.held.join('') + '|' + m.pool + '|' + m.mint.map((x) => x.d).join('');
       if (ds !== lastDice) {

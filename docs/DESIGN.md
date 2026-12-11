@@ -77,3 +77,11 @@ Never almost-real.
 - **Roll arm** (`rollArm` 0.6): tyre forces act 60% of the way up toward the centre of mass, as if
   the craft sat lower. Without it, hard cornering on a slope rolled the craft every few seconds. The
   physics bars still pass with it.
+
+## Round 3 (Dec 11): guns and spell combos
+
+- Every vehicle has its own gun that fires by itself at the best foe in its cone, so hands stay on driving and casting: Twin Bolters (buggy), Scattercannon (hauler), Needle Lance (skimmer, pierces), Tide Mortar (strider, lobbed splash). Guns heat; at full heat they lock for 2 s. A clean trick landing vents the heat, so tricks feed the gun as well as the dice.
+- Each cast now sets up a second beat of play: Upheaval arms a Slam on the next landing; Arc leaves the craft charged (rams +3 and spark onward); Fold leaves a rift that drags foes in and bursts at the downbeat; Still makes held foes shatter (×2 from rams, guns and slams). Every cast has a rank 1–3 for the expedition.
+- Any landing after 1.2 s of air is a small Slam.
+- The extra player power made tier 3 trivial (90–100%), so tier 3's clock went 27 → 22 beats with 3 guards a post and up to 16 foes; tier 2's clock 26 → 24.
+- What died: a fire button. With throttle, steer, hop, boost and four casts already on the pad, a manual trigger made the controller worse; auto-fire with heat keeps the decision (when to spend heat, when to vent with a trick) without a button.

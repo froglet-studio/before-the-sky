@@ -547,5 +547,39 @@
     return G;
   }
 
-  TO.Models = { craft, foe, post, EL, FOE_GLOW };
+  /** A Fold rift: three rings of light turning on different axes about a dark heart. */
+  function rift() {
+    const g = new THREE.Group();
+    const add = (r, w, col, tilt) => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.rotation.x = tilt;
+      g.add(m);
+      return m;
+    };
+    const rings = [add(2.2, 0.08, EL.S, Math.PI / 2), add(1.6, 0.06, '#ffffff', 0.6), add(2.8, 0.05, EL.S, -0.9)];
+    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: '#05121a' }));
+    g.add(heart);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: EL.S, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.setScalar(9);
+    g.add(halo);
+    g.spin = (dt, t) => {
+      rings[0].rotation.z += dt * 2.4;
+      rings[1].rotation.y += dt * 3.1;
+      rings[2].rotation.y -= dt * 1.7;
+      const s = 1 + Math.sin(t * 6) * 0.08;
+      g.scale.setScalar(s);
+    };
+    return g;
+  }
+  /** A mortar shell: a bright bead with a halo. */
+  function shell() {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: '#f4ecff' })));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: EL.T, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.setScalar(3);
+    g.add(halo);
+    return g;
+  }
+
+  TO.Models = { craft, foe, post, rift, shell, EL, FOE_GLOW };
 })(typeof window !== 'undefined' ? window : globalThis);

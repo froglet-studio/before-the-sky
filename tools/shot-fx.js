@@ -1,0 +1,51 @@
+/* Stage the spells and guns in the real page and photograph them: node tools/shot-fx.js outdir [pilot]
+   Places foes in front of the craft, then casts each spell and lets the gun fire. Fails on console errors. */
+'use strict';
+const { chromium } = require('playwright');
+const path = require('path');
+const { spawn } = require('child_process');
+const out = process.argv[2];
+const pilot = process.argv[3] || 'rosh';
+require('fs').mkdirSync(out, { recursive: true });
+(async () => {
+  const srv = spawn(process.execPath, [path.join(__dirname, 'serve.js'), '5183'], { stdio: 'pipe' });
+  await new Promise((r) => srv.stdout.on('data', (d) => /http/.test(d) && r()));
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push('uncaught: ' + e.message));
+  await page.addInitScript((o) => localStorage.setItem('overland_opts', JSON.stringify(o)), { tier: 1, pilot, seed: 4 });
+  await page.goto('http://localhost:5183/');
+  await page.waitForTimeout(2500);
+  await page.click('[data-go="pilots"]');
+  await page.click('[data-go="start"]');
+  await page.waitForTimeout(500);
+  await page.click('[data-go="go"]');
+  await page.waitForTimeout(4500);
+  // a ring of foes ahead, and every die we need
+  await page.evaluate(() => {
+    const m = window.TO_GAME.m;
+    const c = m.craft;
+    const f = TO.Q.rot(c.q, [0, 0, 1]);
+    for (let i = 0; i < 6; i++) {
+      const d = 14 + i * 5;
+      const s = (i % 2 ? 1 : -1) * (2 + i);
+      TO.Mission.addFoe(m, i === 3 ? 'brute' : 'biter', c.p[0] + f[0] * d + f[2] * s, c.p[2] + f[2] * d - f[0] * s);
+    }
+    m.held = m.held.concat(['O', 'O', 'O', 'O', 'O']);
+    m.pool -= 5;
+  });
+  const shot = async (name, ms) => {
+    await page.waitForTimeout(ms);
+    await page.screenshot({ path: path.join(out, name + '.png') });
+  };
+  await shot('gun', 600);
+  for (const [a, name, wait] of [['C', 'arc', 250], ['T', 'still', 350], ['S', 'fold', 400], ['M', 'upheaval', 300]]) {
+    await page.evaluate((a) => TO.Mission.act(window.TO_GAME.m, a), a);
+    await shot(name, wait);
+  }
+  console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no console errors');
+  await browser.close();
+  srv.kill();
+})();

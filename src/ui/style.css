@@ -906,10 +906,10 @@ input[type='range'] {
 }
 .hud-hint {
   position: absolute;
-  top: 150px;
-  left: 50%;
-  transform: translate(-50%, 10px);
-  max-width: min(560px, 90vw);
+  top: 112px;
+  left: 16px;
+  transform: translate(0, 10px);
+  max-width: min(380px, 70vw);
   background: var(--panel-solid);
   border: 1px solid var(--cy);
   border-radius: 12px;
@@ -921,7 +921,7 @@ input[type='range'] {
 }
 .hud-hint.show {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(0, 0);
 }
 .hud-vignette {
   position: absolute;
@@ -1198,3 +1198,60 @@ body.touch .hud-hint {
 .btn:focus, .pilot:focus, .tier:focus { outline: 3px solid var(--cy); outline-offset: 2px; }
 .hud-banner.trick .b-main { font-size: 34px; color: #b8ff7a; }
 .pilot-veh { font: 700 15px 'Cinzel', serif; color: var(--cy); margin-top: 4px; }
+
+/* round 3: the gun's heat and the cast buffs */
+.gun-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim, #b9b3c8);
+}
+.gun-heat {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  min-width: 70px;
+}
+.gun-heat i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #7ee0ff, #ffd36e);
+}
+.gun-heat.hot i {
+  background: linear-gradient(90deg, #ffd36e, #ff6a3d);
+}
+.gun-heat.over i {
+  background: #ff3d3d;
+  animation: heatblink 0.35s steps(2) infinite;
+}
+@keyframes heatblink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.buffs {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  min-height: 0;
+}
+.buff {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.35);
+}
+.buff.el-M { color: var(--M); }
+.buff.el-C { color: var(--C); }
+.buff.el-S { color: var(--S); }
+.buff.el-T { color: var(--T); }

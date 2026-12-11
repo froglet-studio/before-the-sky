@@ -45,6 +45,9 @@
     const fill = new THREE.DirectionalLight('#8fb7ff', 0.35);
     fill.position.set(-0.6, 0.5, -0.6);
     scene.add(fill);
+    // a soft light from the camera, so the craft's back is never a black shape
+    const camFill = new THREE.DirectionalLight('#ffe6d0', 0.9);
+    scene.add(camFill, camFill.target);
 
     const fx = TO.Fx.make(scene);
     let land = null;
@@ -61,6 +64,10 @@
     let fov = 62;
     let lastP = null;
     let dustAcc = 0;
+    let shotSide = 1;
+    let stillFlash = 0;
+    let riftsM = new Map();
+    let shellsM = new Map();
 
     function resize() {
       const w = canvas.clientWidth || window.innerWidth;
@@ -85,6 +92,10 @@
       postsM.forEach((o) => scene.remove(o));
       foesM = new Map();
       postsM = [];
+      riftsM.forEach((o) => scene.remove(o));
+      shellsM.forEach((o) => scene.remove(o));
+      riftsM = new Map();
+      shellsM = new Map();
     }
 
     function setMission(m) {
@@ -122,6 +133,10 @@
             break;
           }
           case 'ram': {
+            if (e.shatter) {
+              fx.glow(e.x, e.y + 1, e.z, { n: 70, speed: 14, colour: '#efe4ff', size: 0.6, life: 0.6 });
+              fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.T, r0: 1, r1: 9, life: 0.4 });
+            }
             shake = Math.min(1.2, shake + 0.15 + e.n * 0.05);
             fx.glow(e.x, e.y, e.z, { n: 20 + e.n * 6, speed: 9 + e.n, colour: '#ffd27a', size: 0.45, life: 0.5 });
             fx.dust(e.x, e.y, e.z, { n: 8, speed: 3, colour: '#5a4a46', size: 2.2, life: 1.2 });
@@ -206,7 +221,7 @@
           }
           case 'arc': {
             const from = e.from ? m.foes.find((f) => f.id === e.from) : null;
-            const a = from ? [from.x, from.y + 1.5, from.z] : [c.p[0], c.p[1] + 1, c.p[2]];
+            const a = e.fromXYZ || (from ? [from.x, from.y + 1.5, from.z] : [c.p[0], c.p[1] + 1, c.p[2]]);
             fx.bolt(a, [e.x, e.y + 1.2, e.z], '#fff0a0');
             fx.bolt(a, [e.x, e.y + 1.2, e.z], '#f2c14e');
             fx.glow(e.x, e.y + 1.2, e.z, { n: 30, speed: 8, colour: '#fff2a8', size: 0.5, life: 0.4 });
@@ -221,7 +236,62 @@
             break;
           }
           case 'still':
-            fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 120, speed: 22, colour: TO.Models.EL.T, size: 0.6, life: 0.8, up: 0.2, grav: 0, drag: 2.5 });
+            fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 200, speed: 30, colour: TO.Models.EL.T, size: 0.7, life: 0.9, up: 0.2, grav: 0, drag: 2.5 });
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: '#e6d4ff', r0: 2, r1: e.r || 40, life: 0.7 });
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.T, r0: e.r || 40, r1: (e.r || 40) * 0.9, life: 1.4 });
+            stillFlash = 0.5;
+            break;
+          case 'shot': {
+            const G = TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle];
+            const to = [e.x, e.y + 1.1, e.z];
+            const col = TO.Models.EL[TO.Mission.PILOTS[m.pilot].el];
+            if (e.kind === 'bolt') {
+              const side = (shotSide = -shotSide) * 0.55;
+              const rt = TO.Q.rot(c.q, [side, 0.5, 1.4]);
+              fx.beam([c.p[0] + rt[0], c.p[1] + rt[1], c.p[2] + rt[2]], to, { colour: '#fff0b0', width: 0.11, life: 0.07 });
+              fx.glow(e.x, e.y + 1.1, e.z, { n: 4, speed: 5, colour: '#ffe08a', size: 0.35, life: 0.25 });
+            } else if (e.kind === 'scatter') {
+              const nose = TO.Q.rot(c.q, [0, 0.8, 2.4]);
+              const a = [c.p[0] + nose[0], c.p[1] + nose[1], c.p[2] + nose[2]];
+              for (let i = 0; i < 5; i++) fx.beam(a, [to[0] + (Math.random() - 0.5) * 4, to[1] + (Math.random() - 0.5) * 2, to[2] + (Math.random() - 0.5) * 4], { colour: '#ffb27a', width: 0.14, life: 0.1 });
+              fx.glow(a[0], a[1], a[2], { n: 24, speed: 9, colour: '#ffd0a0', size: 0.6, life: 0.25, dir: TO.Q.rot(c.q, [0, 0, 1]), spread: 0.35 });
+              fx.glow(e.x, e.y + 1.1, e.z, { n: 20, speed: 7, colour: col, size: 0.5, life: 0.4 });
+              shake = Math.min(1.2, shake + 0.12);
+            } else if (e.kind === 'lance') {
+              fx.beam(e.from, [e.x, e.y + 1, e.z], { colour: '#bff8ff', width: 0.32, life: 0.16 });
+              fx.beam(e.from, [e.x, e.y + 1, e.z], { colour: col, width: 0.8, life: 0.12 });
+            } else if (e.kind === 'mortar') {
+              fx.glow(e.from[0], e.from[1] + 1, e.from[2], { n: 16, speed: 4, colour: '#d9c2ff', size: 0.6, life: 0.4, up: 1 });
+            }
+            void G;
+            break;
+          }
+          case 'shell':
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.T, r0: 1, r1: e.r * 1.4, life: 0.45 });
+            fx.glow(e.x, groundY(e.x, e.z) + 1, e.z, { n: 50, speed: 10, colour: '#e6d4ff', size: 0.6, life: 0.5, up: 1 });
+            fx.dust(e.x, groundY(e.x, e.z) + 0.5, e.z, { n: 14, speed: 5, colour: '#9c8668', size: 2.4, life: 1.2, up: 0.6 });
+            shake = Math.min(1.2, shake + 0.1);
+            break;
+          case 'slam': {
+            const y = groundY(e.x, e.z);
+            const col = e.armed ? TO.Models.EL.M : '#ffe7c8';
+            fx.ring(e.x, y, e.z, { colour: col, r0: 1, r1: e.r * 1.25, life: 0.55 });
+            fx.ring(e.x, y, e.z, { colour: '#ffffff', r0: 1, r1: e.r * 0.8, life: 0.35 });
+            fx.dust(e.x, y + 0.5, e.z, { n: e.armed ? 60 : 26, speed: e.armed ? 12 : 7, colour: '#b89a74', size: 3, life: 1.6, up: 0.35 });
+            if (e.armed) fx.glow(e.x, y + 0.6, e.z, { n: 90, speed: 16, colour: col, size: 0.7, life: 0.7, up: 0.6 });
+            shake = Math.min(1.4, shake + (e.armed ? 0.8 : 0.35));
+            break;
+          }
+          case 'burst':
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.S, r0: 14, r1: 1, life: 0.3 });
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: '#ffffff', r0: 1, r1: e.r * 1.6, life: 0.6 });
+            fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 110, speed: 18, colour: TO.Models.EL.S, size: 0.8, life: 0.7 });
+            break;
+          case 'overheat':
+            fx.dust(c.p[0], c.p[1] + 1, c.p[2], { n: 20, speed: 2, colour: '#6d6d72', size: 2, life: 1.6, up: 1 });
+            break;
+          case 'vent':
+            fx.glow(c.p[0], c.p[1] + 0.8, c.p[2], { n: 50, speed: 8, colour: '#bff8ff', size: 0.5, life: 0.5, up: 1 });
             break;
           case 'spawn':
             fx.glow(e.x, groundY(e.x, e.z) + 2, e.z, { n: 40, speed: 6, colour: TO.Models.FOE_GLOW.nest, size: 0.6, life: 0.8, up: 1 });
@@ -239,6 +309,60 @@
 
     /* ── per-frame sync ── */
     function syncWorld(m, dt) {
+      // Fold rifts: a turning eye of space that drags motes inward
+      const rseen = new Set();
+      for (const r of m.rifts) {
+        rseen.add(r.id);
+        let rm = riftsM.get(r.id);
+        if (!rm) {
+          rm = TO.Models.rift();
+          scene.add(rm);
+          riftsM.set(r.id, rm);
+        }
+        rm.position.set(r.x, groundY(r.x, r.z) + 2.2, r.z);
+        rm.spin(dt, t);
+        if (Math.random() < dt * 40) {
+          const a = Math.random() * Math.PI * 2;
+          const R = 12 + Math.random() * 4;
+          fx.glow(r.x + Math.cos(a) * R, rm.position.y + (Math.random() - 0.3) * 3, r.z + Math.sin(a) * R, { n: 1, speed: 0, colour: TO.Models.EL.S, size: 0.5, life: 0.8, vx: -Math.cos(a) * R * 1.2, vy: 0, vz: -Math.sin(a) * R * 1.2, grav: 0 });
+        }
+      }
+      riftsM.forEach((rm, id) => {
+        if (!rseen.has(id)) {
+          scene.remove(rm);
+          riftsM.delete(id);
+        }
+      });
+      // mortar shells: a glowing lob from the craft to where it falls
+      const G = TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle];
+      const sseen = new Set();
+      for (const s of m.shells) {
+        sseen.add(s.id);
+        let sm = shellsM.get(s.id);
+        if (!sm) {
+          sm = TO.Models.shell();
+          scene.add(sm);
+          shellsM.set(s.id, sm);
+        }
+        const u = Math.min(1, s.t / G.flight);
+        const ty = groundY(s.x, s.z) + 0.5;
+        sm.position.set(s.fx + (s.x - s.fx) * u, s.fy + (ty - s.fy) * u + Math.sin(u * Math.PI) * 14, s.fz + (s.z - s.fz) * u);
+        fx.glow(sm.position.x, sm.position.y, sm.position.z, { n: 1, speed: 0.5, colour: TO.Models.EL.T, size: 0.5, life: 0.35, grav: 0 });
+      }
+      shellsM.forEach((sm, id) => {
+        if (!sseen.has(id)) {
+          scene.remove(sm);
+          shellsM.delete(id);
+        }
+      });
+      // the Arc's charge crackles about the craft
+      if (m.charged > 0 && Math.random() < dt * 14) {
+        const cc = m.craft;
+        const a = [cc.p[0] + (Math.random() - 0.5) * 3, cc.p[1] + Math.random() * 1.5, cc.p[2] + (Math.random() - 0.5) * 3];
+        const b = [cc.p[0] + (Math.random() - 0.5) * 4, cc.p[1] + Math.random() * 2, cc.p[2] + (Math.random() - 0.5) * 4];
+        fx.bolt(a, b, '#fff2a8');
+        fx.glow(a[0], a[1], a[2], { n: 3, speed: 3, colour: TO.Models.EL.C, size: 0.4, life: 0.3 });
+      }
       // foes: make models for new ones, drop the dead
       const seen = new Set();
       for (const f of m.foes) {
@@ -337,6 +461,8 @@
       if (mode === 'orbit') cameraOrbit(m, dt);
       else cameraChase(m, dt);
       shake = Math.max(0, shake - dt * 2.2);
+      stillFlash = Math.max(0, stillFlash - dt);
+      renderer.toneMappingExposure = 1.05 + stillFlash * 0.8;
       const s = shake * shake;
       camera.position.set(camPos.x + (Math.random() - 0.5) * s * 0.9, camPos.y + (Math.random() - 0.5) * s * 0.9, camPos.z + (Math.random() - 0.5) * s * 0.9);
       camera.lookAt(camLook);
@@ -346,6 +472,8 @@
       const c = m.craft;
       sun.position.set(c.p[0] + sunDir.x * 200, c.p[1] + sunDir.y * 200, c.p[2] + sunDir.z * 200);
       sun.target.position.set(c.p[0], c.p[1], c.p[2]);
+      camFill.position.copy(camera.position);
+      camFill.target.position.set(c.p[0], c.p[1], c.p[2]);
       L.update(m, t, dt);
       fx.step(dt);
       renderer.render(scene, camera);

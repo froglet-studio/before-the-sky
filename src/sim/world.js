@@ -27,8 +27,8 @@
 
   const TIERS = {
     1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger'] },
-    2: { posts: 5, clock: 26, guards: 2, nests: 3, cap: 9, every: 2, kinds: ['biter', 'stinger', 'stinger', 'brute'] },
-    3: { posts: 6, clock: 27, guards: 2, nests: 4, cap: 12, every: 2, kinds: ['biter', 'biter', 'stinger', 'stinger', 'brute'] },
+    2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'stinger', 'brute'] },
+    3: { posts: 6, clock: 22, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'biter', 'stinger', 'stinger', 'brute'] },
   };
 
   const FOES = {
@@ -38,12 +38,35 @@
     nest: { hp: 18, speed: 0, r: 3.2, reach: 0, zone: 0, dmg: 0, name: 'Nest' },
   };
 
-  /* The four casts. Each costs one etherion of its element; Omni pays for any. */
+  /* The four casts. Each costs one etherion of its element; Omni pays for any. A cast's rank (1–3) grows on
+     an expedition; `text(r)` says what it does at that rank. */
   const CASTS = {
-    M: { name: 'Upheaval', text: 'Raise a ramp ahead of you. Hit it fast and fly: a craft in the air is not hit at the downbeat.' },
-    C: { name: 'Arc', text: 'Lightning leaps to up to three foes within 50 m, 5 damage each, the ones ahead first.' },
-    S: { name: 'Fold', text: 'Fold space: jump 30 m ahead, keeping your speed. Foes where you land are thrown aside.' },
-    T: { name: 'Still', text: 'Foes within 40 m are held until the next downbeat: they cannot move, and their marks fade.' },
+    M: {
+      name: 'Upheaval',
+      text: (r) => `Raise a ramp ahead. Fly off it and your landing is a Slam: ${3 + 2 * r} damage and a shove to foes within ${8 + 2 * r} m.`,
+    },
+    C: {
+      name: 'Arc',
+      text: (r) => `Lightning leaps to ${2 + r} foes within 50 m for 5 each, and leaves you charged for ${2 + r} s: rams hit +3 and spark onward.`,
+    },
+    S: {
+      name: 'Fold',
+      text: (r) => `Jump 30 m ahead, keeping your speed. A rift stays where you were: it drags foes in and bursts at the downbeat for ${2 + 2 * r}.`,
+    },
+    T: {
+      name: 'Still',
+      text: (r) => `Foes within ${35 + 5 * r} m are held until the downbeat and their marks fade. Held foes shatter: rams and fire on them hit ×2.`,
+    },
+  };
+
+  /* Each vehicle's own gun. It fires by itself at the nearest foe inside its cone and range, and heats as it
+     fires; at full heat it locks for OVERHEAT seconds. A clean trick landing vents the heat. */
+  const OVERHEAT = 2;
+  const GUNS = {
+    buggy: { name: 'Twin Bolters', every: 0.16, dmg: 1, range: 55, cone: 0.42, heat: 0.075, kind: 'bolt', text: 'Fast twin bolts at whatever is ahead.' },
+    hauler: { name: 'Scattercannon', every: 0.8, dmg: 4, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast; foes beside the one it hits take 2.' },
+    skimmer: { name: 'Needle Lance', every: 0.28, dmg: 1, range: 80, cone: 0.2, heat: 0.08, kind: 'lance', pierce: true, text: 'A long, narrow beam that runs through every foe in line.' },
+    strider: { name: 'Tide Mortar', every: 1.1, dmg: 4, splashR: 6, range: 70, cone: 0.75, heat: 0.22, kind: 'mortar', flight: 0.8, text: 'Lobs a shell that bursts where the foe stands: 4 to all within 6 m.' },
   };
 
   const PILOTS = {
@@ -83,7 +106,13 @@
       over: false,
       won: false,
       why: '',
-      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0 },
+      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0, slams: 0, shots: 0 },
+      ranks: Object.assign({ M: 1, C: 1, S: 1, T: 1 }, o.ranks || {}),
+      gun: { heat: 0, cd: 0, over: 0 },
+      shells: [], // mortar shells in flight: { id, x, z, t, at }
+      rifts: [], // Fold rifts: { id, x, z, r, dmg }
+      charged: 0, // seconds of Arc charge left
+      slam: 0, // > 0: an Upheaval's ramp arms the next landing's Slam until this runs out
       mint: [], // minted dice: { d, until } — temporary, never part of the 15, gone after beat `until`
       hops: 1, // hops left this beat
       trick: null, // rotation gathered in the air
@@ -281,6 +310,11 @@
       hurtCraft(m, zn.dmg, zn.kind);
     }
     m.zones = [];
+    for (const r of m.rifts) {
+      emit(m, { t: 'burst', x: r.x, z: r.z, r: 8 });
+      for (const f of m.foes) if (f.alive && Math.hypot(f.x - r.x, f.z - r.z) < 8) hurtFoe(m, f, r.dmg, 'rift');
+    }
+    m.rifts = [];
     m.foes.forEach((f) => {
       f.plan = null;
       if (f.still) f.still = 0;
@@ -364,6 +398,7 @@
       const sp = Math.max(8, V.len(c.v));
       const ahead = clamp(sp * 0.45, 7, 18);
       TO.Land.cast(m.land, { kind: 'ramp', x: c.p[0] + Math.sin(yaw) * ahead, z: c.p[2] + Math.cos(yaw) * ahead, yaw, r: 3.8, h: 3.6, len: 11, dur: 0.35 });
+      m.slam = 5;
     }
     if (a === 'C') {
       const targets = m.foes
@@ -376,12 +411,13 @@
           return { f, s: d - ahead * 25 };
         })
         .sort((x, y) => x.s - y.s)
-        .slice(0, 3);
+        .slice(0, 2 + m.ranks.C);
       if (!targets.length) return no('No foe within 50 m for the Arc.');
       targets.forEach(({ f }, i) => {
         emit(m, { t: 'arc', from: i ? targets[i - 1].f.id : 0, id: f.id, x: f.x, y: f.y, z: f.z });
         hurtFoe(m, f, 5, 'arc');
       });
+      m.charged = 2 + m.ranks.C;
     }
     if (a === 'S') {
       let d = 30;
@@ -393,6 +429,7 @@
         d -= 5;
       }
       const from = c.p.slice();
+      m.rifts.push({ id: ++m.uid, x: from[0], z: from[2], dmg: 2 + 2 * m.ranks.S });
       c.p[0] += Math.sin(yaw) * d;
       c.p[2] += Math.cos(yaw) * d;
       c.p[1] = Math.max(c.p[1], m.land.h(c.p[0], c.p[2]) + 1.2);
@@ -412,13 +449,13 @@
     if (a === 'T') {
       let n = 0;
       m.foes.forEach((f) => {
-        if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 40) return;
+        if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 35 + 5 * m.ranks.T) return;
         f.still = 1;
         n++;
         m.zones = m.zones.filter((z) => z.by !== f.id);
       });
       if (!n) return no('No foe within 40 m to hold.');
-      emit(m, { t: 'still', n, x: c.p[0], z: c.p[2] });
+      emit(m, { t: 'still', n, x: c.p[0], z: c.p[2], r: 35 + 5 * m.ranks.T });
     }
     spend(m, a);
     m.stats.casts++;
@@ -452,6 +489,17 @@
         } else if (dist < d.keep + 6) want = 2;
       }
       if (dist > 150) want *= 0.35; // far from the craft a foe idles near its post
+      // a Fold rift drags foes near it toward its heart
+      for (const r of m.rifts) {
+        const rx = r.x - f.x;
+        const rz = r.z - f.z;
+        const rd = Math.hypot(rx, rz);
+        if (rd < 16 && rd > 0.5) {
+          tx = (rx / rd) * 3;
+          tz = (rz / rd) * 3;
+          want = Math.max(want, 9);
+        }
+      }
       // keep apart from each other
       for (const o of m.foes) {
         if (o === f || !o.alive) continue;
@@ -498,10 +546,20 @@
         continue;
       }
       // damage grows with the closing speed; a boost hits harder
-      const n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
+      let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
+      if (m.charged > 0) n += 3;
+      if (f.still) n *= 2;
       m.stats.rams++;
-      emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing });
+      emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing, shatter: !!f.still, charged: m.charged > 0 });
       hurtFoe(m, f, n, 'ram');
+      if (m.charged > 0) {
+        // the charge sparks on to the nearest other foe
+        const o = nearest(m, f.x, f.z, 25, f);
+        if (o) {
+          emit(m, { t: 'arc', fromXYZ: [f.x, f.y + 1.2, f.z], id: o.id, x: o.x, y: o.y, z: o.z });
+          hurtFoe(m, o, 3, 'arc');
+        }
+      }
       // the craft loses some speed into the foe; a heavy one stops it harder
       const heavy = f.type === 'brute' || f.type === 'nest';
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
@@ -515,6 +573,122 @@
       }
       if (heavy && f.alive && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
     }
+  }
+
+  function nearest(m, x, z, r, not) {
+    let best = null;
+    let bd = r;
+    for (const f of m.foes) {
+      if (!f.alive || f === not) continue;
+      const d = Math.hypot(f.x - x, f.z - z);
+      if (d < bd) {
+        bd = d;
+        best = f;
+      }
+    }
+    return best;
+  }
+
+  /* ── the gun: fires by itself at the best foe in its cone ── */
+  function gun(m, dt) {
+    const G = GUNS[PILOTS[m.pilot].vehicle];
+    const g = m.gun;
+    const c = m.craft;
+    g.cd = Math.max(0, g.cd - dt);
+    if (g.over > 0) {
+      g.over = Math.max(0, g.over - dt);
+      g.heat = g.over / OVERHEAT;
+      if (!g.over) emit(m, { t: 'cooled' });
+    } else g.heat = Math.max(0, g.heat - dt * 0.25);
+    // shells in flight
+    for (const s of m.shells) s.t += dt;
+    for (const s of m.shells.filter((s) => s.t >= G.flight)) {
+      emit(m, { t: 'shell', x: s.x, z: s.z, r: G.splashR });
+      for (const f of m.foes) if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR) hurtFoe(m, f, G.dmg * (f.still ? 2 : 1), 'gun');
+    }
+    m.shells = m.shells.filter((s) => s.t < G.flight);
+    if (g.over || g.cd > 0) return;
+    const fwd = TO.Q.rot(c.q, [0, 0, 1]);
+    const fl = Math.hypot(fwd[0], fwd[2]) || 1;
+    const fx = fwd[0] / fl;
+    const fz = fwd[2] / fl;
+    let best = null;
+    let bs = Infinity;
+    for (const f of m.foes) {
+      if (!f.alive) continue;
+      const dx = f.x - c.p[0];
+      const dz = f.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d > G.range || d < 1) continue;
+      const a = Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1));
+      if (a > G.cone) continue;
+      const s = d + a * 40;
+      if (s < bs) {
+        bs = s;
+        best = f;
+      }
+    }
+    if (!best) return;
+    g.cd = G.every;
+    g.heat += G.heat;
+    m.stats.shots++;
+    const mul = (f) => (f.still ? 2 : 1);
+    const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
+    if (G.kind === 'mortar') {
+      m.shells.push({ id: ++m.uid, x: best.x + best.vx * G.flight, z: best.z + best.vz * G.flight, t: 0, fx: from[0], fy: from[1], fz: from[2] });
+      emit(m, { t: 'shot', kind: G.kind, from, x: best.x, y: best.y, z: best.z });
+    } else if (G.kind === 'lance') {
+      const dx = best.x - c.p[0];
+      const dz = best.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      const ux = dx / d;
+      const uz = dz / d;
+      const end = [c.p[0] + ux * G.range, best.y + 1, c.p[2] + uz * G.range];
+      emit(m, { t: 'shot', kind: G.kind, from, x: end[0], y: end[1] - 1, z: end[2] });
+      for (const f of m.foes) {
+        if (!f.alive) continue;
+        const px = f.x - c.p[0];
+        const pz = f.z - c.p[2];
+        const along = px * ux + pz * uz;
+        if (along < 0 || along > G.range) continue;
+        if (Math.abs(px * uz - pz * ux) < FOES[f.type].r + 0.6) hurtFoe(m, f, G.dmg * mul(f), 'gun');
+      }
+    } else {
+      emit(m, { t: 'shot', kind: G.kind, from, x: best.x, y: best.y, z: best.z });
+      hurtFoe(m, best, G.dmg * mul(best), 'gun');
+      if (G.splash) for (const f of m.foes) if (f.alive && f !== best && Math.hypot(f.x - best.x, f.z - best.z) < G.splashR) hurtFoe(m, f, G.splash * mul(f), 'gun');
+    }
+    if (g.heat >= 1) {
+      g.heat = 1;
+      g.over = OVERHEAT;
+      emit(m, { t: 'overheat' });
+    }
+  }
+
+  /* ── the Slam: a landing after real air shakes the ground; after an Upheaval it is far stronger ── */
+  function slam(m, air) {
+    const c = m.craft;
+    const armed = m.slam > 0;
+    if (air < (armed ? 0.5 : 1.2)) return;
+    const r = armed ? 8 + 2 * m.ranks.M : 6;
+    const dmg = armed ? 3 + 2 * m.ranks.M : 2;
+    m.slam = 0;
+    m.stats.slams++;
+    let n = 0;
+    for (const f of m.foes) {
+      if (!f.alive) continue;
+      const dx = f.x - c.p[0];
+      const dz = f.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d > r) continue;
+      n++;
+      hurtFoe(m, f, dmg * (f.still ? 2 : 1), 'slam');
+      if (f.alive && f.type !== 'nest') {
+        f.vx += (dx / (d || 1)) * 14;
+        f.vz += (dz / (d || 1)) * 14;
+      }
+    }
+    emit(m, { t: 'slam', x: c.p[0], z: c.p[2], r, n, armed });
   }
 
   /* ── one step ── */
@@ -531,6 +705,7 @@
     } else if (m.trick && c.air === 0) {
       const t = m.trick;
       m.trick = null;
+      if (!c.flipped) slam(m, t.t);
       if (c.flipped || t.t < 0.6) return;
       const turns = (x) => Math.floor(Math.abs(x) / (Math.PI * 2) + 0.3);
       const names = [];
@@ -549,6 +724,11 @@
       if (big || names.length) mint(m, 'A', 'air');
       if (names.length) mint(m, 'O', names.join(' + '));
       if (score >= 4) mint(m, 'O', 'combo');
+      if (names.length && (m.gun.heat > 0 || m.gun.over)) {
+        m.gun.heat = 0;
+        m.gun.over = 0;
+        emit(m, { t: 'vent' });
+      }
     }
   }
 
@@ -574,6 +754,9 @@
     }
     stepFoes(m, dt);
     collide(m);
+    gun(m, dt);
+    m.charged = Math.max(0, m.charged - dt);
+    if (m.slam > 0 && m.craft.air === 0 && !m.trick) m.slam = Math.max(0, m.slam - dt);
     // the beat
     const b = m.beat;
     const before = b.t / BEAT;
@@ -610,5 +793,5 @@
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);

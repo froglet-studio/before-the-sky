@@ -164,6 +164,20 @@
       bolts.push({ line, life: 0, a: null, b: null });
     }
     let bi = 0;
+    // straight beams and tracers: thin additive boxes stretched between two points
+    const beamGeo = new THREE.BoxGeometry(1, 1, 1);
+    beamGeo.translate(0, 0, 0.5);
+    const beams = [];
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.visible = false;
+      m.frustumCulled = false;
+      scene.add(m);
+      beams.push({ m, life: 0, max: 1, w: 0.1 });
+    }
+    let bmi = 0;
+    const tmpA = new THREE.Vector3();
+    const tmpB = new THREE.Vector3();
     const jag = (B) => {
       const arr = B.line.geometry.attributes.position.array;
       const [ax, ay, az] = B.a;
@@ -202,7 +216,34 @@
         B.line.visible = true;
         jag(B);
       },
+      /** A straight beam from a to b: a tracer (thin, quick) or a lance (wide, held a moment). */
+      beam(a, b, o) {
+        o = o || {};
+        const B = beams[bmi];
+        bmi = (bmi + 1) % beams.length;
+        tmpA.set(a[0], a[1], a[2]);
+        tmpB.set(b[0], b[1], b[2]);
+        const len = tmpA.distanceTo(tmpB);
+        B.m.position.copy(tmpA);
+        B.m.lookAt(tmpB);
+        B.w = o.width || 0.12;
+        B.m.scale.set(B.w, B.w, len);
+        B.m.material.color.set(o.colour || '#ffffff');
+        B.max = B.life = o.life || 0.08;
+        B.m.visible = true;
+      },
       step(dt) {
+        for (const B of beams) {
+          if (!B.m.visible) continue;
+          B.life -= dt;
+          if (B.life <= 0) {
+            B.m.visible = false;
+            continue;
+          }
+          const u = B.life / B.max;
+          B.m.material.opacity = u;
+          B.m.scale.x = B.m.scale.y = B.w * (0.4 + 0.6 * u);
+        }
         glow.step(dt);
         dust.step(dt);
         for (const R of rings) {

@@ -243,7 +243,7 @@
             sfx('creature-hit', 0.6);
             break;
           case 'hit':
-            if (e.how !== 'ram') sfx('creature-hit', 0.5, 1.1);
+            if (e.how !== 'ram' && (e.how !== 'gun' || Math.random() < 0.3)) sfx('creature-hit', e.how === 'gun' ? 0.3 : 0.5, 1.1);
             break;
           case 'die':
             sfx(e.kind === 'brute' || e.kind === 'nest' ? 'explosion' : ['kill-1', 'kill-3', 'kill-5'][Math.floor(Math.random() * 3)], 0.8);
@@ -277,6 +277,28 @@
             break;
           case 'arc':
             sfx('laser', 0.35, 1.3);
+            break;
+          case 'shot':
+            if (e.kind === 'bolt') sfx('laser', 0.1, 1.9 + Math.random() * 0.2);
+            else if (e.kind === 'scatter') (sfx('impact', 0.6, 1.5), sfx('laser', 0.2, 0.7));
+            else if (e.kind === 'lance') sfx('laser', 0.25, 0.75);
+            else sfx('bump', 0.5, 1.4);
+            break;
+          case 'shell':
+            sfx('explosion', 0.35, 1.3);
+            break;
+          case 'slam':
+            sfx('explosion', e.armed ? 0.8 : 0.4, e.armed ? 0.8 : 1.2);
+            break;
+          case 'burst':
+            sfx('ally-space', 0.6, 0.7);
+            sfx('explosion', 0.4, 1.1);
+            break;
+          case 'overheat':
+            sfx('shield-down', 0.4, 1.4);
+            break;
+          case 'vent':
+            sfx('drift-release', 0.5, 1.4);
             break;
           case 'spawn':
             sfx('spawn', 0.35);
