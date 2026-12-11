@@ -1325,9 +1325,27 @@
     });
     if (m.hull <= 0) end(m, false, "The craft is wrecked.");
   }
+  /* A thrown foe flies for a moment: it cannot steer, and every hit on it lands half again as hard.
+     The first hit in the air is a Juggle feat. */
+  const TOSS_H = 5;
+  const JUGGLE = 1.25;
+  function toss(f, t) {
+    if (FOES[f.type].fly || f.under) return;
+    f.lob = Math.max(f.lob || 0, t);
+    f.lobT = f.lob;
+    f.juggled = false;
+  }
   function hurtFoe(m, f, n, how) {
     if (!f.alive) return;
     const d = FOES[f.type];
+    if (f.lob > 0 && how !== "od" && how !== "quake" && how !== "slam") {
+      n *= JUGGLE;
+      if (!f.juggled) {
+        f.juggled = true;
+        feat(m, 80, 1, "juggle");
+        emit(m, { t: "juggle", id: f.id, x: f.x, y: f.y, z: f.z });
+      }
+    }
     if (d.armour && how === "gun") n *= d.armour;
     if (f.elite === "warded" && how !== "gun" && how !== "ram") n *= 0.6;
     if (f.under) n *= 0.5; // under the ground it is half shielded
@@ -1425,6 +1443,7 @@
           if (f.alive && f.type !== "nest" && !isBoss(f)) {
             f.vx += (dx / (d || 1)) * 22;
             f.vz += (dz / (d || 1)) * 22;
+            toss(f, 1.1);
           }
         }
         for (let k = 0; k < 8; k++) {
@@ -1498,6 +1517,7 @@
         if (f.alive && f.type !== "nest" && !isBoss(f)) {
           f.vx += (dx / (d || 1)) * 16;
           f.vz += (dz / (d || 1)) * 16;
+          toss(f, 0.9);
         }
       }
       for (let k = 0; k < 6; k++) {
@@ -1552,6 +1572,7 @@
       if (f.alive && f.type !== "nest" && !isBoss(f)) {
         f.vx += (dx / d) * 14;
         f.vz += (dz / d) * 14;
+        toss(f, 0.8);
       }
       emit(m, { t: "fold", from, to: c.p.slice() });
     }
@@ -1822,6 +1843,15 @@
       if (!f.alive) continue;
       const d = FOES[f.type];
       f.y = m.land.h(f.x, f.z);
+      if (f.lob > 0) {
+        f.lob = Math.max(0, f.lob - dt);
+        const u = 1 - f.lob / (f.lobT || 1);
+        f.y += 4 * TOSS_H * u * (1 - u);
+        if (f.lob === 0) {
+          f.lobT = 0;
+          emit(m, { t: "thud", id: f.id, x: f.x, y: f.y, z: f.z });
+        }
+      }
       if (d.fly) {
         // in the air out of a ram's reach, unless it has dived
         f.alt =
@@ -1832,6 +1862,14 @@
       }
       if (f.elite === "mending" && m.t - f.hit > 2 && f.hp < f.maxHp)
         f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.08 * dt);
+      if (f.lob > 0) {
+        // in the air it only flies where it was thrown
+        f.vx *= 1 - dt * 0.6;
+        f.vz *= 1 - dt * 0.6;
+        f.x = clamp(f.x + f.vx * dt, 35, 477);
+        f.z = clamp(f.z + f.vz * dt, 35, 477);
+        continue;
+      }
       if (!d.speed || f.still || f.grounded || f.surf) {
         f.vx *= 0.8;
         f.vz *= 0.8;
@@ -2213,6 +2251,7 @@
       if (f.alive && f.type !== "nest" && !isBoss(f)) {
         f.vx += (dx / (d || 1)) * 14;
         f.vz += (dz / (d || 1)) * 14;
+        toss(f, 0.6);
       }
     }
     emit(m, { t: "slam", x: c.p[0], z: c.p[2], r, n, armed });

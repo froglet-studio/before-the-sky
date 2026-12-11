@@ -467,6 +467,11 @@
             "bcast el-M",
           );
         else if (e.t === "overheat") banner("", "gun overheated", "warn");
+        else if (e.t === "juggle")
+          hint(
+            "juggle",
+            "<b>Juggle!</b> A thrown foe takes half again as much from every hit until it lands. Throw them with a slam or a cast, then shoot or jump into them.",
+          );
         else if (e.t === "vent") banner("", "trick vented the gun", "good");
         else if (e.t === "ram" && e.shatter)
           banner("SHATTER", `${e.n} damage`, "bcast el-T");

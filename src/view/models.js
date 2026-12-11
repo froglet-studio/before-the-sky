@@ -870,6 +870,14 @@
         f.z,
       );
       G.rotation.y = f.yaw;
+      // thrown: it tumbles end over end until it lands
+      if (f.lob > 0) {
+        G.tumble = (G.tumble || 0) + dt * 9;
+        G.rotation.x = G.tumble;
+      } else if (G.tumble) {
+        G.tumble = 0;
+        G.rotation.x = 0;
+      }
       held.visible = !!f.still;
       if (f.still) held.rotation.y += dt * 0.6;
       const flash =

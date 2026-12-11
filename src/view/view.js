@@ -496,6 +496,19 @@
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
             break;
           }
+          case "juggle": {
+            fx.ring(e.x, e.y + 1, e.z, {
+              colour: "#ffd34d",
+              r0: 0.5,
+              r1: 4,
+              life: 0.3,
+            });
+            break;
+          }
+          case "thud": {
+            fx.dust(e.x, e.y + 0.3, e.z, { n: 8, speed: 4, life: 0.7 });
+            break;
+          }
           case "smash": {
             fovKick += 3;
             shake = Math.min(1.2, shake + 0.12);

@@ -18,6 +18,7 @@
     ["crown", "Flies above the land and cages you in rings of marks with one gap. Every third drum it dives into a great mark and stays down for a beat: ram it then."],
   ];
   const LAND = [
+    ["Juggling", "A slam, a Quake, a Blink Strike or an Overdrive throws foes into the air. A thrown foe cannot steer, and every hit lands half again as hard until it falls. Jump to ram it up there."],
     ["Marks", "Red circles set before the downbeat. Where you stand at the drum is all that counts: be outside, or in the air."],
     ["Boost pads", "Glowing chevrons. Drive over one for a burst of speed and a feat."],
     ["Launch ramps", "Lanes of a pad and a ramp. Hit them at speed for big air and trick points."],

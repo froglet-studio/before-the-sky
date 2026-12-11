@@ -288,3 +288,11 @@ Seven groves of four to six violet spires stand on dry ground in every country, 
 Bars after the change: every physics and game bar passes. The autopilot smashes about one spire a run, so balance is unchanged; a person aiming at them gains a few shards and a faster Overdrive.
 
 What died: spires that block the craft until rammed hard. Stopping dead on a misjudged crystal is the opposite of the flow the rest of the drive rewards.
+
+## Round 26: juggling
+
+A slam, a Quake, a Blink Strike or an Overdrive now throws the foes it hits about 5 m into the air for half a second to a second. A thrown foe tumbles, cannot steer, and takes a quarter more from every gun, Arc, rift or ram until it lands; the first hit in the air is an 80-point Juggle feat. A ram has to meet it in the air, so a jump into a thrown pack is the move. Fliers and burrowers underground cannot be thrown.
+
+Bars: every bar passes (tier 3 50–80%, expedition 50–81%, heat 3 44% vs 61%). Throwing alone lifted Nedira's tier 3 from 75% to 85% (thrown foes are out of the fight for a moment, and her hauler slams most), and with a half-again bonus her expedition reached 88%, over the bar. Kept: a quarter bonus, and the hauler's slam throws for 0.6 s instead of 0.8. Lowering her hull did nothing, since her losses are to the clock.
+
+What died: the half-again juggle bonus (over the bar for Nedira), and thrown foes that drop their marks (it made slams a hard counter to every mark, against the pillar that no single answer settles a problem).

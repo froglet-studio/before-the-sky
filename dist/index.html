@@ -4423,9 +4423,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     });
     if (m.hull <= 0) end(m, false, "The craft is wrecked.");
   }
+  /* A thrown foe flies for a moment: it cannot steer, and every hit on it lands half again as hard.
+     The first hit in the air is a Juggle feat. */
+  const TOSS_H = 5;
+  function toss(f, t) {
+    if (FOES[f.type].fly || f.under) return;
+    f.lob = Math.max(f.lob || 0, t);
+    f.lobT = f.lob;
+    f.juggled = false;
+  }
   function hurtFoe(m, f, n, how) {
     if (!f.alive) return;
     const d = FOES[f.type];
+    if (f.lob > 0 && how !== "od" && how !== "quake" && how !== "slam") {
+      n *= 1.5;
+      if (!f.juggled) {
+        f.juggled = true;
+        feat(m, 80, 1, "juggle");
+        emit(m, { t: "juggle", id: f.id, x: f.x, y: f.y, z: f.z });
+      }
+    }
     if (d.armour && how === "gun") n *= d.armour;
     if (f.elite === "warded" && how !== "gun" && how !== "ram") n *= 0.6;
     if (f.under) n *= 0.5; // under the ground it is half shielded
@@ -4523,6 +4540,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (f.alive && f.type !== "nest" && !isBoss(f)) {
             f.vx += (dx / (d || 1)) * 22;
             f.vz += (dz / (d || 1)) * 22;
+            toss(f, 1.1);
           }
         }
         for (let k = 0; k < 8; k++) {
@@ -4596,6 +4614,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (f.alive && f.type !== "nest" && !isBoss(f)) {
           f.vx += (dx / (d || 1)) * 16;
           f.vz += (dz / (d || 1)) * 16;
+          toss(f, 0.9);
         }
       }
       for (let k = 0; k < 6; k++) {
@@ -4650,6 +4669,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (f.alive && f.type !== "nest" && !isBoss(f)) {
         f.vx += (dx / d) * 14;
         f.vz += (dz / d) * 14;
+        toss(f, 0.8);
       }
       emit(m, { t: "fold", from, to: c.p.slice() });
     }
@@ -4920,6 +4940,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!f.alive) continue;
       const d = FOES[f.type];
       f.y = m.land.h(f.x, f.z);
+      if (f.lob > 0) {
+        f.lob = Math.max(0, f.lob - dt);
+        const u = 1 - f.lob / (f.lobT || 1);
+        f.y += 4 * TOSS_H * u * (1 - u);
+        if (f.lob === 0) {
+          f.lobT = 0;
+          emit(m, { t: "thud", id: f.id, x: f.x, y: f.y, z: f.z });
+        }
+      }
       if (d.fly) {
         // in the air out of a ram's reach, unless it has dived
         f.alt =
@@ -4930,6 +4959,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (f.elite === "mending" && m.t - f.hit > 2 && f.hp < f.maxHp)
         f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.08 * dt);
+      if (f.lob > 0) {
+        // in the air it only flies where it was thrown
+        f.vx *= 1 - dt * 0.6;
+        f.vz *= 1 - dt * 0.6;
+        f.x = clamp(f.x + f.vx * dt, 35, 477);
+        f.z = clamp(f.z + f.vz * dt, 35, 477);
+        continue;
+      }
       if (!d.speed || f.still || f.grounded || f.surf) {
         f.vx *= 0.8;
         f.vz *= 0.8;
@@ -5311,6 +5348,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (f.alive && f.type !== "nest" && !isBoss(f)) {
         f.vx += (dx / (d || 1)) * 14;
         f.vz += (dz / (d || 1)) * 14;
+        toss(f, 0.8);
       }
     }
     emit(m, { t: "slam", x: c.p[0], z: c.p[2], r, n, armed });
@@ -7842,6 +7880,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         f.z,
       );
       G.rotation.y = f.yaw;
+      // thrown: it tumbles end over end until it lands
+      if (f.lob > 0) {
+        G.tumble = (G.tumble || 0) + dt * 9;
+        G.rotation.x = G.tumble;
+      } else if (G.tumble) {
+        G.tumble = 0;
+        G.rotation.x = 0;
+      }
       held.visible = !!f.still;
       if (f.still) held.rotation.y += dt * 0.6;
       const flash =
@@ -8932,6 +8978,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               life: 0.6,
             });
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
+            break;
+          }
+          case "juggle": {
+            fx.ring(e.x, e.y + 1, e.z, {
+              colour: "#ffd34d",
+              r0: 0.5,
+              r1: 4,
+              life: 0.3,
+            });
+            break;
+          }
+          case "thud": {
+            fx.dust(e.x, e.y + 0.3, e.z, { n: 8, speed: 4, life: 0.7 });
             break;
           }
           case "smash": {
@@ -10760,6 +10819,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "strike":
             sfx("laser", 0.35, 0.6 + Math.random() * 0.3);
             break;
+          case "juggle":
+            sfx("switch", 0.45, 1.5);
+            break;
           case "smash":
             sfx("crystal", 0.55, 0.8 + Math.random() * 0.5);
             break;
@@ -11313,6 +11375,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             "bcast el-M",
           );
         else if (e.t === "overheat") banner("", "gun overheated", "warn");
+        else if (e.t === "juggle")
+          hint(
+            "juggle",
+            "<b>Juggle!</b> A thrown foe takes half again as much from every hit until it lands. Throw them with a slam or a cast, then shoot or jump into them.",
+          );
         else if (e.t === "vent") banner("", "trick vented the gun", "good");
         else if (e.t === "ram" && e.shatter)
           banner("SHATTER", `${e.n} damage`, "bcast el-T");
@@ -11740,6 +11807,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["crown", "Flies above the land and cages you in rings of marks with one gap. Every third drum it dives into a great mark and stays down for a beat: ram it then."],
   ];
   const LAND = [
+    ["Juggling", "A slam, a Quake, a Blink Strike or an Overdrive throws foes into the air. A thrown foe cannot steer, and every hit lands half again as hard until it falls. Jump to ram it up there."],
     ["Marks", "Red circles set before the downbeat. Where you stand at the drum is all that counts: be outside, or in the air."],
     ["Boost pads", "Glowing chevrons. Drive over one for a burst of speed and a feat."],
     ["Launch ramps", "Lanes of a pad and a ramp. Hit them at speed for big air and trick points."],
