@@ -168,6 +168,7 @@
     let spiresM = null; // one instanced mesh of every crystal spire
     let relicsM = []; // the weapon crates, one group each
     let podsM = []; // the ember pods
+    let ringsM = []; // the sky rings
     let convoyM = null;
     let allyM = null;
     let mission = null;
@@ -285,6 +286,8 @@
       relicsM = [];
       podsM.forEach((o) => scene.remove(o));
       podsM = [];
+      ringsM.forEach((o) => scene.remove(o));
+      ringsM = [];
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
       if (allyM) scene.remove(allyM);
@@ -446,6 +449,13 @@
         spiresM.shown = m.spires.map(() => true);
         scene.add(spiresM);
       }
+      ringsM = (m.rings || []).map((r) => {
+        const o = TO.Models.ring();
+        o.position.set(r.x, r.y, r.z);
+        o.rotation.y = r.yaw;
+        scene.add(o);
+        return o;
+      });
       podsM = (m.pods || []).map((p) => {
         const o = TO.Models.pod();
         o.position.set(p.x, groundY(p.x, p.z), p.z);
@@ -468,6 +478,10 @@
       const c = m.craft;
       for (const e of events) {
         switch (e.t) {
+          case "ring":
+            fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
+            fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });
+            break;
           case "pod": {
             const y = groundY(e.x, e.z);
             fx.glow(e.x, y + 1.5, e.z, { n: 80, speed: 18, colour: "#ff7a2a", size: 0.9, life: 0.7, up: 0.6 });
@@ -1541,6 +1555,7 @@
         );
         convoyM.lamp.scale.setScalar(1 + 0.25 * Math.sin(t * 4) + hurt);
       }
+      (m.rings || []).forEach((r, i) => ringsM[i] && ringsM[i].tick(t + i, r.cd > m.t));
       (m.pods || []).forEach((p, i) => {
         const o = podsM[i];
         if (!o) return;
@@ -1690,8 +1705,14 @@
       }
     }
 
+    let lookYaw = 0;
+    let lookPitch = 0;
+    let lookIn = [0, 0];
     function cameraChase(m, dt) {
       const c = m.craft;
+      // the right stick: swing the camera round (up to behind-the-front) and up or down, easing back when let go
+      lookYaw += (lookIn[0] * Math.PI * 0.95 - lookYaw) * (1 - Math.exp(-dt * 8));
+      lookPitch += (lookIn[1] - lookPitch) * (1 - Math.exp(-dt * 8));
       const speed = Math.hypot(c.v[0], c.v[2]);
       const fwd = TO.Q.rot(c.q, [0, 0, 1]);
       // aim along the motion when moving fast, along the nose when slow
@@ -1705,9 +1726,17 @@
       const hl = Math.hypot(hx, hz) || 1;
       hx /= hl;
       hz /= hl;
+      if (Math.abs(lookYaw) > 0.001) {
+        const cy = Math.cos(lookYaw);
+        const sy = Math.sin(lookYaw);
+        const nx = hx * cy + hz * sy;
+        const nz = -hx * sy + hz * cy;
+        hx = nx;
+        hz = nz;
+      }
       const dist = 7.5 + c.spec.half[2] + speed * 0.09;
       const height =
-        2.8 + c.spec.half[2] * 0.4 + c.spec.rest * 0.8 + speed * 0.03;
+        2.8 + c.spec.half[2] * 0.4 + c.spec.rest * 0.8 + speed * 0.03 + lookPitch * 4;
       const want = new THREE.Vector3(
         c.p[0] - hx * dist,
         c.p[1] + height,
@@ -1837,6 +1866,7 @@
       resize,
       fx,
       shakeBy: (n) => (shake = Math.min(1.2, shake + n)),
+      look: (x, y) => (lookIn = [x || 0, y || 0]),
     };
   }
 

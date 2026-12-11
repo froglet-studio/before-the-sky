@@ -180,7 +180,7 @@
         const lx = Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0;
         const ly = Math.abs(gp.axes[1]) > 0.2 ? gp.axes[1] : 0;
         const thr = v(7) - v(6);
-        if (Math.abs(thr) > 0.05 || lx || b.some(Boolean)) usingPad = true;
+        if (Math.abs(thr) > 0.05 || lx || b.some(Boolean) || Math.abs(gp.axes[2] || 0) > 0.3 || Math.abs(gp.axes[3] || 0) > 0.3) usingPad = true;
         if (usingPad) {
           out.throttle = thr;
           out.steer = Math.sign(lx) * Math.pow(Math.abs(lx), 1.6);
@@ -188,6 +188,11 @@
           steerS = out.steer;
           out.focus = out.focus || b[10];
           out.brake = v(6) > 0.3;
+          // the right stick looks about: the camera swings round the craft and springs back when let go
+          const rx = gp.axes.length > 2 && Math.abs(gp.axes[2]) > 0.2 ? gp.axes[2] : 0;
+          const ry = gp.axes.length > 3 && Math.abs(gp.axes[3]) > 0.2 ? gp.axes[3] : 0;
+          out.lookX = rx;
+          out.lookY = ry;
         }
         // A hop · X Arc · Y Upheaval · B Fold · LB Still · RB Boost · View right · Start pause
         if (hit(0)) out.act = "hop";

@@ -384,3 +384,15 @@ Twelve clusters of volatile crystal stand near the goals, some in pairs. A pod b
 Cost: pods are flat damage, so they were worth most where foes are toughest. Heat 3 rose to 44% won against 53% at heat 0, failing the bar that heat must cost 15 points, and the extra kills pushed shards at a haven to 60.2. A harder expedition now has drier land, 12 − 2 × heat pods (6 at heat 3), and a spire gives a shard every fourth smash rather than every third. That left shards at 60.2, so a pod's blast now burns what its victims carried: a cheap kill, but no loot, which is a choice rather than a free win.
 
 Died: pods that hurt the craft too (a trap the player trips more often than the foes do); pods that come back (the land would fill with free bombs and the goals would stop mattering).
+
+## Round 41: sky rings
+
+Each of the six ramp lanes now has a hoop of light hung in its arc, 33 m past the pad and 4–5 m up. Flying through it gives 250 points and 1.4 s of boost, and it rests 3 s. Driven straight at the ramp from 20 m back, the craft threads it about two times in three (Tidestrider rarely, as it jumps low), so it rewards a fast, straight approach and some air control rather than handing out points. A ring is tested by the segment the craft moved through in a step, so a fast craft cannot skip it between steps.
+
+Died: chains of rings across the open land (they pulled the player away from the goals, and with posts, crates, pods and spires there is enough to route through); rings that refill the dice (a resource on top of boost and points that would bend the dice economy).
+
+## Round 42: the right stick looks around
+
+Garrett plays with a pad, and the right stick did nothing. It now swings the chase camera round the craft, up to nearly the front at full tilt, and tips it up or down; let go and it eases back behind. Checking a Marauder on your flank or the lane behind no longer means turning the car. Moving only the right stick also switches the HUD to pad glyphs.
+
+Died: a free-look camera that stays where it was left (the chase view is what makes the driving readable, so it must come back by itself).

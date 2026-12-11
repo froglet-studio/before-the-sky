@@ -483,6 +483,10 @@
           case "relicEnd":
             sfx("switch", 0.35, 0.7);
             break;
+          case "ring":
+            sfx("switch", 0.55, 1.8);
+            sfx("speed-burst", 0.45, 1.3);
+            break;
           case "pod":
             sfx("explosion", 0.7, 0.8 + Math.random() * 0.2);
             break;

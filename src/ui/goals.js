@@ -17,6 +17,7 @@
     { id: "arsenal", name: "Arsenal", text: "Take 3 weapon crates in one mission.", test: (m) => m.stats.relics >= 3 },
     { id: "pods", name: "Chain reaction", text: "Burst 4 ember pods in one mission.", test: (m) => m.stats.pods >= 4 },
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
+    { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
     { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },
@@ -40,6 +41,7 @@
     { id: "#ff5fd2", name: "Orchid", need: 8 },
     { id: "#fff3c4", name: "Pearl", need: 11 },
     { id: "#3a3550", name: "Obsidian", need: 14 },
+    { id: "#ffd84a", name: "Sunflare", need: 17 },
   ];
 
   function load() {

@@ -227,6 +227,7 @@
         else if (e.t === "smash") input.rumble(0.25, 0.3, 90);
         else if (e.t === "relic") input.rumble(0.6, 0.5, 220);
         else if (e.t === "pod") input.rumble(0.7, 0.6, 200);
+        else if (e.t === "ring") input.rumble(0.3, 0.5, 120);
         else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
         else if (e.t === "rage") input.rumble(1, 0.6, 700, true);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);
@@ -416,6 +417,7 @@
           hud.banner("FIRST DRIVE DONE", "the land is yours: try an expedition", "big good");
           audio.sfx("score", 0.8);
         }
+        view.look(inp.lookX, inp.lookY);
         view.frame(m, events, dt * slow, "chase");
         hud.root.classList.toggle("pad", input.usingPad());
         hud.update(m, events, dt, focus);

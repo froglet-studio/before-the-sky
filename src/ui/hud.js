@@ -482,6 +482,8 @@
             "glide",
             `<b>Glide.</b> While you are in the air, press <b>${root.classList.contains("pad") ? "A" : "Space"}</b> again to spread the wings: one glide a jump, and the stick still steers.`,
           );
+        else if (e.t === "ring")
+          hint("ring", "<b>Sky ring.</b> Fly through one past a ramp for points and a burst of boost. Hit the ramp fast and straight.");
         else if (e.t === "pod")
           hint("pod", "<b>Ember pod.</b> It bursts on a ram, a shot, or a foe's blow, and throws every foe near it, though it burns the shards they carried. Lure them in first: your gun picks a pod with two foes beside it.");
         else if (e.t === "smash")

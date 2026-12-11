@@ -549,6 +549,7 @@
       pods: [], // ember pods: { id, x, z, up } — burst when rammed, shot, or struck by a mark
       relic: null, // the borrowed weapon: { kind, t } seconds left
       pads: [], // boost pads: { id, x, z, yaw, cd }
+      rings: [], // sky rings past the ramps: { id, x, y, z, yaw, cd }
       spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
       beat: { n: 0, t: 0, planted: false },
@@ -595,6 +596,7 @@
         pads: 0,
         relics: 0,
         pods: 0,
+        rings: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -808,6 +810,11 @@
           dur: 0.001,
         });
         lanes++;
+        // a ring of light hangs in the arc past the ramp: fly through it
+        const rx = x + fx * 33;
+        const rz = z + fz * 33;
+        const ry = Math.max(m.land.h(rx, rz) + 4, m.land.h(x, z) + 5);
+        m.rings.push({ id: m.rings.length, x: rx, y: ry, z: rz, yaw, cd: 0 });
       } else pads++;
     }
     TO.Land.step(m.land, 0.01);
@@ -2166,6 +2173,29 @@
     c.w[0] *= k;
     c.w[2] *= k;
   }
+  /* a sky ring: pass through its disc (radius RING_R) in the air for a feat and a burst of boost */
+  const RING_R = 3.8;
+  function stepRings(m, prev) {
+    const c = m.craft;
+    for (const r of m.rings) {
+      if (m.t < r.cd) continue;
+      const fx = Math.sin(r.yaw);
+      const fz = Math.cos(r.yaw);
+      const a = (prev[0] - r.x) * fx + (prev[2] - r.z) * fz;
+      const b = (c.p[0] - r.x) * fx + (c.p[2] - r.z) * fz;
+      if ((a < 0) === (b < 0)) continue; // did not cross the ring's plane this step
+      const u = a / (a - b || 1);
+      const px = prev[0] + (c.p[0] - prev[0]) * u;
+      const py = prev[1] + (c.p[1] - prev[1]) * u;
+      const pz = prev[2] + (c.p[2] - prev[2]) * u;
+      if (Math.hypot(px - r.x, py - r.y, pz - r.z) > RING_R) continue;
+      r.cd = m.t + 3;
+      c.boost = Math.max(c.boost, 1.4);
+      m.stats.rings++;
+      feat(m, 250, 1, "ring");
+      emit(m, { t: "ring", id: r.id, x: r.x, y: r.y, z: r.z });
+    }
+  }
   function stepPads(m) {
     const c = m.craft;
     for (const p of m.pads) {
@@ -2744,7 +2774,9 @@
     m.t += dt;
     m.tick++;
     const wasAir = m.craft.air;
+    const prevP = m.craft.p.slice();
     TO.Craft.step(m.craft, m.land, input, dt);
+    stepRings(m, prevP);
     if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);

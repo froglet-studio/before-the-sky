@@ -3857,6 +3857,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       pods: [], // ember pods: { id, x, z, up } — burst when rammed, shot, or struck by a mark
       relic: null, // the borrowed weapon: { kind, t } seconds left
       pads: [], // boost pads: { id, x, z, yaw, cd }
+      rings: [], // sky rings past the ramps: { id, x, y, z, yaw, cd }
       spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
       beat: { n: 0, t: 0, planted: false },
@@ -3903,6 +3904,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pads: 0,
         relics: 0,
         pods: 0,
+        rings: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -4116,6 +4118,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           dur: 0.001,
         });
         lanes++;
+        // a ring of light hangs in the arc past the ramp: fly through it
+        const rx = x + fx * 33;
+        const rz = z + fz * 33;
+        const ry = Math.max(m.land.h(rx, rz) + 4, m.land.h(x, z) + 5);
+        m.rings.push({ id: m.rings.length, x: rx, y: ry, z: rz, yaw, cd: 0 });
       } else pads++;
     }
     TO.Land.step(m.land, 0.01);
@@ -5474,6 +5481,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     c.w[0] *= k;
     c.w[2] *= k;
   }
+  /* a sky ring: pass through its disc (radius RING_R) in the air for a feat and a burst of boost */
+  const RING_R = 3.8;
+  function stepRings(m, prev) {
+    const c = m.craft;
+    for (const r of m.rings) {
+      if (m.t < r.cd) continue;
+      const fx = Math.sin(r.yaw);
+      const fz = Math.cos(r.yaw);
+      const a = (prev[0] - r.x) * fx + (prev[2] - r.z) * fz;
+      const b = (c.p[0] - r.x) * fx + (c.p[2] - r.z) * fz;
+      if ((a < 0) === (b < 0)) continue; // did not cross the ring's plane this step
+      const u = a / (a - b || 1);
+      const px = prev[0] + (c.p[0] - prev[0]) * u;
+      const py = prev[1] + (c.p[1] - prev[1]) * u;
+      const pz = prev[2] + (c.p[2] - prev[2]) * u;
+      if (Math.hypot(px - r.x, py - r.y, pz - r.z) > RING_R) continue;
+      r.cd = m.t + 3;
+      c.boost = Math.max(c.boost, 1.4);
+      m.stats.rings++;
+      feat(m, 250, 1, "ring");
+      emit(m, { t: "ring", id: r.id, x: r.x, y: r.y, z: r.z });
+    }
+  }
   function stepPads(m) {
     const c = m.craft;
     for (const p of m.pads) {
@@ -6052,7 +6082,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.t += dt;
     m.tick++;
     const wasAir = m.craft.air;
+    const prevP = m.craft.p.slice();
     TO.Craft.step(m.craft, m.land, input, dt);
+    stepRings(m, prevP);
     if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);
@@ -9130,7 +9162,33 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return g;
   }
 
-  TO.Models = { craft, foe, post, cache, rift, shell, relic, pod, RELIC_COL, EL, FOE_GLOW };
+  /** A sky ring: a hoop of light hung in the air past a ramp. */
+  function ring() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffe36a", transparent: true, opacity: 0.9 });
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.22, 8, 40), mat);
+    g.add(hoop);
+    const inner = new THREE.Mesh(
+      new THREE.TorusGeometry(3.3, 0.06, 6, 40),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6 }),
+    );
+    g.add(inner);
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: glowTex(), color: "#ffd84a", transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    halo.scale.setScalar(11);
+    g.add(halo);
+    g.tick = (t, spent) => {
+      inner.rotation.z = t * 1.5;
+      mat.opacity = spent ? 0.18 : 0.75 + 0.2 * Math.sin(t * 5);
+      halo.material.opacity = spent ? 0.05 : 0.35;
+      const s = 1 + (spent ? 0 : 0.04 * Math.sin(t * 5));
+      hoop.scale.setScalar(s);
+    };
+    return g;
+  }
+
+  TO.Models = { craft, foe, post, cache, rift, shell, relic, pod, ring, RELIC_COL, EL, FOE_GLOW };
 })(typeof window !== "undefined" ? window : globalThis);
 
 ;
@@ -9634,6 +9692,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let spiresM = null; // one instanced mesh of every crystal spire
     let relicsM = []; // the weapon crates, one group each
     let podsM = []; // the ember pods
+    let ringsM = []; // the sky rings
     let convoyM = null;
     let allyM = null;
     let mission = null;
@@ -9751,6 +9810,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       relicsM = [];
       podsM.forEach((o) => scene.remove(o));
       podsM = [];
+      ringsM.forEach((o) => scene.remove(o));
+      ringsM = [];
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
       if (allyM) scene.remove(allyM);
@@ -9912,6 +9973,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         spiresM.shown = m.spires.map(() => true);
         scene.add(spiresM);
       }
+      ringsM = (m.rings || []).map((r) => {
+        const o = TO.Models.ring();
+        o.position.set(r.x, r.y, r.z);
+        o.rotation.y = r.yaw;
+        scene.add(o);
+        return o;
+      });
       podsM = (m.pods || []).map((p) => {
         const o = TO.Models.pod();
         o.position.set(p.x, groundY(p.x, p.z), p.z);
@@ -9934,6 +10002,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const c = m.craft;
       for (const e of events) {
         switch (e.t) {
+          case "ring":
+            fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
+            fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });
+            break;
           case "pod": {
             const y = groundY(e.x, e.z);
             fx.glow(e.x, y + 1.5, e.z, { n: 80, speed: 18, colour: "#ff7a2a", size: 0.9, life: 0.7, up: 0.6 });
@@ -11007,6 +11079,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         );
         convoyM.lamp.scale.setScalar(1 + 0.25 * Math.sin(t * 4) + hurt);
       }
+      (m.rings || []).forEach((r, i) => ringsM[i] && ringsM[i].tick(t + i, r.cd > m.t));
       (m.pods || []).forEach((p, i) => {
         const o = podsM[i];
         if (!o) return;
@@ -11156,8 +11229,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
 
+    let lookYaw = 0;
+    let lookPitch = 0;
+    let lookIn = [0, 0];
     function cameraChase(m, dt) {
       const c = m.craft;
+      // the right stick: swing the camera round (up to behind-the-front) and up or down, easing back when let go
+      lookYaw += (lookIn[0] * Math.PI * 0.95 - lookYaw) * (1 - Math.exp(-dt * 8));
+      lookPitch += (lookIn[1] - lookPitch) * (1 - Math.exp(-dt * 8));
       const speed = Math.hypot(c.v[0], c.v[2]);
       const fwd = TO.Q.rot(c.q, [0, 0, 1]);
       // aim along the motion when moving fast, along the nose when slow
@@ -11171,9 +11250,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const hl = Math.hypot(hx, hz) || 1;
       hx /= hl;
       hz /= hl;
+      if (Math.abs(lookYaw) > 0.001) {
+        const cy = Math.cos(lookYaw);
+        const sy = Math.sin(lookYaw);
+        const nx = hx * cy + hz * sy;
+        const nz = -hx * sy + hz * cy;
+        hx = nx;
+        hz = nz;
+      }
       const dist = 7.5 + c.spec.half[2] + speed * 0.09;
       const height =
-        2.8 + c.spec.half[2] * 0.4 + c.spec.rest * 0.8 + speed * 0.03;
+        2.8 + c.spec.half[2] * 0.4 + c.spec.rest * 0.8 + speed * 0.03 + lookPitch * 4;
       const want = new THREE.Vector3(
         c.p[0] - hx * dist,
         c.p[1] + height,
@@ -11303,6 +11390,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       resize,
       fx,
       shakeBy: (n) => (shake = Math.min(1.2, shake + n)),
+      look: (x, y) => (lookIn = [x || 0, y || 0]),
     };
   }
 
@@ -11530,7 +11618,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const lx = Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0;
         const ly = Math.abs(gp.axes[1]) > 0.2 ? gp.axes[1] : 0;
         const thr = v(7) - v(6);
-        if (Math.abs(thr) > 0.05 || lx || b.some(Boolean)) usingPad = true;
+        if (Math.abs(thr) > 0.05 || lx || b.some(Boolean) || Math.abs(gp.axes[2] || 0) > 0.3 || Math.abs(gp.axes[3] || 0) > 0.3) usingPad = true;
         if (usingPad) {
           out.throttle = thr;
           out.steer = Math.sign(lx) * Math.pow(Math.abs(lx), 1.6);
@@ -11538,6 +11626,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           steerS = out.steer;
           out.focus = out.focus || b[10];
           out.brake = v(6) > 0.3;
+          // the right stick looks about: the camera swings round the craft and springs back when let go
+          const rx = gp.axes.length > 2 && Math.abs(gp.axes[2]) > 0.2 ? gp.axes[2] : 0;
+          const ry = gp.axes.length > 3 && Math.abs(gp.axes[3]) > 0.2 ? gp.axes[3] : 0;
+          out.lookX = rx;
+          out.lookY = ry;
         }
         // A hop · X Arc · Y Upheaval · B Fold · LB Still · RB Boost · View right · Start pause
         if (hit(0)) out.act = "hop";
@@ -12125,6 +12218,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "relicEnd":
             sfx("switch", 0.35, 0.7);
             break;
+          case "ring":
+            sfx("switch", 0.55, 1.8);
+            sfx("speed-burst", 0.45, 1.3);
+            break;
           case "pod":
             sfx("explosion", 0.7, 0.8 + Math.random() * 0.2);
             break;
@@ -12696,6 +12793,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             "glide",
             `<b>Glide.</b> While you are in the air, press <b>${root.classList.contains("pad") ? "A" : "Space"}</b> again to spread the wings: one glide a jump, and the stick still steers.`,
           );
+        else if (e.t === "ring")
+          hint("ring", "<b>Sky ring.</b> Fly through one past a ramp for points and a burst of boost. Hit the ramp fast and straight.");
         else if (e.t === "pod")
           hint("pod", "<b>Ember pod.</b> It bursts on a ram, a shot, or a foe's blow, and throws every foe near it, though it burns the shards they carried. Lure them in first: your gun picks a pod with two foes beside it.");
         else if (e.t === "smash")
@@ -13185,6 +13284,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["Caches", "Glowing crates of shards. Drive through to take them."],
     ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every fourth one gives a shard. On a boost or in the air you lose no speed."],
     ["Weapon crates", "Armoured boxes under a pillar of light. Drive through one and your gun becomes a heavy weapon for 10 s that gathers no heat: the Storm Rail beam, the Swarm Pod darts or the Quake Mortar, which tosses what it hits. The crate refills in 45 s with the next of the three."],
+    ["Sky rings", "Hoops of light hung in the arc past each ramp. Fly through one for 250 points and a burst of boost; hit the ramp fast and straight. A ring rests 3 s after it is used."],
     ["Ember pods", "Clusters of swollen orange crystal near the goals. Ram one, shoot it, or let a foe's blow land on it, and it bursts for 7 to every foe within 8 m and throws them, setting off any pod beside it. It never hurts you, but its blast burns any shards the foes carried. Your gun picks a pod with two or more foes about it."],
   ];
   const MISSIONS = [
@@ -13270,6 +13370,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "arsenal", name: "Arsenal", text: "Take 3 weapon crates in one mission.", test: (m) => m.stats.relics >= 3 },
     { id: "pods", name: "Chain reaction", text: "Burst 4 ember pods in one mission.", test: (m) => m.stats.pods >= 4 },
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
+    { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
     { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },
@@ -13293,6 +13394,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "#ff5fd2", name: "Orchid", need: 8 },
     { id: "#fff3c4", name: "Pearl", need: 11 },
     { id: "#3a3550", name: "Obsidian", need: 14 },
+    { id: "#ffd84a", name: "Sunflare", need: 17 },
   ];
 
   function load() {
@@ -13480,6 +13582,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["Drift turbo", "hold Ctrl, let go", "hold LT while steering, let go"],
     ["Overdrive (when full)", "F", "R3 (right stick click)"],
     ["Focus (slow time)", "hold Q", "left stick click"],
+    ["Look around", "—", "right stick"],
     ["Pause", "Esc", "Start"],
   ];
 
@@ -14345,6 +14448,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === "smash") input.rumble(0.25, 0.3, 90);
         else if (e.t === "relic") input.rumble(0.6, 0.5, 220);
         else if (e.t === "pod") input.rumble(0.7, 0.6, 200);
+        else if (e.t === "ring") input.rumble(0.3, 0.5, 120);
         else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
         else if (e.t === "rage") input.rumble(1, 0.6, 700, true);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);
@@ -14534,6 +14638,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           hud.banner("FIRST DRIVE DONE", "the land is yours: try an expedition", "big good");
           audio.sfx("score", 0.8);
         }
+        view.look(inp.lookX, inp.lookY);
         view.frame(m, events, dt * slow, "chase");
         hud.root.classList.toggle("pad", input.usingPad());
         hud.update(m, events, dt, focus);

@@ -26,6 +26,7 @@
     ["Drift turbo", "hold Ctrl, let go", "hold LT while steering, let go"],
     ["Overdrive (when full)", "F", "R3 (right stick click)"],
     ["Focus (slow time)", "hold Q", "left stick click"],
+    ["Look around", "—", "right stick"],
     ["Pause", "Esc", "Start"],
   ];
 

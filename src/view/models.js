@@ -1418,5 +1418,31 @@
     return g;
   }
 
-  TO.Models = { craft, foe, post, cache, rift, shell, relic, pod, RELIC_COL, EL, FOE_GLOW };
+  /** A sky ring: a hoop of light hung in the air past a ramp. */
+  function ring() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffe36a", transparent: true, opacity: 0.9 });
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.22, 8, 40), mat);
+    g.add(hoop);
+    const inner = new THREE.Mesh(
+      new THREE.TorusGeometry(3.3, 0.06, 6, 40),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6 }),
+    );
+    g.add(inner);
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: glowTex(), color: "#ffd84a", transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    halo.scale.setScalar(11);
+    g.add(halo);
+    g.tick = (t, spent) => {
+      inner.rotation.z = t * 1.5;
+      mat.opacity = spent ? 0.18 : 0.75 + 0.2 * Math.sin(t * 5);
+      halo.material.opacity = spent ? 0.05 : 0.35;
+      const s = 1 + (spent ? 0 : 0.04 * Math.sin(t * 5));
+      hoop.scale.setScalar(s);
+    };
+    return g;
+  }
+
+  TO.Models = { craft, foe, post, cache, rift, shell, relic, pod, ring, RELIC_COL, EL, FOE_GLOW };
 })(typeof window !== "undefined" ? window : globalThis);
