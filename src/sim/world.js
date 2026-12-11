@@ -30,7 +30,7 @@
   const TIERS = {
     1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger', 'leaper'] },
     2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'leaper', 'brute', 'shellback'] },
-    3: { posts: 6, clock: 22, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'leaper', 'stinger', 'stinger', 'brute', 'shellback'] },
+    3: { posts: 6, clock: 21, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'leaper', 'stinger', 'stinger', 'brute', 'shellback'] },
   };
 
   const FOES = {
@@ -43,7 +43,7 @@
     // armoured: guns barely scratch it, so it wants a ram, a slam or a cast
     shellback: { hp: 14, speed: 7, r: 2.0, reach: 28, zone: 7, dmg: 4, name: 'Shellback', armour: 0.35 },
     // the boss: shielded by every unlit anchor post; stomps and furrows, and calls its brood
-    maw: { hp: 80, speed: 6.5, r: 6, reach: 95, zone: 13, dmg: 5, name: 'The Maw', heavy: true, leash: 45 },
+    maw: { hp: 95, speed: 6.5, r: 6, reach: 95, zone: 13, dmg: 5, name: 'The Maw', heavy: true, leash: 45 },
   };
 
   /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
@@ -75,6 +75,14 @@
       name: 'Still',
       text: (r) => `Foes within ${35 + 5 * r} m are held until the downbeat and their marks fade. Held foes shatter: rams and fire on them hit ×2.`,
     },
+  };
+
+  /* Overdrive: each element's great working, when the meter is full. */
+  const OVERDRIVES = {
+    M: { name: 'Cataclysm', text: 'The ground breaks in a 28 m ring: 8 to every foe in it, and they are thrown.' },
+    C: { name: 'Tempest', text: 'For 5 s lightning falls on a foe within 60 m every third of a second, 3 a strike.' },
+    S: { name: 'Sunder', text: 'Three rifts tear open along your road ahead; each drags foes in and bursts at the downbeat for 10.' },
+    T: { name: 'Stasis', text: 'Every foe within 90 m is held until the next downbeat, their marks gone; held foes shatter.' },
   };
 
   /* Each vehicle's own gun. It fires by itself at the nearest foe inside its cone and range, and heats as it
@@ -140,6 +148,10 @@
       rifts: [], // Fold rifts: { id, x, z, r, dmg }
       charged: 0, // seconds of Arc charge left
       score: 0,
+      od: 0, // Overdrive, 0..1: feats fill it; full, it unleashes the pilot's element
+      tempest: 0, // seconds of the Charge overdrive left
+      tempestT: 0,
+      drift: 0, // seconds of the drift held, for the mini-turbo on release
       combo: { n: 0, t: 0, best: 0 }, // a chain of feats, each within COMBO_T of the last
       slam: 0, // > 0: an Upheaval's ramp arms the next landing's Slam until this runs out
       mint: [], // minted dice: { d, until } — temporary, never part of the 15, gone after beat `until`
@@ -255,6 +267,7 @@
     const mult = 1 + Math.floor(k.n / 5) * 0.5;
     const got = Math.round(pts * mult);
     m.score += got;
+    m.od = Math.min(1, m.od + pts / 4000);
     emit(m, { t: 'feat', pts: got, what, n: k.n, mult });
     if (Math.floor(k.n / 8) > Math.floor(before / 8)) {
       mint(m, 'O', `combo ×${k.n}`);
@@ -371,7 +384,13 @@
     for (const zn of m.zones) {
       const f = m.foes.find((x) => x.id === zn.by);
       if (!f || !f.alive || f.still) continue;
-      const inside = Math.hypot(c.p[0] - zn.x, c.p[2] - zn.z) < zn.r + 1.2;
+      const dz0 = Math.hypot(c.p[0] - zn.x, c.p[2] - zn.z);
+      const inside = dz0 < zn.r + 1.2;
+      if (!inside && dz0 < zn.r + 4.5 && !m._close) {
+        m._close = true;
+        feat(m, 150, 1, 'close');
+        emit(m, { t: 'close', x: c.p[0], z: c.p[2] });
+      }
       if (zn.kind === 'biter') {
         // it lunges into its mark
         f.x = zn.x - (zn.x - f.x) * 0.15;
@@ -403,6 +422,7 @@
       hurtCraft(m, zn.dmg, zn.kind);
     }
     m.zones = [];
+    m._close = false;
     for (const r of m.rifts) {
       emit(m, { t: 'burst', x: r.x, z: r.z, r: 8 });
       for (const f of m.foes) if (f.alive && Math.hypot(f.x - r.x, f.z - r.z) < 8) hurtFoe(m, f, r.dmg, 'rift');
@@ -482,6 +502,42 @@
       c.v[1] += up[1] * k;
       c.v[2] += up[2] * k;
       emit(m, { t: 'hop', x: c.p[0], y: c.p[1], z: c.p[2] });
+      return true;
+    }
+    if (a === 'od') {
+      if (m.od < 1) return no('Overdrive is not full yet.');
+      m.od = 0;
+      const el = PILOTS[m.pilot].el;
+      if (el === 'M') {
+        for (const f of m.foes) {
+          if (!f.alive) continue;
+          const dx = f.x - c.p[0];
+          const dz = f.z - c.p[2];
+          const d = Math.hypot(dx, dz);
+          if (d > 28) continue;
+          hurtFoe(m, f, 8 * (f.still ? 2 : 1), 'od');
+          if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
+            f.vx += (dx / (d || 1)) * 22;
+            f.vz += (dz / (d || 1)) * 22;
+          }
+        }
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          TO.Land.cast(m.land, { kind: 'bump', x: c.p[0] + Math.cos(ang) * 16, z: c.p[2] + Math.sin(ang) * 16, r: 4, h: 2.2, dur: 0.3 });
+        }
+      } else if (el === 'C') {
+        m.tempest = 5;
+        m.tempestT = 0;
+      } else if (el === 'S') {
+        for (let k = 1; k <= 3; k++) m.rifts.push({ id: ++m.uid, x: clamp(c.p[0] + Math.sin(yaw) * 22 * k, 35, 477), z: clamp(c.p[2] + Math.cos(yaw) * 22 * k, 35, 477), dmg: 10 });
+      } else {
+        for (const f of m.foes) {
+          if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 90) continue;
+          f.still = 1;
+          m.zones = m.zones.filter((z) => z.by !== f.id);
+        }
+      }
+      emit(m, { t: 'od', el, name: OVERDRIVES[el].name, x: c.p[0], y: c.p[1], z: c.p[2] });
       return true;
     }
     if (a === 'boost') {
@@ -803,6 +859,29 @@
     }
   }
 
+  /* ── the drift: hold a slide and let go for a free burst of speed, longer the longer it was held ── */
+  function driftTurbo(m, input, dt) {
+    const c = m.craft;
+    const fwd = TO.Q.rot(c.q, [0, 0, 1]);
+    const right = TO.Q.rot(c.q, [1, 0, 0]);
+    const side = Math.abs(V.dot(c.v, right));
+    const along = V.dot(c.v, fwd);
+    const ground = c.wheels.filter((w) => w.contact).length >= 2 || (c.spec.hover && c.air === 0);
+    if (input.handbrake && ground && along > 9 && side > 2.5) {
+      const before = m.drift;
+      m.drift += dt;
+      for (const tier of [0.8, 1.6, 2.6]) if (before < tier && m.drift >= tier) emit(m, { t: 'driftTier', tier: tier < 1 ? 1 : tier < 2 ? 2 : 3 });
+    } else if (!input.handbrake && m.drift > 0) {
+      const tier = m.drift >= 2.6 ? 3 : m.drift >= 1.6 ? 2 : m.drift >= 0.8 ? 1 : 0;
+      m.drift = 0;
+      if (tier) {
+        c.boost = Math.max(c.boost, [0, 0.7, 1.3, 2.0][tier]);
+        emit(m, { t: 'turbo', tier });
+        if (tier >= 2) feat(m, 100 * tier, 1, 'drift');
+      }
+    } else if (!ground || along < 6) m.drift = Math.max(0, m.drift - dt * 2);
+  }
+
   /* ── the Slam: a landing after real air shakes the ground; after an Upheaval it is far stronger ── */
   function slam(m, air) {
     const c = m.craft;
@@ -895,6 +974,21 @@
     collide(m);
     gun(m, dt);
     goals(m);
+    if (m.tempest > 0) {
+      m.tempest = Math.max(0, m.tempest - dt);
+      m.tempestT -= dt;
+      if (m.tempestT <= 0) {
+        m.tempestT = 1 / 3;
+        const c = m.craft;
+        const live = m.foes.filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 60);
+        if (live.length) {
+          const f = live[Math.floor(draw(m, 'foes') * live.length)];
+          emit(m, { t: 'strike', id: f.id, x: f.x, y: f.y, z: f.z });
+          hurtFoe(m, f, 3 * (f.still ? 2 : 1), 'od');
+        }
+      }
+    }
+    driftTurbo(m, input, dt);
     if (m.combo.t > 0) {
       m.combo.t = Math.max(0, m.combo.t - dt);
       if (!m.combo.t) {
@@ -941,5 +1035,5 @@
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, KINDS, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, KINDS, CASTS, OVERDRIVES, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);

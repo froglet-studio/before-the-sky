@@ -293,6 +293,38 @@
             shake = Math.min(1.4, shake + (e.armed ? 0.8 : 0.35));
             break;
           }
+          case 'od': {
+            const col = TO.Models.EL[e.el];
+            const y = groundY(e.x, e.z);
+            fx.ring(e.x, y, e.z, { colour: '#ffffff', r0: 2, r1: e.el === 'T' ? 90 : 40, life: 0.8 });
+            fx.ring(e.x, y, e.z, { colour: col, r0: 2, r1: e.el === 'T' ? 90 : 32, life: 1.2 });
+            fx.glow(e.x, y + 2, e.z, { n: 320, speed: 26, colour: col, size: 0.9, life: 1.2, up: 0.5 });
+            if (e.el === 'M') fx.dust(e.x, y + 0.5, e.z, { n: 80, speed: 16, colour: '#b89a74', size: 4, life: 2, up: 0.4 });
+            shake = 1.4;
+            stillFlash = e.el === 'T' ? 0.9 : 0.5;
+            break;
+          }
+          case 'strike': {
+            const top = [e.x + (Math.random() - 0.5) * 6, e.y + 40, e.z + (Math.random() - 0.5) * 6];
+            fx.bolt(top, [e.x, e.y + 1, e.z], '#ffffff');
+            fx.bolt(top, [e.x, e.y + 1, e.z], TO.Models.EL.C);
+            fx.beam(top, [e.x, e.y + 1, e.z], { colour: '#fff6c0', width: 0.5, life: 0.12 });
+            fx.glow(e.x, e.y + 1, e.z, { n: 40, speed: 10, colour: '#fff2a8', size: 0.6, life: 0.4 });
+            fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.C, r0: 1, r1: 7, life: 0.3 });
+            shake = Math.min(1.2, shake + 0.15);
+            stillFlash = Math.max(stillFlash, 0.25);
+            break;
+          }
+          case 'turbo': {
+            const col = ['#ffffff', '#5ee6ff', '#ff8a3d', '#d07cff'][e.tier];
+            const back = TO.Q.rot(c.q, [0, 0.2, -2.4]);
+            fx.glow(c.p[0] + back[0], c.p[1] + back[1], c.p[2] + back[2], { n: 30 * e.tier, speed: 9, colour: col, size: 0.7, life: 0.5, dir: TO.Q.rot(c.q, [0, 0, -1]), spread: 0.6 });
+            fx.ring(c.p[0], groundY(c.p[0], c.p[2]), c.p[2], { colour: col, r0: 1, r1: 6 + e.tier * 3, life: 0.4 });
+            break;
+          }
+          case 'close':
+            fx.glow(c.p[0], c.p[1] + 1, c.p[2], { n: 30, speed: 6, colour: '#ffffff', size: 0.5, life: 0.5, up: 1 });
+            break;
           case 'burst':
             fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: TO.Models.EL.S, r0: 14, r1: 1, life: 0.3 });
             fx.ring(e.x, groundY(e.x, e.z), e.z, { colour: '#ffffff', r0: 1, r1: e.r * 1.6, life: 0.6 });
@@ -414,6 +446,15 @@
         const y = groundY(x, z);
         if (c.inWater || y < land.water + 0.3) fx.glow(x, land.water + 0.2, z, { n: 1, speed: 3, colour: '#d8fbff', size: 0.6, life: 0.6, up: 1, grav: 6 });
         else fx.dust(x, y + 0.3, z, { n: 1, speed: 1.5, colour: '#c7a77c', size: 1.4 + speed * 0.04, life: 1.0 + speed * 0.02, vx: -c.v[0] * 0.1, vz: -c.v[2] * 0.1 });
+      }
+      if (m.drift > 0.25) {
+        const tier = m.drift >= 2.6 ? 3 : m.drift >= 1.6 ? 2 : m.drift >= 0.8 ? 1 : 0;
+        const col = ['#c8c8c8', '#5ee6ff', '#ff8a3d', '#d07cff'][tier];
+        for (const wi of [2, 3]) {
+          const wd = c.spec.wheels[wi] || [0, 0, -1.4];
+          const wp = TO.Q.rot(c.q, [wd[0], wd[1] - 0.5, wd[2]]);
+          fx.glow(c.p[0] + wp[0], c.p[1] + wp[1], c.p[2] + wp[2], { n: tier ? 2 : 1, speed: 4, colour: col, size: 0.35 + tier * 0.08, life: 0.3, up: 0.6 });
+        }
       }
       if (c.boost > 0) {
         const back = TO.Q.rot(c.q, [0, 0.15, -2.6]);

@@ -1542,3 +1542,57 @@ body.touch .hud-hint {
   opacity: 0.8;
   text-shadow: none;
 }
+
+/* round 7: the Overdrive meter */
+.od-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  --oc: #e8e2f5;
+}
+.od-row.el-M { --oc: var(--M); }
+.od-row.el-C { --oc: var(--C); }
+.od-row.el-S { --oc: var(--S); }
+.od-row.el-T { --oc: var(--T); }
+.od-name {
+  color: var(--oc);
+  min-width: 70px;
+}
+.od-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  min-width: 70px;
+}
+.od-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--oc);
+}
+.od-key {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  opacity: 0.4;
+}
+.od-row.full .od-bar i {
+  animation: odpulse 0.6s ease-in-out infinite alternate;
+}
+.od-row.full .od-key {
+  opacity: 1;
+  border-color: var(--oc);
+  color: var(--oc);
+  box-shadow: 0 0 10px var(--oc);
+}
+@keyframes odpulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.8); }
+}

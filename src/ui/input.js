@@ -84,7 +84,7 @@
     let navPrev = null;
     let steerS = 0;
     let usingPad = false;
-    const actOf = { Space: 'hop', KeyE: 'C', Digit1: 'M', Digit2: 'C', Digit3: 'S', Digit4: 'T', Numpad1: 'M', Numpad2: 'C', Numpad3: 'S', Numpad4: 'T', ShiftLeft: 'boost', ShiftRight: 'boost', KeyR: 'right' };
+    const actOf = { Space: 'hop', KeyE: 'C', Digit1: 'M', Digit2: 'C', Digit3: 'S', Digit4: 'T', Numpad1: 'M', Numpad2: 'C', Numpad3: 'S', Numpad4: 'T', ShiftLeft: 'boost', ShiftRight: 'boost', KeyR: 'right', KeyF: 'od' };
 
     function read(dt) {
       const out = { throttle: 0, steer: 0, handbrake: false, act: null, focus: false, pause: false, any: false };
@@ -134,7 +134,7 @@
           out.steer = Math.sign(lx) * Math.pow(Math.abs(lx), 1.6);
           out.pitch = ly ? -ly : null;
           steerS = out.steer;
-          out.focus = out.focus || b[10] || b[11];
+          out.focus = out.focus || b[10];
           out.brake = v(6) > 0.3;
         }
         // A hop · X Arc · Y Upheaval · B Fold · LB Still · RB Boost · View right · Start pause
@@ -145,7 +145,8 @@
         if (hit(4)) out.act = 'T';
         if (hit(5)) out.act = 'boost';
         if (hit(8)) out.act = 'right';
-        if ([0, 1, 2, 3, 4, 5, 8].some((k) => b[k])) out.padAct = true;
+        if (hit(11)) out.act = 'od';
+        if ([0, 1, 2, 3, 4, 5, 8, 11].some((k) => b[k])) out.padAct = true;
         if (hit(9)) out.pause = true;
         // menus
         const ay = Math.abs(gp.axes[1]) > 0.6 ? Math.sign(gp.axes[1]) : 0;

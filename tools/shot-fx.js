@@ -65,6 +65,13 @@ require('fs').mkdirSync(out, { recursive: true });
     await page.evaluate((a) => TO.Mission.act(window.TO_GAME.m, a), a);
     await shot(name, wait);
   }
+  await page.evaluate(() => {
+    const m = window.TO_GAME.m;
+    m.od = 1;
+    TO.Mission.act(m, 'od');
+  });
+  await shot('overdrive', 300);
+  await shot('overdrive-2', 900);
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no console errors');
   await browser.close();
   srv.kill();

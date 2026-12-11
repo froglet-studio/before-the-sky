@@ -13,14 +13,15 @@
     ['Drive / brake', 'W S  or  ↑ ↓', 'RT / LT'],
     ['Steer', 'A D  or  ← →', 'left stick'],
     ['Hop (one a beat)', 'Space', 'A'],
-    ['Drift', 'brake while steering, or Ctrl', 'LT while steering'],
     ['Boost (1 AP)', 'Shift', 'RB'],
     ['Upheaval (ramp)', '1', 'Y'],
     ['Arc (lightning)', '2  or  E', 'X'],
     ['Fold (blink)', '3', 'B'],
     ['Still (hold foes)', '4', 'LB'],
     ['Tricks in the air', 'W S tip · A D spin', 'left stick'],
-    ['Focus (slow time)', 'hold Q', 'stick click'],
+    ['Drift turbo', 'hold Ctrl, let go', 'hold LT while steering, let go'],
+    ['Overdrive (when full)', 'F', 'R3 (right stick click)'],
+    ['Focus (slow time)', 'hold Q', 'left stick click'],
     ['Pause', 'Esc', 'Start'],
   ];
 

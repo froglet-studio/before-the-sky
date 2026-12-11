@@ -284,6 +284,22 @@
             else if (e.kind === 'lance') sfx('laser', 0.25, 0.75);
             else sfx('bump', 0.5, 1.4);
             break;
+          case 'od':
+            sfx({ M: 'ally-mass', C: 'ally-charge', S: 'ally-space', T: 'ally-time' }[e.el], 1, 0.7);
+            sfx('explosion', 0.8, 0.7);
+            break;
+          case 'strike':
+            sfx('laser', 0.35, 0.6 + Math.random() * 0.3);
+            break;
+          case 'turbo':
+            sfx('speed-burst', 0.4 + e.tier * 0.15, 0.9 + e.tier * 0.1);
+            break;
+          case 'driftTier':
+            sfx('switch', 0.4, 1 + e.tier * 0.2);
+            break;
+          case 'close':
+            sfx('drift-release', 0.5, 1.2);
+            break;
           case 'shell':
             sfx('explosion', 0.35, 1.3);
             break;

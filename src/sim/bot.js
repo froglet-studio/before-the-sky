@@ -124,6 +124,15 @@
       out.act = 'hop';
       return out;
     }
+    // Overdrive when it would land on a crowd, or on the Maw
+    if (m.od >= 1 && !b.cool) {
+      const near = m.foes.filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 30);
+      if (near.length >= 3 || near.some((f) => f.type === 'maw')) {
+        out.act = 'od';
+        b.cool = 0.5;
+        return out;
+      }
+    }
     // the dice
     if (!b.cool) {
       const foes = m.foes.filter((f) => f.alive && f.type !== 'nest');

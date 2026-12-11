@@ -50,6 +50,7 @@
             <div class="hull-bar"><i id="hHullFill"></i><span id="hHullNum"></span></div>
             <div class="hull-speed"><b id="hSpeed">0</b> km/h <span id="hAir"></span></div>
             <div class="gun-row"><span class="gun-name" id="hGunName"></span><div class="gun-heat" id="hHeat"><i></i></div></div>
+            <div class="od-row" id="hOd"><span class="od-name"></span><div class="od-bar"><i></i></div><kbd class="od-key"></kbd></div>
             <div class="buffs" id="hBuffs"></div>
           </div>
         </div>
@@ -64,6 +65,7 @@
     const $ = (id) => root.querySelector('#' + id);
     const el = {
       gunName: $('hGunName'),
+      od: $('hOd'),
       nums: $('hNums'),
       combo: $('hCombo'),
       score: $('hScore'),
@@ -155,12 +157,15 @@
       el.face.src = `assets/pilots/${P.art}.jpg`;
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
       el.gunName.textContent = TO.Mission.GUNS[P.vehicle].name;
+      el.od.querySelector('.od-name').textContent = TO.Mission.OVERDRIVES[P.el].name;
+      el.od.className = 'od-row el-' + P.el;
       miniBase = buildMini(m.land);
       lastDice = '';
       lastPosts = '';
       hullShown = -1;
       el.markers.innerHTML = '';
       el.nums.innerHTML = '';
+      odTold = false;
       nums.length = 0;
       markerEls = m.posts.map(() => {
         const d = document.createElement('div');
@@ -189,6 +194,7 @@
       }
     })();
     const hintQueue = [];
+    let odTold = false;
     function hint(key, text, force) {
       if (seenHints[key] && !force) return false;
       seenHints[key] = 1;
@@ -238,7 +244,7 @@
           nums.splice(i, 1);
           continue;
         }
-        const p = view.project(n.x, n.y + n.age * 3, n.z);
+        const p = view.project(n.x, n.y + n.age * (n.cls === 'feat' ? 1.2 : 3), n.z);
         if (!p) {
           n.el.style.display = 'none';
           continue;
@@ -263,6 +269,14 @@
     };
     function onEvents(evs) {
       for (const e of evs) {
+        if (e.t === 'od') banner(e.name.toUpperCase(), 'overdrive', 'big bcast el-' + e.el);
+        if (e.t === 'turbo' && e.tier >= 2) banner('', ['', '', 'super turbo', 'ultra turbo'][e.tier], 'good');
+        if (e.t === 'close') banner('', 'close call', 'good');
+        if (e.t === 'feat' && m.od >= 1 && !odTold) {
+          odTold = true;
+          hint('od', `<b>Overdrive is full.</b> Press <b>${root.classList.contains('pad') ? 'R3 (right stick click)' : 'F'}</b> to unleash ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].name}: ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].text}`);
+        }
+        if (e.t === 'driftTier' && e.tier === 1) hint('drift', '<b>Drift turbo.</b> Hold the drift: the sparks turn blue, then orange, then violet. Let go for a free burst of speed.');
         if (e.t === 'shot') hint('gun', FIRST.shot());
         else if (e.t === 'overheat') hint('overheat', FIRST.overheat());
         else if (e.t === 'cast' && e.el === 'M') hint('slam', FIRST.slamArmed());
@@ -273,7 +287,7 @@
         else if (e.t === 'feat' && m.combo.n >= 2) hint('combo', FIRST.feat());
         else if (e.t === 'post' && e.kind === 'cache') hint('cache', FIRST.cache());
         if (e.t === 'hit') num(e, Number.isInteger(e.n) ? String(e.n) : e.n.toFixed(1), e.how === 'gun' ? 'gun' : e.how === 'ram' ? 'ram' : 'cast');
-        if (e.t === 'feat' && e.what !== 'gun' && e.pts >= 150) num({ x: m.craft.p[0], y: m.craft.p[1] + 1, z: m.craft.p[2], n: e.pts }, `+${e.pts}`, 'feat');
+        if (e.t === 'feat' && e.what !== 'gun' && e.pts >= 150) num({ x: m.craft.p[0], y: m.craft.p[1] - 0.5, z: m.craft.p[2], n: e.pts }, `+${e.pts}`, 'feat');
         if (e.t === 'combo') banner(`COMBO ×${e.n}`, 'an Omni die minted', 'good trick');
         if (e.t === 'post') {
           const left = m.posts.filter((p) => !p.lit).length;
@@ -398,6 +412,9 @@
         el.shield.textContent = sh ? `· shielded ×${sh + 1} — light the anchors` : '· shield down';
         el.boss.classList.toggle('open', !sh);
       }
+      el.od.querySelector('i').style.width = `${Math.round(m.od * 100)}%`;
+      el.od.classList.toggle('full', m.od >= 1);
+      el.od.querySelector('.od-key').textContent = root.classList.contains('pad') ? 'R3' : 'F';
       const g = m.gun;
       el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
       el.heat.classList.toggle('over', g.over > 0);
