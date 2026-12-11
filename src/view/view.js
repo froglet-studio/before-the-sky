@@ -174,6 +174,7 @@
     const camLook = new THREE.Vector3(256, 20, 256);
     let orbitA = 0;
     let fov = 62;
+    let camRoll = 0;
     let fovKick = 0; // a punch of field of view on a pad, a turbo or a dash, easing back
     let lastP = null;
     let dustAcc = 0;
@@ -1452,6 +1453,14 @@
         camPos.z + (Math.random() - 0.5) * s * 0.9,
       );
       camera.lookAt(camLook);
+      // lean into the turn a touch, more the faster the craft carves
+      if (mode !== "orbit" && m.craft) {
+        const sp = Math.hypot(m.craft.v[0], m.craft.v[2]);
+        const want =
+          m.craft.air > 0.2 ? 0 : -(m.steer || 0) * TO.clamp(sp / 35, 0, 1) * 0.05;
+        camRoll += (want - camRoll) * (1 - Math.exp(-dt * 4));
+        camera.rotateZ(camRoll);
+      }
       camera.fov = fov;
       camera.updateProjectionMatrix();
       // the sun's shadow box follows the craft

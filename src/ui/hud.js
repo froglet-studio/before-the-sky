@@ -76,6 +76,7 @@
         </div>
         <div class="hud-casts" id="hCasts"></div>
       </div>
+      <canvas class="hud-speed" id="hStreaks"></canvas>
       <div class="hud-vignette" id="hVig"></div>
       <div class="hud-speed" id="hLines"></div>
     `;
@@ -114,6 +115,7 @@
       pool: $("hPool"),
       casts: $("hCasts"),
       vig: $("hVig"),
+      streaks: $("hStreaks"),
     };
     // the plant tick sits at 65% of the way round
     const pa = TO.Mission.PLANT * Math.PI * 2;
@@ -578,9 +580,56 @@
       x.stroke();
     }
 
+    // streaks rushing past the edges of the screen when the craft is fast, more on a boost or a turbo
+    const streaks = [];
+    function drawSpeed(dt) {
+      const cv = el.streaks;
+      const c = m.craft;
+      const sp = Math.hypot(c.v[0], c.v[2]);
+      const want = TO.clamp((sp - 20) / 22, 0, 1) + (c.boost > 0 ? 0.5 : 0);
+      const W = cv.clientWidth;
+      const Hh = cv.clientHeight;
+      if (cv.width !== W || cv.height !== Hh) {
+        cv.width = W;
+        cv.height = Hh;
+      }
+      const x = cv.getContext("2d");
+      x.clearRect(0, 0, W, Hh);
+      if (want <= 0 && !streaks.length) return;
+      const n = Math.floor(want * 40 * dt * 60 * 0.25 + Math.random());
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        streaks.push({ a, r: 0.35 + Math.random() * 0.25, life: 0, len: 0.06 + Math.random() * 0.1 });
+      }
+      const cx = W / 2;
+      const cy = Hh * 0.52;
+      const R = Math.hypot(W, Hh) / 2;
+      x.lineCap = "round";
+      for (let i = streaks.length - 1; i >= 0; i--) {
+        const s = streaks[i];
+        s.life += dt;
+        s.r += dt * (1.6 + want * 1.4);
+        if (s.r > 1.1) {
+          streaks.splice(i, 1);
+          continue;
+        }
+        const ca = Math.cos(s.a);
+        const sa = Math.sin(s.a);
+        const r0 = s.r * R;
+        const r1 = (s.r + s.len) * R;
+        x.strokeStyle = `rgba(235,240,255,${(0.10 + 0.22 * Math.min(1, want)) * Math.min(1, s.life * 8)})`;
+        x.lineWidth = 1.2 + s.r * 2;
+        x.beginPath();
+        x.moveTo(cx + ca * r0, cy + sa * r0 * 0.75);
+        x.lineTo(cx + ca * r1, cy + sa * r1 * 0.75);
+        x.stroke();
+      }
+    }
+
     function update(mm, evs, dt, focus) {
       if (!m) return;
       if (evs && evs.length) onEvents(evs);
+      if (dt > 0) drawSpeed(dt);
       const b = m.beat.t / TO.Mission.BEAT;
       el.arc.setAttribute("stroke-dasharray", `${(b * 100).toFixed(1)} 100`);
       el.beat.classList.toggle("planted", m.beat.planted);

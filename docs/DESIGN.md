@@ -274,3 +274,9 @@ What died: a squadmate with its own hull. It doubled the work of watching the sc
 The title screen has a Field guide with four tabs: Foes (each foe's hull, hit and pace read from the sim, and how to beat it, plus both bosses), Elites (every affix), The land (marks, pads, ramps, storm, quake, caches) and Missions (each kind's goal). Every entry is a focusable button so a gamepad can scroll through it. The controls table now calls A "Hop / vehicle move".
 
 What died: unlocking entries only after meeting a foe. With eight foes in five legs most players would see a mostly empty book on their first visits, which is when they need it most.
+
+## Round 24: speed you can feel
+
+Streaks now rush past the screen's edges once the craft passes about 70 km/h, thicker on a boost, and the chase camera leans about 3 degrees into a fast carve on the ground (none in the air, so tricks read cleanly). Both live in the view and HUD only; the sim and every bar are unchanged.
+
+What died: a radial blur pass. It cost a full-screen render on low-end machines and smeared the marks on the ground, which are the thing a player must read at speed.
