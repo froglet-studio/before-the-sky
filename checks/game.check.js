@@ -108,6 +108,30 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
     `heat 3 expedition: ${Math.round(hot * 100)}% won vs ${Math.round(base * 100)}% at heat 0 (floor: 10% or more, and 15 points under heat 0)`,
   );
 }
+// every second spell works: cast beside a foe, it does what its card says
+for (const a of ["M", "C", "S", "T"]) {
+  const m = TO.Mission.make({
+    seed: 3,
+    tier: 2,
+    pilot: "rosh",
+    build: { variant: { [a]: 1 } },
+  });
+  for (let i = 0; i < 1200; i++) TO.Mission.step(m, { throttle: 1 }, DT);
+  m.held.push("O");
+  const f = m.foes.find((x) => x.alive && x.type !== "nest");
+  f.x = m.craft.p[0] + 6;
+  f.z = m.craft.p[2] + 6;
+  const hp = f.hp;
+  const p0 = m.craft.p.slice();
+  const ok = TO.Mission.act(m, a);
+  const did =
+    a === "C"
+      ? m.overload > 0
+      : a === "T"
+        ? Math.hypot(m.craft.p[0] - p0[0], m.craft.p[2] - p0[2]) > 1
+        : f.hp < hp;
+  say(ok && did, `${TO.Mission.VARIANTS[a].name} works`);
+}
 // the convoy at tier 2: the autopilot rides with it and fells foes whose marks lie on its road
 {
   let won = 0;

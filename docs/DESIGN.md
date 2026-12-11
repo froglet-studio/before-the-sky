@@ -207,3 +207,16 @@ These changes are view only; the sim is untouched, so the bars cannot move.
 - **Hit-stop:** a brute, shellback or nest falling holds the world for 70 ms, a boss for 250 ms; a slam that catches three or more for 60 ms; an Overdrive for 100 ms. The sim does not step during it, so it is the same game, paused for a breath.
 - **Field-of-view punch:** a pad kicks the camera's field of view out by 10°, a turbo by 7–13° by tier, a dash by 6°, then it eases back.
 - **Low hull:** under a quarter, the screen's red edges beat twice a beat with the drum.
+
+## Round 17: second spells
+
+"Fun spells": each element now has a second spell, and a haven card swaps it in for the first. The rank cards raise whichever spell is in.
+
+- **Quake (Mass):** strike the ground where you are: 2+2r to every foe within 10+2r m, and they are thrown. Upheaval's damage needs a jump; Quake needs nothing but a crowd.
+- **Overload (Charge):** for 3+r s the gun fires twice as fast, hits 25% harder and gathers no heat. Arc picks targets for you; Overload is about where you point.
+- **Blink Strike (Space):** blink to the nearest foe within 40 m (one ahead is favoured), facing it at speed, and ram it for 6+2r; a rift stays where you were. Fold is for escaping; Blink is for going in.
+- **Rewind (Time):** go back to where you were 1+r s ago, with the hull you had then if it was more. The sim keeps where the craft was every 0.25 s for 4 s, as plain data, so saves and copies still work.
+- HUD buttons, the brief, the haven's build line and the OVERLOAD buff all show whichever spell is in. Rewind draws a violet thread back along your path.
+- Bar added: each second spell, cast beside a foe, does what its card says.
+
+What died: a Rewind that also rewound foes and marks. It would need a copy of the whole mission every quarter second, and making the craft go back while the world goes on reads more clearly.

@@ -66,6 +66,7 @@
     hangTime: 0,
     afterimage: 0,
     deepStill: 0,
+    variant: {}, // elements whose second spell is swapped in: { M: 1, … }
   };
 
   const TIERS = {
@@ -242,6 +243,33 @@
   };
 
   /* Overdrive: each element's great working, when the meter is full. */
+  /* The second spell of each element: a haven card swaps it in for the first. Rank still applies. */
+  const VARIANTS = {
+    M: {
+      name: "Quake",
+      text: (r) =>
+        `Strike the ground where you are: ${2 + 2 * r} to every foe within ${10 + 2 * r} m, and they are thrown.`,
+    },
+    C: {
+      name: "Overload",
+      text: (r) =>
+        `For ${3 + r} s your gun fires twice as fast, hits a quarter harder, and gathers no heat.`,
+    },
+    S: {
+      name: "Blink Strike",
+      text: (r) =>
+        `Blink to the nearest foe within 40 m and ram it for ${6 + 2 * r}. A rift stays where you were.`,
+    },
+    T: {
+      name: "Rewind",
+      text: (r) =>
+        `Return to where you were ${1 + r} s ago, with the hull you had then if it was more.`,
+    },
+  };
+  /** The cast an element gives this mission: its first spell, or the second if a card swapped it in. */
+  const castOf = (m, a) =>
+    m.build.variant && m.build.variant[a] ? VARIANTS[a] : CASTS[a];
+
   const OVERDRIVES = {
     M: {
       name: "Cataclysm",
@@ -453,6 +481,8 @@
       flipT: 0,
       focus: false,
       steer: 0, // the last steer input, for the skimmer's dash
+      overload: 0, // seconds of Overload left
+      past: [], // where the craft was, every 0.25 s for the last 4 s: { p, v, q, hull }, for Rewind
       stomp: 0, // 1: the hauler is stomping down; its landing is a full Slam
     };
     const T = TIERS[tier];
@@ -1239,9 +1269,94 @@
     if (!CASTS[a]) return false;
     if (!can(m, a))
       return no(
-        `${CASTS[a].name} needs 1 ${{ M: "Mass", C: "Charge", S: "Space", T: "Time" }[a]} or Omni.`,
+        `${castOf(m, a).name} needs 1 ${{ M: "Mass", C: "Charge", S: "Space", T: "Time" }[a]} or Omni.`,
       );
-    if (a === "M") {
+    const vr = m.build.variant && m.build.variant[a];
+    if (vr && a === "M") {
+      const r = 10 + 2 * m.ranks.M;
+      let n = 0;
+      for (const f of m.foes) {
+        if (!f.alive) continue;
+        const dx = f.x - c.p[0];
+        const dz = f.z - c.p[2];
+        const d = Math.hypot(dx, dz);
+        if (d > r) continue;
+        n++;
+        hurtFoe(m, f, (2 + 2 * m.ranks.M) * (f.still ? 2 : 1), "quake");
+        if (f.alive && f.type !== "nest" && !isBoss(f)) {
+          f.vx += (dx / (d || 1)) * 16;
+          f.vz += (dz / (d || 1)) * 16;
+        }
+      }
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2;
+        TO.Land.cast(m.land, {
+          kind: "bump",
+          x: c.p[0] + Math.cos(ang) * r * 0.7,
+          z: c.p[2] + Math.sin(ang) * r * 0.7,
+          r: 3,
+          h: 1.4,
+          dur: 0.25,
+        });
+      }
+      emit(m, { t: "slam", x: c.p[0], z: c.p[2], r, n, armed: true });
+    }
+    if (vr && a === "C") {
+      m.overload = 3 + m.ranks.C;
+      m.gun.heat = 0;
+      m.gun.over = 0;
+    }
+    if (vr && a === "S") {
+      const target = m.foes
+        .filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 40)
+        .map((f) => {
+          const dx = f.x - c.p[0];
+          const dz = f.z - c.p[2];
+          const d = Math.hypot(dx, dz);
+          return { f, s: d - ((dx * fwd[0] + dz * fwd[2]) / (d || 1)) * 15 };
+        })
+        .sort((x, y) => x.s - y.s)[0];
+      if (!target) return no("No foe within 40 m to blink to.");
+      const f = target.f;
+      const from = c.p.slice();
+      m.rifts.push({
+        id: ++m.uid,
+        x: from[0],
+        z: from[2],
+        dmg: 2 + 2 * m.ranks.S,
+      });
+      const dx = f.x - c.p[0];
+      const dz = f.z - c.p[2];
+      const d = Math.hypot(dx, dz) || 1;
+      c.p[0] = f.x - (dx / d) * 4;
+      c.p[2] = f.z - (dz / d) * 4;
+      c.p[1] = Math.max(c.p[1], m.land.h(c.p[0], c.p[2]) + 1.2);
+      const sp = Math.max(14, V.len(c.v));
+      c.v = [(dx / d) * sp, 0, (dz / d) * sp];
+      const ya = Math.atan2(dx, dz);
+      c.q = [0, Math.sin(ya / 2), 0, Math.cos(ya / 2)];
+      c.w = [0, 0, 0];
+      hurtFoe(m, f, (6 + 2 * m.ranks.S) * (f.still ? 2 : 1), "blink");
+      if (f.alive && f.type !== "nest" && !isBoss(f)) {
+        f.vx += (dx / d) * 14;
+        f.vz += (dz / d) * 14;
+      }
+      emit(m, { t: "fold", from, to: c.p.slice() });
+    }
+    if (vr && a === "T") {
+      const back = Math.round((1 + m.ranks.T) / 0.25);
+      const snap = m.past[Math.max(0, m.past.length - back)];
+      if (!snap) return no("Nothing to rewind to yet.");
+      const from = c.p.slice();
+      c.p = snap.p.slice();
+      c.v = snap.v.slice();
+      c.q = snap.q.slice();
+      c.w = [0, 0, 0];
+      m.hull = Math.max(m.hull, Math.min(m.maxHull, snap.hull));
+      m.past = m.past.slice(0, Math.max(0, m.past.length - back));
+      emit(m, { t: "rewind", from, to: c.p.slice() });
+    }
+    if (!vr && a === "M") {
       const sp = Math.max(8, V.len(c.v));
       const ahead = clamp(sp * 0.45, 7, 18);
       TO.Land.cast(m.land, {
@@ -1256,7 +1371,7 @@
       });
       m.slam = 5;
     }
-    if (a === "C") {
+    if (!vr && a === "C") {
       const targets = m.foes
         .filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 50)
         .map((f) => {
@@ -1282,7 +1397,7 @@
       });
       m.charged = 2 + m.ranks.C;
     }
-    if (a === "S") {
+    if (!vr && a === "S") {
       let d = 30;
       // fold short of the rim
       while (d > 5) {
@@ -1321,7 +1436,7 @@
         });
       emit(m, { t: "fold", from, to: c.p.slice() });
     }
-    if (a === "T") {
+    if (!vr && a === "T") {
       let n = 0;
       m.foes.forEach((f) => {
         if (
@@ -1342,7 +1457,7 @@
     emit(m, {
       t: "cast",
       el: a,
-      name: CASTS[a].name,
+      name: castOf(m, a).name,
       x: c.p[0],
       y: c.p[1],
       z: c.p[2],
@@ -1647,10 +1762,11 @@
       }
     }
     if (!best) return;
-    g.cd = G.every;
-    g.heat += G.heat * m.build.gun.heat;
+    const ol = m.overload > 0;
+    g.cd = G.every * (ol ? 0.5 : 1);
+    if (!ol) g.heat += G.heat * m.build.gun.heat;
     m.stats.shots++;
-    const mul = (f) => (f.still ? 2 : 1) * m.build.gun.dmg;
+    const mul = (f) => (f.still ? 2 : 1) * m.build.gun.dmg * (ol ? 1.25 : 1);
     const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
     if (G.kind === "mortar") {
       m.shells.push({
@@ -1907,6 +2023,17 @@
     }
     if (m.over) return m;
     m.charged = Math.max(0, m.charged - dt);
+    m.overload = Math.max(0, m.overload - dt);
+    if (m.tick % 30 === 0) {
+      const c = m.craft;
+      m.past.push({
+        p: c.p.slice(),
+        v: c.v.slice(),
+        q: c.q.slice(),
+        hull: m.hull,
+      });
+      if (m.past.length > 17) m.past.shift();
+    }
     if (m.slam > 0 && m.craft.air === 0 && !m.trick)
       m.slam = Math.max(0, m.slam - dt);
     // the beat
@@ -1962,6 +2089,8 @@
     AFFIXES,
     KINDS,
     CASTS,
+    VARIANTS,
+    castOf,
     OVERDRIVES,
     GUNS,
     MOVES,

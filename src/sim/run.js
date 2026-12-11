@@ -37,6 +37,7 @@
     hangTime: 0, // any landing after 1 s of air is a full Slam
     afterimage: 0, // Fold leaves a rift at both ends
     deepStill: 0, // Still holds through two downbeats
+    variant: {}, // elements whose second spell is swapped in
   });
 
   const EN = { M: "Mass", C: "Charge", S: "Space", T: "Time" };
@@ -185,6 +186,38 @@
       max: (b) => !b.deepStill,
       text: () => "Still holds foes through two downbeats, not one.",
       apply: (b) => (b.deepStill = 1),
+    },
+    quake: {
+      el: "M",
+      name: "Quake",
+      max: (b) => !(b.variant || {})["M"],
+      text: (b) =>
+        `Swap ${TO.Mission.CASTS.M.name} for Quake: ${TO.Mission.VARIANTS.M.text(b.ranks.M)}`,
+      apply: (b) => (b.variant = Object.assign({}, b.variant, { M: 1 })),
+    },
+    overload: {
+      el: "C",
+      name: "Overload",
+      max: (b) => !(b.variant || {})["C"],
+      text: (b) =>
+        `Swap ${TO.Mission.CASTS.C.name} for Overload: ${TO.Mission.VARIANTS.C.text(b.ranks.C)}`,
+      apply: (b) => (b.variant = Object.assign({}, b.variant, { C: 1 })),
+    },
+    blink: {
+      el: "S",
+      name: "Blink Strike",
+      max: (b) => !(b.variant || {})["S"],
+      text: (b) =>
+        `Swap ${TO.Mission.CASTS.S.name} for Blink Strike: ${TO.Mission.VARIANTS.S.text(b.ranks.S)}`,
+      apply: (b) => (b.variant = Object.assign({}, b.variant, { S: 1 })),
+    },
+    rewind: {
+      el: "T",
+      name: "Rewind",
+      max: (b) => !(b.variant || {})["T"],
+      text: (b) =>
+        `Swap ${TO.Mission.CASTS.T.name} for Rewind: ${TO.Mission.VARIANTS.T.text(b.ranks.T)}`,
+      apply: (b) => (b.variant = Object.assign({}, b.variant, { T: 1 })),
     },
     beacon: {
       el: "A",

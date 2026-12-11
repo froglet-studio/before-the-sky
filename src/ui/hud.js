@@ -184,6 +184,12 @@
       const hb = castEls[0];
       hb.querySelector(".cast-name").textContent = mv.name;
       hb.title = `${mv.name}: ${mv.text}. One a beat: time it to the drum and the marks pass under you.`;
+      // a cast swapped for its element's second spell shows that spell's name
+      castEls.slice(2).forEach((ce) => {
+        const C = TO.Mission.castOf(m, ce.dataset.a);
+        ce.querySelector(".cast-name").textContent = C.name;
+        ce.title = C.text(m.ranks[ce.dataset.a]);
+      });
       el.od.querySelector(".od-name").textContent =
         TO.Mission.OVERDRIVES[P.el].name;
       el.od.className = "od-row el-" + P.el;
@@ -617,6 +623,9 @@
         (m.slam > 0 ? '<span class="buff el-M">SLAM ARMED</span>' : "") +
         (m.charged > 0
           ? `<span class="buff el-C">CHARGED ${m.charged.toFixed(1)}</span>`
+          : "") +
+        (m.overload > 0
+          ? `<span class="buff el-C">OVERLOAD ${m.overload.toFixed(1)}</span>`
           : "") +
         (m.rifts.length ? '<span class="buff el-S">RIFT OPEN</span>' : "");
       if (buffs !== el.buffs._h) el.buffs.innerHTML = el.buffs._h = buffs;

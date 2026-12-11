@@ -482,6 +482,26 @@
           }
           case "mark":
             break;
+          case "rewind": {
+            // a thread of light back along the way you came
+            fx.beam(e.from, e.to, { colour: "#c9a2ff", width: 0.5, life: 0.6 });
+            fx.glow(e.from[0], e.from[1], e.from[2], {
+              n: 40,
+              speed: 5,
+              colour: "#c9a2ff",
+              size: 0.6,
+              life: 0.5,
+            });
+            fx.glow(e.to[0], e.to[1], e.to[2], {
+              n: 40,
+              speed: 3,
+              colour: "#ffffff",
+              size: 0.6,
+              life: 0.6,
+            });
+            fovKick += 8;
+            break;
+          }
           case "dash": {
             fovKick += 6;
             // a streak of afterimages along the dash

@@ -323,6 +323,9 @@
           case "hop":
             sfx("boost", 0.6, 1.3);
             break;
+          case "rewind":
+            sfx("switch", 0.6, 0.6);
+            break;
           case "dash":
             sfx("speed-burst", 0.5, 1.4);
             break;

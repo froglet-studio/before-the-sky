@@ -203,7 +203,7 @@
           <div class="brief-casts">${["M", "C", "S", "T"]
             .map(
               (e) =>
-                `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${["M", "C", "S", "T"].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(m.ranks[e])}</div></div>`,
+                `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${["M", "C", "S", "T"].indexOf(e) + 1} · ${TO.Mission.castOf(m, e).name}</b></div><div>${TO.Mission.castOf(m, e).text(m.ranks[e])}</div></div>`,
             )
             .join("")}</div>
           <button class="btn big" data-go="go">Drive <span class="kbd-hint">(any key)</span></button>
@@ -317,7 +317,7 @@
           <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ""}</div>
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em class="haven-shards"><i></i>${run.shards} shards</em></div>
-          <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
+          <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${(b.variant && b.variant[e] ? TO.Mission.VARIANTS : TO.Mission.CASTS)[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
           <div class="haven-mid">${road}<div class="shop"><div class="road-title">Spend shards</div>${shop}</div></div>
           <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${run.seed % 2 ? "the Maw" : "the Stormcrown"} waits` : ""}.</p>
           <div class="cards">${run.offer.map(card).join("")}</div>
