@@ -859,6 +859,37 @@
       body.add(core);
       legs.push({ core });
     }
+    // the Lancer: a long glowing lance horn and swept fins, read at a glance
+    if (kind === "lancer") {
+      const lance = new THREE.Mesh(new THREE.ConeGeometry(0.14, 2.6, 6), glow);
+      lance.rotation.x = Math.PI / 2;
+      lance.position.set(0, 0.95, 2.6);
+      body.add(lance);
+      for (const s of [-1, 1]) {
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.5, 3), vein);
+        fin.rotation.set(-1.1, 0, s * 0.9);
+        fin.position.set(s * 0.75, 1.15, -0.5);
+        body.add(fin);
+      }
+    }
+    // the Burrower: a ringed drill snout and wide digging claws
+    if (kind === "burrower") {
+      const drill = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.4, 8), vein);
+      drill.rotation.x = Math.PI / 2;
+      drill.position.set(0, 0.75, 2.0);
+      body.add(drill);
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42 - i * 0.12, 0.05, 5, 12), glow);
+        ring.position.set(0, 0.75, 1.6 + i * 0.4);
+        body.add(ring);
+      }
+      for (const s of [-1, 1]) {
+        const claw = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.5), shell);
+        claw.position.set(s * 1.05, 0.45, 1.0);
+        claw.rotation.y = s * 0.5;
+        body.add(claw);
+      }
+    }
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
       new THREE.IcosahedronGeometry(
