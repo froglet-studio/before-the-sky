@@ -11,9 +11,10 @@
   const I = () => TO.Icons;
 
   const CAST_KEYS = [
+    { a: 'hop', key: 'Space', pad: 'A', el: null, name: 'Hop', text: 'Jump. One hop a beat: time it to the drum and the marks pass under you.' },
     { a: 'boost', key: 'Shift', pad: 'RB', el: 'A', name: 'Boost', text: '2.5 s of thrust. Costs 1 AP.' },
-    { a: 'M', key: '1', pad: 'X', el: 'M', name: 'Upheaval' },
-    { a: 'C', key: '2', pad: 'Y', el: 'C', name: 'Arc' },
+    { a: 'M', key: '1', pad: 'Y', el: 'M', name: 'Upheaval' },
+    { a: 'C', key: '2', pad: 'X', el: 'C', name: 'Arc' },
     { a: 'S', key: '3', pad: 'B', el: 'S', name: 'Fold' },
     { a: 'T', key: '4', pad: 'LB', el: 'T', name: 'Still' },
   ];
@@ -85,8 +86,8 @@
       const C = TO.Mission.CASTS[k.a];
       const tip = C ? C.text : k.text;
       return `<div class="cast" data-a="${k.a}" title="${tip}">
-        <div class="cast-key"><span class="kb">${k.key}</span><span class="pb">${k.pad}</span></div>
-        ${I().icon(k.el, 22)}
+        <div class="cast-key"><span class="kb">${k.key}</span><span class="pb pb-${k.pad}">${k.pad}</span></div>
+        ${k.el ? I().icon(k.el, 22) : '<svg class="ico" width="22" height="22" viewBox="0 0 24 24"><path fill="#b8ff7a" d="M12 2 20 12h-5v9H9v-9H4z"/></svg>'}
         <div class="cast-name">${k.name}</div>
       </div>`;
     }).join('');
@@ -189,7 +190,9 @@
           const left = m.posts.filter((p) => !p.lit).length;
           banner('POST LIT', left ? `${left} to go · hull +4` : 'every post burns', 'good');
         } else if (e.t === 'hurt') vig = Math.min(1, vig + 0.5 + e.n * 0.06);
-        else if (e.t === 'dodge') banner('AIRBORNE', 'the mark missed you', 'good');
+        else if (e.t === 'dodge') banner('AIRBORNE', 'the mark passed under you', 'good');
+        else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
+        else if (e.t === 'righted') banner('', 'righted', 'warn');
         else if (e.t === 'no') banner('', e.why, 'warn');
         else if (e.t === 'plant' && m.zones.length) {
           if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
@@ -292,19 +295,21 @@
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
       // dice
-      const ds = m.held.join('') + '|' + m.pool;
+      const ds = m.held.join('') + '|' + m.pool + '|' + m.mint.map((x) => x.d).join('');
       if (ds !== lastDice) {
         const prev = lastDice.split('|')[0] || '';
         lastDice = ds;
         const order = ['A', 'M', 'C', 'S', 'T', 'O'];
         const sorted = m.held.slice().sort((a, z) => order.indexOf(a) - order.indexOf(z));
-        el.dice.innerHTML = sorted.map((d) => `<div class="die die-${d}">${I().icon(d, 22)}</div>`).join('') || '<div class="dice-none">no dice held</div>';
+        el.dice.innerHTML =
+          sorted.map((d) => `<div class="die die-${d}">${I().icon(d, 22)}</div>`).join('') + m.mint.map((x) => `<div class="die die-${x.d} minted" title="Minted: spent first, gone after next beat">${I().icon(x.d, 22)}</div>`).join('') ||
+          '<div class="dice-none">no dice held</div>';
         el.pool.textContent = m.pool;
         if (m.held.length > prev.length) el.dice.classList.remove('rolled'), void el.dice.offsetWidth, el.dice.classList.add('rolled');
       }
       castEls.forEach((ce) => {
         const a = ce.dataset.a;
-        const ok = a === 'boost' ? m.held.includes('A') && !(c.boost > 0) : TO.Mission.can(m, a);
+        const ok = a === 'hop' ? m.hops > 0 : a === 'boost' ? TO.Mission.can(m, 'A') && !(c.boost > 0) : TO.Mission.can(m, a);
         ce.classList.toggle('ready', ok);
         ce.classList.toggle('active', a === 'boost' && c.boost > 0);
       });

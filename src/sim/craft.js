@@ -45,6 +45,9 @@
     crr: 0.015, // rolling resistance
     steer: 0.55, // radians at full lock
     steerFast: 0.16, // radians at full lock at top speed
+    airYaw: 32000, // N·m, the most air control gives about the up axis
+    airPitch: 24000, // and about the side axis
+    airRate: 7.5, // rad/s the stick asks for in the air
     boostPower: 1.9,
     boostForce: 1.5,
   };
@@ -236,6 +239,18 @@
     }
     // a little angular damping in the air keeps a tumbling craft readable
     if (!touching) V.addTo(T, c.w, -300);
+    // air control: in the air the stick turns and tips the craft, for landing true or for tricks
+    if (!touching && !c.inWater && c.air > 0.1) {
+      // a reaction wheel: it drives the spin toward a rate the stick asks for, with a torque it cannot exceed
+      const right = Q.rot(c.q, [1, 0, 0]);
+      const wb = Q.inv(c.q, c.w);
+      const wantYaw = -clamp(input.steer || 0, -1, 1) * s.airRate;
+      const wantPitch = clamp(input.pitch || 0, -1, 1) * s.airRate;
+      const ty = clamp((wantYaw - wb[1]) * s.inertia[1] * 6, -s.airYaw, s.airYaw);
+      const tp = input.pitch ? clamp((wantPitch - wb[0]) * s.inertia[0] * 6, -s.airPitch, s.airPitch) : 0;
+      V.addTo(T, up, input.steer ? ty : 0);
+      V.addTo(T, right, tp);
+    }
 
     // integrate: velocity first, position by the mean velocity, rotation by the new angular velocity
     const v0 = c.v.slice();

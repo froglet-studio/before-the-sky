@@ -110,6 +110,7 @@
       last = now;
       const inp = input.read(dt);
       let events = [];
+      if (state !== 'play' && state !== 'count') menu.pad(inp);
       const step = (n, inputFor) => {
         for (let i = 0; i < n && !m.over; i++) {
           TO.Mission.step(m, inputFor(i), DT);
@@ -137,7 +138,7 @@
         if (count <= 0) {
           state = 'play';
           hud.banner('GO', 'light the posts', 'big');
-          hud.hint('drive', '<b>W</b> drive · <b>A D</b> steer · <b>Space</b> slide · <b>Shift</b> boost. Head for the <b class="cy">cyan ring</b>, and be inside it when the drum falls.');
+          hud.hint('drive', input.usingPad() ? '<b>RT</b> drive · <b>A</b> hop · <b>RB</b> boost · <b>X Y B LB</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.' : '<b>W</b> drive · <b>Space</b> hop · <b>Shift</b> boost · <b>1–4</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.');
         }
         view.frame(m, [], dt, 'chase');
         hud.update(m, [], dt, focus);
@@ -163,7 +164,11 @@
             act = null;
           } else
             step(n, (i) => {
-              const x = { throttle: inp.throttle, steer: inp.steer, handbrake: inp.handbrake, act: i === 0 ? act : null };
+              // brake while steering at speed: a drift, not a stop
+              const c = m.craft;
+              const fwdSpeed = TO.V.dot(c.v, TO.Q.rot(c.q, [0, 0, 1]));
+              const drift = inp.handbrake || (inp.brake && Math.abs(inp.steer) > 0.35 && fwdSpeed > 12);
+              const x = { throttle: drift && !inp.handbrake ? Math.max(0, inp.throttle) : inp.throttle, steer: inp.steer, pitch: inp.pitch, handbrake: drift, act: i === 0 ? act : null };
               return x;
             });
           if (n === 0 && act) {
@@ -183,6 +188,7 @@
           if (m.zones.length && !m.beat.planted) hud.hint('marks', '<b>Dashed circles</b> are where the foes are aiming. When they turn solid they are set, and they land on the downbeat.');
         }
         view.frame(m, events, dt * slow, 'chase');
+        hud.root.classList.toggle('pad', input.usingPad());
         hud.update(m, events, dt, focus);
         audio.update(m, lastInput, dt, state === 'play');
         audio.events(m, events);

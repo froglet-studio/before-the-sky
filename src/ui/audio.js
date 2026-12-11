@@ -263,6 +263,15 @@
           case 'boost':
             sfx('speed-burst', 0.8);
             break;
+          case 'hop':
+            sfx('boost', 0.6, 1.3);
+            break;
+          case 'trick':
+            sfx('score', 0.7, 1.2);
+            break;
+          case 'mint':
+            sfx('energy', 0.5, e.d === 'O' ? 1.3 : 1);
+            break;
           case 'cast':
             sfx({ M: 'ally-mass', C: 'ally-charge', S: 'ally-space', T: 'ally-time' }[e.el], 0.9);
             break;

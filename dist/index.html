@@ -1189,6 +1189,22 @@ body.touch .hud-hint {
   }
 }
 
+/* round 1: gamepad prompts, minted dice, focus */
+.pb-A { background: #3fae4a !important; color: #fff; }
+.pb-B { background: #d0453a !important; color: #fff; }
+.pb-X { background: #2f74d0 !important; color: #fff; }
+.pb-Y { background: #d8a82a !important; color: #1a1206; }
+.cast-key .pb { border-radius: 50% !important; padding: 0 6px !important; }
+.cast-key .pb-LB, .cast-key .pb-RB { border-radius: 4px !important; }
+.die.minted {
+  border-color: #fff3cc;
+  box-shadow: 0 0 10px rgba(255, 230, 160, 0.8), inset 0 0 8px rgba(255, 255, 255, 0.4);
+  animation: shimmer 1.2s ease-in-out infinite alternate;
+}
+@keyframes shimmer { from { filter: brightness(1); } to { filter: brightness(1.5); } }
+.btn:focus, .pilot:focus, .tier:focus { outline: 3px solid var(--cy); outline-offset: 2px; }
+.hud-banner.trick .b-main { font-size: 34px; color: #b8ff7a; }
+
 </style>
   </head>
   <body>
@@ -1585,6 +1601,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     crr: 0.015, // rolling resistance
     steer: 0.55, // radians at full lock
     steerFast: 0.16, // radians at full lock at top speed
+    airYaw: 32000, // N·m, the most air control gives about the up axis
+    airPitch: 24000, // and about the side axis
+    airRate: 7.5, // rad/s the stick asks for in the air
     boostPower: 1.9,
     boostForce: 1.5,
   };
@@ -1776,6 +1795,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // a little angular damping in the air keeps a tumbling craft readable
     if (!touching) V.addTo(T, c.w, -300);
+    // air control: in the air the stick turns and tips the craft, for landing true or for tricks
+    if (!touching && !c.inWater && c.air > 0.1) {
+      // a reaction wheel: it drives the spin toward a rate the stick asks for, with a torque it cannot exceed
+      const right = Q.rot(c.q, [1, 0, 0]);
+      const wb = Q.inv(c.q, c.w);
+      const wantYaw = -clamp(input.steer || 0, -1, 1) * s.airRate;
+      const wantPitch = clamp(input.pitch || 0, -1, 1) * s.airRate;
+      const ty = clamp((wantYaw - wb[1]) * s.inertia[1] * 6, -s.airYaw, s.airYaw);
+      const tp = input.pitch ? clamp((wantPitch - wb[0]) * s.inertia[0] * 6, -s.airPitch, s.airPitch) : 0;
+      V.addTo(T, up, input.steer ? ty : 0);
+      V.addTo(T, right, tp);
+    }
 
     // integrate: velocity first, position by the mean velocity, rotation by the new angular velocity
     const v0 = c.v.slice();
@@ -1914,7 +1945,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       over: false,
       won: false,
       why: '',
-      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0 },
+      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0 },
+      mint: [], // minted dice: { d, until } — temporary, never part of the 15, gone after beat `until`
+      hops: 1, // hops left this beat
+      trick: null, // rotation gathered in the air
+      flipT: 0,
       focus: false,
     };
     placePosts(m);
@@ -2007,6 +2042,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   /** Spend one die: an AP ('A'), or an etherion of el (Omni pays when there is none of el). */
   function spend(m, el) {
+    // a minted die is spent first: it was never in the pool, so it does not go back
+    let k = m.mint.findIndex((x) => x.d === el);
+    if (k < 0 && el !== 'A') k = m.mint.findIndex((x) => x.d === 'O');
+    if (k >= 0) {
+      m.mint.splice(k, 1);
+      return true;
+    }
     let i = m.held.indexOf(el);
     if (i < 0 && el !== 'A') i = m.held.indexOf('O');
     if (i < 0) return false;
@@ -2014,7 +2056,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.pool++;
     return true;
   }
-  const can = (m, el) => m.held.includes(el) || (el !== 'A' && m.held.includes('O'));
+  const has = (m, el) => m.held.includes(el) || m.mint.some((x) => x.d === el);
+  const can = (m, el) => has(m, el) || (el !== 'A' && has(m, 'O'));
+  /** Mint a temporary die (a reward): it lasts until it is spent or the next beat but one ends. */
+  function mint(m, d, why) {
+    m.mint.push({ d, until: m.beat.n + 1 });
+    emit(m, { t: 'mint', d, why });
+  }
 
   /* ── the beat ── */
   function beatBegin(m) {
@@ -2022,6 +2070,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.beat.t = 0;
     m.beat.planted = false;
     emit(m, { t: 'beat', n: m.beat.n });
+    m.hops = m.hopsPerBeat || 1;
+    m.mint = m.mint.filter((x) => x.until >= m.beat.n);
     roll(m);
     // nests breed
     const T = TIERS[m.tier];
@@ -2147,6 +2197,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (a === 'right') {
       if (!c.flipped) return no('Not flipped.');
       TO.Craft.right(c, m.land);
+      return true;
+    }
+    if (a === 'hop') {
+      const touch = c.wheels.filter((w) => w.contact).length;
+      if (touch < 2 && !c.inWater) return no('');
+      if (m.hops <= 0) return no('One hop a beat.');
+      m.hops--;
+      m.stats.hops++;
+      const up = TO.Q.rot(c.q, [0, 1, 0]);
+      const k = c.inWater ? 6.5 : 8.6;
+      c.v[0] += up[0] * k;
+      c.v[1] += up[1] * k;
+      c.v[2] += up[2] * k;
+      emit(m, { t: 'hop', x: c.p[0], y: c.p[1], z: c.p[2] });
       return true;
     }
     if (a === 'boost') {
@@ -2316,6 +2380,40 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   /* ── one step ── */
+  /* ── tricks: rotation gathered in the air, paid in minted dice on a clean landing ── */
+  function tricks(m, wasAir, dt) {
+    const c = m.craft;
+    if (c.air > 0.15) {
+      if (!m.trick) m.trick = { yaw: 0, pitch: 0, roll: 0, t: 0 };
+      const wb = TO.Q.inv(c.q, c.w);
+      m.trick.pitch += wb[0] * dt;
+      m.trick.yaw += wb[1] * dt;
+      m.trick.roll += wb[2] * dt;
+      m.trick.t = c.air;
+    } else if (m.trick && c.air === 0) {
+      const t = m.trick;
+      m.trick = null;
+      if (c.flipped || t.t < 0.6) return;
+      const turns = (x) => Math.floor(Math.abs(x) / (Math.PI * 2) + 0.3);
+      const names = [];
+      const spin = turns(t.yaw);
+      const flip = turns(t.pitch);
+      const barrel = turns(t.roll);
+      if (spin) names.push(spin > 1 ? `${spin * 360} spin` : '360 spin');
+      if (flip) names.push(flip > 1 ? `${flip}× ${t.pitch > 0 ? 'front' : 'back'}flip` : t.pitch > 0 ? 'frontflip' : 'backflip');
+      if (barrel) names.push(barrel > 1 ? `${barrel}× barrel roll` : 'barrel roll');
+      const big = t.t >= 1.6;
+      if (!names.length && !big) return;
+      m.stats.tricks++;
+      const score = spin + flip * 2 + barrel * 2 + (big ? 1 : 0);
+      emit(m, { t: 'trick', names, air: t.t, score });
+      // the reward: AP for air, Omni for a rotation, a second Omni for a combo
+      if (big || names.length) mint(m, 'A', 'air');
+      if (names.length) mint(m, 'O', names.join(' + '));
+      if (score >= 4) mint(m, 'O', 'combo');
+    }
+  }
+
   function step(m, input, dt) {
     m.events = [];
     if (m.over) return m;
@@ -2323,9 +2421,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (input.act) act(m, input.act);
     m.t += dt;
     m.tick++;
+    const wasAir = m.craft.air;
     TO.Craft.step(m.craft, m.land, input, dt);
+    tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
     if (m.craft.air > 0) m.stats.air += dt;
+    // a craft left on its roof rights itself after a moment
+    const cs = m.craft;
+    m.flipT = cs.flipped && Math.hypot(cs.v[0], cs.v[2]) < 4 ? m.flipT + dt : 0;
+    if (m.flipT > 1.2) {
+      TO.Craft.right(cs, m.land);
+      m.flipT = 0;
+      emit(m, { t: 'righted' });
+    }
     stepFoes(m, dt);
     collide(m);
     // the beat
@@ -2364,7 +2472,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -2478,6 +2586,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       out.handbrake = false;
     }
 
+    // a hop timed to the drum lifts the craft clear of a mark it cannot leave
+    if (marked && toDown < 0.75 && toDown > 0.45 && m.hops > 0 && inMark(c.p[0] + c.v[0] * toDown, c.p[2] + c.v[2] * toDown)) {
+      out.act = 'hop';
+      return out;
+    }
     // the dice
     if (!b.cool) {
       const foes = m.foes.filter((f) => f.alive && f.type !== 'nest');
@@ -3883,6 +3996,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case 'mark':
             break;
+          case 'hop': {
+            const y = groundY(c.p[0], c.p[2]);
+            fx.ring(c.p[0], y, c.p[2], { colour: '#b8ff7a', r0: 1, r1: 7, life: 0.35 });
+            fx.dust(c.p[0], y + 0.3, c.p[2], { n: 14, speed: 4, colour: '#c7a77c', size: 2, life: 0.9, up: 0.1 });
+            break;
+          }
+          case 'trick': {
+            fx.glow(c.p[0], c.p[1] + 1, c.p[2], { n: 60 + e.score * 20, speed: 12, colour: '#b8ff7a', size: 0.7, life: 0.8, up: 1 });
+            fx.ring(c.p[0], groundY(c.p[0], c.p[2]), c.p[2], { colour: '#fff3cc', r0: 2, r1: 16, life: 0.6 });
+            break;
+          }
+          case 'mint':
+            fx.glow(c.p[0], c.p[1] + 1.5, c.p[2], { n: 24, speed: 4, colour: TO.Icons ? TO.Icons.COLOUR[e.d] : '#ffffff', size: 0.5, life: 0.9, up: 1, grav: -2 });
+            break;
+          case 'righted':
+            fx.glow(c.p[0], c.p[1], c.p[2], { n: 30, speed: 5, colour: '#ffffff', size: 0.5, life: 0.5 });
+            break;
           case 'plant': {
             for (const z of m.zones) fx.ring(z.x, groundY(z.x, z.z), z.z, { colour: TO.Models.FOE_GLOW[z.kind], r0: z.r * 1.6, r1: z.r, life: 0.35 });
             break;
@@ -4112,10 +4242,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
      const I = TO.Input.make()
      I.read()       → { throttle, steer, handbrake, act, focus, pause }   (act and pause fire once per press)
 
-   Keys: W/S or arrows drive, A/D steer, Space handbrake, Shift boost, 1–4 the casts (Mass, Charge, Space, Time),
-   Q Focus (slow time), R right the craft, Esc pause.
-   Gamepad (standard layout): right trigger drive, left trigger brake, left stick steer, A handbrake, RB boost,
-   X Mass, Y Charge, B Space, LB Time, right stick click Focus, View/Back right the craft, Start pause. */
+   Keys: W/S or arrows drive (and tip the craft in the air), A/D steer, Space hop, Shift boost, Ctrl or C drift,
+   1–4 the casts (Upheaval, Arc, Fold, Still; E is Arc too), Q Focus (slow time), R right the craft, Esc pause.
+   Gamepad (standard layout): RT drive, LT brake, left stick steer and tip, A hop, X Arc, Y Upheaval, B Fold,
+   LB Still, RB Boost, stick click Focus, View right the craft, Start pause. Brake while steering fast to drift.
+   In menus the d-pad or stick moves, A presses, B goes back. */
 (function (g) {
   'use strict';
   const TO = g.TO;
@@ -4189,9 +4320,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const tap = (a) => touch.acts.push(a);
 
     let padPrev = [];
+    let navPrev = null;
     let steerS = 0;
     let usingPad = false;
-    const actOf = { Digit1: 'M', Digit2: 'C', Digit3: 'S', Digit4: 'T', Numpad1: 'M', Numpad2: 'C', Numpad3: 'S', Numpad4: 'T', ShiftLeft: 'boost', ShiftRight: 'boost', KeyR: 'right' };
+    const actOf = { Space: 'hop', KeyE: 'C', Digit1: 'M', Digit2: 'C', Digit3: 'S', Digit4: 'T', Numpad1: 'M', Numpad2: 'C', Numpad3: 'S', Numpad4: 'T', ShiftLeft: 'boost', ShiftRight: 'boost', KeyR: 'right' };
 
     function read(dt) {
       const out = { throttle: 0, steer: 0, handbrake: false, act: null, focus: false, pause: false, any: false };
@@ -4204,7 +4336,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const rate = want === 0 ? 7 : Math.sign(want) !== Math.sign(steerS) ? 9 : 4.5;
       steerS += TO.clamp(want - steerS, -rate * (dt || 1 / 60), rate * (dt || 1 / 60));
       out.steer = steerS;
-      out.handbrake = k('Space');
+      out.handbrake = k('ControlLeft') || k('ControlRight') || k('KeyC');
+      out.brake = back;
+      out.pitch = out.throttle;
       out.focus = k('KeyQ');
       for (const p of pressed) {
         if (p === 'Escape' || p === 'KeyP') out.pause = true;
@@ -4231,22 +4365,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const v = (i) => (gp.buttons[i] ? gp.buttons[i].value : 0);
         const hit = (i) => b[i] && !padPrev[i];
         const lx = Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0;
+        const ly = Math.abs(gp.axes[1]) > 0.2 ? gp.axes[1] : 0;
         const thr = v(7) - v(6);
         if (Math.abs(thr) > 0.05 || lx || b.some(Boolean)) usingPad = true;
         if (usingPad) {
           out.throttle = thr;
           out.steer = Math.sign(lx) * Math.pow(Math.abs(lx), 1.6);
+          out.pitch = ly ? -ly : null;
           steerS = out.steer;
-          out.handbrake = out.handbrake || b[0];
-          out.focus = out.focus || b[11];
+          out.focus = out.focus || b[10] || b[11];
+          out.brake = v(6) > 0.3;
         }
-        if (hit(5)) out.act = 'boost';
-        if (hit(2)) out.act = 'M';
-        if (hit(3)) out.act = 'C';
+        // A hop · X Arc · Y Upheaval · B Fold · LB Still · RB Boost · View right · Start pause
+        if (hit(0)) out.act = 'hop';
+        if (hit(2)) out.act = 'C';
+        if (hit(3)) out.act = 'M';
         if (hit(1)) out.act = 'S';
         if (hit(4)) out.act = 'T';
+        if (hit(5)) out.act = 'boost';
         if (hit(8)) out.act = 'right';
         if (hit(9)) out.pause = true;
+        // menus
+        const ay = Math.abs(gp.axes[1]) > 0.6 ? Math.sign(gp.axes[1]) : 0;
+        const ax = Math.abs(gp.axes[0]) > 0.6 ? Math.sign(gp.axes[0]) : 0;
+        const navNow = b[12] || ay < 0 ? 'up' : b[13] || ay > 0 ? 'down' : b[14] || ax < 0 ? 'left' : b[15] || ax > 0 ? 'right' : null;
+        if (navNow && navNow !== navPrev) out.nav = navNow;
+        navPrev = navNow;
+        if (hit(0)) out.ok = true;
+        if (hit(1)) out.back = true;
         if (b.some((x, i) => x && !padPrev[i])) out.any = true;
         padPrev = b;
       }
@@ -4524,6 +4670,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case 'boost':
             sfx('speed-burst', 0.8);
             break;
+          case 'hop':
+            sfx('boost', 0.6, 1.3);
+            break;
+          case 'trick':
+            sfx('score', 0.7, 1.2);
+            break;
+          case 'mint':
+            sfx('energy', 0.5, e.d === 'O' ? 1.3 : 1);
+            break;
           case 'cast':
             sfx({ M: 'ally-mass', C: 'ally-charge', S: 'ally-space', T: 'ally-time' }[e.el], 0.9);
             break;
@@ -4584,9 +4739,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const I = () => TO.Icons;
 
   const CAST_KEYS = [
+    { a: 'hop', key: 'Space', pad: 'A', el: null, name: 'Hop', text: 'Jump. One hop a beat: time it to the drum and the marks pass under you.' },
     { a: 'boost', key: 'Shift', pad: 'RB', el: 'A', name: 'Boost', text: '2.5 s of thrust. Costs 1 AP.' },
-    { a: 'M', key: '1', pad: 'X', el: 'M', name: 'Upheaval' },
-    { a: 'C', key: '2', pad: 'Y', el: 'C', name: 'Arc' },
+    { a: 'M', key: '1', pad: 'Y', el: 'M', name: 'Upheaval' },
+    { a: 'C', key: '2', pad: 'X', el: 'C', name: 'Arc' },
     { a: 'S', key: '3', pad: 'B', el: 'S', name: 'Fold' },
     { a: 'T', key: '4', pad: 'LB', el: 'T', name: 'Still' },
   ];
@@ -4658,8 +4814,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const C = TO.Mission.CASTS[k.a];
       const tip = C ? C.text : k.text;
       return `<div class="cast" data-a="${k.a}" title="${tip}">
-        <div class="cast-key"><span class="kb">${k.key}</span><span class="pb">${k.pad}</span></div>
-        ${I().icon(k.el, 22)}
+        <div class="cast-key"><span class="kb">${k.key}</span><span class="pb pb-${k.pad}">${k.pad}</span></div>
+        ${k.el ? I().icon(k.el, 22) : '<svg class="ico" width="22" height="22" viewBox="0 0 24 24"><path fill="#b8ff7a" d="M12 2 20 12h-5v9H9v-9H4z"/></svg>'}
         <div class="cast-name">${k.name}</div>
       </div>`;
     }).join('');
@@ -4762,7 +4918,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           const left = m.posts.filter((p) => !p.lit).length;
           banner('POST LIT', left ? `${left} to go · hull +4` : 'every post burns', 'good');
         } else if (e.t === 'hurt') vig = Math.min(1, vig + 0.5 + e.n * 0.06);
-        else if (e.t === 'dodge') banner('AIRBORNE', 'the mark missed you', 'good');
+        else if (e.t === 'dodge') banner('AIRBORNE', 'the mark passed under you', 'good');
+        else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
+        else if (e.t === 'righted') banner('', 'righted', 'warn');
         else if (e.t === 'no') banner('', e.why, 'warn');
         else if (e.t === 'plant' && m.zones.length) {
           if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
@@ -4865,19 +5023,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
       // dice
-      const ds = m.held.join('') + '|' + m.pool;
+      const ds = m.held.join('') + '|' + m.pool + '|' + m.mint.map((x) => x.d).join('');
       if (ds !== lastDice) {
         const prev = lastDice.split('|')[0] || '';
         lastDice = ds;
         const order = ['A', 'M', 'C', 'S', 'T', 'O'];
         const sorted = m.held.slice().sort((a, z) => order.indexOf(a) - order.indexOf(z));
-        el.dice.innerHTML = sorted.map((d) => `<div class="die die-${d}">${I().icon(d, 22)}</div>`).join('') || '<div class="dice-none">no dice held</div>';
+        el.dice.innerHTML =
+          sorted.map((d) => `<div class="die die-${d}">${I().icon(d, 22)}</div>`).join('') + m.mint.map((x) => `<div class="die die-${x.d} minted" title="Minted: spent first, gone after next beat">${I().icon(x.d, 22)}</div>`).join('') ||
+          '<div class="dice-none">no dice held</div>';
         el.pool.textContent = m.pool;
         if (m.held.length > prev.length) el.dice.classList.remove('rolled'), void el.dice.offsetWidth, el.dice.classList.add('rolled');
       }
       castEls.forEach((ce) => {
         const a = ce.dataset.a;
-        const ok = a === 'boost' ? m.held.includes('A') && !(c.boost > 0) : TO.Mission.can(m, a);
+        const ok = a === 'hop' ? m.hops > 0 : a === 'boost' ? TO.Mission.can(m, 'A') && !(c.boost > 0) : TO.Mission.can(m, a);
         ce.classList.toggle('ready', ok);
         ce.classList.toggle('active', a === 'boost' && c.boost > 0);
       });
@@ -4958,15 +5118,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const I = () => TO.Icons;
   const TIER_NAMES = { 1: ['Calm', 'Four posts, few foes. Learn the beat.'], 2: ['Rising', 'Five posts. Brutes walk the land.'], 3: ['Tumult', 'Six posts, four nests. The land fights back.'] };
   const CONTROLS = [
-    ['Drive / reverse', 'W S  or  ↑ ↓', 'RT / LT'],
+    ['Drive / brake', 'W S  or  ↑ ↓', 'RT / LT'],
     ['Steer', 'A D  or  ← →', 'left stick'],
-    ['Handbrake (slide)', 'Space', 'A'],
+    ['Hop (one a beat)', 'Space', 'A'],
+    ['Drift', 'brake while steering, or Ctrl', 'LT while steering'],
     ['Boost (1 AP)', 'Shift', 'RB'],
-    ['Upheaval · Arc · Fold · Still', '1  2  3  4', 'X  Y  B  LB'],
-    ['Focus (slow time)', 'hold Q', 'R3'],
-    ['Right the craft', 'R', 'View'],
+    ['Upheaval (ramp)', '1', 'Y'],
+    ['Arc (lightning)', '2  or  E', 'X'],
+    ['Fold (blink)', '3', 'B'],
+    ['Still (hold foes)', '4', 'LB'],
+    ['Tricks in the air', 'W S tip · A D spin', 'left stick'],
+    ['Focus (slow time)', 'hold Q', 'stick click'],
     ['Pause', 'Esc', 'Start'],
   ];
+
 
   function make(root, H) {
     let opts = { pilot: 'rosh', tier: 1, seed: 1 + Math.floor(Math.random() * 999) };
@@ -5176,7 +5341,50 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       else if (what === 'quit') H.quit();
     }
 
-    return { title, pilots, brief, pause, end, hide, opts: () => opts, records, saveRecord: (k, v) => {
+    // gamepad: move focus between buttons, A presses, B goes back
+    function pad(inp) {
+      if (!root.classList.contains('show')) return;
+      const btns = Array.from(root.querySelectorAll('[data-go]'));
+      if (!btns.length) return;
+      let i = btns.indexOf(document.activeElement);
+      if (inp.nav) {
+        if (i < 0) i = Math.max(0, btns.findIndex((b) => b.classList.contains('big')));
+        else {
+          // the nearest button in the pressed direction
+          const r0 = btns[i].getBoundingClientRect();
+          const c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
+          const dir = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[inp.nav];
+          let best = -1;
+          let bd = 1e9;
+          btns.forEach((b, j) => {
+            if (j === i) return;
+            const r = b.getBoundingClientRect();
+            const dx = r.left + r.width / 2 - c0[0];
+            const dy = r.top + r.height / 2 - c0[1];
+            const along = dx * dir[0] + dy * dir[1];
+            if (along <= 4) return;
+            const d = along + Math.abs(dx * dir[1] + dy * dir[0]) * 2.5;
+            if (d < bd) {
+              bd = d;
+              best = j;
+            }
+          });
+          if (best >= 0) i = best;
+        }
+        btns[i].focus();
+        H.audio.ui('hover');
+      }
+      if (inp.ok) {
+        const b = i >= 0 ? btns[i] : btns.find((x) => x.classList.contains('big')) || btns[0];
+        b.click();
+      }
+      if (inp.back) {
+        const back = btns.find((b) => ['title', 'resume', 'pilots'].includes(b.dataset.go) && !b.classList.contains('big'));
+        if (back) back.click();
+      }
+    }
+
+    return { title, pilots, brief, pause, end, hide, pad, opts: () => opts, records, saveRecord: (k, v) => {
       const r = records();
       const better = !r[k] || v < r[k];
       if (better) r[k] = v;
@@ -5305,6 +5513,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       last = now;
       const inp = input.read(dt);
       let events = [];
+      if (state !== 'play' && state !== 'count') menu.pad(inp);
       const step = (n, inputFor) => {
         for (let i = 0; i < n && !m.over; i++) {
           TO.Mission.step(m, inputFor(i), DT);
@@ -5332,7 +5541,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (count <= 0) {
           state = 'play';
           hud.banner('GO', 'light the posts', 'big');
-          hud.hint('drive', '<b>W</b> drive · <b>A D</b> steer · <b>Space</b> slide · <b>Shift</b> boost. Head for the <b class="cy">cyan ring</b>, and be inside it when the drum falls.');
+          hud.hint('drive', input.usingPad() ? '<b>RT</b> drive · <b>A</b> hop · <b>RB</b> boost · <b>X Y B LB</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.' : '<b>W</b> drive · <b>Space</b> hop · <b>Shift</b> boost · <b>1–4</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.');
         }
         view.frame(m, [], dt, 'chase');
         hud.update(m, [], dt, focus);
@@ -5358,7 +5567,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             act = null;
           } else
             step(n, (i) => {
-              const x = { throttle: inp.throttle, steer: inp.steer, handbrake: inp.handbrake, act: i === 0 ? act : null };
+              // brake while steering at speed: a drift, not a stop
+              const c = m.craft;
+              const fwdSpeed = TO.V.dot(c.v, TO.Q.rot(c.q, [0, 0, 1]));
+              const drift = inp.handbrake || (inp.brake && Math.abs(inp.steer) > 0.35 && fwdSpeed > 12);
+              const x = { throttle: drift && !inp.handbrake ? Math.max(0, inp.throttle) : inp.throttle, steer: inp.steer, pitch: inp.pitch, handbrake: drift, act: i === 0 ? act : null };
               return x;
             });
           if (n === 0 && act) {
@@ -5378,6 +5591,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (m.zones.length && !m.beat.planted) hud.hint('marks', '<b>Dashed circles</b> are where the foes are aiming. When they turn solid they are set, and they land on the downbeat.');
         }
         view.frame(m, events, dt * slow, 'chase');
+        hud.root.classList.toggle('pad', input.usingPad());
         hud.update(m, events, dt, focus);
         audio.update(m, lastInput, dt, state === 'play');
         audio.events(m, events);

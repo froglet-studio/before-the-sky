@@ -156,6 +156,23 @@
           }
           case 'mark':
             break;
+          case 'hop': {
+            const y = groundY(c.p[0], c.p[2]);
+            fx.ring(c.p[0], y, c.p[2], { colour: '#b8ff7a', r0: 1, r1: 7, life: 0.35 });
+            fx.dust(c.p[0], y + 0.3, c.p[2], { n: 14, speed: 4, colour: '#c7a77c', size: 2, life: 0.9, up: 0.1 });
+            break;
+          }
+          case 'trick': {
+            fx.glow(c.p[0], c.p[1] + 1, c.p[2], { n: 60 + e.score * 20, speed: 12, colour: '#b8ff7a', size: 0.7, life: 0.8, up: 1 });
+            fx.ring(c.p[0], groundY(c.p[0], c.p[2]), c.p[2], { colour: '#fff3cc', r0: 2, r1: 16, life: 0.6 });
+            break;
+          }
+          case 'mint':
+            fx.glow(c.p[0], c.p[1] + 1.5, c.p[2], { n: 24, speed: 4, colour: TO.Icons ? TO.Icons.COLOUR[e.d] : '#ffffff', size: 0.5, life: 0.9, up: 1, grav: -2 });
+            break;
+          case 'righted':
+            fx.glow(c.p[0], c.p[1], c.p[2], { n: 30, speed: 5, colour: '#ffffff', size: 0.5, life: 0.5 });
+            break;
           case 'plant': {
             for (const z of m.zones) fx.ring(z.x, groundY(z.x, z.z), z.z, { colour: TO.Models.FOE_GLOW[z.kind], r0: z.r * 1.6, r1: z.r, life: 0.35 });
             break;

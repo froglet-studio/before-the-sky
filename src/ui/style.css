@@ -1181,3 +1181,19 @@ body.touch .hud-hint {
     top: 136px;
   }
 }
+
+/* round 1: gamepad prompts, minted dice, focus */
+.pb-A { background: #3fae4a !important; color: #fff; }
+.pb-B { background: #d0453a !important; color: #fff; }
+.pb-X { background: #2f74d0 !important; color: #fff; }
+.pb-Y { background: #d8a82a !important; color: #1a1206; }
+.cast-key .pb { border-radius: 50% !important; padding: 0 6px !important; }
+.cast-key .pb-LB, .cast-key .pb-RB { border-radius: 4px !important; }
+.die.minted {
+  border-color: #fff3cc;
+  box-shadow: 0 0 10px rgba(255, 230, 160, 0.8), inset 0 0 8px rgba(255, 255, 255, 0.4);
+  animation: shimmer 1.2s ease-in-out infinite alternate;
+}
+@keyframes shimmer { from { filter: brightness(1); } to { filter: brightness(1.5); } }
+.btn:focus, .pilot:focus, .tier:focus { outline: 3px solid var(--cy); outline-offset: 2px; }
+.hud-banner.trick .b-main { font-size: 34px; color: #b8ff7a; }

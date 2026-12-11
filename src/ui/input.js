@@ -3,10 +3,11 @@
      const I = TO.Input.make()
      I.read()       → { throttle, steer, handbrake, act, focus, pause }   (act and pause fire once per press)
 
-   Keys: W/S or arrows drive, A/D steer, Space handbrake, Shift boost, 1–4 the casts (Mass, Charge, Space, Time),
-   Q Focus (slow time), R right the craft, Esc pause.
-   Gamepad (standard layout): right trigger drive, left trigger brake, left stick steer, A handbrake, RB boost,
-   X Mass, Y Charge, B Space, LB Time, right stick click Focus, View/Back right the craft, Start pause. */
+   Keys: W/S or arrows drive (and tip the craft in the air), A/D steer, Space hop, Shift boost, Ctrl or C drift,
+   1–4 the casts (Upheaval, Arc, Fold, Still; E is Arc too), Q Focus (slow time), R right the craft, Esc pause.
+   Gamepad (standard layout): RT drive, LT brake, left stick steer and tip, A hop, X Arc, Y Upheaval, B Fold,
+   LB Still, RB Boost, stick click Focus, View right the craft, Start pause. Brake while steering fast to drift.
+   In menus the d-pad or stick moves, A presses, B goes back. */
 (function (g) {
   'use strict';
   const TO = g.TO;
@@ -80,9 +81,10 @@
     const tap = (a) => touch.acts.push(a);
 
     let padPrev = [];
+    let navPrev = null;
     let steerS = 0;
     let usingPad = false;
-    const actOf = { Digit1: 'M', Digit2: 'C', Digit3: 'S', Digit4: 'T', Numpad1: 'M', Numpad2: 'C', Numpad3: 'S', Numpad4: 'T', ShiftLeft: 'boost', ShiftRight: 'boost', KeyR: 'right' };
+    const actOf = { Space: 'hop', KeyE: 'C', Digit1: 'M', Digit2: 'C', Digit3: 'S', Digit4: 'T', Numpad1: 'M', Numpad2: 'C', Numpad3: 'S', Numpad4: 'T', ShiftLeft: 'boost', ShiftRight: 'boost', KeyR: 'right' };
 
     function read(dt) {
       const out = { throttle: 0, steer: 0, handbrake: false, act: null, focus: false, pause: false, any: false };
@@ -95,7 +97,9 @@
       const rate = want === 0 ? 7 : Math.sign(want) !== Math.sign(steerS) ? 9 : 4.5;
       steerS += TO.clamp(want - steerS, -rate * (dt || 1 / 60), rate * (dt || 1 / 60));
       out.steer = steerS;
-      out.handbrake = k('Space');
+      out.handbrake = k('ControlLeft') || k('ControlRight') || k('KeyC');
+      out.brake = back;
+      out.pitch = out.throttle;
       out.focus = k('KeyQ');
       for (const p of pressed) {
         if (p === 'Escape' || p === 'KeyP') out.pause = true;
@@ -122,22 +126,34 @@
         const v = (i) => (gp.buttons[i] ? gp.buttons[i].value : 0);
         const hit = (i) => b[i] && !padPrev[i];
         const lx = Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0;
+        const ly = Math.abs(gp.axes[1]) > 0.2 ? gp.axes[1] : 0;
         const thr = v(7) - v(6);
         if (Math.abs(thr) > 0.05 || lx || b.some(Boolean)) usingPad = true;
         if (usingPad) {
           out.throttle = thr;
           out.steer = Math.sign(lx) * Math.pow(Math.abs(lx), 1.6);
+          out.pitch = ly ? -ly : null;
           steerS = out.steer;
-          out.handbrake = out.handbrake || b[0];
-          out.focus = out.focus || b[11];
+          out.focus = out.focus || b[10] || b[11];
+          out.brake = v(6) > 0.3;
         }
-        if (hit(5)) out.act = 'boost';
-        if (hit(2)) out.act = 'M';
-        if (hit(3)) out.act = 'C';
+        // A hop · X Arc · Y Upheaval · B Fold · LB Still · RB Boost · View right · Start pause
+        if (hit(0)) out.act = 'hop';
+        if (hit(2)) out.act = 'C';
+        if (hit(3)) out.act = 'M';
         if (hit(1)) out.act = 'S';
         if (hit(4)) out.act = 'T';
+        if (hit(5)) out.act = 'boost';
         if (hit(8)) out.act = 'right';
         if (hit(9)) out.pause = true;
+        // menus
+        const ay = Math.abs(gp.axes[1]) > 0.6 ? Math.sign(gp.axes[1]) : 0;
+        const ax = Math.abs(gp.axes[0]) > 0.6 ? Math.sign(gp.axes[0]) : 0;
+        const navNow = b[12] || ay < 0 ? 'up' : b[13] || ay > 0 ? 'down' : b[14] || ax < 0 ? 'left' : b[15] || ax > 0 ? 'right' : null;
+        if (navNow && navNow !== navPrev) out.nav = navNow;
+        navPrev = navNow;
+        if (hit(0)) out.ok = true;
+        if (hit(1)) out.back = true;
         if (b.some((x, i) => x && !padPrev[i])) out.any = true;
         padPrev = b;
       }

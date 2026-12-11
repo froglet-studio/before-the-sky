@@ -107,6 +107,11 @@
       out.handbrake = false;
     }
 
+    // a hop timed to the drum lifts the craft clear of a mark it cannot leave
+    if (marked && toDown < 0.75 && toDown > 0.45 && m.hops > 0 && inMark(c.p[0] + c.v[0] * toDown, c.p[2] + c.v[2] * toDown)) {
+      out.act = 'hop';
+      return out;
+    }
     // the dice
     if (!b.cool) {
       const foes = m.foes.filter((f) => f.alive && f.type !== 'nest');

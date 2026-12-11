@@ -83,7 +83,11 @@
       over: false,
       won: false,
       why: '',
-      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0 },
+      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0 },
+      mint: [], // minted dice: { d, until } — temporary, never part of the 15, gone after beat `until`
+      hops: 1, // hops left this beat
+      trick: null, // rotation gathered in the air
+      flipT: 0,
       focus: false,
     };
     placePosts(m);
@@ -176,6 +180,13 @@
   }
   /** Spend one die: an AP ('A'), or an etherion of el (Omni pays when there is none of el). */
   function spend(m, el) {
+    // a minted die is spent first: it was never in the pool, so it does not go back
+    let k = m.mint.findIndex((x) => x.d === el);
+    if (k < 0 && el !== 'A') k = m.mint.findIndex((x) => x.d === 'O');
+    if (k >= 0) {
+      m.mint.splice(k, 1);
+      return true;
+    }
     let i = m.held.indexOf(el);
     if (i < 0 && el !== 'A') i = m.held.indexOf('O');
     if (i < 0) return false;
@@ -183,7 +194,13 @@
     m.pool++;
     return true;
   }
-  const can = (m, el) => m.held.includes(el) || (el !== 'A' && m.held.includes('O'));
+  const has = (m, el) => m.held.includes(el) || m.mint.some((x) => x.d === el);
+  const can = (m, el) => has(m, el) || (el !== 'A' && has(m, 'O'));
+  /** Mint a temporary die (a reward): it lasts until it is spent or the next beat but one ends. */
+  function mint(m, d, why) {
+    m.mint.push({ d, until: m.beat.n + 1 });
+    emit(m, { t: 'mint', d, why });
+  }
 
   /* ── the beat ── */
   function beatBegin(m) {
@@ -191,6 +208,8 @@
     m.beat.t = 0;
     m.beat.planted = false;
     emit(m, { t: 'beat', n: m.beat.n });
+    m.hops = m.hopsPerBeat || 1;
+    m.mint = m.mint.filter((x) => x.until >= m.beat.n);
     roll(m);
     // nests breed
     const T = TIERS[m.tier];
@@ -316,6 +335,20 @@
     if (a === 'right') {
       if (!c.flipped) return no('Not flipped.');
       TO.Craft.right(c, m.land);
+      return true;
+    }
+    if (a === 'hop') {
+      const touch = c.wheels.filter((w) => w.contact).length;
+      if (touch < 2 && !c.inWater) return no('');
+      if (m.hops <= 0) return no('One hop a beat.');
+      m.hops--;
+      m.stats.hops++;
+      const up = TO.Q.rot(c.q, [0, 1, 0]);
+      const k = c.inWater ? 6.5 : 8.6;
+      c.v[0] += up[0] * k;
+      c.v[1] += up[1] * k;
+      c.v[2] += up[2] * k;
+      emit(m, { t: 'hop', x: c.p[0], y: c.p[1], z: c.p[2] });
       return true;
     }
     if (a === 'boost') {
@@ -485,6 +518,40 @@
   }
 
   /* ── one step ── */
+  /* ── tricks: rotation gathered in the air, paid in minted dice on a clean landing ── */
+  function tricks(m, wasAir, dt) {
+    const c = m.craft;
+    if (c.air > 0.15) {
+      if (!m.trick) m.trick = { yaw: 0, pitch: 0, roll: 0, t: 0 };
+      const wb = TO.Q.inv(c.q, c.w);
+      m.trick.pitch += wb[0] * dt;
+      m.trick.yaw += wb[1] * dt;
+      m.trick.roll += wb[2] * dt;
+      m.trick.t = c.air;
+    } else if (m.trick && c.air === 0) {
+      const t = m.trick;
+      m.trick = null;
+      if (c.flipped || t.t < 0.6) return;
+      const turns = (x) => Math.floor(Math.abs(x) / (Math.PI * 2) + 0.3);
+      const names = [];
+      const spin = turns(t.yaw);
+      const flip = turns(t.pitch);
+      const barrel = turns(t.roll);
+      if (spin) names.push(spin > 1 ? `${spin * 360} spin` : '360 spin');
+      if (flip) names.push(flip > 1 ? `${flip}× ${t.pitch > 0 ? 'front' : 'back'}flip` : t.pitch > 0 ? 'frontflip' : 'backflip');
+      if (barrel) names.push(barrel > 1 ? `${barrel}× barrel roll` : 'barrel roll');
+      const big = t.t >= 1.6;
+      if (!names.length && !big) return;
+      m.stats.tricks++;
+      const score = spin + flip * 2 + barrel * 2 + (big ? 1 : 0);
+      emit(m, { t: 'trick', names, air: t.t, score });
+      // the reward: AP for air, Omni for a rotation, a second Omni for a combo
+      if (big || names.length) mint(m, 'A', 'air');
+      if (names.length) mint(m, 'O', names.join(' + '));
+      if (score >= 4) mint(m, 'O', 'combo');
+    }
+  }
+
   function step(m, input, dt) {
     m.events = [];
     if (m.over) return m;
@@ -492,9 +559,19 @@
     if (input.act) act(m, input.act);
     m.t += dt;
     m.tick++;
+    const wasAir = m.craft.air;
     TO.Craft.step(m.craft, m.land, input, dt);
+    tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
     if (m.craft.air > 0) m.stats.air += dt;
+    // a craft left on its roof rights itself after a moment
+    const cs = m.craft;
+    m.flipT = cs.flipped && Math.hypot(cs.v[0], cs.v[2]) < 4 ? m.flipT + dt : 0;
+    if (m.flipT > 1.2) {
+      TO.Craft.right(cs, m.land);
+      m.flipT = 0;
+      emit(m, { t: 'righted' });
+    }
     stepFoes(m, dt);
     collide(m);
     // the beat
@@ -533,5 +610,5 @@
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);

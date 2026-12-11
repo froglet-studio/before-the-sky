@@ -10,15 +10,20 @@
   const I = () => TO.Icons;
   const TIER_NAMES = { 1: ['Calm', 'Four posts, few foes. Learn the beat.'], 2: ['Rising', 'Five posts. Brutes walk the land.'], 3: ['Tumult', 'Six posts, four nests. The land fights back.'] };
   const CONTROLS = [
-    ['Drive / reverse', 'W S  or  ↑ ↓', 'RT / LT'],
+    ['Drive / brake', 'W S  or  ↑ ↓', 'RT / LT'],
     ['Steer', 'A D  or  ← →', 'left stick'],
-    ['Handbrake (slide)', 'Space', 'A'],
+    ['Hop (one a beat)', 'Space', 'A'],
+    ['Drift', 'brake while steering, or Ctrl', 'LT while steering'],
     ['Boost (1 AP)', 'Shift', 'RB'],
-    ['Upheaval · Arc · Fold · Still', '1  2  3  4', 'X  Y  B  LB'],
-    ['Focus (slow time)', 'hold Q', 'R3'],
-    ['Right the craft', 'R', 'View'],
+    ['Upheaval (ramp)', '1', 'Y'],
+    ['Arc (lightning)', '2  or  E', 'X'],
+    ['Fold (blink)', '3', 'B'],
+    ['Still (hold foes)', '4', 'LB'],
+    ['Tricks in the air', 'W S tip · A D spin', 'left stick'],
+    ['Focus (slow time)', 'hold Q', 'stick click'],
     ['Pause', 'Esc', 'Start'],
   ];
+
 
   function make(root, H) {
     let opts = { pilot: 'rosh', tier: 1, seed: 1 + Math.floor(Math.random() * 999) };
@@ -228,7 +233,50 @@
       else if (what === 'quit') H.quit();
     }
 
-    return { title, pilots, brief, pause, end, hide, opts: () => opts, records, saveRecord: (k, v) => {
+    // gamepad: move focus between buttons, A presses, B goes back
+    function pad(inp) {
+      if (!root.classList.contains('show')) return;
+      const btns = Array.from(root.querySelectorAll('[data-go]'));
+      if (!btns.length) return;
+      let i = btns.indexOf(document.activeElement);
+      if (inp.nav) {
+        if (i < 0) i = Math.max(0, btns.findIndex((b) => b.classList.contains('big')));
+        else {
+          // the nearest button in the pressed direction
+          const r0 = btns[i].getBoundingClientRect();
+          const c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
+          const dir = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[inp.nav];
+          let best = -1;
+          let bd = 1e9;
+          btns.forEach((b, j) => {
+            if (j === i) return;
+            const r = b.getBoundingClientRect();
+            const dx = r.left + r.width / 2 - c0[0];
+            const dy = r.top + r.height / 2 - c0[1];
+            const along = dx * dir[0] + dy * dir[1];
+            if (along <= 4) return;
+            const d = along + Math.abs(dx * dir[1] + dy * dir[0]) * 2.5;
+            if (d < bd) {
+              bd = d;
+              best = j;
+            }
+          });
+          if (best >= 0) i = best;
+        }
+        btns[i].focus();
+        H.audio.ui('hover');
+      }
+      if (inp.ok) {
+        const b = i >= 0 ? btns[i] : btns.find((x) => x.classList.contains('big')) || btns[0];
+        b.click();
+      }
+      if (inp.back) {
+        const back = btns.find((b) => ['title', 'resume', 'pilots'].includes(b.dataset.go) && !b.classList.contains('big'));
+        if (back) back.click();
+      }
+    }
+
+    return { title, pilots, brief, pause, end, hide, pad, opts: () => opts, records, saveRecord: (k, v) => {
       const r = records();
       const better = !r[k] || v < r[k];
       if (better) r[k] = v;
