@@ -268,3 +268,9 @@ A second pilot can now fly beside you. In the expedition a haven can offer an "X
 Bars after the change: every game bar passes (tier 3 45–80%, expedition 56–75% per pilot, heat 3 44% vs 66%, convoy tier 2 88%, shards 57 at a haven).
 
 What died: a squadmate with its own hull. It doubled the work of watching the screen, and when it fell the run felt punished for something the player could not control.
+
+## Round 23: field guide
+
+The title screen has a Field guide with four tabs: Foes (each foe's hull, hit and pace read from the sim, and how to beat it, plus both bosses), Elites (every affix), The land (marks, pads, ramps, storm, quake, caches) and Missions (each kind's goal). Every entry is a focusable button so a gamepad can scroll through it. The controls table now calls A "Hop / vehicle move".
+
+What died: unlocking entries only after meeting a foe. With eight foes in five legs most players would see a mostly empty book on their first visits, which is when they need it most.

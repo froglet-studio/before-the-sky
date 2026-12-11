@@ -19,6 +19,7 @@
     "src/ui/input.js",
     "src/ui/audio.js",
     "src/ui/hud.js",
+    "src/ui/guide.js",
     "src/ui/menu.js",
     "src/ui/main.js"
   ],

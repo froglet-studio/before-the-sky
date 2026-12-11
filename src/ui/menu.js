@@ -16,7 +16,7 @@
   const CONTROLS = [
     ["Drive / brake", "W S  or  ↑ ↓", "RT / LT"],
     ["Steer", "A D  or  ← →", "left stick"],
-    ["Hop (one a beat)", "Space", "A"],
+    ["Hop / vehicle move", "Space", "A"],
     ["Boost (1 AP)", "Shift", "RB"],
     ["Upheaval (ramp)", "1", "Y"],
     ["Arc (lightning)", "2  or  E", "X"],
@@ -109,6 +109,7 @@
           <div class="title-btns">
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
             <button class="btn ${hasRun() ? "" : "big"}" data-go="pilots">Drive</button>
+            <button class="btn" data-go="guide">Field guide</button>
             <button class="btn" data-go="controls">Controls</button>
             <button class="btn" data-go="sound">Sound</button>
           </div>
@@ -414,6 +415,8 @@
     function go(what, arg) {
       if (what === "pilots") pilots();
       else if (what === "title") title();
+      else if (what === "gnote") return;
+      else if (what === "guide") show(TO.Guide.render(arg), "pause");
       else if (what === "controls")
         show(
           `<div class="pause"><h2>Controls</h2>${controlsTable()}<button class="btn" data-go="title">Back</button></div>`,
