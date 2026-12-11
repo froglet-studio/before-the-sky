@@ -517,8 +517,12 @@
     let t = 0;
     G.flames = flames;
     G.wheels = wheels;
+    G.squash = 0;
     G.sync = (c, dt) => {
       t += dt;
+      // a landing squash that springs back
+      G.squash *= Math.exp(-dt * 9);
+      body.scale.set(1 + G.squash * 0.5, 1 - G.squash, 1 + G.squash * 0.5);
       if (G.wings) {
         G.wingOpen += ((c.glide > 0 ? 1 : 0) - G.wingOpen) * Math.min(1, dt * 8);
         G.wings.forEach((w) => {

@@ -179,6 +179,71 @@
     let fovKick = 0; // a punch of field of view on a pad, a turbo or a dash, easing back
     let lastP = null;
     let dustAcc = 0;
+    // tyre marks: a ring of dark dashes laid where a sliding wheel touches dry ground
+    const SKIDS = 700;
+    const skidM = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.34, 0.9).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        color: 0x1a1210,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+      SKIDS,
+    );
+    skidM.frustumCulled = false;
+    skidM.renderOrder = 1;
+    const skidO = new THREE.Object3D();
+    skidO.scale.set(0, 0, 0);
+    skidO.updateMatrix();
+    for (let i = 0; i < SKIDS; i++) skidM.setMatrixAt(i, skidO.matrix);
+    scene.add(skidM);
+    let skidN = 0;
+    const skidLast = [null, null, null, null, null, null];
+    function skids(c) {
+      const speed = Math.hypot(c.v[0], c.v[2]);
+      let dirty = false;
+      c.wheels.forEach((w, i) => {
+        const wd = c.spec.wheels[i];
+        if (!wd || !w.contact || c.spec.hover || speed < 4 || w.slip < 2.5) {
+          skidLast[i] = null;
+          return;
+        }
+        const wp = TO.Q.rot(c.q, [wd[0], wd[1] - c.spec.rest, wd[2]]);
+        const x = c.p[0] + wp[0];
+        const z = c.p[2] + wp[2];
+        const y = groundY(x, z);
+        if (y < land.water + 0.2) {
+          skidLast[i] = null;
+          return;
+        }
+        const l = skidLast[i];
+        if (l && Math.hypot(x - l[0], z - l[1]) < 0.8) return;
+        skidLast[i] = [x, z];
+        const n = land.normal(x, z);
+        skidO.position.set(x, y + 0.04, z);
+        skidO.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          new THREE.Vector3(n[0], n[1], n[2]),
+        );
+        skidO.rotateY(Math.atan2(c.v[0], c.v[2]));
+        skidO.scale.set(1, 1, 1);
+        skidO.updateMatrix();
+        skidM.setMatrixAt(skidN, skidO.matrix);
+        skidN = (skidN + 1) % SKIDS;
+        dirty = true;
+      });
+      if (dirty) skidM.instanceMatrix.needsUpdate = true;
+    }
+    function clearSkids() {
+      skidO.scale.set(0, 0, 0);
+      skidO.updateMatrix();
+      for (let i = 0; i < SKIDS; i++) skidM.setMatrixAt(i, skidO.matrix);
+      skidM.instanceMatrix.needsUpdate = true;
+      skidLast.fill(null);
+    }
     let shotSide = 1;
     let stillFlash = 0;
     let riftsM = new Map();
@@ -225,6 +290,7 @@
     }
 
     function setMission(m, look) {
+      clearSkids();
       clear();
       mission = m;
       land = m.land;
@@ -1206,7 +1272,8 @@
             break;
         }
       }
-      // landing thump
+      // landing thump, and the body squashes down onto its springs
+      if (c.landed > 4 && craftM) craftM.squash = Math.min(0.22, (c.landed - 3) * 0.02);
       if (c.landed > 6) {
         shake = Math.min(1.2, shake + (c.landed - 6) * 0.06);
         fx.dust(c.p[0], c.p[1] - 0.6, c.p[2], {
@@ -1443,6 +1510,7 @@
       });
       const c = m.craft;
       craftM.sync(c, dt);
+      skids(c);
       // dust from the wheels: on dry ground, more when sliding or fast
       const speed = Math.hypot(c.v[0], c.v[2]);
       dustAcc +=

@@ -348,3 +348,7 @@ What died: a fork between two equal roads with different scenery. A choice with 
 At half hull every boss enters a second phase: it glows a smouldering red, moves a quarter faster (the Coil a tenth), three of its brood burst out at once, and its great strike comes sooner (the Maw furrows and the Stormcrown dives every second beat instead of every third; the Coil strikes closer behind you). A banner, a red shock ring, a big drum and a long rumble announce it; the boss bar adds "furious", and the field guide says so.
 
 Autopilot as Echo, tier 3 boss, 12 seeds: Maw 6 wins, Stormcrown 5, Coil 3 (before: 6, 4, 4). The first cut also made the Coil rise every third beat and move a quarter faster; that dropped it to 1 win in 12, so its rise keeps its pace. Every bar passes.
+
+## Round 35: tracks and squash
+
+A sliding wheel on dry ground now lays dark dashes along its path (a ring of 700, the oldest reused), so a drift leaves its curve on the land and a fight leaves its scrawl; hover craft and water leave none. A hard landing squashes the craft's body down onto its springs and lets it spring back. View only: the sim and every bar are unchanged.
