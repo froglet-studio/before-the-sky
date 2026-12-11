@@ -61,10 +61,12 @@
         <div class="hud-casts" id="hCasts"></div>
       </div>
       <div class="hud-vignette" id="hVig"></div>
+      <div class="hud-speed" id="hLines"></div>
     `;
     const $ = (id) => root.querySelector('#' + id);
     const el = {
       gunName: $('hGunName'),
+      lines: $('hLines'),
       od: $('hOd'),
       nums: $('hNums'),
       combo: $('hCombo'),
@@ -499,6 +501,10 @@
       }
       vig = Math.max(0, vig - dt * 1.6);
       stepNums(dt);
+      // speed lines: from 30 m/s, and always while boosting
+      const sp = Math.hypot(c.v[0], c.v[2]);
+      const lineA = TO.clamp((sp - 28) / 18, 0, 0.7) + (c.boost > 0 ? 0.35 : 0);
+      el.lines.style.opacity = Math.min(0.9, lineA).toFixed(2);
       const k = m.combo;
       el.combo.classList.toggle('show', k.n >= 2);
       if (k.n >= 2) {

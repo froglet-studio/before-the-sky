@@ -63,6 +63,7 @@
     let lastOpts = null;
     const menu = TO.Menu.make(document.getElementById('menu'), {
       audio,
+      input,
       start(o) {
         run = null;
         briefT = 0;
@@ -150,6 +151,26 @@
     };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+
+    // the controller feels the game: the drum, the hits, the landings
+    function feel(mm, evs) {
+      for (const e of evs) {
+        if (e.t === 'downbeat') input.rumble(0.35, 0.05, 90);
+        else if (e.t === 'hurt') input.rumble(0.9, 0.7, 260, true);
+        else if (e.t === 'ram') input.rumble(0.55, 0.4, 140, true);
+        else if (e.t === 'slam') input.rumble(e.armed ? 1 : 0.6, 0.5, e.armed ? 320 : 180, true);
+        else if (e.t === 'od') input.rumble(1, 1, 600, true);
+        else if (e.t === 'turbo') input.rumble(0.2, 0.6, 120 + e.tier * 80);
+        else if (e.t === 'shot' && e.kind !== 'bolt') input.rumble(e.kind === 'scatter' ? 0.4 : 0.15, 0.3, 70);
+        else if (e.t === 'shot') input.rumble(0, 0.12, 30);
+        else if (e.t === 'die' && (e.kind === 'brute' || e.kind === 'nest' || e.kind === 'maw')) input.rumble(0.8, 0.6, e.kind === 'maw' ? 900 : 300, true);
+        else if (e.t === 'strike') input.rumble(0.3, 0.5, 80);
+      }
+      const c = mm.craft;
+      if (c.landed > 5) input.rumble(Math.min(1, (c.landed - 5) / 8), 0.3, 120, true);
+      // a drift hums in the hands, rising with its tier
+      if (mm.drift > 0.25) input.rumble(0, 0.15 + Math.min(0.35, mm.drift * 0.12), 60);
+    }
 
     let last = performance.now();
     function loop(now) {
@@ -245,6 +266,7 @@
         hud.update(m, events, dt, focus);
         audio.update(m, lastInput, dt, state === 'play');
         audio.events(m, events);
+        feel(m, events);
         m.craft.landed = 0;
       } else if (state === 'pause') {
         if (inp.pause) {

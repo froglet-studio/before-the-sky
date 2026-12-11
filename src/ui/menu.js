@@ -78,7 +78,7 @@
     function sound() {
       const v = H.audio.vol;
       const row = (k, name) => `<label class="slider"><span>${name}</span><input type="range" min="0" max="1" step="0.05" value="${v[k]}" data-vol="${k}"></label>`;
-      return `<div class="sound">${row('master', 'Volume')}${row('music', 'Music')}${row('sfx', 'Effects')}</div>`;
+      return `<div class="sound">${row('master', 'Volume')}${row('music', 'Music')}${row('sfx', 'Effects')}${H.input ? `<button class="btn small" data-go="rumble">Controller rumble: ${H.input.rumbleOn() ? 'on' : 'off'}</button>` : ''}</div>`;
     }
     function bindSliders() {
       root.querySelectorAll('[data-vol]').forEach((s) => s.addEventListener('input', () => H.audio.setVol(s.dataset.vol, +s.value)));
@@ -279,6 +279,10 @@
       else if (what === 'sound') {
         show(`<div class="pause"><h2>Sound</h2>${sound()}<button class="btn" data-go="title">Back</button></div>`, 'pause');
         bindSliders();
+      } else if (what === 'rumble') {
+        H.input.setRumble(!H.input.rumbleOn());
+        const b = root.querySelector('[data-go="rumble"]');
+        if (b) b.textContent = `Controller rumble: ${H.input.rumbleOn() ? 'on' : 'off'}`;
       } else if (what === 'veh') {
         opts.vehicle = arg;
         save();

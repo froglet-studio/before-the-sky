@@ -120,3 +120,8 @@ Never almost-real.
 - Any pilot can take any vehicle: the pilot brings element, hull and Overdrive; the vehicle brings handling and gun. Each pilot starts in their own.
 - Each leg has its own light: dusk, a hazy noon, a green dawn, night with headlights, and a burning storm for the Maw.
 - Balance after the cards (16 seeds an expedition): Rosh 81%, Echo 75%, Nedira 69%, Ekora 44%. Rosh's hull 26 → 24, Echo's 20 → 22, the Needle Lance 1 → 1.5, the Tide Mortar fires every 0.95 s (was 1.1), the Tidestrider's power 130 → 145 kW (top speed still within 2% of its target), and salvage gets one beat less than the tier's clock instead of three.
+
+## Round 9 (Dec 11): the controller feels the game
+
+- Rumble through the Gamepad API's dual-rumble: a short low thump on every downbeat (the drum in the hands), heavy on a hit taken, a ram, a slam, an Overdrive, a big foe falling; a rising hum while a drift charges; a flick for each shot. Off in Sound if unwanted. tools/pad-check.js counts the rumbles from a pretend pad.
+- Speed lines at the screen's edge from 30 m/s and whenever boosting.

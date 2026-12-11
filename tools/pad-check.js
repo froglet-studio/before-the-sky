@@ -12,7 +12,7 @@ const { spawn } = require('child_process');
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    const pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    const pad = { connected: true, mapping: 'standard', vibrationActuator: { playEffect: (k, o) => ((window.__rumbles = (window.__rumbles || 0) + 1), Promise.resolve('complete')) }, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     window.__pad = pad;
     navigator.getGamepads = () => [pad];
     window.__press = (i, on) => {
@@ -46,9 +46,10 @@ const { spawn } = require('child_process');
     log.push(`${names[i]}: casts ${before.casts}→${after.casts} hops ${before.hops}→${after.hops} boost ${after.boost.toFixed(1)} held ${after.held}`);
     await page.waitForTimeout(600);
   }
+  await page.waitForFunction(() => TO_GAME.m.beat.n >= 3, null, { timeout: 60000 }); // two downbeats: the drum should be felt
   const st = await page.evaluate(() => ({ state: TO_GAME.state, speed: Math.hypot(TO_GAME.m.craft.v[0], TO_GAME.m.craft.v[2]).toFixed(1), pad: document.getElementById('hud').classList.contains('pad'), label: document.querySelector('.cast[data-a="C"] .pb').textContent }));
   console.log(log.join('\n'));
-  console.log(await page.evaluate(() => JSON.stringify({ no: window.__no, hops: TO_GAME.m.hops })));
+  console.log(await page.evaluate(() => JSON.stringify({ no: window.__no, hops: TO_GAME.m.hops, rumbles: window.__rumbles || 0 })));
   console.log(JSON.stringify(st), errors.length ? errors : 'no errors');
   await browser.close();
   srv.kill();

@@ -161,7 +161,31 @@
       }
       return out;
     }
-    return { read, down, attachTouch, tap, touch, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
+    /** Shake the controller: strong (low motor) and weak (high motor) 0..1, for ms. Quietly does nothing without one. */
+    let rumbleUntil = 0;
+    function rumble(strong, weak, ms, force) {
+      if (!usingPad || rumbleOff) return;
+      const now = performance.now();
+      if (!force && now < rumbleUntil - 30) return; // a stronger one is playing
+      rumbleUntil = now + ms;
+      const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
+      for (const gp of pads) {
+        const a = gp && gp.vibrationActuator;
+        if (!a || !a.playEffect) continue;
+        try {
+          a.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) });
+        } catch (e) {
+          /* not every pad rumbles */
+        }
+      }
+    }
+    let rumbleOff = false;
+    try {
+      rumbleOff = localStorage.getItem('overland_rumble') === 'off';
+    } catch (e) {
+      /* fine */
+    }
+    return { rumble, setRumble: (on) => ((rumbleOff = !on), (() => { try { localStorage.setItem('overland_rumble', on ? 'on' : 'off'); } catch (e) { /* fine */ } })()), rumbleOn: () => !rumbleOff, read, down, attachTouch, tap, touch, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
   }
   TO.Input = { make };
 })(typeof window !== 'undefined' ? window : globalThis);

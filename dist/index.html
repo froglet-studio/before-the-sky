@@ -1659,6 +1659,23 @@ body.touch .hud-hint {
   }
 }
 
+/* round 9: speed lines at the screen's edges */
+.hud-speed {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255, 255, 255, 0.22) 0deg 0.6deg, transparent 0.6deg 7deg);
+  mask-image: radial-gradient(ellipse at 50% 52%, transparent 38%, #000 75%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 52%, transparent 38%, #000 75%);
+  animation: lines 0.25s steps(3) infinite;
+  transition: opacity 0.25s;
+}
+@keyframes lines {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(3deg); }
+}
+
 </style>
   </head>
   <body>
@@ -6023,7 +6040,31 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       return out;
     }
-    return { read, down, attachTouch, tap, touch, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
+    /** Shake the controller: strong (low motor) and weak (high motor) 0..1, for ms. Quietly does nothing without one. */
+    let rumbleUntil = 0;
+    function rumble(strong, weak, ms, force) {
+      if (!usingPad || rumbleOff) return;
+      const now = performance.now();
+      if (!force && now < rumbleUntil - 30) return; // a stronger one is playing
+      rumbleUntil = now + ms;
+      const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
+      for (const gp of pads) {
+        const a = gp && gp.vibrationActuator;
+        if (!a || !a.playEffect) continue;
+        try {
+          a.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) });
+        } catch (e) {
+          /* not every pad rumbles */
+        }
+      }
+    }
+    let rumbleOff = false;
+    try {
+      rumbleOff = localStorage.getItem('overland_rumble') === 'off';
+    } catch (e) {
+      /* fine */
+    }
+    return { rumble, setRumble: (on) => ((rumbleOff = !on), (() => { try { localStorage.setItem('overland_rumble', on ? 'on' : 'off'); } catch (e) { /* fine */ } })()), rumbleOn: () => !rumbleOff, read, down, attachTouch, tap, touch, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
   }
   TO.Input = { make };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -6452,10 +6493,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         <div class="hud-casts" id="hCasts"></div>
       </div>
       <div class="hud-vignette" id="hVig"></div>
+      <div class="hud-speed" id="hLines"></div>
     `;
     const $ = (id) => root.querySelector('#' + id);
     const el = {
       gunName: $('hGunName'),
+      lines: $('hLines'),
       od: $('hOd'),
       nums: $('hNums'),
       combo: $('hCombo'),
@@ -6890,6 +6933,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       vig = Math.max(0, vig - dt * 1.6);
       stepNums(dt);
+      // speed lines: from 30 m/s, and always while boosting
+      const sp = Math.hypot(c.v[0], c.v[2]);
+      const lineA = TO.clamp((sp - 28) / 18, 0, 0.7) + (c.boost > 0 ? 0.35 : 0);
+      el.lines.style.opacity = Math.min(0.9, lineA).toFixed(2);
       const k = m.combo;
       el.combo.classList.toggle('show', k.n >= 2);
       if (k.n >= 2) {
@@ -6993,7 +7040,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function sound() {
       const v = H.audio.vol;
       const row = (k, name) => `<label class="slider"><span>${name}</span><input type="range" min="0" max="1" step="0.05" value="${v[k]}" data-vol="${k}"></label>`;
-      return `<div class="sound">${row('master', 'Volume')}${row('music', 'Music')}${row('sfx', 'Effects')}</div>`;
+      return `<div class="sound">${row('master', 'Volume')}${row('music', 'Music')}${row('sfx', 'Effects')}${H.input ? `<button class="btn small" data-go="rumble">Controller rumble: ${H.input.rumbleOn() ? 'on' : 'off'}</button>` : ''}</div>`;
     }
     function bindSliders() {
       root.querySelectorAll('[data-vol]').forEach((s) => s.addEventListener('input', () => H.audio.setVol(s.dataset.vol, +s.value)));
@@ -7194,6 +7241,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       else if (what === 'sound') {
         show(`<div class="pause"><h2>Sound</h2>${sound()}<button class="btn" data-go="title">Back</button></div>`, 'pause');
         bindSliders();
+      } else if (what === 'rumble') {
+        H.input.setRumble(!H.input.rumbleOn());
+        const b = root.querySelector('[data-go="rumble"]');
+        if (b) b.textContent = `Controller rumble: ${H.input.rumbleOn() ? 'on' : 'off'}`;
       } else if (what === 'veh') {
         opts.vehicle = arg;
         save();
@@ -7362,6 +7413,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let lastOpts = null;
     const menu = TO.Menu.make(document.getElementById('menu'), {
       audio,
+      input,
       start(o) {
         run = null;
         briefT = 0;
@@ -7449,6 +7501,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+
+    // the controller feels the game: the drum, the hits, the landings
+    function feel(mm, evs) {
+      for (const e of evs) {
+        if (e.t === 'downbeat') input.rumble(0.35, 0.05, 90);
+        else if (e.t === 'hurt') input.rumble(0.9, 0.7, 260, true);
+        else if (e.t === 'ram') input.rumble(0.55, 0.4, 140, true);
+        else if (e.t === 'slam') input.rumble(e.armed ? 1 : 0.6, 0.5, e.armed ? 320 : 180, true);
+        else if (e.t === 'od') input.rumble(1, 1, 600, true);
+        else if (e.t === 'turbo') input.rumble(0.2, 0.6, 120 + e.tier * 80);
+        else if (e.t === 'shot' && e.kind !== 'bolt') input.rumble(e.kind === 'scatter' ? 0.4 : 0.15, 0.3, 70);
+        else if (e.t === 'shot') input.rumble(0, 0.12, 30);
+        else if (e.t === 'die' && (e.kind === 'brute' || e.kind === 'nest' || e.kind === 'maw')) input.rumble(0.8, 0.6, e.kind === 'maw' ? 900 : 300, true);
+        else if (e.t === 'strike') input.rumble(0.3, 0.5, 80);
+      }
+      const c = mm.craft;
+      if (c.landed > 5) input.rumble(Math.min(1, (c.landed - 5) / 8), 0.3, 120, true);
+      // a drift hums in the hands, rising with its tier
+      if (mm.drift > 0.25) input.rumble(0, 0.15 + Math.min(0.35, mm.drift * 0.12), 60);
+    }
 
     let last = performance.now();
     function loop(now) {
@@ -7544,6 +7616,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         hud.update(m, events, dt, focus);
         audio.update(m, lastInput, dt, state === 'play');
         audio.events(m, events);
+        feel(m, events);
         m.craft.landed = 0;
       } else if (state === 'pause') {
         if (inp.pause) {
