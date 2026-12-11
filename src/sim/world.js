@@ -515,7 +515,7 @@
       name: "Echo",
       title: "the Nightwing",
       el: "S",
-      hull: 20,
+      hull: 23,
       art: "ECHO",
       vehicle: "skimmer",
       line: "Folds through space; lighter and quicker than anyone.",

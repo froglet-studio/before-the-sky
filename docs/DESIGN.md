@@ -446,3 +446,7 @@ Echo's skimmer was the weakest boss fighter at tier 3 (Crown and Coil 20%), and 
 ## Round 51: sky kills
 
 Ramps, hops, rings and air casts all put the craft in the air, but felling a foe from up there was worth no more than doing it on the ground. A kill made while the craft is lofted (more than 2.5 m up, not flipped; a ram from above counts) is now a sky kill: 150 points, a link in the combo (so it feeds Overdrive and the combo's Omni die like any feat), a banner and a goal (Dive bomber, 8 in one mission). The autopilot makes 3–6 a mission without trying, so the goal asks for a person who aims for them.
+
+## Round 52: Echo's hull 20 → 23
+
+Echo still lost most tier 3 boss fights by being wrecked, not by running out of time: the Needle Lance's focus did its job on damage, but a hull of 20 left no room for one mistake against a boss's pattern. Hull 23 puts Echo just above Rosh (22) and well below Ekora (28) and Nedira (30), so the skimmer still feels fragile, and moved the autopilot's tier 3 boss record for Echo from 15 of 40 to 20 of 40 (Maw 50%, Stormcrown 40%, Coil 50%, Warlord 60%).
