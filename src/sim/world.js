@@ -329,7 +329,7 @@
       name: "Echo",
       title: "the Nightwing",
       el: "S",
-      hull: 22,
+      hull: 20,
       art: "ECHO",
       vehicle: "skimmer",
       line: "Folds through space; lighter and quicker than anyone.",
@@ -371,7 +371,8 @@
         TIERS[tier].clock -
         (o.kind === "salvage" ? 1 : 0) +
         (o.kind === "boss" ? 6 : 0) +
-        (o.clockBonus || 0),
+        (o.clockBonus || 0) -
+        Math.floor((o.heat || 0) / 2),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
       maxHull,
       build,
@@ -464,6 +465,23 @@
       });
       placeFoes(m, { guards: 1, nests: 2 });
     } else placeFoes(m);
+    // heat: a harder expedition. Every foe is tougher, and more of them are elites
+    const heat = Math.max(0, Math.min(5, o.heat || 0));
+    m.heat = heat;
+    if (heat)
+      m.foes.forEach(
+        (f) => (f.hp = f.maxHp = Math.round(f.maxHp * (1 + 0.1 * heat))),
+      );
+    const guards = m.foes.filter((f) => !isBoss(f) && f.type !== "nest");
+    let elites = Math.min(
+      guards.length,
+      ({ 1: 0, 2: 1, 3: 2 }[tier] || 0) +
+        (m.kind === "boss" ? Math.floor(heat / 2) : heat),
+    );
+    while (elites-- > 0) {
+      const i = Math.floor(rand(m, "foes") * guards.length) % guards.length;
+      makeElite(m, guards.splice(i, 1)[0]);
+    }
     if (o.odStart) m.od = Math.min(1, o.odStart);
     beatBegin(m);
     return m;
@@ -575,6 +593,22 @@
     crown: 3000,
   };
   const isBoss = (f) => !!FOES[f.type].boss;
+  /* elites: a foe with an affix, tougher and richer. Each affix is a general verb, not a counter to one tool. */
+  const AFFIXES = {
+    swift: { name: "Swift", text: "moves half again as fast" },
+    mending: { name: "Mending", text: "heals when left alone for 2 s" },
+    splitting: {
+      name: "Splitting",
+      text: "bursts into two biters when it falls",
+    },
+    warded: { name: "Warded", text: "takes 40% less from spells" },
+  };
+  function makeElite(m, f) {
+    const ks = Object.keys(AFFIXES);
+    f.elite = ks[Math.floor(rand(m, "foes") * ks.length) % ks.length];
+    f.hp = f.maxHp = Math.round(f.maxHp * 2.5);
+    emit(m, { t: "elite", id: f.id, affix: f.elite });
+  }
   /* shards: what a felled foe or a goal leaves behind, spent at the haven */
   const SHARDS = {
     biter: 1,
@@ -902,6 +936,7 @@
     if (!f.alive) return;
     const d = FOES[f.type];
     if (d.armour && how === "gun") n *= d.armour;
+    if (f.elite === "warded" && how !== "gun" && how !== "ram") n *= 0.6;
     if (isBoss(f))
       n /= 1 + m.posts.filter((p) => p.kind === "post" && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
@@ -910,8 +945,10 @@
     if (f.hp <= 0) {
       f.alive = false;
       m.stats.kills++;
-      feat(m, POINTS[f.type] || 100, 1, how);
-      shard(m, SHARDS[f.type] || 0, f.x, f.z);
+      feat(m, (POINTS[f.type] || 100) * (f.elite ? 2 : 1), 1, how);
+      shard(m, (SHARDS[f.type] || 0) + (f.elite ? 5 : 0), f.x, f.z);
+      if (f.elite === "splitting")
+        for (const s of [-1, 1]) addFoe(m, "biter", f.x + s * 3, f.z - s * 2);
       if (m.build.scrap && f.type !== "nest")
         m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
@@ -1148,6 +1185,8 @@
             Math.min(1, dt * 3);
         f.y += f.alt;
       }
+      if (f.elite === "mending" && m.t - f.hit > 2 && f.hp < f.maxHp)
+        f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.08 * dt);
       if (!d.speed || f.still || f.grounded) {
         f.vx *= 0.8;
         f.vz *= 0.8;
@@ -1158,7 +1197,7 @@
       const dist = Math.hypot(dx, dz) || 1;
       let tx = dx / dist;
       let tz = dz / dist;
-      let want = d.speed;
+      let want = d.speed * (f.elite === "swift" ? 1.5 : 1);
       if (d.keep) {
         // a stinger keeps its range: closer than it likes, it backs off
         if (dist < d.keep - 6) {
@@ -1688,6 +1727,7 @@
     HZ,
     POST_R,
     FOES,
+    AFFIXES,
     KINDS,
     CASTS,
     OVERDRIVES,

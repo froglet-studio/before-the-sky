@@ -1984,6 +1984,51 @@ body.touch .hud-hint {
   min-width: 96px;
 }
 
+/* round 12: heat */
+.heats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.heats > span {
+  opacity: 0.75;
+  margin-right: 4px;
+}
+.heat {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 140, 60, 0.5);
+  background: rgba(40, 14, 8, 0.6);
+  color: #ffb47a;
+  font-weight: 700;
+  cursor: pointer;
+}
+.heat.on {
+  background: linear-gradient(#ff6a2a, #c2370f);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(255, 106, 42, 0.6);
+}
+.heats em {
+  font-style: normal;
+  opacity: 0.8;
+  flex-basis: 100%;
+  text-align: center;
+}
+.heat-unlock {
+  margin: 8px auto;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255, 106, 42, 0.18);
+  border: 1px solid rgba(255, 106, 42, 0.6);
+  color: #ffd0b0;
+  display: inline-block;
+}
+
 </style>
   </head>
   <body>
@@ -3166,7 +3211,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       name: "Echo",
       title: "the Nightwing",
       el: "S",
-      hull: 22,
+      hull: 20,
       art: "ECHO",
       vehicle: "skimmer",
       line: "Folds through space; lighter and quicker than anyone.",
@@ -3208,7 +3253,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         TIERS[tier].clock -
         (o.kind === "salvage" ? 1 : 0) +
         (o.kind === "boss" ? 6 : 0) +
-        (o.clockBonus || 0),
+        (o.clockBonus || 0) -
+        Math.floor((o.heat || 0) / 2),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
       maxHull,
       build,
@@ -3301,6 +3347,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
       placeFoes(m, { guards: 1, nests: 2 });
     } else placeFoes(m);
+    // heat: a harder expedition. Every foe is tougher, and more of them are elites
+    const heat = Math.max(0, Math.min(5, o.heat || 0));
+    m.heat = heat;
+    if (heat)
+      m.foes.forEach(
+        (f) => (f.hp = f.maxHp = Math.round(f.maxHp * (1 + 0.1 * heat))),
+      );
+    const guards = m.foes.filter((f) => !isBoss(f) && f.type !== "nest");
+    let elites = Math.min(
+      guards.length,
+      ({ 1: 0, 2: 1, 3: 2 }[tier] || 0) +
+        (m.kind === "boss" ? Math.floor(heat / 2) : heat),
+    );
+    while (elites-- > 0) {
+      const i = Math.floor(rand(m, "foes") * guards.length) % guards.length;
+      makeElite(m, guards.splice(i, 1)[0]);
+    }
     if (o.odStart) m.od = Math.min(1, o.odStart);
     beatBegin(m);
     return m;
@@ -3412,6 +3475,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     crown: 3000,
   };
   const isBoss = (f) => !!FOES[f.type].boss;
+  /* elites: a foe with an affix, tougher and richer. Each affix is a general verb, not a counter to one tool. */
+  const AFFIXES = {
+    swift: { name: "Swift", text: "moves half again as fast" },
+    mending: { name: "Mending", text: "heals when left alone for 2 s" },
+    splitting: {
+      name: "Splitting",
+      text: "bursts into two biters when it falls",
+    },
+    warded: { name: "Warded", text: "takes 40% less from spells" },
+  };
+  function makeElite(m, f) {
+    const ks = Object.keys(AFFIXES);
+    f.elite = ks[Math.floor(rand(m, "foes") * ks.length) % ks.length];
+    f.hp = f.maxHp = Math.round(f.maxHp * 2.5);
+    emit(m, { t: "elite", id: f.id, affix: f.elite });
+  }
   /* shards: what a felled foe or a goal leaves behind, spent at the haven */
   const SHARDS = {
     biter: 1,
@@ -3739,6 +3818,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (!f.alive) return;
     const d = FOES[f.type];
     if (d.armour && how === "gun") n *= d.armour;
+    if (f.elite === "warded" && how !== "gun" && how !== "ram") n *= 0.6;
     if (isBoss(f))
       n /= 1 + m.posts.filter((p) => p.kind === "post" && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
@@ -3747,8 +3827,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (f.hp <= 0) {
       f.alive = false;
       m.stats.kills++;
-      feat(m, POINTS[f.type] || 100, 1, how);
-      shard(m, SHARDS[f.type] || 0, f.x, f.z);
+      feat(m, (POINTS[f.type] || 100) * (f.elite ? 2 : 1), 1, how);
+      shard(m, (SHARDS[f.type] || 0) + (f.elite ? 5 : 0), f.x, f.z);
+      if (f.elite === "splitting")
+        for (const s of [-1, 1]) addFoe(m, "biter", f.x + s * 3, f.z - s * 2);
       if (m.build.scrap && f.type !== "nest")
         m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
@@ -3985,6 +4067,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             Math.min(1, dt * 3);
         f.y += f.alt;
       }
+      if (f.elite === "mending" && m.t - f.hit > 2 && f.hp < f.maxHp)
+        f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.08 * dt);
       if (!d.speed || f.still || f.grounded) {
         f.vx *= 0.8;
         f.vz *= 0.8;
@@ -3995,7 +4079,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const dist = Math.hypot(dx, dz) || 1;
       let tx = dx / dist;
       let tz = dz / dist;
-      let want = d.speed;
+      let want = d.speed * (f.elite === "swift" ? 1.5 : 1);
       if (d.keep) {
         // a stinger keeps its range: closer than it likes, it backs off
         if (dist < d.keep - 6) {
@@ -4525,6 +4609,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     HZ,
     POST_R,
     FOES,
+    AFFIXES,
     KINDS,
     CASTS,
     OVERDRIVES,
@@ -4746,6 +4831,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       pilot,
       vehicle,
       seed,
+      heat: Math.max(0, Math.min(5, o.heat || 0)), // a harder expedition: tougher foes, more elites, shorter days
       leg: 0,
       legs: LEGS.length,
       hull: TO.Mission.PILOTS[pilot].hull,
@@ -4779,6 +4865,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       boss: !!L.boss,
       leg: run.leg,
       legName: L.name,
+      heat: run.heat || 0,
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,
     };
@@ -8282,6 +8369,51 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           life: 0.3,
         });
       }
+      // an elite wears a turning ring in its affix's colour and a label with the affix's name
+      function eliteDress(fm, affix) {
+        const col =
+          {
+            swift: 0x7fffb0,
+            mending: 0x9dff5a,
+            splitting: 0xff9a3a,
+            warded: 0xb48cff,
+          }[affix] || 0xffd23a;
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(2.1, 0.12, 6, 28),
+          new THREE.MeshBasicMaterial({
+            color: col,
+            transparent: true,
+            opacity: 0.85,
+          }),
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.3;
+        fm.add(ring);
+        fm.eliteRing = ring;
+        const cv = document.createElement("canvas");
+        cv.width = 256;
+        cv.height = 64;
+        const g = cv.getContext("2d");
+        g.font = "bold 34px Cinzel, serif";
+        g.textAlign = "center";
+        g.lineWidth = 6;
+        g.strokeStyle = "rgba(0,0,0,0.75)";
+        const name = TO.Mission.AFFIXES[affix].name.toUpperCase();
+        g.strokeText(name, 128, 44);
+        g.fillStyle = "#" + col.toString(16).padStart(6, "0");
+        g.fillText(name, 128, 44);
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(cv),
+            depthTest: false,
+            transparent: true,
+          }),
+        );
+        sp.scale.set(4, 1, 1);
+        sp.position.y = 4.2;
+        sp.renderOrder = 5;
+        fm.add(sp);
+      }
       // foes: make models for new ones, drop the dead
       const seen = new Set();
       for (const f of m.foes) {
@@ -8291,12 +8423,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!fm) {
           fm = TO.Models.foe(f.type);
           fm.born = t;
+          if (f.elite) eliteDress(fm, f.elite);
           scene.add(fm);
           foesM.set(f.id, fm);
         }
         fm.sync(f, t, dt, camera);
         const grow = Math.min(1, (t - fm.born) * 2.5);
-        fm.scale.setScalar(0.2 + grow * 0.8);
+        fm.scale.setScalar((0.2 + grow * 0.8) * (f.elite ? 1.3 : 1));
+        if (fm.eliteRing) fm.eliteRing.rotation.z = t * 1.5;
       }
       foesM.forEach((fm, id) => {
         if (!seen.has(id)) {
@@ -9953,6 +10087,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       vig = Math.max(0, vig - dt * 1.6);
       stepNums(dt);
+      // the first elite in sight
+      if (!seenHints.elite && m.tick % 30 === 0) {
+        const e = m.foes.find(
+          (f) =>
+            f.alive &&
+            f.elite &&
+            Math.hypot(f.x - m.craft.p[0], f.z - m.craft.p[2]) < 50,
+        );
+        if (e)
+          hint(
+            "elite",
+            `A foe in a <b>coloured ring</b> is an elite: tougher, worth double, and it drops 5 shards. This one is <b>${TO.Mission.AFFIXES[e.elite].name}</b>: it ${TO.Mission.AFFIXES[e.elite].text}.`,
+          );
+      }
       // speed lines: from 30 m/s, and always while boosting
       const sp = Math.hypot(c.v[0], c.v[2]);
       const lineA = TO.clamp((sp - 28) / 18, 0, 0.7) + (c.boost > 0 ? 0.35 : 0);
@@ -10114,6 +10262,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       );
     }
 
+    const HEAT_TEXT = (h) =>
+      h
+        ? `Foes ${h * 10}% tougher, ${h} more elite${h > 1 ? "s" : ""} each leg${h >= 2 ? `, ${Math.floor(h / 2)} beat${h >= 4 ? "s" : ""} less daylight` : ""}.`
+        : "The expedition as it comes.";
     function pilots() {
       const P = TO.Mission.PILOTS;
       const rec = records();
@@ -10154,6 +10306,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               <button class="btn small" data-go="reroll">New country</button>
             </div>
           </div>
+          ${
+            (rec.heat || 0) > 0
+              ? `<div class="heats"><span>Expedition heat</span>${Array.from({ length: Math.min(5, rec.heat) + 1 }, (_, h) => `<button class="heat ${(opts.heat || 0) === h ? "on" : ""}" data-go="heat" data-arg="${h}" title="${HEAT_TEXT(h)}">${h}</button>`).join("")}<em>${HEAT_TEXT(opts.heat || 0)}</em></div>`
+              : ""
+          }
           <div class="pick-btns">
             <button class="btn" data-go="title">Back</button>
             <button class="btn" data-go="start">Single run</button>
@@ -10174,6 +10331,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
           <h2>${m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
           ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
+          ${(() => {
+            const el = m.foes.filter((f) => f.elite);
+            return el.length || m.heat
+              ? `<p class="brief-goal">${m.heat ? `<b>Heat ${m.heat}.</b> ` : ""}${el.length ? `${el.length} elite${el.length > 1 ? "s" : ""} here: ${[...new Set(el.map((f) => TO.Mission.AFFIXES[f.elite].name))].join(", ")}.` : ""}</p>`
+              : "";
+          })()}
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
             <li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>
@@ -10309,6 +10472,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     /** The expedition is over: how far it went. */
     function runEnd(run) {
       const legs = TO.Run.LEGS;
+      let unlocked = "";
+      if (run.won) {
+        const r = records();
+        if ((r.heat || 0) < Math.min(5, (run.heat || 0) + 1)) {
+          r.heat = Math.min(5, (run.heat || 0) + 1);
+          unlocked = `<div class="heat-unlock">Heat ${r.heat} unlocked: ${HEAT_TEXT(r.heat)}</div>`;
+          try {
+            localStorage.setItem("overland_records", JSON.stringify(r));
+          } catch (e) {
+            /* fine */
+          }
+        }
+      }
       show(
         `<div class="end ${run.won ? "won" : "lost"}">
           <div class="end-head">${run.won ? "THE TUMULT IS CROSSED" : "THE EXPEDITION ENDS"}</div>
@@ -10319,7 +10495,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               return `<div class="leg ${r ? (r.won ? "won" : "lost") : ""}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : "fell here") : ""}</em></div>`;
             })
             .join("")}</div>
-          <div class="end-score">${run.results.reduce((a, r) => a + (r.score || 0), 0).toLocaleString()}<span>expedition score · best combo ×${Math.max(0, ...run.results.map((r) => r.combo || 0))}</span></div>
+          ${unlocked}
+          <div class="end-score">${run.results.reduce((a, r) => a + (r.score || 0), 0).toLocaleString()}<span>expedition score${run.heat ? ` · heat ${run.heat}` : ""} · best combo ×${Math.max(0, ...run.results.map((r) => r.combo || 0))}</span></div>
           <div class="end-stats"><div><b>${run.taken.length}</b><span>cards taken</span></div><div><b>${run.results.reduce((a, r) => a + r.kills, 0)}</b><span>foes felled</span></div><div><b>${run.results.reduce((a, r) => a + r.tricks, 0)}</b><span>tricks</span></div></div>
           <div class="end-btns">
             <button class="btn" data-go="title">Title</button>
@@ -10361,6 +10538,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pilots();
       } else if (what === "tier") {
         opts.tier = +arg;
+        save();
+        pilots();
+      } else if (what === "heat") {
+        opts.heat = +arg;
         save();
         pilots();
       } else if (what === "reroll") {
@@ -10568,7 +10749,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         audio.music("drive");
       },
       expedition(o) {
-        run = TO.Run.make({ pilot: o.pilot, seed: o.seed, vehicle: o.vehicle });
+        run = TO.Run.make({
+          pilot: o.pilot,
+          seed: o.seed,
+          vehicle: o.vehicle,
+          heat: o.heat || 0,
+        });
         saveRun();
         startLeg();
       },

@@ -118,6 +118,10 @@
       );
     }
 
+    const HEAT_TEXT = (h) =>
+      h
+        ? `Foes ${h * 10}% tougher, ${h} more elite${h > 1 ? "s" : ""} each leg${h >= 2 ? `, ${Math.floor(h / 2)} beat${h >= 4 ? "s" : ""} less daylight` : ""}.`
+        : "The expedition as it comes.";
     function pilots() {
       const P = TO.Mission.PILOTS;
       const rec = records();
@@ -158,6 +162,11 @@
               <button class="btn small" data-go="reroll">New country</button>
             </div>
           </div>
+          ${
+            (rec.heat || 0) > 0
+              ? `<div class="heats"><span>Expedition heat</span>${Array.from({ length: Math.min(5, rec.heat) + 1 }, (_, h) => `<button class="heat ${(opts.heat || 0) === h ? "on" : ""}" data-go="heat" data-arg="${h}" title="${HEAT_TEXT(h)}">${h}</button>`).join("")}<em>${HEAT_TEXT(opts.heat || 0)}</em></div>`
+              : ""
+          }
           <div class="pick-btns">
             <button class="btn" data-go="title">Back</button>
             <button class="btn" data-go="start">Single run</button>
@@ -178,6 +187,12 @@
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
           <h2>${m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
           ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
+          ${(() => {
+            const el = m.foes.filter((f) => f.elite);
+            return el.length || m.heat
+              ? `<p class="brief-goal">${m.heat ? `<b>Heat ${m.heat}.</b> ` : ""}${el.length ? `${el.length} elite${el.length > 1 ? "s" : ""} here: ${[...new Set(el.map((f) => TO.Mission.AFFIXES[f.elite].name))].join(", ")}.` : ""}</p>`
+              : "";
+          })()}
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
             <li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>
@@ -313,6 +328,19 @@
     /** The expedition is over: how far it went. */
     function runEnd(run) {
       const legs = TO.Run.LEGS;
+      let unlocked = "";
+      if (run.won) {
+        const r = records();
+        if ((r.heat || 0) < Math.min(5, (run.heat || 0) + 1)) {
+          r.heat = Math.min(5, (run.heat || 0) + 1);
+          unlocked = `<div class="heat-unlock">Heat ${r.heat} unlocked: ${HEAT_TEXT(r.heat)}</div>`;
+          try {
+            localStorage.setItem("overland_records", JSON.stringify(r));
+          } catch (e) {
+            /* fine */
+          }
+        }
+      }
       show(
         `<div class="end ${run.won ? "won" : "lost"}">
           <div class="end-head">${run.won ? "THE TUMULT IS CROSSED" : "THE EXPEDITION ENDS"}</div>
@@ -323,7 +351,8 @@
               return `<div class="leg ${r ? (r.won ? "won" : "lost") : ""}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : "fell here") : ""}</em></div>`;
             })
             .join("")}</div>
-          <div class="end-score">${run.results.reduce((a, r) => a + (r.score || 0), 0).toLocaleString()}<span>expedition score · best combo ×${Math.max(0, ...run.results.map((r) => r.combo || 0))}</span></div>
+          ${unlocked}
+          <div class="end-score">${run.results.reduce((a, r) => a + (r.score || 0), 0).toLocaleString()}<span>expedition score${run.heat ? ` · heat ${run.heat}` : ""} · best combo ×${Math.max(0, ...run.results.map((r) => r.combo || 0))}</span></div>
           <div class="end-stats"><div><b>${run.taken.length}</b><span>cards taken</span></div><div><b>${run.results.reduce((a, r) => a + r.kills, 0)}</b><span>foes felled</span></div><div><b>${run.results.reduce((a, r) => a + r.tricks, 0)}</b><span>tricks</span></div></div>
           <div class="end-btns">
             <button class="btn" data-go="title">Title</button>
@@ -365,6 +394,10 @@
         pilots();
       } else if (what === "tier") {
         opts.tier = +arg;
+        save();
+        pilots();
+      } else if (what === "heat") {
+        opts.heat = +arg;
         save();
         pilots();
       } else if (what === "reroll") {

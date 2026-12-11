@@ -149,3 +149,14 @@ The haven was one choice of three cards. Now each haven has three decisions, and
 - Expedition with the autopilot buying: Rosh 81%, Nedira 81%, Echo 75%, Ekora 69% (all inside the floor).
 
 What died: second card at 14 and then 30 shards. The autopilot bought one at every haven and Rosh won 88%, over the floor's top.
+
+## Round 12: elites and heat
+
+The expedition needed a reason to go again after a win, and fights needed foes worth singling out.
+
+- **Elites:** a foe with an affix, 2.5× hp and 30% bigger, in a turning ring of its affix's colour with its name over it. It scores double and drops 5 shards. Affixes are general verbs: **Swift** (half again as fast), **Mending** (heals when left alone for 2 s), **Splitting** (bursts into two biters), **Warded** (takes 40% less from spells, so guns and rams matter). Tier 2 has one, tier 3 two. A first-time hint names the affix when one comes into sight; the brief lists them.
+- **Heat 0–5:** winning an expedition unlocks the next heat, picked on the pilot screen. Each heat makes every foe 10% tougher and adds an elite to each leg (half as many on the boss leg); every two heats take a beat of daylight.
+- Bar added: heat 3 must win 10% or more, and at least 15 points under heat 0. Autopilot: heat 3 34% vs heat 0 56%.
+- Echo's hull 22 → 20: the new elites drew the foe stream differently and Echo's expedition rose to 88%; at 20 it is 75%.
+
+What died: a Volatile affix that left a mark where the elite fell. Marks belong to a living foe in the sim (a dead foe's marks are cleared), and a mark that outlives its foe would have been a special case.

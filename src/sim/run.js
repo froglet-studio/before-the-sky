@@ -206,6 +206,7 @@
       pilot,
       vehicle,
       seed,
+      heat: Math.max(0, Math.min(5, o.heat || 0)), // a harder expedition: tougher foes, more elites, shorter days
       leg: 0,
       legs: LEGS.length,
       hull: TO.Mission.PILOTS[pilot].hull,
@@ -239,6 +240,7 @@
       boss: !!L.boss,
       leg: run.leg,
       legName: L.name,
+      heat: run.heat || 0,
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,
     };

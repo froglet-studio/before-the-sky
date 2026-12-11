@@ -80,7 +80,12 @@
         audio.music("drive");
       },
       expedition(o) {
-        run = TO.Run.make({ pilot: o.pilot, seed: o.seed, vehicle: o.vehicle });
+        run = TO.Run.make({
+          pilot: o.pilot,
+          seed: o.seed,
+          vehicle: o.vehicle,
+          heat: o.heat || 0,
+        });
         saveRun();
         startLeg();
       },

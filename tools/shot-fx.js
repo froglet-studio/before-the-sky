@@ -76,12 +76,13 @@ require("fs").mkdirSync(out, { recursive: true });
     for (let i = 0; i < 6; i++) {
       const d = 14 + i * 5;
       const s = (i % 2 ? 1 : -1) * (2 + i);
-      TO.Mission.addFoe(
+      const ef = TO.Mission.addFoe(
         m,
         i === 3 ? "brute" : "biter",
         c.p[0] + f[0] * d + f[2] * s,
         c.p[2] + f[2] * d - f[0] * s,
       );
+      if (i === 1 || i === 3) ef.elite = i === 1 ? "swift" : "warded";
     }
     m.held = m.held.concat(["O", "O", "O", "O", "O"]);
     m.pool -= 5;

@@ -64,10 +64,10 @@ function haven(r) {
 let shards = 0,
   havens = 0;
 const EXP = Math.max(4, Math.round(SEEDS * 0.8));
-for (const pilot of Object.keys(TO.Mission.PILOTS)) {
+function expedition(pilot, seeds, heat) {
   let won = 0;
-  for (let s = 1; s <= EXP; s++) {
-    const r = TO.Run.make({ pilot, seed: s });
+  for (let s = 1; s <= seeds; s++) {
+    const r = TO.Run.make({ pilot, seed: s, heat });
     while (!r.over) {
       const m = TO.Mission.make(TO.Run.missionOpts(r));
       const bot = TO.Bot.make();
@@ -79,18 +79,38 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
         shards += r.shards;
         havens++;
         // the run stays plain data through a haven
-        if (JSON.stringify(JSON.parse(JSON.stringify(r))) !== JSON.stringify(r)) say(false, "run is not plain data");
+        if (JSON.stringify(JSON.parse(JSON.stringify(r))) !== JSON.stringify(r))
+          say(false, "run is not plain data");
         haven(r);
       }
     }
     if (r.won) won++;
   }
-  const w = won / EXP;
+  return won / seeds;
+}
+let base = 0;
+for (const pilot of Object.keys(TO.Mission.PILOTS)) {
+  const w = expedition(pilot, EXP, 0);
+  base += w / 4;
   say(
     w >= 0.2 && w <= 0.85,
     `${pilot} expedition: ${Math.round(w * 100)}% won (floor 20–85%, stretch 35–65%)${w >= 0.35 && w <= 0.65 ? " stretch met" : ""}`,
   );
 }
-say(havens > 0 && shards / havens >= 10 && shards / havens <= 60, `shards at a haven: ${(shards / Math.max(1, havens)).toFixed(1)} on average (floor 10–60: enough to buy something, not everything)`);
+// heat 3: tougher foes, three elites a leg, a shorter day. It should be clearly harder, and still winnable
+{
+  const H = Math.max(2, Math.round(EXP / 2));
+  let hot = 0;
+  for (const pilot of Object.keys(TO.Mission.PILOTS))
+    hot += expedition(pilot, H, 3) / 4;
+  say(
+    hot >= 0.1 && hot <= base - 0.15,
+    `heat 3 expedition: ${Math.round(hot * 100)}% won vs ${Math.round(base * 100)}% at heat 0 (floor: 10% or more, and 15 points under heat 0)`,
+  );
+}
+say(
+  havens > 0 && shards / havens >= 10 && shards / havens <= 60,
+  `shards at a haven: ${(shards / Math.max(1, havens)).toFixed(1)} on average (floor 10–60: enough to buy something, not everything)`,
+);
 console.log(fails ? `${fails} game bars failed` : "all game bars passed");
 process.exit(fails ? 1 : 0);

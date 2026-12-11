@@ -1976,3 +1976,48 @@ body.touch .hud-hint {
 .shop-item b {
   min-width: 96px;
 }
+
+/* round 12: heat */
+.heats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.heats > span {
+  opacity: 0.75;
+  margin-right: 4px;
+}
+.heat {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 140, 60, 0.5);
+  background: rgba(40, 14, 8, 0.6);
+  color: #ffb47a;
+  font-weight: 700;
+  cursor: pointer;
+}
+.heat.on {
+  background: linear-gradient(#ff6a2a, #c2370f);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(255, 106, 42, 0.6);
+}
+.heats em {
+  font-style: normal;
+  opacity: 0.8;
+  flex-basis: 100%;
+  text-align: center;
+}
+.heat-unlock {
+  margin: 8px auto;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255, 106, 42, 0.18);
+  border: 1px solid rgba(255, 106, 42, 0.6);
+  color: #ffd0b0;
+  display: inline-block;
+}

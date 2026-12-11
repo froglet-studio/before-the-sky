@@ -1003,6 +1003,51 @@
           life: 0.3,
         });
       }
+      // an elite wears a turning ring in its affix's colour and a label with the affix's name
+      function eliteDress(fm, affix) {
+        const col =
+          {
+            swift: 0x7fffb0,
+            mending: 0x9dff5a,
+            splitting: 0xff9a3a,
+            warded: 0xb48cff,
+          }[affix] || 0xffd23a;
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(2.1, 0.12, 6, 28),
+          new THREE.MeshBasicMaterial({
+            color: col,
+            transparent: true,
+            opacity: 0.85,
+          }),
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.3;
+        fm.add(ring);
+        fm.eliteRing = ring;
+        const cv = document.createElement("canvas");
+        cv.width = 256;
+        cv.height = 64;
+        const g = cv.getContext("2d");
+        g.font = "bold 34px Cinzel, serif";
+        g.textAlign = "center";
+        g.lineWidth = 6;
+        g.strokeStyle = "rgba(0,0,0,0.75)";
+        const name = TO.Mission.AFFIXES[affix].name.toUpperCase();
+        g.strokeText(name, 128, 44);
+        g.fillStyle = "#" + col.toString(16).padStart(6, "0");
+        g.fillText(name, 128, 44);
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(cv),
+            depthTest: false,
+            transparent: true,
+          }),
+        );
+        sp.scale.set(4, 1, 1);
+        sp.position.y = 4.2;
+        sp.renderOrder = 5;
+        fm.add(sp);
+      }
       // foes: make models for new ones, drop the dead
       const seen = new Set();
       for (const f of m.foes) {
@@ -1012,12 +1057,14 @@
         if (!fm) {
           fm = TO.Models.foe(f.type);
           fm.born = t;
+          if (f.elite) eliteDress(fm, f.elite);
           scene.add(fm);
           foesM.set(f.id, fm);
         }
         fm.sync(f, t, dt, camera);
         const grow = Math.min(1, (t - fm.born) * 2.5);
-        fm.scale.setScalar(0.2 + grow * 0.8);
+        fm.scale.setScalar((0.2 + grow * 0.8) * (f.elite ? 1.3 : 1));
+        if (fm.eliteRing) fm.eliteRing.rotation.z = t * 1.5;
       }
       foesM.forEach((fm, id) => {
         if (!seen.has(id)) {
