@@ -391,6 +391,7 @@
   /* Each vehicle's own gun. It fires by itself at the nearest foe inside its cone and range, and heats as it
      fires; at full heat it locks for OVERHEAT seconds. A clean trick landing vents the heat. */
   const OVERHEAT = 2;
+  const FOCUS_MAX = 6;
   const GUNS = {
     buggy: {
       name: "Twin Bolters",
@@ -423,7 +424,7 @@
       heat: 0.08,
       kind: "lance",
       pierce: true,
-      text: "A long, narrow beam that runs through every foe in line.",
+      text: "A long, narrow beam that runs through every foe in line, and burns hotter with each hit in a row on the same foe.",
     },
     strider: {
       name: "Tide Mortar",
@@ -639,7 +640,7 @@
         aircasts: 0,
       },
       ranks: build.ranks,
-      gun: { heat: 0, cd: 0, over: 0 },
+      gun: { heat: 0, cd: 0, over: 0, fid: 0, fn: 0 }, // fid/fn: the Needle Lance's focus on one foe
       shells: [], // mortar shells in flight: { id, x, z, t, at }
       rifts: [], // Fold rifts: { id, x, z, r, dmg }
       charged: 0, // seconds of Arc charge left
@@ -2799,6 +2800,15 @@
         y: end[1] - 1,
         z: end[2],
       });
+      // the Needle Lance focuses: each hit in a row on the same foe burns 15% hotter, up to +90%
+      // (a borrowed Storm Rail does not)
+      const focus = !m.relic;
+      if (focus) {
+        const was = g.fn;
+        g.fn = g.fid === best.id ? Math.min(FOCUS_MAX, g.fn + 1) : 0;
+        g.fid = best.id;
+        if (g.fn === FOCUS_MAX && was < FOCUS_MAX) emit(m, { t: "focus", x: best.x, y: best.y, z: best.z });
+      }
       for (const f of m.foes) {
         if (!f.alive) continue;
         const px = f.x - c.p[0];
@@ -2806,7 +2816,7 @@
         const along = px * ux + pz * uz;
         if (along < 0 || along > G.range) continue;
         if (Math.abs(px * uz - pz * ux) < FOES[f.type].r + 0.6)
-          hurtFoe(m, f, G.dmg * mul(f), "gun");
+          hurtFoe(m, f, G.dmg * mul(f) * (focus && f === best ? 1 + 0.15 * g.fn : 1), "gun");
       }
     } else {
       emit(m, {

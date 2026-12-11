@@ -341,6 +341,10 @@
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "focus") {
+          banner("", "lance focused", "good");
+          hint("focus", "<b>Focus.</b> The Needle Lance burns 15% hotter with each hit in a row on the same foe, up to +90%. Keep your nose on one target.");
+        }
         if (e.t === "draft") {
           banner("", "slipstream · slingshot", "good");
           hint("draft", "<b>Slipstream.</b> Ride close behind a rolling rig and its wake pulls you along; hold it a moment and you slingshot out with a boost.");
@@ -786,7 +790,9 @@
       el.casts.classList.toggle("lofted", cc.air > 0.3 && cc.p[1] - m.land.h(cc.p[0], cc.p[2]) > 3 && !cc.flipped);
       const g = m.gun;
       const R = m.relic && TO.Mission.RELICS[m.relic.kind];
-      const gn = R ? `${R.name} · ${Math.ceil(m.relic.t)}` : TO.Mission.GUNS[m.vehicle].name;
+      const gn = R
+        ? `${R.name} · ${Math.ceil(m.relic.t)}`
+        : TO.Mission.GUNS[m.vehicle].name + (m.vehicle === "skimmer" && g.fn ? " " + "▮".repeat(g.fn) : "");
       if (el.gunName.textContent !== gn) el.gunName.textContent = gn;
       el.gunName.classList.toggle("relic", !!R);
       el.heat.classList.toggle("relic", !!R);

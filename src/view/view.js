@@ -530,6 +530,9 @@
           case "glance":
             fx.glow(e.x, e.y + 1.5, e.z, { n: 18, speed: 10, colour: "#ffe0a0", size: 0.35, life: 0.3 });
             break;
+          case "focus":
+            fx.glow(e.x, e.y + 1.5, e.z, { n: 24, speed: 6, colour: "#d6b8ff", size: 0.5, life: 0.4 });
+            break;
           case "draft":
             fx.glow(e.x, groundY(e.x, e.z) + 1.2, e.z, { n: 40, speed: 16, colour: "#9ff6ff", size: 0.45, life: 0.45 });
             break;
