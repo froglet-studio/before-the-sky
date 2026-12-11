@@ -430,7 +430,7 @@
     // gamepad: move focus between buttons, A presses, B goes back
     function pad(inp) {
       if (!root.classList.contains("show")) return;
-      const btns = Array.from(root.querySelectorAll("[data-go]"));
+      const btns = Array.from(root.querySelectorAll("[data-go]:not([disabled])"));
       if (!btns.length) return;
       let i = btns.indexOf(document.activeElement);
       if (inp.nav) {
