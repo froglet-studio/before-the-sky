@@ -449,8 +449,10 @@
         foes: seed * 13 + 11,
         stunt: seed * 41 + 13,
         weather: seed * 53 + 17,
+        spire: seed * 59 + 19,
       },
       pads: [], // boost pads: { id, x, z, yaw, cd }
+      spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
       beat: { n: 0, t: 0, planted: false },
       clock:
@@ -618,6 +620,7 @@
       makeElite(m, guards.splice(i, 1)[0]);
     }
     placeStunts(m);
+    placeSpires(m);
     if (o.ally && PILOTS[o.ally] && o.ally !== pilot) {
       const c = m.craft;
       m.ally = {
@@ -704,6 +707,54 @@
       } else pads++;
     }
     TO.Land.step(m.land, 0.01);
+  }
+  /* Crystal spires stand in groves of four to six on dry ground. Driving through one at speed
+     smashes it: a shard, a feat, and a little speed lost; in the air or on a boost you lose none. */
+  function placeSpires(m) {
+    const c = m.craft;
+    let groves = 0;
+    let tries = 0;
+    while (groves < 7 && tries++ < 400) {
+      const x = 50 + draw(m, "spire") * 412;
+      const z = 50 + draw(m, "spire") * 412;
+      if (!dry(m, x, z) || m.land.normal(x, z)[1] < 0.88) continue;
+      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 25)) continue;
+      if (m.pads.some((p) => Math.hypot(p.x - x, p.z - z) < 25)) continue;
+      if (Math.hypot(c.p[0] - x, c.p[2] - z) < 30) continue;
+      if (m.spires.some((p) => Math.hypot(p.x - x, p.z - z) < 60)) continue;
+      const n = 4 + Math.floor(draw(m, "spire") * 3);
+      const yaw = draw(m, "spire") * Math.PI * 2;
+      // a loose line, so one good pass can take the whole grove
+      for (let k = 0; k < n; k++) {
+        const along = (k - (n - 1) / 2) * 5.5;
+        const side = (draw(m, "spire") - 0.5) * 4;
+        const px = x + Math.sin(yaw) * along + Math.cos(yaw) * side;
+        const pz = z + Math.cos(yaw) * along - Math.sin(yaw) * side;
+        if (!dry(m, px, pz)) continue;
+        m.spires.push({ id: m.spires.length, x: px, z: pz, up: true });
+      }
+      groves++;
+    }
+  }
+  function stepSpires(m) {
+    const c = m.craft;
+    const sp = Math.hypot(c.v[0], c.v[2]);
+    if (sp < 7) return;
+    for (const p of m.spires) {
+      if (!p.up) continue;
+      if (Math.abs(c.p[0] - p.x) > 3 || Math.abs(c.p[2] - p.z) > 3) continue;
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) > 2.6) continue;
+      if (c.p[1] - m.land.h(p.x, p.z) > 4.5) continue;
+      p.up = false;
+      if (!(c.air > 0.1 || c.boost > 0)) {
+        c.v[0] *= 0.93;
+        c.v[2] *= 0.93;
+      }
+      m.smashed = (m.smashed || 0) + 1;
+      feat(m, 60, 1, "smash");
+      shard(m, m.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
+      emit(m, { t: "smash", id: p.id, x: p.x, y: m.land.h(p.x, p.z), z: p.z, sp });
+    }
   }
   /** The start: the dry, level spot farthest from the middle of the posts, so the run crosses the country. */
   function startPoint(m) {
@@ -2235,6 +2286,7 @@
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
     stepPads(m);
+    stepSpires(m);
     stepConvoy(m, dt);
     stepAlly(m, dt);
     if (m.craft.air > 0) m.stats.air += dt;

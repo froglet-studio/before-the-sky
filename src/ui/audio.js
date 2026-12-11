@@ -401,6 +401,9 @@
           case "strike":
             sfx("laser", 0.35, 0.6 + Math.random() * 0.3);
             break;
+          case "smash":
+            sfx("crystal", 0.55, 0.8 + Math.random() * 0.5);
+            break;
           case "pad":
             sfx("speed-burst", 0.5, 1.15);
             break;

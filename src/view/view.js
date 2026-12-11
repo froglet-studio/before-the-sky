@@ -165,6 +165,7 @@
     let foesM = new Map();
     let postsM = [];
     let padsM = [];
+    let spiresM = null; // one instanced mesh of every crystal spire
     let convoyM = null;
     let allyM = null;
     let mission = null;
@@ -208,6 +209,11 @@
       postsM = [];
       padsM.forEach((o) => scene.remove(o));
       padsM = [];
+      if (spiresM) {
+        scene.remove(spiresM);
+        spiresM.geometry.dispose();
+        spiresM = null;
+      }
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
       if (allyM) scene.remove(allyM);
@@ -327,6 +333,38 @@
         scene.add(grp);
         padsM.push(grp);
       });
+      // crystal spires: tall six-sided shards, a little tilted, glowing from inside
+      if ((m.spires || []).length) {
+        const g = new THREE.CylinderGeometry(0, 0.9, 4.2, 6, 1);
+        g.translate(0, 2.1, 0);
+        const base = new THREE.CylinderGeometry(0.9, 0.6, 0.8, 6, 1);
+        base.translate(0, -0.2, 0);
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x8a6cff,
+          emissive: 0x5a3cff,
+          emissiveIntensity: 0.9,
+          roughness: 0.25,
+          metalness: 0.1,
+          flatShading: true,
+        });
+        spiresM = new THREE.InstancedMesh(g, mat, m.spires.length);
+        const o = new THREE.Object3D();
+        m.spires.forEach((p, i) => {
+          const h = 0.8 + ((p.id * 0.6180339) % 1) * 0.7;
+          o.position.set(p.x, groundY(p.x, p.z) - 0.2, p.z);
+          o.rotation.set(
+            (((p.id * 0.37) % 1) - 0.5) * 0.4,
+            p.id * 1.7,
+            (((p.id * 0.53) % 1) - 0.5) * 0.4,
+          );
+          o.scale.set(1, h, 1);
+          o.updateMatrix();
+          spiresM.setMatrixAt(i, o.matrix);
+        });
+        spiresM.castShadow = true;
+        spiresM.shown = m.spires.map(() => true);
+        scene.add(spiresM);
+      }
       const c = m.craft;
       const fwd = TO.Q.rot(c.q, [0, 0, 1]);
       camPos.set(c.p[0] - fwd[0] * 14, c.p[1] + 6, c.p[2] - fwd[2] * 14);
@@ -456,6 +494,26 @@
               life: 0.6,
             });
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
+            break;
+          }
+          case "smash": {
+            fovKick += 3;
+            shake = Math.min(1.2, shake + 0.12);
+            fx.glow(e.x, e.y + 2, e.z, {
+              n: 26,
+              speed: 9,
+              colour: "#a68cff",
+              size: 0.55,
+              life: 0.7,
+            });
+            fx.glow(e.x, e.y + 1, e.z, {
+              n: 10,
+              speed: 4,
+              colour: "#ffffff",
+              size: 0.35,
+              life: 0.35,
+            });
+            fx.dust(e.x, e.y + 0.4, e.z, { n: 6, speed: 3, life: 0.8 });
             break;
           }
           case "pad": {
@@ -1292,6 +1350,20 @@
           0.54 - hurt * 0.3,
         );
         convoyM.lamp.scale.setScalar(1 + 0.25 * Math.sin(t * 4) + hurt);
+      }
+      // a smashed spire vanishes from the grove
+      if (spiresM) {
+        let dirty = false;
+        const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+        m.spires.forEach((p, i) => {
+          if (!p.up && spiresM.shown[i]) {
+            spiresM.shown[i] = false;
+            spiresM.setMatrixAt(i, zero);
+            dirty = true;
+          }
+        });
+        if (dirty) spiresM.instanceMatrix.needsUpdate = true;
+        spiresM.material.emissiveIntensity = 0.75 + 0.25 * Math.sin(t * 2.2);
       }
       // the pads run a wave along their chevrons, and flare white when ridden
       padsM.forEach((pm) => {

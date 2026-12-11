@@ -3547,8 +3547,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         foes: seed * 13 + 11,
         stunt: seed * 41 + 13,
         weather: seed * 53 + 17,
+        spire: seed * 59 + 19,
       },
       pads: [], // boost pads: { id, x, z, yaw, cd }
+      spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
       beat: { n: 0, t: 0, planted: false },
       clock:
@@ -3716,6 +3718,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       makeElite(m, guards.splice(i, 1)[0]);
     }
     placeStunts(m);
+    placeSpires(m);
     if (o.ally && PILOTS[o.ally] && o.ally !== pilot) {
       const c = m.craft;
       m.ally = {
@@ -3802,6 +3805,54 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       } else pads++;
     }
     TO.Land.step(m.land, 0.01);
+  }
+  /* Crystal spires stand in groves of four to six on dry ground. Driving through one at speed
+     smashes it: a shard, a feat, and a little speed lost; in the air or on a boost you lose none. */
+  function placeSpires(m) {
+    const c = m.craft;
+    let groves = 0;
+    let tries = 0;
+    while (groves < 7 && tries++ < 400) {
+      const x = 50 + draw(m, "spire") * 412;
+      const z = 50 + draw(m, "spire") * 412;
+      if (!dry(m, x, z) || m.land.normal(x, z)[1] < 0.88) continue;
+      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 25)) continue;
+      if (m.pads.some((p) => Math.hypot(p.x - x, p.z - z) < 25)) continue;
+      if (Math.hypot(c.p[0] - x, c.p[2] - z) < 30) continue;
+      if (m.spires.some((p) => Math.hypot(p.x - x, p.z - z) < 60)) continue;
+      const n = 4 + Math.floor(draw(m, "spire") * 3);
+      const yaw = draw(m, "spire") * Math.PI * 2;
+      // a loose line, so one good pass can take the whole grove
+      for (let k = 0; k < n; k++) {
+        const along = (k - (n - 1) / 2) * 5.5;
+        const side = (draw(m, "spire") - 0.5) * 4;
+        const px = x + Math.sin(yaw) * along + Math.cos(yaw) * side;
+        const pz = z + Math.cos(yaw) * along - Math.sin(yaw) * side;
+        if (!dry(m, px, pz)) continue;
+        m.spires.push({ id: m.spires.length, x: px, z: pz, up: true });
+      }
+      groves++;
+    }
+  }
+  function stepSpires(m) {
+    const c = m.craft;
+    const sp = Math.hypot(c.v[0], c.v[2]);
+    if (sp < 7) return;
+    for (const p of m.spires) {
+      if (!p.up) continue;
+      if (Math.abs(c.p[0] - p.x) > 3 || Math.abs(c.p[2] - p.z) > 3) continue;
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) > 2.6) continue;
+      if (c.p[1] - m.land.h(p.x, p.z) > 4.5) continue;
+      p.up = false;
+      if (!(c.air > 0.1 || c.boost > 0)) {
+        c.v[0] *= 0.93;
+        c.v[2] *= 0.93;
+      }
+      m.smashed = (m.smashed || 0) + 1;
+      feat(m, 60, 1, "smash");
+      shard(m, m.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
+      emit(m, { t: "smash", id: p.id, x: p.x, y: m.land.h(p.x, p.z), z: p.z, sp });
+    }
   }
   /** The start: the dry, level spot farthest from the middle of the posts, so the run crosses the country. */
   function startPoint(m) {
@@ -5333,6 +5384,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
     stepPads(m);
+    stepSpires(m);
     stepConvoy(m, dt);
     stepAlly(m, dt);
     if (m.craft.air > 0) m.stats.air += dt;
@@ -8551,6 +8603,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let foesM = new Map();
     let postsM = [];
     let padsM = [];
+    let spiresM = null; // one instanced mesh of every crystal spire
     let convoyM = null;
     let allyM = null;
     let mission = null;
@@ -8594,6 +8647,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       postsM = [];
       padsM.forEach((o) => scene.remove(o));
       padsM = [];
+      if (spiresM) {
+        scene.remove(spiresM);
+        spiresM.geometry.dispose();
+        spiresM = null;
+      }
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
       if (allyM) scene.remove(allyM);
@@ -8713,6 +8771,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         scene.add(grp);
         padsM.push(grp);
       });
+      // crystal spires: tall six-sided shards, a little tilted, glowing from inside
+      if ((m.spires || []).length) {
+        const g = new THREE.CylinderGeometry(0, 0.9, 4.2, 6, 1);
+        g.translate(0, 2.1, 0);
+        const base = new THREE.CylinderGeometry(0.9, 0.6, 0.8, 6, 1);
+        base.translate(0, -0.2, 0);
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x8a6cff,
+          emissive: 0x5a3cff,
+          emissiveIntensity: 0.9,
+          roughness: 0.25,
+          metalness: 0.1,
+          flatShading: true,
+        });
+        spiresM = new THREE.InstancedMesh(g, mat, m.spires.length);
+        const o = new THREE.Object3D();
+        m.spires.forEach((p, i) => {
+          const h = 0.8 + ((p.id * 0.6180339) % 1) * 0.7;
+          o.position.set(p.x, groundY(p.x, p.z) - 0.2, p.z);
+          o.rotation.set(
+            (((p.id * 0.37) % 1) - 0.5) * 0.4,
+            p.id * 1.7,
+            (((p.id * 0.53) % 1) - 0.5) * 0.4,
+          );
+          o.scale.set(1, h, 1);
+          o.updateMatrix();
+          spiresM.setMatrixAt(i, o.matrix);
+        });
+        spiresM.castShadow = true;
+        spiresM.shown = m.spires.map(() => true);
+        scene.add(spiresM);
+      }
       const c = m.craft;
       const fwd = TO.Q.rot(c.q, [0, 0, 1]);
       camPos.set(c.p[0] - fwd[0] * 14, c.p[1] + 6, c.p[2] - fwd[2] * 14);
@@ -8842,6 +8932,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               life: 0.6,
             });
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
+            break;
+          }
+          case "smash": {
+            fovKick += 3;
+            shake = Math.min(1.2, shake + 0.12);
+            fx.glow(e.x, e.y + 2, e.z, {
+              n: 26,
+              speed: 9,
+              colour: "#a68cff",
+              size: 0.55,
+              life: 0.7,
+            });
+            fx.glow(e.x, e.y + 1, e.z, {
+              n: 10,
+              speed: 4,
+              colour: "#ffffff",
+              size: 0.35,
+              life: 0.35,
+            });
+            fx.dust(e.x, e.y + 0.4, e.z, { n: 6, speed: 3, life: 0.8 });
             break;
           }
           case "pad": {
@@ -9678,6 +9788,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           0.54 - hurt * 0.3,
         );
         convoyM.lamp.scale.setScalar(1 + 0.25 * Math.sin(t * 4) + hurt);
+      }
+      // a smashed spire vanishes from the grove
+      if (spiresM) {
+        let dirty = false;
+        const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+        m.spires.forEach((p, i) => {
+          if (!p.up && spiresM.shown[i]) {
+            spiresM.shown[i] = false;
+            spiresM.setMatrixAt(i, zero);
+            dirty = true;
+          }
+        });
+        if (dirty) spiresM.instanceMatrix.needsUpdate = true;
+        spiresM.material.emissiveIntensity = 0.75 + 0.25 * Math.sin(t * 2.2);
       }
       // the pads run a wave along their chevrons, and flare white when ridden
       padsM.forEach((pm) => {
@@ -10635,6 +10759,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             break;
           case "strike":
             sfx("laser", 0.35, 0.6 + Math.random() * 0.3);
+            break;
+          case "smash":
+            sfx("crystal", 0.55, 0.8 + Math.random() * 0.5);
             break;
           case "pad":
             sfx("speed-burst", 0.5, 1.15);
@@ -11619,6 +11746,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["Storm", "Lightning marks the ground twice a drum. It strikes foes as well as you, so lead them under it."],
     ["Quake", "Every fourth drum the faults open: lines of marks, and the ground heaves. Foes standing on them are hurt too."],
     ["Caches", "Glowing crates of shards. Drive through to take them."],
+    ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every third one gives a shard. On a boost or in the air you lose no speed."],
   ];
   const MISSIONS = [
     ["Signal posts", "Drive into each post to light it before nightfall."],
@@ -12492,6 +12620,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === "od") input.rumble(1, 1, 600, true);
         else if (e.t === "turbo") input.rumble(0.2, 0.6, 120 + e.tier * 80);
         else if (e.t === "pad") input.rumble(0.15, 0.5, 140);
+        else if (e.t === "smash") input.rumble(0.25, 0.3, 90);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);
         else if (e.t === "stomp") input.rumble(0.4, 0.2, 120);
         else if (e.t === "shot" && e.kind !== "bolt")

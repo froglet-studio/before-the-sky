@@ -24,6 +24,7 @@
     ["Storm", "Lightning marks the ground twice a drum. It strikes foes as well as you, so lead them under it."],
     ["Quake", "Every fourth drum the faults open: lines of marks, and the ground heaves. Foes standing on them are hurt too."],
     ["Caches", "Glowing crates of shards. Drive through to take them."],
+    ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every third one gives a shard. On a boost or in the air you lose no speed."],
   ];
   const MISSIONS = [
     ["Signal posts", "Drive into each post to light it before nightfall."],

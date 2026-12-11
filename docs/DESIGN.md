@@ -280,3 +280,11 @@ What died: unlocking entries only after meeting a foe. With eight foes in five l
 Streaks now rush past the screen's edges once the craft passes about 70 km/h, thicker on a boost, and the chase camera leans about 3 degrees into a fast carve on the ground (none in the air, so tricks read cleanly). Both live in the view and HUD only; the sim and every bar are unchanged.
 
 What died: a radial blur pass. It cost a full-screen render on low-end machines and smeared the marks on the ground, which are the thing a player must read at speed.
+
+## Round 25: crystal spires
+
+Seven groves of four to six violet spires stand on dry ground in every country, laid in a loose line so one good pass can take a whole grove. Driving through one above 7 m/s smashes it: a 60-point feat that feeds the combo and Overdrive, a shard every third spire, and 7% of your speed, which a boost or being in the air saves. It is something to aim the craft at between fights, and a reason to chain a pad, a grove and a jump. The spires use their own random stream, so placing them changes nothing else about a country.
+
+Bars after the change: every physics and game bar passes. The autopilot smashes about one spire a run, so balance is unchanged; a person aiming at them gains a few shards and a faster Overdrive.
+
+What died: spires that block the craft until rammed hard. Stopping dead on a misjudged crystal is the opposite of the flow the rest of the drive rewards.
