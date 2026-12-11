@@ -2110,3 +2110,24 @@ body.touch .hud-hint {
     padding: 6px 12px;
   }
 }
+
+/* round 19: pilot mastery */
+.pilot-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #ffe9b0;
+}
+.pilot-level i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.pilot-level b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffc65a, #ff8a3a);
+}

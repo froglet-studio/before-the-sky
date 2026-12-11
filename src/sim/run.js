@@ -228,6 +228,37 @@
     },
   };
 
+  /* Pilot mastery: experience earned across expeditions (a thousand points of score is one), and what each
+     level gives a pilot at the start of an expedition. Small and general; the bars are measured at level 1. */
+  const MASTERY = [
+    { xp: 0, text: "No head start." },
+    {
+      xp: 10,
+      text: "Set out with 12 shards.",
+      apply: (run) => (run.shards += 12),
+    },
+    {
+      xp: 30,
+      text: "Four more hull for the whole expedition.",
+      apply: (run) => ((run.build.hull += 4), (run.hull += 4)),
+    },
+    {
+      xp: 60,
+      text: "Your own cast starts at rank II.",
+      apply: (run) => {
+        const el = TO.Mission.PILOTS[run.pilot].el;
+        run.build.ranks[el] = Math.max(run.build.ranks[el], 2);
+      },
+    },
+    {
+      xp: 100,
+      text: "Your first haven offers a second card for free.",
+      apply: (run) => (run.freeSecond = 1),
+    },
+  ];
+  const levelOf = (xp) =>
+    MASTERY.reduce((l, L, i) => (xp >= L.xp ? i + 1 : l), 1);
+
   function make(o) {
     o = o || {};
     const pilot = TO.Mission.PILOTS[o.pilot] ? o.pilot : "rosh";
@@ -255,7 +286,16 @@
       results: [],
       over: false,
       won: false,
+      level: 1, // the pilot's mastery when the run began
+      freeSecond: 0, // 1: the next haven offers a second card for free
     };
+  }
+  /** Apply a pilot's mastery to a new run: every level up to theirs. */
+  function master(run, level) {
+    run.level = level;
+    for (let i = 1; i < Math.min(level, MASTERY.length); i++)
+      MASTERY[i].apply(run);
+    return run;
   }
   const maxHull = (run) => TO.Mission.PILOTS[run.pilot].hull + run.build.hull;
 
@@ -307,7 +347,8 @@
     const mx = maxHull(run);
     run.hull = Math.min(mx, m.hull + Math.ceil((mx - m.hull) / 3));
     run.offer = offer(run);
-    run.picks = 1;
+    run.picks = run.freeSecond ? 2 : 1;
+    run.freeSecond = 0;
     run.rerolls = 0;
     run.mended = 0;
     const ek = Object.keys(EVENTS);
@@ -495,6 +536,9 @@
     LEGS,
     SHOP,
     EVENTS,
+    MASTERY,
+    levelOf,
+    master,
     buy,
     resolve,
     EN,

@@ -139,6 +139,17 @@
             <div class="pilot-name">${p.name}</div>
             <div class="pilot-title">${p.title}</div>
             <div class="pilot-stats"><span>${I().icon(p.el, 16)} ${I().NAME[p.el]}</span><span>Hull ${p.hull}</span></div>
+            ${(() => {
+              const xp = (rec.xp || {})[k] || 0;
+              const L = TO.Run.levelOf(xp);
+              const M = TO.Run.MASTERY;
+              const next = M[L];
+              const prev = M[L - 1].xp;
+              const pct = next
+                ? Math.round((100 * (xp - prev)) / (next.xp - prev))
+                : 100;
+              return `<div class="pilot-level" title="${next ? `Level ${L + 1}: ${next.text}` : "Mastered"}"><span>Level ${L}</span><i><b style="width:${pct}%"></b></i></div>`;
+            })()}
             <div class="pilot-line">${p.line}</div>
             <div class="pilot-cast">Element die favours <b>${C.name}</b></div>
             ${best ? `<div class="pilot-best">Best: lit in ${best} beats</div>` : ""}
@@ -335,6 +346,23 @@
       const legs = TO.Run.LEGS;
       let unlocked = "";
       const total = run.results.reduce((a, r) => a + (r.score || 0), 0);
+      if (!run.xpGiven) {
+        // mastery: a thousand points is one; a won expedition counts half again
+        run.xpGiven = 1;
+        const r = records();
+        r.xp = r.xp || {};
+        const before = r.xp[run.pilot] || 0;
+        const gain = Math.round((total / 1000) * (run.won ? 1.5 : 1));
+        r.xp[run.pilot] = before + gain;
+        try {
+          localStorage.setItem("overland_records", JSON.stringify(r));
+        } catch (e) {
+          /* fine */
+        }
+        const L0 = TO.Run.levelOf(before);
+        const L1 = TO.Run.levelOf(before + gain);
+        unlocked += `<div class="heat-unlock">${TO.Mission.PILOTS[run.pilot].name} +${gain} mastery${L1 > L0 ? ` · <b>Level ${L1}</b>: ${TO.Run.MASTERY[L1 - 1].text}` : ""}</div>`;
+      }
       if (run.daily) {
         const r = records();
         r.daily = r.daily || {};

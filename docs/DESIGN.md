@@ -226,3 +226,16 @@ What died: a Rewind that also rewound foes and marks. It would need a copy of th
 - **Music:** it runs through a low-pass filter. It is muffled at the haven, in menus and on quiet roads, and opens fully when four or more foes are within 50 m, near a boss, in the last five beats, or during an Overdrive. It opens fast and closes slowly.
 - **Daily expedition:** one seed per UTC day, the same for everyone, at heat 0. The end screen keeps today's best score.
 - **Pilot screen:** on screens up to 860 px tall it drops the flavour lines and shrinks the portraits. The start buttons stick to the bottom, so they are always in reach. Before this, at 1280×720 the start buttons were off the bottom of the screen.
+
+## Round 19: pilot mastery
+
+A reason to keep flying the same pilot. Mastery is kept per pilot across expeditions: 1,000 points of expedition score is one, and a won expedition counts half again. Each level gives that pilot a small head start on every new expedition:
+
+| Level | Mastery | Head start |
+|---|---|---|
+| 2 | 10 | Set out with 12 shards. |
+| 3 | 30 | Four more hull for the whole expedition. |
+| 4 | 60 | Your own cast starts at rank II. |
+| 5 | 100 | Your first haven offers a second card for free. |
+
+The pilot screen shows each pilot's level with a bar toward the next; hovering it names the next level's head start. The end screen shows the mastery gained and any new level. Every bar is still measured at level 1, so mastery only makes a run easier than the numbers say.

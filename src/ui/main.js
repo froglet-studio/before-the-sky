@@ -88,6 +88,8 @@
           heat: o.heat || 0,
         });
         if (o.daily) run.daily = o.daily;
+        const xp = (menu.records().xp || {})[o.pilot] || 0;
+        TO.Run.master(run, TO.Run.levelOf(xp));
         saveRun();
         startLeg();
       },
