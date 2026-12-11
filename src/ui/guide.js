@@ -32,6 +32,7 @@
     ["Caches", "Glowing crates of shards. Drive through to take them."],
     ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every fourth one gives a shard. On a boost or in the air you lose no speed."],
     ["Weapon crates", "Armoured boxes under a pillar of light. Drive through one and your gun becomes a heavy weapon for 10 s that gathers no heat: the Storm Rail beam, the Swarm Pod darts or the Quake Mortar, which tosses what it hits. The crate refills in 45 s with the next of the three."],
+    ["Slipstream", "Drive close behind a rolling rig (a Marauder, a Juggernaut, the Warlord) at speed and its wake pulls you along. Hold it for about a second and you slingshot out with a boost and 150 points. Best in a Rally, but mind a Juggernaut's plough when you pass."],
     ["Sky rings", "Hoops of light hung in the arc past each ramp. Fly through one for 250 points and a burst of boost; hit the ramp fast and straight. A ring rests 3 s after it is used."],
     ["Air casts", "Any spell cast while you are high in the air, more than 3 m up, works one rank higher than its card. Ramps, rings, hops and Upheaval are spell boosters."],
     ["Ember pods", "Clusters of swollen orange crystal near the goals. Ram one, shoot it, or let a foe's blow land on it, and it bursts for 7 to every foe within 8 m and throws them, setting off any pod beside it. It never hurts you, but its blast burns any shards the foes carried. Your gun picks a pod with two or more foes about it."],

@@ -432,3 +432,9 @@ Died: a plough front on the Warlord too (with anchors already dividing its damag
 ## Round 48: the big rigs read as iron, not plastic
 
 The Juggernaut and the Warlord used the foes' shiny shell, and their big flat plates caught the sky as pale grey, so the fourth boss looked less menacing than a biter. They now use a soot-dark, rough iron with glowing seams along the hull, and the Warlord's banners hang side-on in its own ember colour so they read from behind. The view only; the sim is unchanged.
+
+## Round 49: slipstream
+
+Rigs now share the road, so the road should reward riding with them. Drive close behind any rolling rig (a Marauder, a Juggernaut, the Warlord) above 14 m/s and on the ground, within 3–20 m and a cone that widens with distance, and pale wind threads stream past the craft. Hold it 0.9 s and you slingshot out: boost 1.2, 150 points, a "slipstream" banner, a goal (Slipstreamer, 3 in one mission) and a guide entry. After a slingshot the wake rests for 1.5 s. It matters most in a Rally, where a rival ahead becomes a tow rope rather than only a rival. The autopilot doesn't seek it (0.3 slingshots a tier 3 rally by accident), so the bars barely move; it is a skill reward for a person.
+
+Died: making the wake shove the craft forward directly. A boost reuses the meter the player already reads, and a shove fought the drift physics.

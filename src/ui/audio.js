@@ -486,6 +486,9 @@
           case "aircast":
             sfx("switch", 0.5, 2.0);
             break;
+          case "draft":
+            sfx("speed-burst", 0.5, 1.1);
+            break;
           case "ring":
             sfx("switch", 0.55, 1.8);
             sfx("speed-burst", 0.45, 1.3);

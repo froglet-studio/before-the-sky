@@ -3919,6 +3919,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       relic: null, // the borrowed weapon: { kind, t } seconds left
       pads: [], // boost pads: { id, x, z, yaw, cd }
       rings: [], // sky rings past the ramps: { id, x, y, z, yaw, cd }
+      draft: 0, // seconds spent in a rig's slipstream; at DRAFT_T it pays a boost
       spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
       beat: { n: 0, t: 0, planted: false },
@@ -3960,6 +3961,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         slams: 0,
         shots: 0,
         juggles: 0,
+        drafts: 0,
         smashed: 0,
         glide: 0,
         pads: 0,
@@ -5678,6 +5680,41 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       emit(m, { t: "ring", id: r.id, x: r.x, y: r.y, z: r.z });
     }
   }
+  // Slipstream: ride close behind a rolling rig (a Marauder, a Juggernaut, the Warlord) and its wake
+  // pulls you along; hold it for DRAFT_T and you slingshot out with a boost
+  const DRAFT_T = 0.9;
+  function stepDraft(m, dt) {
+    const c = m.craft;
+    const sp = Math.hypot(c.v[0], c.v[2]);
+    let inWake = false;
+    if (sp > 14 && !c.air) {
+      for (const f of m.foes) {
+        if (f.hp <= 0 || !FOES[f.type] || !FOES[f.type].car) continue;
+        const fx = Math.sin(f.yaw);
+        const fz = Math.cos(f.yaw);
+        const dx = c.p[0] - f.x;
+        const dz = c.p[2] - f.z;
+        const back = -(dx * fx + dz * fz); // metres behind the rig
+        const side = Math.abs(dx * fz - dz * fx);
+        if (back > 3 && back < 20 && side < 3.2 + back * 0.12) {
+          inWake = true;
+          break;
+        }
+      }
+    }
+    if (!inWake) {
+      m.draft = m.draft < 0 ? Math.min(0, m.draft + dt) : Math.max(0, m.draft - dt * 2);
+      return;
+    }
+    m.draft += dt;
+    if (m.draft >= DRAFT_T) {
+      m.draft = -1.5; // a breath before the next slingshot
+      c.boost = Math.max(c.boost, 1.2);
+      m.stats.drafts++;
+      feat(m, 150, 1, "draft");
+      emit(m, { t: "draft", x: c.p[0], z: c.p[2] });
+    }
+  }
   function stepPads(m) {
     const c = m.craft;
     for (const p of m.pads) {
@@ -6277,6 +6314,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     TO.Craft.step(m.craft, m.land, input, dt);
     stepRings(m, prevP);
     stepRally(m);
+    stepDraft(m, dt);
     if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);
@@ -10333,6 +10371,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "glance":
             fx.glow(e.x, e.y + 1.5, e.z, { n: 18, speed: 10, colour: "#ffe0a0", size: 0.35, life: 0.3 });
             break;
+          case "draft":
+            fx.glow(e.x, groundY(e.x, e.z) + 1.2, e.z, { n: 40, speed: 16, colour: "#9ff6ff", size: 0.45, life: 0.45 });
+            break;
           case "ring":
             fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
             fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });
@@ -11544,6 +11585,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           });
         }
       }
+      if (m.draft > 0.1) {
+        // in a rig's wake: pale wind threads streaming past the craft
+        for (const s of [-1, 1]) {
+          const at = TO.Q.rot(c.q, [s * 1.4, 0.9, 2.5]);
+          fx.glow(c.p[0] + at[0], c.p[1] + at[1], c.p[2] + at[2], {
+            n: 1, speed: 0.5, colour: "#c8fbff", size: 0.22, life: 0.3,
+            vx: -c.v[0] * 0.6, vy: 0, vz: -c.v[2] * 0.6, grav: 0,
+          });
+        }
+      }
       if (c.boost > 0) {
         const back = TO.Q.rot(c.q, [0, 0.15, -2.6]);
         fx.glow(c.p[0] + back[0], c.p[1] + back[1], c.p[2] + back[2], {
@@ -12552,6 +12603,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "aircast":
             sfx("switch", 0.5, 2.0);
             break;
+          case "draft":
+            sfx("speed-burst", 0.5, 1.1);
+            break;
           case "ring":
             sfx("switch", 0.55, 1.8);
             sfx("speed-burst", 0.45, 1.3);
@@ -12986,6 +13040,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "draft") {
+          banner("", "slipstream · slingshot", "good");
+          hint("draft", "<b>Slipstream.</b> Ride close behind a rolling rig and its wake pulls you along; hold it a moment and you slingshot out with a boost.");
+        }
         if (e.t === "aircast") {
           banner("", "air cast · rank up", "good");
           hint("aircast", "<b>Air cast.</b> A spell cast high in the air works one rank higher. Ramps, rings and hops are spell boosters.");
@@ -13657,6 +13715,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["Caches", "Glowing crates of shards. Drive through to take them."],
     ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every fourth one gives a shard. On a boost or in the air you lose no speed."],
     ["Weapon crates", "Armoured boxes under a pillar of light. Drive through one and your gun becomes a heavy weapon for 10 s that gathers no heat: the Storm Rail beam, the Swarm Pod darts or the Quake Mortar, which tosses what it hits. The crate refills in 45 s with the next of the three."],
+    ["Slipstream", "Drive close behind a rolling rig (a Marauder, a Juggernaut, the Warlord) at speed and its wake pulls you along. Hold it for about a second and you slingshot out with a boost and 150 points. Best in a Rally, but mind a Juggernaut's plough when you pass."],
     ["Sky rings", "Hoops of light hung in the arc past each ramp. Fly through one for 250 points and a burst of boost; hit the ramp fast and straight. A ring rests 3 s after it is used."],
     ["Air casts", "Any spell cast while you are high in the air, more than 3 m up, works one rank higher than its card. Ramps, rings, hops and Upheaval are spell boosters."],
     ["Ember pods", "Clusters of swollen orange crystal near the goals. Ram one, shoot it, or let a foe's blow land on it, and it bursts for 7 to every foe within 8 m and throws them, setting off any pod beside it. It never hurts you, but its blast burns any shards the foes carried. Your gun picks a pod with two or more foes about it."],
@@ -13749,6 +13808,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "jug", name: "Giant killer", text: "Wreck a Juggernaut.", test: (m) => m.foes.some((f) => f.type === "juggernaut" && !f.alive) },
     { id: "warlord", name: "Warbreaker", text: "Bring down the Warlord.", test: (m) => m.won && bossOf(m) === "warlord" },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
+    { id: "draft", name: "Slipstreamer", text: "Slingshot out of a rig's slipstream 3 times in one mission.", test: (m) => m.stats.drafts >= 3 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
     { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },
     { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
@@ -14833,6 +14893,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === "relic") input.rumble(0.6, 0.5, 220);
         else if (e.t === "pod") input.rumble(0.7, 0.6, 200);
         else if (e.t === "ring") input.rumble(0.3, 0.5, 120);
+        else if (e.t === "draft") input.rumble(0.2, 0.4, 100);
         else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
         else if (e.t === "rage") input.rumble(1, 0.6, 700, true);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);

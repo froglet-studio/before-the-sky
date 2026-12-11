@@ -228,6 +228,7 @@
         else if (e.t === "relic") input.rumble(0.6, 0.5, 220);
         else if (e.t === "pod") input.rumble(0.7, 0.6, 200);
         else if (e.t === "ring") input.rumble(0.3, 0.5, 120);
+        else if (e.t === "draft") input.rumble(0.2, 0.4, 100);
         else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
         else if (e.t === "rage") input.rumble(1, 0.6, 700, true);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);

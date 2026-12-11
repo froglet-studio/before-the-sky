@@ -530,6 +530,9 @@
           case "glance":
             fx.glow(e.x, e.y + 1.5, e.z, { n: 18, speed: 10, colour: "#ffe0a0", size: 0.35, life: 0.3 });
             break;
+          case "draft":
+            fx.glow(e.x, groundY(e.x, e.z) + 1.2, e.z, { n: 40, speed: 16, colour: "#9ff6ff", size: 0.45, life: 0.45 });
+            break;
           case "ring":
             fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
             fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });
@@ -1738,6 +1741,16 @@
             size: 0.35 + tier * 0.08,
             life: 0.3,
             up: 0.6,
+          });
+        }
+      }
+      if (m.draft > 0.1) {
+        // in a rig's wake: pale wind threads streaming past the craft
+        for (const s of [-1, 1]) {
+          const at = TO.Q.rot(c.q, [s * 1.4, 0.9, 2.5]);
+          fx.glow(c.p[0] + at[0], c.p[1] + at[1], c.p[2] + at[2], {
+            n: 1, speed: 0.5, colour: "#c8fbff", size: 0.22, life: 0.3,
+            vx: -c.v[0] * 0.6, vy: 0, vz: -c.v[2] * 0.6, grav: 0,
           });
         }
       }

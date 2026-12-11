@@ -341,6 +341,10 @@
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "draft") {
+          banner("", "slipstream · slingshot", "good");
+          hint("draft", "<b>Slipstream.</b> Ride close behind a rolling rig and its wake pulls you along; hold it a moment and you slingshot out with a boost.");
+        }
         if (e.t === "aircast") {
           banner("", "air cast · rank up", "good");
           hint("aircast", "<b>Air cast.</b> A spell cast high in the air works one rank higher. Ramps, rings and hops are spell boosters.");

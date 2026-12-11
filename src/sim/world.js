@@ -587,6 +587,7 @@
       relic: null, // the borrowed weapon: { kind, t } seconds left
       pads: [], // boost pads: { id, x, z, yaw, cd }
       rings: [], // sky rings past the ramps: { id, x, y, z, yaw, cd }
+      draft: 0, // seconds spent in a rig's slipstream; at DRAFT_T it pays a boost
       spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
       beat: { n: 0, t: 0, planted: false },
@@ -628,6 +629,7 @@
         slams: 0,
         shots: 0,
         juggles: 0,
+        drafts: 0,
         smashed: 0,
         glide: 0,
         pads: 0,
@@ -2346,6 +2348,41 @@
       emit(m, { t: "ring", id: r.id, x: r.x, y: r.y, z: r.z });
     }
   }
+  // Slipstream: ride close behind a rolling rig (a Marauder, a Juggernaut, the Warlord) and its wake
+  // pulls you along; hold it for DRAFT_T and you slingshot out with a boost
+  const DRAFT_T = 0.9;
+  function stepDraft(m, dt) {
+    const c = m.craft;
+    const sp = Math.hypot(c.v[0], c.v[2]);
+    let inWake = false;
+    if (sp > 14 && !c.air) {
+      for (const f of m.foes) {
+        if (f.hp <= 0 || !FOES[f.type] || !FOES[f.type].car) continue;
+        const fx = Math.sin(f.yaw);
+        const fz = Math.cos(f.yaw);
+        const dx = c.p[0] - f.x;
+        const dz = c.p[2] - f.z;
+        const back = -(dx * fx + dz * fz); // metres behind the rig
+        const side = Math.abs(dx * fz - dz * fx);
+        if (back > 3 && back < 20 && side < 3.2 + back * 0.12) {
+          inWake = true;
+          break;
+        }
+      }
+    }
+    if (!inWake) {
+      m.draft = m.draft < 0 ? Math.min(0, m.draft + dt) : Math.max(0, m.draft - dt * 2);
+      return;
+    }
+    m.draft += dt;
+    if (m.draft >= DRAFT_T) {
+      m.draft = -1.5; // a breath before the next slingshot
+      c.boost = Math.max(c.boost, 1.2);
+      m.stats.drafts++;
+      feat(m, 150, 1, "draft");
+      emit(m, { t: "draft", x: c.p[0], z: c.p[2] });
+    }
+  }
   function stepPads(m) {
     const c = m.craft;
     for (const p of m.pads) {
@@ -2945,6 +2982,7 @@
     TO.Craft.step(m.craft, m.land, input, dt);
     stepRings(m, prevP);
     stepRally(m);
+    stepDraft(m, dt);
     if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);
