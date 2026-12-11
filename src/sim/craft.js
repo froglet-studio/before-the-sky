@@ -35,6 +35,7 @@
     mu: 1.15, // tyre grip
     muSlide: 0.55, // rear grip under the handbrake
     slip: 0.9, // m/s of slip for most of the sideways grip
+    rollArm: 0.6, // tyre forces act this share of the way up toward the centre of mass
     power: 110000, // W
     force: 9600, // N, the most the engine pushes
     brake: 13000, // N
@@ -191,7 +192,10 @@
         }
       }
       wh.slip = Math.abs(vLat);
-      push(V.add(V.mul(tf, fl), V.mul(ts, fs)), rc);
+      // tyre forces act at a point raised toward the centre of mass (s.rollArm), as if the craft sat lower:
+      // the game's one deliberate departure from the rigid body, so hard cornering slides instead of rolling
+      const ra = V.add(rc, V.mul(up, -V.dot(rc, up) * s.rollArm));
+      push(V.add(V.mul(tf, fl), V.mul(ts, fs)), ra);
     });
 
     // the chassis's corners and nose: pushed out of the land, with a scraping friction

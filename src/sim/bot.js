@@ -41,7 +41,8 @@
 
     // a planted mark it stands in: find the nearest spot clear of every mark (inside the post's circle if near)
     const inMark = (x, z) => m.zones.some((zn) => Math.hypot(x - zn.x, z - zn.z) < zn.r + 2.5);
-    const marked = m.beat.planted && inMark(c.p[0], c.p[2]);
+    const look = Math.min(toDown, 1.2);
+    const marked = m.beat.planted && (inMark(c.p[0], c.p[2]) || inMark(c.p[0] + c.v[0] * look, c.p[2] + c.v[2] * look));
     if (marked) {
       let best = null;
       for (let k = 0; k < 16; k++) {
@@ -60,9 +61,25 @@
       }
     }
 
-    const dx = tx - c.p[0];
-    const dz = tz - c.p[2];
+    let dx = tx - c.p[0];
+    let dz = tz - c.p[2];
     const dist = Math.hypot(dx, dz);
+    // steer around heavy foes (brutes, nests) that lie ahead: ramming them hurts the craft too
+    for (const f of m.foes) {
+      if (!f.alive || (f.type !== 'brute' && f.type !== 'nest')) continue;
+      const fx = f.x - c.p[0];
+      const fz = f.z - c.p[2];
+      const fd = Math.hypot(fx, fz);
+      if (fd > 26 || fd > dist + 4) continue;
+      const ahead = (fx * dx + fz * dz) / (fd * dist || 1);
+      if (ahead < 0.3) continue;
+      // push the aim sideways, away from the foe, harder the closer it is
+      const side = Math.sign(fx * dz - fz * dx) || 1; // > 0: the foe lies along (dz, -dx)
+      const w = ((26 - fd) / 26) * 1.4;
+      const ox = dx;
+      dx += (-side * dz) * w;
+      dz += side * ox * w;
+    }
     const err = wrapAngle(Math.atan2(dx, dz) - yaw);
     out.steer = clamp(-err * 2.2, -1, 1);
     if (near && !marked) {

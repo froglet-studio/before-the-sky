@@ -14,6 +14,8 @@
   const SIZE = 512; // metres a side
   const N = 257; // vertices a side
   const CELL = SIZE / (N - 1);
+  const DIG = 2.2; // the deepest the land can be dug below how it began, m
+  const RAISE = 8; // the highest it can be raised, m
 
   function noise2(seed) {
     // value noise on a lattice of seeded values, smoothly interpolated
@@ -53,11 +55,12 @@
           amp *= 0.48;
           fr *= 2.05;
         }
-        let h = 14 + f * 30;
+        let h = 14 + f * 24;
         const mesa = m(x / 90, z / 90);
-        if (mesa > 0.62) {
-          const k = TO.clamp((mesa - 0.62) / 0.08, 0, 1);
-          h += k * k * (3 - 2 * k) * 12; // flat tops with steep sides: ledges to jump from
+        if (mesa > 0.6) {
+          // flat tops whose sides a craft can climb at speed; their rims are ledges to jump from
+          const k = TO.clamp((mesa - 0.6) / 0.2, 0, 1);
+          h += k * k * (3 - 2 * k) * 9;
         }
         // the edges rise into a rim, so the country is a bowl you cannot drive out of
         const ex = Math.min(x, SIZE - x);
@@ -183,7 +186,9 @@
       for (let j = j0; j <= j1; j++)
         for (let i = i0; i <= i1; i++) {
           const dh = f(o, i * CELL, j * CELL);
-          if (dh) land.hts[j * N + i] = TO.clamp(land.hts[j * N + i] + dh * a, -4, 90);
+          // scars add up, but only so far from the land as it was: no pit too deep to drive out of
+          const k = j * N + i;
+          if (dh) land.hts[k] = TO.clamp(land.hts[k] + dh * a, land.base[k] - DIG, land.base[k] + RAISE);
         }
       markDirty(land, i0, j0, i1, j1);
     }

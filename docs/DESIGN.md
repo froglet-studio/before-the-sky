@@ -60,3 +60,20 @@ Never almost-real.
   costs a full-screen march, physics had to query a signed-distance field, and vehicles were an
   afterthought. Replaced by a heightfield mesh (three.js) that the physics reads directly.
 - **Turn-based movement on a graph**: kept only as the beat. Movement is continuous.
+- **Stinger marks that follow the craft until the plant** (2026-12-11): the mark always led the
+  craft by 1.2 s, so it sat on the road ahead whatever you did. Reading a telegraph stopped being a
+  skill; 172 of the autopilot's damage over 20 tier 2 missions came from it. Marks now stay where they
+  were aimed when they appear, and the game is weaving between them. Tier 2 wins went from 8/20 to 15/20.
+- **Cliff-sided mesas**: 9% of the land was steeper than 30°, posts sat on tops a craft could not
+  climb, and 0 of 10 tier 1 missions finished. Mesa sides now rise over about 18 m; under 1.2% is
+  steeper than 30°.
+- **Unlimited craters**: stinger craters stacked into pits nothing could drive out of. Scars now stop
+  2.2 m below and 8 m above the land as it began.
+- **A foe walking into a parked craft counting as a ram**: brutes wrecked craft waiting at posts. A ram
+  now needs the craft itself driving in at over 4 m/s.
+
+## Deliberate departures from the rigid body
+
+- **Roll arm** (`rollArm` 0.6): tyre forces act 60% of the way up toward the centre of mass, as if
+  the craft sat lower. Without it, hard cornering on a slope rolled the craft every few seconds. The
+  physics bars still pass with it.

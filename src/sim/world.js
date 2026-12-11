@@ -214,7 +214,7 @@
     if (f.still || !d.zone || dist > d.reach) return;
     if (f.type === 'brute') return addZone(m, f, f.x, f.z, true);
     const lead = f.type === 'stinger' ? 1.2 : 0.6;
-    addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, f.type === 'stinger');
+    addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, false);
   }
   function addZone(m, f, x, z, follows) {
     const d = FOES[f.type];
@@ -457,7 +457,8 @@
       const nx = dx / (dist || 1);
       const nz = dz / (dist || 1);
       const closing = (c.v[0] - f.vx) * nx + (c.v[2] - f.vz) * nz;
-      if (closing <= 1) {
+      const own = c.v[0] * nx + c.v[2] * nz; // a ram is the craft driving in, not a foe walking into it
+      if (closing <= 1 || own < 4) {
         // resting against it: just push apart
         f.x = c.p[0] + nx * (d.r + 1.8);
         f.z = c.p[2] + nz * (d.r + 1.8);
@@ -532,5 +533,5 @@
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);
