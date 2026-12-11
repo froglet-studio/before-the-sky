@@ -354,7 +354,7 @@
           odTold = true;
           hint(
             "od",
-            `<b>Overdrive is full.</b> Press <b>${root.classList.contains("pad") ? "R3 (right stick click)" : "F"}</b> to unleash ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].name}: ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].text}`,
+            `<b>Overdrive is full.</b> Press <b>${root.classList.contains("pad") ? "d-pad up" : "F"}</b> to unleash ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].name}: ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].text}`,
           );
         }
         if (e.t === "driftTier" && e.tier === 1)
@@ -775,7 +775,7 @@
       el.od.querySelector(".od-key").textContent = root.classList.contains(
         "pad",
       )
-        ? "R3"
+        ? "↑"
         : "F";
       // high in the air the spells cast a rank higher: the cast buttons say so
       const cc = m.craft;

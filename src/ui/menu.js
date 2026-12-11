@@ -24,7 +24,7 @@
     ["Still (hold foes)", "4", "LB"],
     ["Tricks in the air", "W S tip · A D spin", "left stick"],
     ["Drift turbo", "hold Ctrl, let go", "hold LT while steering, let go"],
-    ["Overdrive (when full)", "F", "R3 (right stick click)"],
+    ["Overdrive (when full)", "F", "d-pad up, or R3"],
     ["Focus (slow time)", "hold Q", "left stick click"],
     ["Look around", "—", "right stick"],
     ["Pause", "Esc", "Start"],
@@ -113,6 +113,7 @@
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
             ${TO.Train.trained() ? "" : '<button class="btn big" data-go="train">First drive</button>'}
             <button class="btn ${hasRun() || !TO.Train.trained() ? "" : "big"}" data-go="pilots">Drive</button>
+            ${TO.Train.trained() ? '<button class="btn" data-go="quick">Quick rally</button>' : ""}
             ${TO.Train.trained() ? '<button class="btn" data-go="train">First drive</button>' : ""}
             <button class="btn" data-go="guide">Field guide</button>
             <button class="btn" data-go="goals">Goals · ${TO.Goals.count()}/${TO.Goals.LIST.length}</button>
@@ -219,8 +220,8 @@
               : "";
           })()}
           <ol class="rules">
-            <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
-            <li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>
+            <li><b>The beat.</b> Every 6 seconds the drum falls.${m.clock < 9999 ? ` You have ${m.clock} beats.` : ""}</li>
+            ${m.kind === "rally" ? "<li><b>Gates</b> count the moment you pass through the next one, at any time.</li>" : m.kind === "survive" ? "<li><b>Mend caches</b> heal 4 hull when you drive through them.</li>" : "<li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>"}
             <li><b>Foes mark the ground</b> with circles. Two-thirds into the beat the marks are set; at the downbeat they land. Be out of every circle, or in the air.</li>
             <li><b>Dice.</b> Four roll each beat: AP for Boost, element dice for casts. ${P.name}'s element die favours ${I().icon(P.el, 14)} ${TO.Mission.CASTS[P.el].name}.</li>
           </ol>
@@ -460,6 +461,9 @@
       if (what === "pilots") pilots();
       else if (what === "title") title();
       else if (what === "gnote") return;
+      else if (what === "quick")
+        // straight into a tier 2 rally on a new course, with the pilot, vehicle and paint last chosen
+        H.start(Object.assign({}, opts, { kind: "rally", tier: 2, seed: 1 + Math.floor(Math.random() * 997) }));
       else if (what === "train")
         H.start({ pilot: "rosh", tier: 1, seed: 7, kind: "posts", clockBonus: 40, train: true });
       else if (what === "goals") show(TO.Goals.render(), "pause");
