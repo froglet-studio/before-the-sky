@@ -4312,7 +4312,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (f.type === "crown") {
       const px = c.p[0] + c.v[0] * 0.7;
       const pz = c.p[2] + c.v[2] * 0.7;
-      if (m.beat.n % 3 === 0) {
+      if (m.beat.n % (f.rage ? 2 : 3) === 0) {
         // the dive: one great mark, and it comes down into it
         f.dive = [px, pz];
         return addZone(m, f, px, pz, false, 10, 6, "dive");
@@ -4344,14 +4344,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       // the wake: marks on the road the craft drove one to three seconds ago, and one ahead of it
       const w = m.wake || [];
-      for (let k = 3; k <= 11 && k < w.length; k += 2) {
+      // furious, it strikes closer behind: from three quarters of a second back
+      for (let k = f.rage ? 2 : 3; k <= 11 && k < w.length; k += 2) {
         const p = w[w.length - 1 - k];
         addZone(m, f, p[0], p[1], false, 4, 4, "wake");
       }
       return addZone(m, f, c.p[0] + c.v[0] * 1.2, c.p[2] + c.v[2] * 1.2, false, 4, 4, "wake");
     }
     if (f.type === "maw") {
-      if (m.beat.n % 3 === 0) {
+      if (m.beat.n % (f.rage ? 2 : 3) === 0) {
         // a furrow: a line of marks from the Maw through where the craft is going
         const tx = c.p[0] + c.v[0] * 0.8 - f.x;
         const tz = c.p[2] + c.v[2] * 0.8 - f.z;
@@ -4683,6 +4684,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       n /= 1 + m.posts.filter((p) => p.kind === "post" && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
     f.hit = m.t;
+    if (isBoss(f) && !f.rage && f.hp > 0 && f.hp <= f.maxHp / 2) {
+      // the second phase: faster, its great strike comes a beat sooner, and its brood answers at once
+      f.rage = true;
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        addFoe(m, k ? "leaper" : "biter", f.x + Math.cos(a) * 10, f.z + Math.sin(a) * 10);
+      }
+      emit(m, { t: "rage", id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
+    }
     emit(m, { t: "hit", id: f.id, n, how, x: f.x, y: f.y, z: f.z });
     if (f.hp <= 0) {
       f.alive = false;
@@ -5235,7 +5245,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const dist = Math.hypot(dx, dz) || 1;
       let tx = dx / dist;
       let tz = dz / dist;
-      let want = d.speed * (f.elite === "swift" ? 1.5 : 1);
+      let want = d.speed * (f.elite === "swift" ? 1.5 : 1) * (f.rage ? (f.type === "coil" ? 1.1 : 1.25) : 1);
       if (d.keep) {
         // a stinger keeps its range: closer than it likes, it backs off
         if (dist < d.keep - 6) {
@@ -8310,7 +8320,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const flash =
         Math.max(0, 1 - (t - (f.hitView || -9)) * 6) *
         (type === "maw" || type === "crown" || type === "coil" ? 0.18 : 0.6);
-      shell.emissive.setRGB(flash, flash, flash);
+      if (f.rage) shell.emissive.setRGB(flash + 0.1 + 0.06 * Math.sin(t * 8), flash * 0.5, flash * 0.4);
+      else shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
         if (L.leg)
           L.leg.rotation.x =
@@ -9399,6 +9410,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               life: 0.6,
             });
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
+            break;
+          }
+          case "rage": {
+            shake = 1.4;
+            fovKick += 8;
+            fx.ring(e.x, groundY(e.x, e.z) + 0.5, e.z, {
+              colour: "#ff3a2a",
+              r0: 2,
+              r1: 40,
+              life: 0.8,
+            });
+            fx.glow(e.x, e.y + 4, e.z, {
+              n: 60,
+              speed: 14,
+              colour: "#ff5a3a",
+              size: 0.8,
+              life: 0.9,
+            });
+            const fm = foesM.get(e.id);
+            if (fm) fm.rage = true;
             break;
           }
           case "glide": {
@@ -11231,6 +11262,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "feat":
             if (e.what !== "gun" && e.n >= 2) note(e.n, e.n % 8 === 0);
             break;
+          case "rage":
+            drum(true);
+            sfx("explosion", 0.7, 0.6);
+            break;
           case "wave":
             drum(true);
             sfx("switch", 0.6, 0.5);
@@ -11906,6 +11941,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           );
         else if (e.t === "smash")
           hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
+        else if (e.t === "rage")
+          banner(
+            `${TO.Mission.FOES[e.kind].name.toUpperCase()} IS FURIOUS`,
+            "faster, and its brood answers",
+            "big bad",
+          );
         else if (e.t === "wave")
           banner(`WAVE ${e.n}`, `${e.foes} foes`, e.n % 4 === 0 ? "warn" : "");
         else if (e.t === "juggle")
@@ -12133,7 +12174,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
         el.bossName.textContent =
           TO.Mission.FOES[maw.type].name +
-          (maw.grounded || (maw.type === "coil" && maw.surf) ? " · open" : maw.under ? " · below" : "");
+          (maw.grounded || (maw.type === "coil" && maw.surf) ? " · open" : maw.under ? " · below" : "") +
+          (maw.rage ? " · furious" : "");
         const sh = m.posts.filter((p) => p.kind === "post" && !p.lit).length;
         el.shield.textContent = sh
           ? `· shielded by ${sh} anchor${sh > 1 ? "s" : ""} — light them`
@@ -12348,6 +12390,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["maw", "Shielded by every unlit anchor post. Light the anchors, then bring it down while it stomps and calls its brood."],
     ["crown", "Flies above the land and cages you in rings of marks with one gap. Every third drum it dives into a great mark and stays down for a beat: ram it then."],
   ];
+  const RAGE = "At half hull every boss turns furious: faster, its brood answers at once, and its great strike comes sooner.";
   const LAND = [
     ["Juggling", "A slam, a Quake, a Blink Strike or an Overdrive throws foes into the air. A thrown foe cannot steer, and every hit lands half again as hard until it falls. Jump to ram it up there."],
     ["Marks", "Red circles set before the downbeat. Where you stand at the drum is all that counts: be outside, or in the air."],
@@ -12391,7 +12434,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (tab === "foes")
       return (
         FOES.map(([k, t]) => entry(foeName(k), foeStats(k), t, ART[k] ? k : "")).join("") +
-        `<h3>Bosses</h3>` +
+        `<h3>Bosses</h3><p class="g-note">${RAGE}</p>` +
         BOSSES.map(([k, t]) => entry(foeName(k), foeStats(k), t)).join("")
       );
     if (tab === "elites") {
@@ -13396,6 +13439,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === "pad") input.rumble(0.15, 0.5, 140);
         else if (e.t === "smash") input.rumble(0.25, 0.3, 90);
         else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
+        else if (e.t === "rage") input.rumble(1, 0.6, 700, true);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);
         else if (e.t === "stomp") input.rumble(0.4, 0.2, 120);
         else if (e.t === "shot" && e.kind !== "bolt")

@@ -342,3 +342,9 @@ Before legs 2, 3 and 4 the haven shows a fork: the usual way, or a harder road t
 A new bar: the hard road at every fork must still be winnable (15% or more) and no easier than the usual way. It failed on the first try at 78% against 59%, because the first hard roads were easier kinds at the same tier. Moving them to tier 3, two with heat +1: 31% against 59%. The shard bar now measures the usual road only, since the hard road's bonus is its own reward.
 
 What died: a fork between two equal roads with different scenery. A choice with nothing at stake is not a choice.
+
+## Round 34: bosses turn furious
+
+At half hull every boss enters a second phase: it glows a smouldering red, moves a quarter faster (the Coil a tenth), three of its brood burst out at once, and its great strike comes sooner (the Maw furrows and the Stormcrown dives every second beat instead of every third; the Coil strikes closer behind you). A banner, a red shock ring, a big drum and a long rumble announce it; the boss bar adds "furious", and the field guide says so.
+
+Autopilot as Echo, tier 3 boss, 12 seeds: Maw 6 wins, Stormcrown 5, Coil 3 (before: 6, 4, 4). The first cut also made the Coil rise every third beat and move a quarter faster; that dropped it to 1 win in 12, so its rise keeps its pace. Every bar passes.

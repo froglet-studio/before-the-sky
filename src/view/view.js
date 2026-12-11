@@ -500,6 +500,26 @@
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
             break;
           }
+          case "rage": {
+            shake = 1.4;
+            fovKick += 8;
+            fx.ring(e.x, groundY(e.x, e.z) + 0.5, e.z, {
+              colour: "#ff3a2a",
+              r0: 2,
+              r1: 40,
+              life: 0.8,
+            });
+            fx.glow(e.x, e.y + 4, e.z, {
+              n: 60,
+              speed: 14,
+              colour: "#ff5a3a",
+              size: 0.8,
+              life: 0.9,
+            });
+            const fm = foesM.get(e.id);
+            if (fm) fm.rage = true;
+            break;
+          }
           case "glide": {
             fx.glow(e.x, e.y, e.z, {
               n: 18,

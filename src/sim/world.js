@@ -1083,7 +1083,7 @@
     if (f.type === "crown") {
       const px = c.p[0] + c.v[0] * 0.7;
       const pz = c.p[2] + c.v[2] * 0.7;
-      if (m.beat.n % 3 === 0) {
+      if (m.beat.n % (f.rage ? 2 : 3) === 0) {
         // the dive: one great mark, and it comes down into it
         f.dive = [px, pz];
         return addZone(m, f, px, pz, false, 10, 6, "dive");
@@ -1115,14 +1115,15 @@
       }
       // the wake: marks on the road the craft drove one to three seconds ago, and one ahead of it
       const w = m.wake || [];
-      for (let k = 3; k <= 11 && k < w.length; k += 2) {
+      // furious, it strikes closer behind: from three quarters of a second back
+      for (let k = f.rage ? 2 : 3; k <= 11 && k < w.length; k += 2) {
         const p = w[w.length - 1 - k];
         addZone(m, f, p[0], p[1], false, 4, 4, "wake");
       }
       return addZone(m, f, c.p[0] + c.v[0] * 1.2, c.p[2] + c.v[2] * 1.2, false, 4, 4, "wake");
     }
     if (f.type === "maw") {
-      if (m.beat.n % 3 === 0) {
+      if (m.beat.n % (f.rage ? 2 : 3) === 0) {
         // a furrow: a line of marks from the Maw through where the craft is going
         const tx = c.p[0] + c.v[0] * 0.8 - f.x;
         const tz = c.p[2] + c.v[2] * 0.8 - f.z;
@@ -1454,6 +1455,15 @@
       n /= 1 + m.posts.filter((p) => p.kind === "post" && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
     f.hit = m.t;
+    if (isBoss(f) && !f.rage && f.hp > 0 && f.hp <= f.maxHp / 2) {
+      // the second phase: faster, its great strike comes a beat sooner, and its brood answers at once
+      f.rage = true;
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        addFoe(m, k ? "leaper" : "biter", f.x + Math.cos(a) * 10, f.z + Math.sin(a) * 10);
+      }
+      emit(m, { t: "rage", id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
+    }
     emit(m, { t: "hit", id: f.id, n, how, x: f.x, y: f.y, z: f.z });
     if (f.hp <= 0) {
       f.alive = false;
@@ -2006,7 +2016,7 @@
       const dist = Math.hypot(dx, dz) || 1;
       let tx = dx / dist;
       let tz = dz / dist;
-      let want = d.speed * (f.elite === "swift" ? 1.5 : 1);
+      let want = d.speed * (f.elite === "swift" ? 1.5 : 1) * (f.rage ? (f.type === "coil" ? 1.1 : 1.25) : 1);
       if (d.keep) {
         // a stinger keeps its range: closer than it likes, it backs off
         if (dist < d.keep - 6) {

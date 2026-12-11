@@ -989,7 +989,8 @@
       const flash =
         Math.max(0, 1 - (t - (f.hitView || -9)) * 6) *
         (type === "maw" || type === "crown" || type === "coil" ? 0.18 : 0.6);
-      shell.emissive.setRGB(flash, flash, flash);
+      if (f.rage) shell.emissive.setRGB(flash + 0.1 + 0.06 * Math.sin(t * 8), flash * 0.5, flash * 0.4);
+      else shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
         if (L.leg)
           L.leg.rotation.x =

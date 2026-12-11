@@ -351,6 +351,10 @@
           case "feat":
             if (e.what !== "gun" && e.n >= 2) note(e.n, e.n % 8 === 0);
             break;
+          case "rage":
+            drum(true);
+            sfx("explosion", 0.7, 0.6);
+            break;
           case "wave":
             drum(true);
             sfx("switch", 0.6, 0.5);

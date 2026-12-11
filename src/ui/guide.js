@@ -18,6 +18,7 @@
     ["maw", "Shielded by every unlit anchor post. Light the anchors, then bring it down while it stomps and calls its brood."],
     ["crown", "Flies above the land and cages you in rings of marks with one gap. Every third drum it dives into a great mark and stays down for a beat: ram it then."],
   ];
+  const RAGE = "At half hull every boss turns furious: faster, its brood answers at once, and its great strike comes sooner.";
   const LAND = [
     ["Juggling", "A slam, a Quake, a Blink Strike or an Overdrive throws foes into the air. A thrown foe cannot steer, and every hit lands half again as hard until it falls. Jump to ram it up there."],
     ["Marks", "Red circles set before the downbeat. Where you stand at the drum is all that counts: be outside, or in the air."],
@@ -61,7 +62,7 @@
     if (tab === "foes")
       return (
         FOES.map(([k, t]) => entry(foeName(k), foeStats(k), t, ART[k] ? k : "")).join("") +
-        `<h3>Bosses</h3>` +
+        `<h3>Bosses</h3><p class="g-note">${RAGE}</p>` +
         BOSSES.map(([k, t]) => entry(foeName(k), foeStats(k), t)).join("")
       );
     if (tab === "elites") {

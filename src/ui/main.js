@@ -221,6 +221,7 @@
         else if (e.t === "pad") input.rumble(0.15, 0.5, 140);
         else if (e.t === "smash") input.rumble(0.25, 0.3, 90);
         else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
+        else if (e.t === "rage") input.rumble(1, 0.6, 700, true);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);
         else if (e.t === "stomp") input.rumble(0.4, 0.2, 120);
         else if (e.t === "shot" && e.kind !== "bolt")

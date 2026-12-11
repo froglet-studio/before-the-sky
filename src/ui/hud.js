@@ -474,6 +474,12 @@
           );
         else if (e.t === "smash")
           hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
+        else if (e.t === "rage")
+          banner(
+            `${TO.Mission.FOES[e.kind].name.toUpperCase()} IS FURIOUS`,
+            "faster, and its brood answers",
+            "big bad",
+          );
         else if (e.t === "wave")
           banner(`WAVE ${e.n}`, `${e.foes} foes`, e.n % 4 === 0 ? "warn" : "");
         else if (e.t === "juggle")
@@ -701,7 +707,8 @@
         el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
         el.bossName.textContent =
           TO.Mission.FOES[maw.type].name +
-          (maw.grounded || (maw.type === "coil" && maw.surf) ? " · open" : maw.under ? " · below" : "");
+          (maw.grounded || (maw.type === "coil" && maw.surf) ? " · open" : maw.under ? " · below" : "") +
+          (maw.rage ? " · furious" : "");
         const sh = m.posts.filter((p) => p.kind === "post" && !p.lit).length;
         el.shield.textContent = sh
           ? `· shielded by ${sh} anchor${sh > 1 ? "s" : ""} — light them`
