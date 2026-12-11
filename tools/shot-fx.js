@@ -37,6 +37,7 @@ require("fs").mkdirSync(out, { recursive: true });
       seed: 4,
       kind: process.env.KIND,
       bossType: process.env.BOSS,
+      weather: process.env.WEATHER,
       leg: process.env.LEG ? +process.env.LEG : undefined,
     },
   );

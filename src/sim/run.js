@@ -15,10 +15,16 @@
   /* The legs. Each crosses a new country; the last is the Tumult itself. */
   const LEGS = [
     { tier: 1, kind: "posts", name: "The Shallows" },
-    { tier: 2, kind: "salvage", name: "The Scrapfields" },
+    { tier: 2, kind: "salvage", name: "The Scrapfields", weather: "quake" },
     { tier: 2, kind: "hunt", name: "The Nesting Hills" },
     { tier: 3, kind: "convoy", name: "The Long Dark" },
-    { tier: 3, kind: "boss", name: "The Heart of the Tumult", boss: true },
+    {
+      tier: 3,
+      kind: "boss",
+      name: "The Heart of the Tumult",
+      boss: true,
+      weather: "storm",
+    },
   ];
 
   const baseBuild = () => ({
@@ -313,6 +319,7 @@
       boss: !!L.boss,
       leg: run.leg,
       legName: L.name,
+      weather: L.weather || null,
       heat: run.heat || 0,
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,

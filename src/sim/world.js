@@ -90,7 +90,7 @@
     },
     3: {
       posts: 6,
-      clock: 20,
+      clock: 21,
       guards: 3,
       nests: 4,
       cap: 16,
@@ -448,6 +448,7 @@
         dice: seed * 17 + 3,
         foes: seed * 13 + 11,
         stunt: seed * 41 + 13,
+        weather: seed * 53 + 17,
       },
       pads: [], // boost pads: { id, x, z, yaw, cd }
       land,
@@ -508,6 +509,13 @@
       trick: null, // rotation gathered in the air
       flipT: 0,
       focus: false,
+      // the land's own hazards: as asked, or for a single tier 3 run, a storm or a quake by the country's number
+      weather:
+        o.weather === "storm" || o.weather === "quake"
+          ? o.weather
+          : o.weather === undefined && tier === 3 && o.leg == null
+            ? [null, "storm", "quake"][seed % 3]
+            : null,
       steer: 0, // the last steer input, for the skimmer's dash
       overload: 0, // seconds of Overload left
       past: [], // where the craft was, every 0.25 s for the last 4 s: { p, v, q, hull }, for Rewind
@@ -1003,6 +1011,56 @@
     }
     addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, false);
   }
+  /* the land itself: a storm drops two bolts a beat, one where the craft is going; a quake every fourth beat
+     runs a fault line of marks across its path that heaves the ground at the drum */
+  function hazard(m, x, z, r, dmg, kind) {
+    m.zones.push({
+      id: ++m.uid,
+      by: 0,
+      kind,
+      x: clamp(x, 20, 492),
+      z: clamp(z, 20, 492),
+      r,
+      dmg,
+      follows: false,
+      planted: false,
+    });
+    emit(m, { t: "mark", kind });
+  }
+  function weather(m) {
+    const c = m.craft;
+    if (m.weather === "storm" && m.beat.n >= 2) {
+      hazard(m, c.p[0] + c.v[0] * 1.0, c.p[2] + c.v[2] * 1.0, 4.5, 3, "bolt");
+      const a = draw(m, "weather") * Math.PI * 2;
+      const d = 8 + draw(m, "weather") * 22;
+      hazard(
+        m,
+        c.p[0] + Math.cos(a) * d,
+        c.p[2] + Math.sin(a) * d,
+        4.5,
+        3,
+        "bolt",
+      );
+    }
+    if (m.weather === "quake" && m.beat.n >= 2 && m.beat.n % 4 === 0) {
+      // a fault across the craft's path, a little ahead of it
+      const h = Math.atan2(c.v[0], c.v[2]) || draw(m, "weather") * 6.28;
+      const cx = c.p[0] + Math.sin(h) * 14;
+      const cz = c.p[2] + Math.cos(h) * 14;
+      const px = Math.cos(h);
+      const pz = -Math.sin(h);
+      const off = (draw(m, "weather") - 0.5) * 10;
+      for (let k = -4; k <= 4; k++)
+        hazard(
+          m,
+          cx + px * (k * 8 + off),
+          cz + pz * (k * 8 + off),
+          4.5,
+          2,
+          "fault",
+        );
+    }
+  }
   function addZone(m, f, x, z, follows, r, dmg, kind) {
     const d = FOES[f.type];
     const zn = {
@@ -1027,8 +1085,28 @@
     const airborne = c.air > 0.15 && above > 2.0;
     emit(m, { t: "downbeat", n: m.beat.n });
     for (const zn of m.zones) {
-      const f = m.foes.find((x) => x.id === zn.by);
-      if (!f || !f.alive || f.still) continue;
+      const f = zn.by ? m.foes.find((x) => x.id === zn.by) : null;
+      if (zn.by && (!f || !f.alive || f.still)) continue;
+      if (!zn.by) {
+        // the land's own marks strike foes too: lure them in
+        for (const g of m.foes)
+          if (
+            g.alive &&
+            !isBoss(g) &&
+            g.type !== "nest" &&
+            Math.hypot(g.x - zn.x, g.z - zn.z) < zn.r
+          )
+            hurtFoe(m, g, 4, "storm");
+        if (zn.kind === "fault")
+          TO.Land.cast(m.land, {
+            kind: "bump",
+            x: zn.x,
+            z: zn.z,
+            r: 5,
+            h: 1.6,
+            dur: 0.3,
+          });
+      }
       const dz0 = Math.hypot(c.p[0] - zn.x, c.p[2] - zn.z);
       const inside = dz0 < zn.r + 1.2;
       if (!inside && dz0 < zn.r + 4.5 && !m._close) {
@@ -2111,8 +2189,10 @@
     const before = b.t / BEAT;
     b.t += dt;
     const now = b.t / BEAT;
-    if (before < 0.3 && now >= 0.3)
+    if (before < 0.3 && now >= 0.3) {
       for (const f of m.foes) if (f.alive && !f.plan) plan(m, f);
+      weather(m);
+    }
     // a mark that follows the craft does so until the plant
     if (!b.planted)
       for (const zn of m.zones) {

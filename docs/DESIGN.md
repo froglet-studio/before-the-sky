@@ -248,3 +248,15 @@ Two foes whose marks have new shapes, so reading the ground stays fresh.
 - **Burrower** (tier 3; hp 8): it tunnels after the craft with its mark following the craft until the marks set. At the drum it surfaces in its mark and stays up through the next beat, still and open to a ram. While it is under, guns cannot find it and everything else does half damage. Its back and a dirt trail show where it is.
 - Each has a first-time hint, its own colour (a red-pink lancer, a sandy burrower), score (160 and 200) and shards (1 and 2).
 - Every bar is unchanged in range; convoy tier 3 with them: Rosh 4/4, others 3/4.
+
+## Round 21: storms and quakes
+
+Tumult's land is alive, so now it attacks too, and it does not take sides.
+
+- **Storm:** from beat 2, two bolts a beat: one where the craft will be in a second, one within 8–30 m. They land at the drum like any mark (3 to the craft) and strike every foe inside for 4, so a storm rewards dragging foes under it. A beam of lightning falls with each bolt, and a storm sets the sky to the storm mood.
+- **Quake:** from beat 4, every fourth beat a fault line of nine marks, 8 m apart, crosses the craft's path 14 m ahead. At the drum it heaves the ground (2 to the craft, 4 to foes). Hop it, or go round an end.
+- Land marks are not tied to a foe, so Still and felling cannot clear them; they are the one thing you only drive around.
+- On the expedition, the Scrapfields have quakes and the Heart of the Tumult a storm. A single tier 3 run gets a storm or a quake on two countries in three.
+- Tier 3 clock 20 → 21: with weather and the new foes, Ekora's tier 3 fell to 35%, near the floor. At 21 every pilot is 45–80%, and the expeditions are 50–81%.
+
+What died: bolts that also charged the craft (as Arc does) if it was struck. A hit should not also reward you.

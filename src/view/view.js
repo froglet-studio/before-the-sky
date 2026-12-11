@@ -219,7 +219,13 @@
       mission = m;
       land = m.land;
       L = TO.LandView.make(scene, land, sunDir);
-      mood(m.leg != null ? m.leg : { 1: 0, 2: 1, 3: 4 }[m.tier] || 0);
+      mood(
+        m.weather === "storm"
+          ? 4
+          : m.leg != null
+            ? m.leg
+            : { 1: 0, 2: 1, 3: 4 }[m.tier] || 0,
+      );
       craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, m.vehicle);
       scene.add(craftM);
       m.posts.forEach((goal) => {
@@ -598,8 +604,24 @@
           }
           case "land": {
             // a mark lands: a burst in the foe's colour across its whole circle
-            const col = TO.Models.FOE_GLOW[e.kind] || "#ff7a24";
+            const col =
+              {
+                bolt: "#bfe8ff",
+                fault: "#d8a060",
+                lance: TO.Models.FOE_GLOW.lancer,
+              }[e.kind] ||
+              TO.Models.FOE_GLOW[e.kind] ||
+              "#ff7a24";
             const y = groundY(e.x, e.z);
+            if (e.kind === "bolt") {
+              // lightning from the cloud to the ground
+              fx.beam([e.x, y + 60, e.z], [e.x, y, e.z], {
+                colour: "#e8f6ff",
+                width: 0.6,
+                life: 0.18,
+              });
+              shake = Math.min(1.2, shake + 0.12);
+            }
             fx.ring(e.x, y, e.z, {
               colour: col,
               r0: e.r * 0.3,

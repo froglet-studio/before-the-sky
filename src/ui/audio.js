@@ -438,6 +438,8 @@
           case "land": {
             const d = Math.hypot(e.x - m.craft.p[0], e.z - m.craft.p[2]);
             if (d < 60) sfx("impact", 0.5 * (1 - d / 60), 0.6);
+            if (e.kind === "bolt" && d < 90)
+              sfx("explosion", 0.35 * (1 - d / 90), 1.3);
             break;
           }
           default:

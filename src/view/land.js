@@ -541,6 +541,11 @@
       shellback: 3,
       maw: 3,
       dive: 3,
+      lance: 2,
+      lancer: 2,
+      burrower: 1,
+      bolt: 2,
+      fault: 3,
     };
     let flash = 0;
     return {

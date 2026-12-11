@@ -3082,7 +3082,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     },
     3: {
       posts: 6,
-      clock: 20,
+      clock: 21,
       guards: 3,
       nests: 4,
       cap: 16,
@@ -3440,6 +3440,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         dice: seed * 17 + 3,
         foes: seed * 13 + 11,
         stunt: seed * 41 + 13,
+        weather: seed * 53 + 17,
       },
       pads: [], // boost pads: { id, x, z, yaw, cd }
       land,
@@ -3500,6 +3501,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       trick: null, // rotation gathered in the air
       flipT: 0,
       focus: false,
+      // the land's own hazards: as asked, or for a single tier 3 run, a storm or a quake by the country's number
+      weather:
+        o.weather === "storm" || o.weather === "quake"
+          ? o.weather
+          : o.weather === undefined && tier === 3 && o.leg == null
+            ? [null, "storm", "quake"][seed % 3]
+            : null,
       steer: 0, // the last steer input, for the skimmer's dash
       overload: 0, // seconds of Overload left
       past: [], // where the craft was, every 0.25 s for the last 4 s: { p, v, q, hull }, for Rewind
@@ -3995,6 +4003,56 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, false);
   }
+  /* the land itself: a storm drops two bolts a beat, one where the craft is going; a quake every fourth beat
+     runs a fault line of marks across its path that heaves the ground at the drum */
+  function hazard(m, x, z, r, dmg, kind) {
+    m.zones.push({
+      id: ++m.uid,
+      by: 0,
+      kind,
+      x: clamp(x, 20, 492),
+      z: clamp(z, 20, 492),
+      r,
+      dmg,
+      follows: false,
+      planted: false,
+    });
+    emit(m, { t: "mark", kind });
+  }
+  function weather(m) {
+    const c = m.craft;
+    if (m.weather === "storm" && m.beat.n >= 2) {
+      hazard(m, c.p[0] + c.v[0] * 1.0, c.p[2] + c.v[2] * 1.0, 4.5, 3, "bolt");
+      const a = draw(m, "weather") * Math.PI * 2;
+      const d = 8 + draw(m, "weather") * 22;
+      hazard(
+        m,
+        c.p[0] + Math.cos(a) * d,
+        c.p[2] + Math.sin(a) * d,
+        4.5,
+        3,
+        "bolt",
+      );
+    }
+    if (m.weather === "quake" && m.beat.n >= 2 && m.beat.n % 4 === 0) {
+      // a fault across the craft's path, a little ahead of it
+      const h = Math.atan2(c.v[0], c.v[2]) || draw(m, "weather") * 6.28;
+      const cx = c.p[0] + Math.sin(h) * 14;
+      const cz = c.p[2] + Math.cos(h) * 14;
+      const px = Math.cos(h);
+      const pz = -Math.sin(h);
+      const off = (draw(m, "weather") - 0.5) * 10;
+      for (let k = -4; k <= 4; k++)
+        hazard(
+          m,
+          cx + px * (k * 8 + off),
+          cz + pz * (k * 8 + off),
+          4.5,
+          2,
+          "fault",
+        );
+    }
+  }
   function addZone(m, f, x, z, follows, r, dmg, kind) {
     const d = FOES[f.type];
     const zn = {
@@ -4019,8 +4077,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const airborne = c.air > 0.15 && above > 2.0;
     emit(m, { t: "downbeat", n: m.beat.n });
     for (const zn of m.zones) {
-      const f = m.foes.find((x) => x.id === zn.by);
-      if (!f || !f.alive || f.still) continue;
+      const f = zn.by ? m.foes.find((x) => x.id === zn.by) : null;
+      if (zn.by && (!f || !f.alive || f.still)) continue;
+      if (!zn.by) {
+        // the land's own marks strike foes too: lure them in
+        for (const g of m.foes)
+          if (
+            g.alive &&
+            !isBoss(g) &&
+            g.type !== "nest" &&
+            Math.hypot(g.x - zn.x, g.z - zn.z) < zn.r
+          )
+            hurtFoe(m, g, 4, "storm");
+        if (zn.kind === "fault")
+          TO.Land.cast(m.land, {
+            kind: "bump",
+            x: zn.x,
+            z: zn.z,
+            r: 5,
+            h: 1.6,
+            dur: 0.3,
+          });
+      }
       const dz0 = Math.hypot(c.p[0] - zn.x, c.p[2] - zn.z);
       const inside = dz0 < zn.r + 1.2;
       if (!inside && dz0 < zn.r + 4.5 && !m._close) {
@@ -5103,8 +5181,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const before = b.t / BEAT;
     b.t += dt;
     const now = b.t / BEAT;
-    if (before < 0.3 && now >= 0.3)
+    if (before < 0.3 && now >= 0.3) {
       for (const f of m.foes) if (f.alive && !f.plan) plan(m, f);
+      weather(m);
+    }
     // a mark that follows the craft does so until the plant
     if (!b.planted)
       for (const zn of m.zones) {
@@ -5182,10 +5262,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* The legs. Each crosses a new country; the last is the Tumult itself. */
   const LEGS = [
     { tier: 1, kind: "posts", name: "The Shallows" },
-    { tier: 2, kind: "salvage", name: "The Scrapfields" },
+    { tier: 2, kind: "salvage", name: "The Scrapfields", weather: "quake" },
     { tier: 2, kind: "hunt", name: "The Nesting Hills" },
     { tier: 3, kind: "convoy", name: "The Long Dark" },
-    { tier: 3, kind: "boss", name: "The Heart of the Tumult", boss: true },
+    {
+      tier: 3,
+      kind: "boss",
+      name: "The Heart of the Tumult",
+      boss: true,
+      weather: "storm",
+    },
   ];
 
   const baseBuild = () => ({
@@ -5480,6 +5566,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       boss: !!L.boss,
       leg: run.leg,
       legName: L.name,
+      weather: L.weather || null,
       heat: run.heat || 0,
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,
@@ -6504,6 +6591,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       shellback: 3,
       maw: 3,
       dive: 3,
+      lance: 2,
+      lancer: 2,
+      burrower: 1,
+      bolt: 2,
+      fault: 3,
     };
     let flash = 0;
     return {
@@ -8258,7 +8350,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       mission = m;
       land = m.land;
       L = TO.LandView.make(scene, land, sunDir);
-      mood(m.leg != null ? m.leg : { 1: 0, 2: 1, 3: 4 }[m.tier] || 0);
+      mood(
+        m.weather === "storm"
+          ? 4
+          : m.leg != null
+            ? m.leg
+            : { 1: 0, 2: 1, 3: 4 }[m.tier] || 0,
+      );
       craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, m.vehicle);
       scene.add(craftM);
       m.posts.forEach((goal) => {
@@ -8637,8 +8735,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case "land": {
             // a mark lands: a burst in the foe's colour across its whole circle
-            const col = TO.Models.FOE_GLOW[e.kind] || "#ff7a24";
+            const col =
+              {
+                bolt: "#bfe8ff",
+                fault: "#d8a060",
+                lance: TO.Models.FOE_GLOW.lancer,
+              }[e.kind] ||
+              TO.Models.FOE_GLOW[e.kind] ||
+              "#ff7a24";
             const y = groundY(e.x, e.z);
+            if (e.kind === "bolt") {
+              // lightning from the cloud to the ground
+              fx.beam([e.x, y + 60, e.z], [e.x, y, e.z], {
+                colour: "#e8f6ff",
+                width: 0.6,
+                life: 0.18,
+              });
+              shake = Math.min(1.2, shake + 0.12);
+            }
             fx.ring(e.x, y, e.z, {
               colour: col,
               r0: e.r * 0.3,
@@ -10259,6 +10373,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "land": {
             const d = Math.hypot(e.x - m.craft.p[0], e.z - m.craft.p[2]);
             if (d < 60) sfx("impact", 0.5 * (1 - d / 60), 0.6);
+            if (e.kind === "bolt" && d < 90)
+              sfx("explosion", 0.35 * (1 - d / 90), 1.3);
             break;
           }
           default:
@@ -10683,6 +10799,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             "Foes mark where the <b>convoy</b> will be at the downbeat. Fell or hold the foe before the drum and its mark is gone.",
           );
         }
+        if (e.t === "mark" && e.kind === "bolt")
+          hint(
+            "storm",
+            "A <b>storm</b>: lightning marks the ground each beat, one where you are heading. It strikes foes too, so drag them under it.",
+          );
+        if (e.t === "mark" && e.kind === "fault")
+          hint(
+            "quake",
+            "A <b>quake</b>: every fourth beat a fault line of marks crosses your path and heaves at the drum. Hop it or go round its end.",
+          );
         if (e.t === "mark" && e.kind === "lancer")
           hint(
             "lancer",

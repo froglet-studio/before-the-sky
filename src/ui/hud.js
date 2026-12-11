@@ -380,6 +380,16 @@
             "Foes mark where the <b>convoy</b> will be at the downbeat. Fell or hold the foe before the drum and its mark is gone.",
           );
         }
+        if (e.t === "mark" && e.kind === "bolt")
+          hint(
+            "storm",
+            "A <b>storm</b>: lightning marks the ground each beat, one where you are heading. It strikes foes too, so drag them under it.",
+          );
+        if (e.t === "mark" && e.kind === "fault")
+          hint(
+            "quake",
+            "A <b>quake</b>: every fourth beat a fault line of marks crosses your path and heaves at the drum. Hop it or go round its end.",
+          );
         if (e.t === "mark" && e.kind === "lancer")
           hint(
             "lancer",
