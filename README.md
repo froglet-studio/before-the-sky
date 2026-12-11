@@ -1,0 +1,28 @@
+# Tumult: Overland
+
+Tumult as a vehicular action game: drive a buggy across a living valley, light every signal post before
+nightfall, and be out of the foes' marks (or in the air) when the drum falls every sixth second. Dice rolled
+each beat pay for a boost and four element casts.
+
+```
+npm install            once (three.js is vendored; this installs playwright-core for the page checks)
+npm run check          every bar: calibrated physics, sim cost, winnable and not trivial (node checks/all.js)
+npm run build          → dist/index.html and dist/assets/ (dist/artifact.html is the claude.ai page body)
+npm run dev            build and serve dist/ at http://localhost:5180
+node checks/play.js 3 20 echo     the autopilot plays 20 tier 3 missions as Echo
+node tools/shot.js out            headless screenshots of the title, briefing and driving; fails on console errors
+node tools/shot-auto.js out 2     watch the autopilot play in the real page (#autopilot)
+```
+
+`docs/DESIGN.md` has the pillars, the bars and what was tried and dropped. `assets/README.md` says where every
+picture and sound comes from.
+
+## Map
+
+```
+src/sim/     the deterministic sim, no DOM: core maths, the land, the craft, the mission, the autopilot
+src/view/    three.js: the land drawn as a board, models, effects, camera
+src/ui/      input (keys, gamepad, touch), sound, HUD, menus, the loop
+checks/      the bars, run in Node
+tools/       build, dev server, headless page checks
+```

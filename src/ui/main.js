@@ -19,6 +19,18 @@
     }
     const input = TO.Input.make();
     const audio = TO.Audio.make();
+    // touch screens get pedals and a steering strip, and the HUD's cast buttons become tappable
+    const touchRoot = document.getElementById('touch');
+    const goTouch = () => {
+      if (input.touch.on) return;
+      input.attachTouch(touchRoot);
+    };
+    if (g.matchMedia && g.matchMedia('(pointer: coarse)').matches) goTouch();
+    window.addEventListener('touchstart', goTouch, { once: true, passive: true });
+    document.getElementById('hud').addEventListener('pointerdown', (e) => {
+      const c = e.target.closest('.cast');
+      if (c && state === 'play') input.tap(c.dataset.a);
+    });
     const hud = TO.Hud.make(document.getElementById('hud'), view);
     let state = 'title';
     let m = null; // the mission on screen

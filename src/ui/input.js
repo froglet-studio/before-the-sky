@@ -24,6 +24,61 @@
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     window.addEventListener('blur', () => down.clear());
+    // touch: a steering strip on the left, pedals on the right; casts are the HUD's own buttons
+    const touch = { on: false, steer: 0, gas: false, brake: false, slide: false, acts: [], pause: false };
+    function attachTouch(root) {
+      touch.on = true;
+      document.body.classList.add('touch');
+      root.innerHTML = `
+        <div class="t-steer" id="tSteer"><div class="t-knob" id="tKnob"></div></div>
+        <div class="t-pedals">
+          <button class="t-btn t-slide" data-t="slide">slide</button>
+          <button class="t-btn t-brake" data-t="brake">brake</button>
+          <button class="t-btn t-gas" data-t="gas">drive</button>
+        </div>
+        <button class="t-pause" data-t="pause">II</button>`;
+      const strip = root.querySelector('#tSteer');
+      const knob = root.querySelector('#tKnob');
+      let sid = null;
+      let x0 = 0;
+      strip.addEventListener('pointerdown', (e) => {
+        sid = e.pointerId;
+        x0 = e.clientX;
+        strip.setPointerCapture(sid);
+        e.preventDefault();
+      });
+      strip.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== sid) return;
+        touch.steer = TO.clamp((e.clientX - x0) / 70, -1, 1);
+        knob.style.transform = `translateX(${touch.steer * 60}px)`;
+      });
+      const endSteer = (e) => {
+        if (e.pointerId !== sid) return;
+        sid = null;
+        touch.steer = 0;
+        knob.style.transform = '';
+      };
+      strip.addEventListener('pointerup', endSteer);
+      strip.addEventListener('pointercancel', endSteer);
+      root.querySelectorAll('[data-t]').forEach((b) => {
+        const k = b.dataset.t;
+        b.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          b.setPointerCapture(e.pointerId);
+          b.classList.add('on');
+          if (k === 'pause') touch.pause = true;
+          else touch[k] = true;
+        });
+        const up = () => {
+          b.classList.remove('on');
+          if (k !== 'pause') touch[k] = false;
+        };
+        b.addEventListener('pointerup', up);
+        b.addEventListener('pointercancel', up);
+      });
+    }
+    const tap = (a) => touch.acts.push(a);
+
     let padPrev = [];
     let steerS = 0;
     let usingPad = false;
@@ -50,6 +105,15 @@
       if (pressed.length) usingPad = false;
       pressed.length = 0;
 
+      if (touch.on) {
+        if (touch.gas || touch.brake) out.throttle = (touch.gas ? 1 : 0) - (touch.brake ? 1 : 0);
+        if (touch.steer) out.steer = Math.sign(touch.steer) * Math.pow(Math.abs(touch.steer), 1.3);
+        out.handbrake = out.handbrake || touch.slide;
+        if (touch.acts.length && !out.act) out.act = touch.acts.shift();
+        if (touch.pause) out.pause = true;
+        touch.pause = false;
+        touch.acts.length = 0;
+      }
       // the first connected gamepad
       const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
       const gp = Array.from(pads).find((x) => x && x.connected);
@@ -79,7 +143,7 @@
       }
       return out;
     }
-    return { read, down, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
+    return { read, down, attachTouch, tap, touch, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
   }
   TO.Input = { make };
 })(typeof window !== 'undefined' ? window : globalThis);

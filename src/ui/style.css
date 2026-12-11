@@ -44,9 +44,10 @@ body {
 #view {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   display: block;
+  touch-action: none;
 }
 b {
   font-weight: 600;
@@ -888,7 +889,7 @@ input[type='range'] {
   color: #ffb0a0;
   font-size: 15px;
 }
-.hud-banner.cast .b-main {
+.hud-banner.bcast .b-main {
   font-size: 32px;
 }
 .hud-banner.el-M .b-main {
@@ -953,5 +954,230 @@ input[type='range'] {
   }
   .end-stats {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ── touch ── */
+.touchpad {
+  display: none;
+}
+body.touch .touchpad {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+body.touch .hud .cast {
+  pointer-events: auto;
+}
+.t-steer,
+.t-btn,
+.t-pause {
+  pointer-events: auto;
+  touch-action: none;
+}
+.t-steer {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: 120px;
+  width: 200px;
+  height: 90px;
+  border-radius: 45px;
+  background: rgba(14, 10, 26, 0.4);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.t-steer span {
+  position: absolute;
+  bottom: -18px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.t-knob {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+.t-pedals {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: 120px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.t-btn {
+  font: 600 13px 'Chakra Petch';
+  color: var(--ink);
+  text-transform: uppercase;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(14, 10, 26, 0.45);
+}
+.t-btn.on {
+  background: rgba(255, 255, 255, 0.3);
+}
+.t-gas {
+  width: 92px;
+  height: 92px;
+  border-color: #b8ff7a;
+}
+.t-brake {
+  width: 70px;
+  height: 70px;
+  border-color: #ff9a8a;
+}
+.t-slide {
+  width: 58px;
+  height: 58px;
+}
+.t-pause {
+  position: absolute;
+  top: 150px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(14, 10, 26, 0.5);
+  color: var(--ink);
+  font: 600 13px 'Chakra Petch';
+}
+body.touch .hud-hint {
+  display: none;
+}
+@media (max-width: 760px) {
+  .hud-beat {
+    transform: translateX(-50%) scale(0.75);
+    transform-origin: top center;
+  }
+  .hud-posts {
+    min-width: 0;
+    padding: 6px 8px;
+  }
+  .hud-dice {
+    display: none;
+  }
+  .t-steer {
+    width: 160px;
+    bottom: 110px;
+  }
+  .t-gas {
+    width: 78px;
+    height: 78px;
+  }
+  .b-main {
+    font-size: 30px;
+  }
+  .hud-banner.big .b-main {
+    font-size: 54px;
+  }
+}
+/* small screens: the menus scroll from the top, the HUD packs tighter */
+.menu.show {
+  align-items: flex-start;
+}
+.menu.show > * {
+  margin: auto;
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .hud-hull {
+    padding: 4px 10px 4px 4px;
+    gap: 6px;
+  }
+  .hull-face {
+    width: 36px;
+    height: 36px;
+  }
+  .hull-name {
+    font-size: 13px;
+  }
+  .hull-bar {
+    width: 110px;
+    height: 10px;
+  }
+  .hull-bar span {
+    font-size: 8px;
+    line-height: 10px;
+  }
+  .hull-speed b {
+    font-size: 14px;
+  }
+  .hud-mini {
+    width: 110px;
+    height: 110px;
+  }
+  .hud-dice {
+    display: none;
+  }
+  .cast {
+    width: 54px;
+    padding: 4px 2px;
+  }
+  .cast-name {
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) {
+  .hud-beat {
+    transform: translateX(-50%) scale(0.7);
+    transform-origin: top center;
+  }
+  .hud-top {
+    top: 8px;
+  }
+  .hud-bottom {
+    bottom: 8px;
+  }
+  .t-steer {
+    bottom: 76px;
+    height: 76px;
+  }
+  .t-pedals {
+    bottom: 76px;
+  }
+  .t-gas {
+    width: 80px;
+    height: 80px;
+  }
+  .t-pause {
+    top: 96px;
+  }
+}
+@media (max-width: 760px) {
+  .hud-bottom {
+    display: block;
+  }
+  .hud-hull {
+    position: fixed;
+    top: 104px;
+    left: 16px;
+  }
+  .hud-casts {
+    justify-content: center;
+  }
+  .t-steer {
+    bottom: 96px;
+    width: 150px;
+  }
+  .t-pedals {
+    bottom: 96px;
+  }
+  .t-pause {
+    top: 120px;
+  }
+}
+@media (max-width: 760px) {
+  .t-pause {
+    left: auto;
+    right: 16px;
+    transform: none;
+    top: 136px;
   }
 }

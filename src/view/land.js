@@ -161,13 +161,14 @@
         float ring = 1.0 - smoothstep(0.0, 0.45, abs(d - p.z));
         float ang = atan(vWorld.z - p.y, vWorld.x - p.x);
         if (p.w > 0.5) {
-          zEm += vec3(1.0, 0.75, 0.3) * ring * 1.6;
+          zEm += vec3(1.0, 0.62, 0.15) * ring * 0.9;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.85, 0.5), step(d, p.z) * 0.12);
         } else {
           float dash = step(0.5, fract(ang * 6.0 + uTime * 0.25));
-          zEm += vec3(0.25, 0.9, 1.0) * ring * dash * 1.2;
+          zEm += vec3(0.05, 0.55, 0.75) * ring * dash * 0.9;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.6, 0.75), ring * dash * 0.8);
           float inside = step(d, p.z);
-          zEm += vec3(0.1, 0.5, 0.6) * inside * (0.06 + 0.1 * uFill);
+          zEm += vec3(0.02, 0.25, 0.32) * inside * (0.05 + 0.12 * uFill);
         }
       }
 
@@ -184,6 +185,8 @@
         float inside = step(d, r);
         float ang = atan(vWorld.z - z.y, vWorld.x - z.x);
         if (planted < 0.5) {
+          ring = 1.0 - smoothstep(0.2, 0.75, abs(d - r));
+          diffuseColor.rgb = mix(diffuseColor.rgb, kc, ring * step(0.45, fract(ang * 5.0 / 3.14159 + uTime * 0.6)) * 0.7);
           // aimed but not set: a dashed, turning outline
           float dash = step(0.45, fract(ang * 5.0 / 3.14159 + uTime * 0.6));
           zEm += kc * ring * dash * 0.9;
@@ -351,7 +354,7 @@
   function buildWater(land, uniforms) {
     const geo = new THREE.PlaneGeometry(2400, 2400, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: '#1c7f8c', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.84 });
+    const mat = new THREE.MeshStandardMaterial({ color: '#1c7f8c', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.72 });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uniforms.uTime;
       sh.vertexShader = 'varying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -372,8 +375,8 @@
             '#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
             {
-              float glint = pow(max(0.0, sin(vWorld.x * 0.8 + uTime * 2.0) * sin(vWorld.z * 0.7 - uTime * 1.6)), 12.0);
-              totalEmissiveRadiance += vec3(0.6, 0.95, 1.0) * glint * 0.25;
+              float glint = pow(max(0.0, sin(vWorld.x * 2.1 + uTime * 2.0) * sin(vWorld.z * 1.9 - uTime * 1.6)), 30.0);
+              totalEmissiveRadiance += vec3(0.5, 0.85, 0.95) * glint * 0.08;
             }`
           );
     };

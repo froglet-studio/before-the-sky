@@ -4,9 +4,9 @@
   "description": "",
   "scripts": {
     "check": "node checks/all.js",
-    "play": "node checks/play.js",
     "build": "node tools/build.js",
-    "dev": "node tools/serve.js"
+    "dev": "node tools/serve.js",
+    "play": "node checks/play.js"
   },
   "keywords": [],
   "author": "",

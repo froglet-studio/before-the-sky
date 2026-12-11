@@ -175,6 +175,22 @@
     return G;
   }
 
+  let GLOW = null;
+  function glowTex() {
+    if (GLOW) return GLOW;
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,0.6)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 64, 64);
+    GLOW = new THREE.CanvasTexture(c);
+    return GLOW;
+  }
+
   /* ── foes ── */
   function eyes(G, glow, n, spread, y, z, size) {
     const geo = new THREE.SphereGeometry(size, 8, 6);
@@ -325,6 +341,10 @@
     bar.visible = false;
     G.add(bar);
     shadow(body);
+    // a beacon above it, so a foe reads at a distance (scaled with distance in sync)
+    const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    beacon.position.y = bar.position.y - 0.2;
+    G.add(beacon);
 
     const hover = type === 'stinger' ? 2.6 : 0;
     let phase = Math.random() * 10;
@@ -350,6 +370,12 @@
         }
       });
       if (type === 'biter') body.position.y = Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
+      if (cam) {
+        const d = cam.position.distanceTo(G.position);
+        const s = TO.clamp(d / 30, 0.6, 7);
+        beacon.scale.set(s, s, s);
+        beacon.material.opacity = TO.clamp((d - 25) / 40, 0, 0.9);
+      }
       bar.visible = f.hp < f.maxHp;
       if (bar.visible) {
         bar.children[1].scale.x = Math.max(0.001, f.hp / f.maxHp);
@@ -362,7 +388,8 @@
   /* ── a signal post: an obelisk with a turning crystal; lit, it sends a beam into the sky ── */
   function post() {
     const G = new THREE.Group();
-    const stone = std({ color: '#3b3550', metalness: 0.2, roughness: 0.7 });
+    const stone = std({ color: '#8a7fa6', metalness: 0.15, roughness: 0.6 });
+    const rune = std({ color: '#1a2030', emissive: '#5ee6ff', emissiveIntensity: 1.2 });
     const crystalMat = std({ color: '#ffffff', emissive: '#5ee6ff', emissiveIntensity: 1.5, metalness: 0.1, roughness: 0.2 });
     const base = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 1.2, 6), stone);
     base.position.y = 0.6;
@@ -376,6 +403,12 @@
       fin.position.set(Math.cos(a) * 0.85, 3.2, Math.sin(a) * 0.85);
       fin.rotation.y = -a;
       G.add(fin);
+    }
+    // glowing runes up the pillar
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.05), rune);
+      r.position.set(0, 2.2 + i * 1.3, 0.62 - i * 0.05);
+      G.add(r);
     }
     const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.0, 0), crystalMat);
     crystal.scale.set(0.8, 1.4, 0.8);
@@ -404,6 +437,7 @@
       pop = Math.max(0, pop - dt * 1.5);
       const c = p.lit ? '#ffc65a' : '#5ee6ff';
       crystalMat.emissive.set(c);
+      rune.emissive.set(c);
       crystalMat.emissiveIntensity = p.lit ? 3 + pop * 6 : 1.5 + Math.sin(t * 3) * 0.4;
       light.color.set(c);
       light.intensity = p.lit ? 60 + pop * 200 : 25;

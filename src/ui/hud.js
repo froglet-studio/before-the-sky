@@ -195,8 +195,8 @@
           if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
             /* already seen */
           }
-        } else if (e.t === 'cast') banner(e.name.toUpperCase(), '', 'cast el-' + e.el);
-        else if (e.t === 'boost') banner('BOOST', '', 'cast el-A');
+        } else if (e.t === 'cast') banner(e.name.toUpperCase(), '', 'bcast el-' + e.el);
+        else if (e.t === 'boost') banner('BOOST', '', 'bcast el-A');
         else if (e.t === 'die' && (e.kind === 'nest' || e.kind === 'brute')) banner(e.kind === 'nest' ? 'NEST BROKEN' : 'BRUTE DOWN', '', 'good');
       }
     }

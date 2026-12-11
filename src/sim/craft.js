@@ -224,7 +224,7 @@
     const depth = land.water + 0.3 - c.p[1];
     c.inWater = depth > 0;
     if (depth > 0) {
-      F[1] += Math.min(depth / 1.2, 1.3) * s.mass * TO.G;
+      F[1] += Math.min(depth / 0.5, 2.5) * s.mass * TO.G; // floats with its canopy clear of the water
       V.addTo(F, c.v, -1800);
       V.addTo(T, c.w, -2500);
       // afloat, the wheels paddle: a slow push along the heading and a turn from the rudder

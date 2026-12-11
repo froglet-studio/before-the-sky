@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tumult: Overland</title>
+    <title>Tumult Overland</title>
     <style>
 /* Tumult: Overland — the page. Chakra Petch for the instruments, Cinzel for the drum's words. */
 @font-face {
@@ -51,9 +51,10 @@ body {
 #view {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   display: block;
+  touch-action: none;
 }
 b {
   font-weight: 600;
@@ -895,7 +896,7 @@ input[type='range'] {
   color: #ffb0a0;
   font-size: 15px;
 }
-.hud-banner.cast .b-main {
+.hud-banner.bcast .b-main {
   font-size: 32px;
 }
 .hud-banner.el-M .b-main {
@@ -963,11 +964,237 @@ input[type='range'] {
   }
 }
 
+/* ── touch ── */
+.touchpad {
+  display: none;
+}
+body.touch .touchpad {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+body.touch .hud .cast {
+  pointer-events: auto;
+}
+.t-steer,
+.t-btn,
+.t-pause {
+  pointer-events: auto;
+  touch-action: none;
+}
+.t-steer {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: 120px;
+  width: 200px;
+  height: 90px;
+  border-radius: 45px;
+  background: rgba(14, 10, 26, 0.4);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.t-steer span {
+  position: absolute;
+  bottom: -18px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.t-knob {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+.t-pedals {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: 120px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.t-btn {
+  font: 600 13px 'Chakra Petch';
+  color: var(--ink);
+  text-transform: uppercase;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(14, 10, 26, 0.45);
+}
+.t-btn.on {
+  background: rgba(255, 255, 255, 0.3);
+}
+.t-gas {
+  width: 92px;
+  height: 92px;
+  border-color: #b8ff7a;
+}
+.t-brake {
+  width: 70px;
+  height: 70px;
+  border-color: #ff9a8a;
+}
+.t-slide {
+  width: 58px;
+  height: 58px;
+}
+.t-pause {
+  position: absolute;
+  top: 150px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(14, 10, 26, 0.5);
+  color: var(--ink);
+  font: 600 13px 'Chakra Petch';
+}
+body.touch .hud-hint {
+  display: none;
+}
+@media (max-width: 760px) {
+  .hud-beat {
+    transform: translateX(-50%) scale(0.75);
+    transform-origin: top center;
+  }
+  .hud-posts {
+    min-width: 0;
+    padding: 6px 8px;
+  }
+  .hud-dice {
+    display: none;
+  }
+  .t-steer {
+    width: 160px;
+    bottom: 110px;
+  }
+  .t-gas {
+    width: 78px;
+    height: 78px;
+  }
+  .b-main {
+    font-size: 30px;
+  }
+  .hud-banner.big .b-main {
+    font-size: 54px;
+  }
+}
+/* small screens: the menus scroll from the top, the HUD packs tighter */
+.menu.show {
+  align-items: flex-start;
+}
+.menu.show > * {
+  margin: auto;
+}
+@media (max-width: 760px), (max-height: 500px) {
+  .hud-hull {
+    padding: 4px 10px 4px 4px;
+    gap: 6px;
+  }
+  .hull-face {
+    width: 36px;
+    height: 36px;
+  }
+  .hull-name {
+    font-size: 13px;
+  }
+  .hull-bar {
+    width: 110px;
+    height: 10px;
+  }
+  .hull-bar span {
+    font-size: 8px;
+    line-height: 10px;
+  }
+  .hull-speed b {
+    font-size: 14px;
+  }
+  .hud-mini {
+    width: 110px;
+    height: 110px;
+  }
+  .hud-dice {
+    display: none;
+  }
+  .cast {
+    width: 54px;
+    padding: 4px 2px;
+  }
+  .cast-name {
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) {
+  .hud-beat {
+    transform: translateX(-50%) scale(0.7);
+    transform-origin: top center;
+  }
+  .hud-top {
+    top: 8px;
+  }
+  .hud-bottom {
+    bottom: 8px;
+  }
+  .t-steer {
+    bottom: 76px;
+    height: 76px;
+  }
+  .t-pedals {
+    bottom: 76px;
+  }
+  .t-gas {
+    width: 80px;
+    height: 80px;
+  }
+  .t-pause {
+    top: 96px;
+  }
+}
+@media (max-width: 760px) {
+  .hud-bottom {
+    display: block;
+  }
+  .hud-hull {
+    position: fixed;
+    top: 104px;
+    left: 16px;
+  }
+  .hud-casts {
+    justify-content: center;
+  }
+  .t-steer {
+    bottom: 96px;
+    width: 150px;
+  }
+  .t-pedals {
+    bottom: 96px;
+  }
+  .t-pause {
+    top: 120px;
+  }
+}
+@media (max-width: 760px) {
+  .t-pause {
+    left: auto;
+    right: 16px;
+    transform: none;
+    top: 136px;
+  }
+}
+
 </style>
   </head>
   <body>
     <canvas id="view"></canvas>
     <div id="hud" class="hud hidden"></div>
+    <div id="touch" class="touchpad"></div>
     <div id="menu" class="menu"></div>
     <div id="loading"><div class="logo"><div class="logo-main">TUMULT</div><div class="logo-sub">OVERLAND</div></div><p>Raising the land…</p></div>
     <div id="fatal"></div>
@@ -1537,7 +1764,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const depth = land.water + 0.3 - c.p[1];
     c.inWater = depth > 0;
     if (depth > 0) {
-      F[1] += Math.min(depth / 1.2, 1.3) * s.mass * TO.G;
+      F[1] += Math.min(depth / 0.5, 2.5) * s.mass * TO.G; // floats with its canopy clear of the water
       V.addTo(F, c.v, -1800);
       V.addTo(T, c.w, -2500);
       // afloat, the wheels paddle: a slow push along the heading and a turn from the rudder
@@ -2439,13 +2666,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         float ring = 1.0 - smoothstep(0.0, 0.45, abs(d - p.z));
         float ang = atan(vWorld.z - p.y, vWorld.x - p.x);
         if (p.w > 0.5) {
-          zEm += vec3(1.0, 0.75, 0.3) * ring * 1.6;
+          zEm += vec3(1.0, 0.62, 0.15) * ring * 0.9;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.85, 0.5), step(d, p.z) * 0.12);
         } else {
           float dash = step(0.5, fract(ang * 6.0 + uTime * 0.25));
-          zEm += vec3(0.25, 0.9, 1.0) * ring * dash * 1.2;
+          zEm += vec3(0.05, 0.55, 0.75) * ring * dash * 0.9;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.6, 0.75), ring * dash * 0.8);
           float inside = step(d, p.z);
-          zEm += vec3(0.1, 0.5, 0.6) * inside * (0.06 + 0.1 * uFill);
+          zEm += vec3(0.02, 0.25, 0.32) * inside * (0.05 + 0.12 * uFill);
         }
       }
 
@@ -2462,6 +2690,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         float inside = step(d, r);
         float ang = atan(vWorld.z - z.y, vWorld.x - z.x);
         if (planted < 0.5) {
+          ring = 1.0 - smoothstep(0.2, 0.75, abs(d - r));
+          diffuseColor.rgb = mix(diffuseColor.rgb, kc, ring * step(0.45, fract(ang * 5.0 / 3.14159 + uTime * 0.6)) * 0.7);
           // aimed but not set: a dashed, turning outline
           float dash = step(0.45, fract(ang * 5.0 / 3.14159 + uTime * 0.6));
           zEm += kc * ring * dash * 0.9;
@@ -2629,7 +2859,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function buildWater(land, uniforms) {
     const geo = new THREE.PlaneGeometry(2400, 2400, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: '#1c7f8c', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.84 });
+    const mat = new THREE.MeshStandardMaterial({ color: '#1c7f8c', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.72 });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uniforms.uTime;
       sh.vertexShader = 'varying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -2650,8 +2880,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             '#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
             {
-              float glint = pow(max(0.0, sin(vWorld.x * 0.8 + uTime * 2.0) * sin(vWorld.z * 0.7 - uTime * 1.6)), 12.0);
-              totalEmissiveRadiance += vec3(0.6, 0.95, 1.0) * glint * 0.25;
+              float glint = pow(max(0.0, sin(vWorld.x * 2.1 + uTime * 2.0) * sin(vWorld.z * 1.9 - uTime * 1.6)), 30.0);
+              totalEmissiveRadiance += vec3(0.5, 0.85, 0.95) * glint * 0.08;
             }`
           );
     };
@@ -2978,6 +3208,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return G;
   }
 
+  let GLOW = null;
+  function glowTex() {
+    if (GLOW) return GLOW;
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.25, 'rgba(255,255,255,0.6)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 64, 64);
+    GLOW = new THREE.CanvasTexture(c);
+    return GLOW;
+  }
+
   /* ── foes ── */
   function eyes(G, glow, n, spread, y, z, size) {
     const geo = new THREE.SphereGeometry(size, 8, 6);
@@ -3128,6 +3374,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     bar.visible = false;
     G.add(bar);
     shadow(body);
+    // a beacon above it, so a foe reads at a distance (scaled with distance in sync)
+    const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    beacon.position.y = bar.position.y - 0.2;
+    G.add(beacon);
 
     const hover = type === 'stinger' ? 2.6 : 0;
     let phase = Math.random() * 10;
@@ -3153,6 +3403,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       });
       if (type === 'biter') body.position.y = Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
+      if (cam) {
+        const d = cam.position.distanceTo(G.position);
+        const s = TO.clamp(d / 30, 0.6, 7);
+        beacon.scale.set(s, s, s);
+        beacon.material.opacity = TO.clamp((d - 25) / 40, 0, 0.9);
+      }
       bar.visible = f.hp < f.maxHp;
       if (bar.visible) {
         bar.children[1].scale.x = Math.max(0.001, f.hp / f.maxHp);
@@ -3165,7 +3421,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* ── a signal post: an obelisk with a turning crystal; lit, it sends a beam into the sky ── */
   function post() {
     const G = new THREE.Group();
-    const stone = std({ color: '#3b3550', metalness: 0.2, roughness: 0.7 });
+    const stone = std({ color: '#8a7fa6', metalness: 0.15, roughness: 0.6 });
+    const rune = std({ color: '#1a2030', emissive: '#5ee6ff', emissiveIntensity: 1.2 });
     const crystalMat = std({ color: '#ffffff', emissive: '#5ee6ff', emissiveIntensity: 1.5, metalness: 0.1, roughness: 0.2 });
     const base = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 1.2, 6), stone);
     base.position.y = 0.6;
@@ -3179,6 +3436,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       fin.position.set(Math.cos(a) * 0.85, 3.2, Math.sin(a) * 0.85);
       fin.rotation.y = -a;
       G.add(fin);
+    }
+    // glowing runes up the pillar
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.05), rune);
+      r.position.set(0, 2.2 + i * 1.3, 0.62 - i * 0.05);
+      G.add(r);
     }
     const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.0, 0), crystalMat);
     crystal.scale.set(0.8, 1.4, 0.8);
@@ -3207,6 +3470,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       pop = Math.max(0, pop - dt * 1.5);
       const c = p.lit ? '#ffc65a' : '#5ee6ff';
       crystalMat.emissive.set(c);
+      rune.emissive.set(c);
       crystalMat.emissiveIntensity = p.lit ? 3 + pop * 6 : 1.5 + Math.sin(t * 3) * 0.4;
       light.color.set(c);
       light.intensity = p.lit ? 60 + pop * 200 : 25;
@@ -3869,6 +4133,61 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     window.addEventListener('blur', () => down.clear());
+    // touch: a steering strip on the left, pedals on the right; casts are the HUD's own buttons
+    const touch = { on: false, steer: 0, gas: false, brake: false, slide: false, acts: [], pause: false };
+    function attachTouch(root) {
+      touch.on = true;
+      document.body.classList.add('touch');
+      root.innerHTML = `
+        <div class="t-steer" id="tSteer"><div class="t-knob" id="tKnob"></div></div>
+        <div class="t-pedals">
+          <button class="t-btn t-slide" data-t="slide">slide</button>
+          <button class="t-btn t-brake" data-t="brake">brake</button>
+          <button class="t-btn t-gas" data-t="gas">drive</button>
+        </div>
+        <button class="t-pause" data-t="pause">II</button>`;
+      const strip = root.querySelector('#tSteer');
+      const knob = root.querySelector('#tKnob');
+      let sid = null;
+      let x0 = 0;
+      strip.addEventListener('pointerdown', (e) => {
+        sid = e.pointerId;
+        x0 = e.clientX;
+        strip.setPointerCapture(sid);
+        e.preventDefault();
+      });
+      strip.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== sid) return;
+        touch.steer = TO.clamp((e.clientX - x0) / 70, -1, 1);
+        knob.style.transform = `translateX(${touch.steer * 60}px)`;
+      });
+      const endSteer = (e) => {
+        if (e.pointerId !== sid) return;
+        sid = null;
+        touch.steer = 0;
+        knob.style.transform = '';
+      };
+      strip.addEventListener('pointerup', endSteer);
+      strip.addEventListener('pointercancel', endSteer);
+      root.querySelectorAll('[data-t]').forEach((b) => {
+        const k = b.dataset.t;
+        b.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          b.setPointerCapture(e.pointerId);
+          b.classList.add('on');
+          if (k === 'pause') touch.pause = true;
+          else touch[k] = true;
+        });
+        const up = () => {
+          b.classList.remove('on');
+          if (k !== 'pause') touch[k] = false;
+        };
+        b.addEventListener('pointerup', up);
+        b.addEventListener('pointercancel', up);
+      });
+    }
+    const tap = (a) => touch.acts.push(a);
+
     let padPrev = [];
     let steerS = 0;
     let usingPad = false;
@@ -3895,6 +4214,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (pressed.length) usingPad = false;
       pressed.length = 0;
 
+      if (touch.on) {
+        if (touch.gas || touch.brake) out.throttle = (touch.gas ? 1 : 0) - (touch.brake ? 1 : 0);
+        if (touch.steer) out.steer = Math.sign(touch.steer) * Math.pow(Math.abs(touch.steer), 1.3);
+        out.handbrake = out.handbrake || touch.slide;
+        if (touch.acts.length && !out.act) out.act = touch.acts.shift();
+        if (touch.pause) out.pause = true;
+        touch.pause = false;
+        touch.acts.length = 0;
+      }
       // the first connected gamepad
       const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
       const gp = Array.from(pads).find((x) => x && x.connected);
@@ -3924,7 +4252,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       return out;
     }
-    return { read, down, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
+    return { read, down, attachTouch, tap, touch, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
   }
   TO.Input = { make };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4440,8 +4768,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
             /* already seen */
           }
-        } else if (e.t === 'cast') banner(e.name.toUpperCase(), '', 'cast el-' + e.el);
-        else if (e.t === 'boost') banner('BOOST', '', 'cast el-A');
+        } else if (e.t === 'cast') banner(e.name.toUpperCase(), '', 'bcast el-' + e.el);
+        else if (e.t === 'boost') banner('BOOST', '', 'bcast el-A');
         else if (e.t === 'die' && (e.kind === 'nest' || e.kind === 'brute')) banner(e.kind === 'nest' ? 'NEST BROKEN' : 'BRUTE DOWN', '', 'good');
       }
     }
@@ -4886,6 +5214,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     const input = TO.Input.make();
     const audio = TO.Audio.make();
+    // touch screens get pedals and a steering strip, and the HUD's cast buttons become tappable
+    const touchRoot = document.getElementById('touch');
+    const goTouch = () => {
+      if (input.touch.on) return;
+      input.attachTouch(touchRoot);
+    };
+    if (g.matchMedia && g.matchMedia('(pointer: coarse)').matches) goTouch();
+    window.addEventListener('touchstart', goTouch, { once: true, passive: true });
+    document.getElementById('hud').addEventListener('pointerdown', (e) => {
+      const c = e.target.closest('.cast');
+      if (c && state === 'play') input.tap(c.dataset.a);
+    });
     const hud = TO.Hud.make(document.getElementById('hud'), view);
     let state = 'title';
     let m = null; // the mission on screen
@@ -4896,6 +5236,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let lastInput = { throttle: 0, steer: 0 };
     const focus = { meter: 1, on: false, shown: false };
     let slow = 1;
+    const auto = /autopilot/.test(location.hash);
 
     const menu = TO.Menu.make(document.getElementById('menu'), {
       audio,
@@ -5010,10 +5351,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           acc -= n * DT;
           let act = inp.act;
           lastInput = inp;
-          step(n, (i) => {
-            const x = { throttle: inp.throttle, steer: inp.steer, handbrake: inp.handbrake, act: i === 0 ? act : null };
-            return x;
-          });
+          if (auto) {
+            // #autopilot: the bot drives the player's mission (for looking at the game, and for the page check)
+            if (!bot) bot = TO.Bot.make();
+            step(n, () => (lastInput = TO.Bot.input(bot, m, DT)));
+            act = null;
+          } else
+            step(n, (i) => {
+              const x = { throttle: inp.throttle, steer: inp.steer, handbrake: inp.handbrake, act: i === 0 ? act : null };
+              return x;
+            });
           if (n === 0 && act) {
             // the act waits for the next step rather than being lost
             TO.Mission.act(m, act);
