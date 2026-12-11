@@ -1,0 +1,372 @@
+/* Tumult: Overland — the HUD: the beat dial, hull, dice, casts, posts, minimap, markers and banners.
+
+     const H = TO.Hud.make(root, view)
+     H.setMission(m)
+     H.update(m, events, dt, focus)
+     H.banner(text, sub, kind)
+     H.hint(text)        a short first-time hint (each shown once per browser) */
+(function (g) {
+  'use strict';
+  const TO = g.TO;
+  const I = () => TO.Icons;
+
+  const CAST_KEYS = [
+    { a: 'boost', key: 'Shift', pad: 'RB', el: 'A', name: 'Boost', text: '2.5 s of thrust. Costs 1 AP.' },
+    { a: 'M', key: '1', pad: 'X', el: 'M', name: 'Upheaval' },
+    { a: 'C', key: '2', pad: 'Y', el: 'C', name: 'Arc' },
+    { a: 'S', key: '3', pad: 'B', el: 'S', name: 'Fold' },
+    { a: 'T', key: '4', pad: 'LB', el: 'T', name: 'Still' },
+  ];
+
+  function make(root, view) {
+    root.innerHTML = `
+      <div class="hud-top">
+        <div class="hud-posts" id="hPosts"></div>
+        <div class="hud-beat" id="hBeat">
+          <svg viewBox="0 0 120 120" width="120" height="120">
+            <circle cx="60" cy="60" r="50" class="beat-track"/>
+            <circle cx="60" cy="60" r="50" class="beat-arc" id="hArc" pathLength="100" stroke-dasharray="0 100"/>
+            <line x1="60" y1="4" x2="60" y2="18" class="beat-plant" id="hPlantTick"/>
+          </svg>
+          <div class="beat-num" id="hClock">26</div>
+          <div class="beat-lbl">beats to nightfall</div>
+          <div class="focus-bar" id="hFocus"><i></i></div>
+        </div>
+        <canvas class="hud-mini" id="hMini" width="180" height="180"></canvas>
+      </div>
+      <div class="hud-markers" id="hMarkers"></div>
+      <div class="hud-banner" id="hBanner"><div class="b-main"></div><div class="b-sub"></div></div>
+      <div class="hud-hint" id="hHint"></div>
+      <div class="hud-bottom">
+        <div class="hud-hull">
+          <img class="hull-face" id="hFace" alt="">
+          <div>
+            <div class="hull-name" id="hName"></div>
+            <div class="hull-bar"><i id="hHullFill"></i><span id="hHullNum"></span></div>
+            <div class="hull-speed"><b id="hSpeed">0</b> km/h <span id="hAir"></span></div>
+          </div>
+        </div>
+        <div class="hud-dice">
+          <div class="dice-row" id="hDice"></div>
+          <div class="dice-lbl"><span id="hPool">15</span> in the pool · 4 roll each beat</div>
+        </div>
+        <div class="hud-casts" id="hCasts"></div>
+      </div>
+      <div class="hud-vignette" id="hVig"></div>
+    `;
+    const $ = (id) => root.querySelector('#' + id);
+    const el = {
+      posts: $('hPosts'),
+      arc: $('hArc'),
+      plantTick: $('hPlantTick'),
+      clock: $('hClock'),
+      beat: $('hBeat'),
+      focus: $('hFocus'),
+      mini: $('hMini'),
+      markers: $('hMarkers'),
+      banner: $('hBanner'),
+      hint: $('hHint'),
+      face: $('hFace'),
+      name: $('hName'),
+      hullFill: $('hHullFill'),
+      hullNum: $('hHullNum'),
+      speed: $('hSpeed'),
+      air: $('hAir'),
+      dice: $('hDice'),
+      pool: $('hPool'),
+      casts: $('hCasts'),
+      vig: $('hVig'),
+    };
+    // the plant tick sits at 65% of the way round
+    const pa = TO.Mission.PLANT * Math.PI * 2;
+    el.plantTick.setAttribute('transform', `rotate(${(pa * 180) / Math.PI} 60 60)`);
+
+    el.casts.innerHTML = CAST_KEYS.map((k) => {
+      const C = TO.Mission.CASTS[k.a];
+      const tip = C ? C.text : k.text;
+      return `<div class="cast" data-a="${k.a}" title="${tip}">
+        <div class="cast-key"><span class="kb">${k.key}</span><span class="pb">${k.pad}</span></div>
+        ${I().icon(k.el, 22)}
+        <div class="cast-name">${k.name}</div>
+      </div>`;
+    }).join('');
+    const castEls = Array.from(el.casts.querySelectorAll('.cast'));
+
+    let m = null;
+    let miniBase = null;
+    let lastDice = '';
+    let lastPosts = '';
+    let bannerT = 0;
+    let hintT = 0;
+    let vig = 0;
+    let markerEls = [];
+    let arrowEl = null;
+    let hullShown = -1;
+
+    function buildMini(land) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const x = c.getContext('2d');
+      const img = x.createImageData(128, 128);
+      for (let j = 0; j < 128; j++)
+        for (let i = 0; i < 128; i++) {
+          const wx = (i + 0.5) * 4;
+          const wz = (j + 0.5) * 4;
+          const h = land.h(wx, wz);
+          const hx = land.h(wx + 4, wz) - land.h(wx - 4, wz);
+          const shade = TO.clamp(0.75 - hx * 0.08, 0.35, 1.1);
+          let r;
+          let gg;
+          let b;
+          if (h < land.water) [r, gg, b] = [30, 110, 125];
+          else if (h < land.water + 2) [r, gg, b] = [200, 170, 110];
+          else if (h > 30) [r, gg, b] = [150, 120, 160];
+          else [r, gg, b] = [110 + h * 2, 140 - h, 80 + h];
+          const k = (j * 128 + i) * 4;
+          img.data[k] = r * shade;
+          img.data[k + 1] = gg * shade;
+          img.data[k + 2] = b * shade;
+          img.data[k + 3] = 255;
+        }
+      x.putImageData(img, 0, 0);
+      return c;
+    }
+
+    function setMission(mm) {
+      m = mm;
+      const P = TO.Mission.PILOTS[m.pilot];
+      el.face.src = `assets/pilots/${P.art}.jpg`;
+      el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
+      miniBase = buildMini(m.land);
+      lastDice = '';
+      lastPosts = '';
+      hullShown = -1;
+      el.markers.innerHTML = '';
+      markerEls = m.posts.map(() => {
+        const d = document.createElement('div');
+        d.className = 'marker';
+        d.innerHTML = '<i></i><span></span>';
+        el.markers.appendChild(d);
+        return d;
+      });
+      arrowEl = document.createElement('div');
+      arrowEl.className = 'edge-arrow';
+      arrowEl.innerHTML = '<i></i><span></span>';
+      el.markers.appendChild(arrowEl);
+    }
+
+    function banner(main, sub, kind) {
+      el.banner.querySelector('.b-main').textContent = main || '';
+      el.banner.querySelector('.b-sub').textContent = sub || '';
+      el.banner.className = 'hud-banner show ' + (kind || '');
+      bannerT = kind === 'big' ? 2.2 : 1.4;
+    }
+    const seenHints = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('overland_hints') || '{}');
+      } catch (e) {
+        return {};
+      }
+    })();
+    function hint(key, text, force) {
+      if (seenHints[key] && !force) return false;
+      seenHints[key] = 1;
+      try {
+        localStorage.setItem('overland_hints', JSON.stringify(seenHints));
+      } catch (e) {
+        /* fine */
+      }
+      el.hint.innerHTML = text;
+      el.hint.classList.add('show');
+      hintT = 6.5;
+      return true;
+    }
+
+    function onEvents(evs) {
+      for (const e of evs) {
+        if (e.t === 'post') {
+          const left = m.posts.filter((p) => !p.lit).length;
+          banner('POST LIT', left ? `${left} to go · hull +4` : 'every post burns', 'good');
+        } else if (e.t === 'hurt') vig = Math.min(1, vig + 0.5 + e.n * 0.06);
+        else if (e.t === 'dodge') banner('AIRBORNE', 'the mark missed you', 'good');
+        else if (e.t === 'no') banner('', e.why, 'warn');
+        else if (e.t === 'plant' && m.zones.length) {
+          if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
+            /* already seen */
+          }
+        } else if (e.t === 'cast') banner(e.name.toUpperCase(), '', 'cast el-' + e.el);
+        else if (e.t === 'boost') banner('BOOST', '', 'cast el-A');
+        else if (e.t === 'die' && (e.kind === 'nest' || e.kind === 'brute')) banner(e.kind === 'nest' ? 'NEST BROKEN' : 'BRUTE DOWN', '', 'good');
+      }
+    }
+
+    function drawMini() {
+      const x = el.mini.getContext('2d');
+      const S = el.mini.width;
+      const k = S / m.land.size;
+      x.clearRect(0, 0, S, S);
+      x.save();
+      x.beginPath();
+      x.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2);
+      x.clip();
+      x.globalAlpha = 0.92;
+      x.drawImage(miniBase, 0, 0, S, S);
+      x.globalAlpha = 1;
+      for (const z of m.zones) {
+        x.beginPath();
+        x.arc(z.x * k, z.z * k, Math.max(2, z.r * k), 0, Math.PI * 2);
+        x.fillStyle = z.planted ? 'rgba(255,60,90,0.55)' : 'rgba(255,120,60,0.25)';
+        x.fill();
+      }
+      for (const p of m.posts) {
+        x.beginPath();
+        x.arc(p.x * k, p.z * k, 5, 0, Math.PI * 2);
+        x.fillStyle = p.lit ? '#ffc65a' : '#0b2a33';
+        x.strokeStyle = p.lit ? '#fff3cc' : '#5ee6ff';
+        x.lineWidth = 2;
+        x.fill();
+        x.stroke();
+      }
+      for (const f of m.foes) {
+        if (!f.alive) continue;
+        x.fillStyle = TO.Models.FOE_GLOW[f.type];
+        const r = f.type === 'nest' ? 3.5 : f.type === 'brute' ? 3 : 2;
+        x.fillRect(f.x * k - r / 2, f.z * k - r / 2, r, r);
+      }
+      const c = m.craft;
+      const yaw = TO.Craft.yawOf ? TO.Craft.yawOf(c) : 0;
+      x.save();
+      x.translate(c.p[0] * k, c.p[2] * k);
+      x.rotate(-yaw);
+      x.beginPath();
+      x.moveTo(0, 7);
+      x.lineTo(4.5, -4.5);
+      x.lineTo(0, -2);
+      x.lineTo(-4.5, -4.5);
+      x.closePath();
+      x.fillStyle = '#ffffff';
+      x.strokeStyle = '#000';
+      x.lineWidth = 1.5;
+      x.stroke();
+      x.fill();
+      x.restore();
+      x.restore();
+      x.beginPath();
+      x.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2);
+      x.strokeStyle = 'rgba(255,255,255,0.35)';
+      x.lineWidth = 2;
+      x.stroke();
+    }
+
+    function update(mm, evs, dt, focus) {
+      if (!m) return;
+      if (evs && evs.length) onEvents(evs);
+      const b = m.beat.t / TO.Mission.BEAT;
+      el.arc.setAttribute('stroke-dasharray', `${(b * 100).toFixed(1)} 100`);
+      el.beat.classList.toggle('planted', m.beat.planted);
+      el.beat.classList.toggle('danger', m.beat.planted && m.zones.length > 0);
+      el.clock.textContent = m.clock;
+      el.beat.classList.toggle('late', m.clock <= 5);
+      // posts
+      const ps = m.posts.map((p) => (p.lit ? 1 : 0)).join('');
+      if (ps !== lastPosts) {
+        lastPosts = ps;
+        const lit = m.posts.filter((p) => p.lit).length;
+        el.posts.innerHTML = `<div class="posts-lbl">Signal posts</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
+      }
+      // hull
+      if (m.hull !== hullShown) {
+        const was = hullShown;
+        hullShown = m.hull;
+        el.hullFill.style.width = `${(100 * m.hull) / m.maxHull}%`;
+        el.hullNum.textContent = `${m.hull} / ${m.maxHull}`;
+        el.hullFill.parentNode.classList.toggle('low', m.hull <= m.maxHull * 0.3);
+        if (was > m.hull) {
+          el.hullFill.parentNode.classList.remove('hit');
+          void el.hullFill.offsetWidth;
+          el.hullFill.parentNode.classList.add('hit');
+        }
+      }
+      const c = m.craft;
+      el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
+      el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
+      // dice
+      const ds = m.held.join('') + '|' + m.pool;
+      if (ds !== lastDice) {
+        const prev = lastDice.split('|')[0] || '';
+        lastDice = ds;
+        const order = ['A', 'M', 'C', 'S', 'T', 'O'];
+        const sorted = m.held.slice().sort((a, z) => order.indexOf(a) - order.indexOf(z));
+        el.dice.innerHTML = sorted.map((d) => `<div class="die die-${d}">${I().icon(d, 22)}</div>`).join('') || '<div class="dice-none">no dice held</div>';
+        el.pool.textContent = m.pool;
+        if (m.held.length > prev.length) el.dice.classList.remove('rolled'), void el.dice.offsetWidth, el.dice.classList.add('rolled');
+      }
+      castEls.forEach((ce) => {
+        const a = ce.dataset.a;
+        const ok = a === 'boost' ? m.held.includes('A') && !(c.boost > 0) : TO.Mission.can(m, a);
+        ce.classList.toggle('ready', ok);
+        ce.classList.toggle('active', a === 'boost' && c.boost > 0);
+      });
+      el.focus.style.display = focus && focus.shown ? 'block' : 'none';
+      if (focus) el.focus.firstChild.style.width = `${focus.meter * 100}%`;
+      drawMini();
+      // markers over the unlit posts, and an arrow to the nearest when it is off screen
+      let nearest = null;
+      let nd = 1e9;
+      m.posts.forEach((p, i) => {
+        const mk = markerEls[i];
+        const y = m.land.h(p.x, p.z) + 13;
+        const s = view.project(p.x, y, p.z);
+        const d = Math.hypot(p.x - c.p[0], p.z - c.p[2]);
+        if (!p.lit && d < nd) {
+          nd = d;
+          nearest = p;
+        }
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        if (!s || s.x < 0 || s.x > W || s.y < 0 || s.y > H || d < 16) {
+          mk.style.display = 'none';
+          return;
+        }
+        mk.style.display = 'block';
+        mk.className = 'marker' + (p.lit ? ' lit' : '');
+        mk.style.transform = `translate(${s.x}px, ${s.y}px)`;
+        mk.lastChild.textContent = p.lit ? '' : `${Math.round(d)} m`;
+      });
+      if (nearest) {
+        const y = m.land.h(nearest.x, nearest.z) + 13;
+        const s = view.project(nearest.x, y, nearest.z);
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        const off = !s || s.x < 30 || s.x > W - 30 || s.y < 30 || s.y > H - 30;
+        arrowEl.style.display = off && nd > 16 ? 'block' : 'none';
+        if (off) {
+          const a = view.bearing(nearest.x, nearest.z);
+          const R = Math.min(W, H) * 0.38;
+          const ax = W / 2 + Math.sin(a) * R;
+          const ay = H / 2 - Math.cos(a) * R;
+          arrowEl.style.transform = `translate(${ax}px, ${ay}px)`;
+          arrowEl.firstChild.style.transform = `rotate(${(a * 180) / Math.PI}deg)`;
+          arrowEl.lastChild.textContent = `${Math.round(nd)} m`;
+        }
+      } else arrowEl.style.display = 'none';
+      // timers
+      if (bannerT > 0) {
+        bannerT -= dt;
+        if (bannerT <= 0) el.banner.classList.remove('show');
+      }
+      if (hintT > 0) {
+        hintT -= dt;
+        if (hintT <= 0) el.hint.classList.remove('show');
+      }
+      vig = Math.max(0, vig - dt * 1.6);
+      el.vig.style.opacity = vig.toFixed(3);
+      root.classList.toggle('focusing', !!(focus && focus.on));
+    }
+
+    return { setMission, update, banner, hint, root, show: (on) => root.classList.toggle('hidden', !on) };
+  }
+
+  TO.Hud = { make, CAST_KEYS };
+})(typeof window !== 'undefined' ? window : globalThis);

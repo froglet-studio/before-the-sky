@@ -1,0 +1,205 @@
+/* Tumult: Overland — the game: states, the fixed-step loop, and the glue between sim, view, HUD, sound and menus.
+
+   The sim steps at 120 Hz whatever the frame rate; Focus (hold Q) slows the clock the sim is fed, never the sim
+   itself, so a mission plays the same at any speed. Behind the title the autopilot drives a mission of its own. */
+(function (g) {
+  'use strict';
+  const TO = g.TO;
+  const DT = 1 / TO.Mission.HZ;
+
+  function boot() {
+    const canvas = document.getElementById('view');
+    let view;
+    try {
+      view = TO.View.make(canvas, { lowPower: /low/.test(location.hash) });
+    } catch (e) {
+      document.getElementById('fatal').innerHTML = '<h2>This browser could not start WebGL.</h2><p>Tumult: Overland draws its land in 3D. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>';
+      document.getElementById('fatal').style.display = 'flex';
+      return;
+    }
+    const input = TO.Input.make();
+    const audio = TO.Audio.make();
+    const hud = TO.Hud.make(document.getElementById('hud'), view);
+    let state = 'title';
+    let m = null; // the mission on screen
+    let bot = null; // drives it on the title screen
+    let acc = 0;
+    let count = 0;
+    let endT = 0;
+    let lastInput = { throttle: 0, steer: 0 };
+    const focus = { meter: 1, on: false, shown: false };
+    let slow = 1;
+    const auto = /autopilot/.test(location.hash);
+
+    const menu = TO.Menu.make(document.getElementById('menu'), {
+      audio,
+      start(o) {
+        newMission(o);
+        state = 'brief';
+        hud.show(true);
+        menu.brief(m);
+        audio.music('drive');
+      },
+      go() {
+        menu.hide();
+        state = 'count';
+        count = 3.2;
+        hud.banner('3', '', 'big');
+        audio.sfx('lets-go', 0.7);
+      },
+      resume() {
+        menu.hide();
+        state = 'play';
+      },
+      quit() {
+        toTitle();
+      },
+    });
+
+    function newMission(o) {
+      m = TO.Mission.make({ seed: o.seed, tier: o.tier, pilot: o.pilot });
+      bot = null;
+      acc = 0;
+      focus.meter = 1;
+      view.setMission(m);
+      hud.setMission(m);
+      g.TO_GAME = { get m() { return m; }, get state() { return state; } };
+    }
+    function demo() {
+      const pilots = Object.keys(TO.Mission.PILOTS);
+      m = TO.Mission.make({ seed: 1 + Math.floor(Math.random() * 999), tier: 2, pilot: pilots[Math.floor(Math.random() * pilots.length)] });
+      bot = TO.Bot.make();
+      view.setMission(m);
+      hud.setMission(m);
+    }
+    function toTitle() {
+      state = 'title';
+      hud.show(false);
+      demo();
+      menu.title();
+      audio.music('menu');
+    }
+
+    // unlock sound on the first gesture
+    const unlock = () => {
+      audio.unlock();
+      if (!audio._started) {
+        audio._started = true;
+        audio.music(state === 'play' || state === 'brief' || state === 'count' ? 'drive' : 'menu');
+      }
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      let dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const inp = input.read(dt);
+      let events = [];
+      const step = (n, inputFor) => {
+        for (let i = 0; i < n && !m.over; i++) {
+          TO.Mission.step(m, inputFor(i), DT);
+          if (m.events.length) events = events.concat(m.events);
+        }
+      };
+
+      if (state === 'title') {
+        acc += dt;
+        const n = Math.min(12, Math.floor(acc / DT));
+        acc -= n * DT;
+        step(n, () => TO.Bot.input(bot, m, DT));
+        if (m.over) demo();
+        view.frame(m, events, dt, 'orbit');
+        audio.update(m, null, dt, false);
+      } else if (state === 'brief') {
+        if (inp.any && !inp.pause) menu.hide(), (state = 'count'), (count = 3.2), hud.banner('3', '', 'big'), audio.sfx('lets-go', 0.7);
+        view.frame(m, [], dt, 'chase');
+        hud.update(m, [], dt, focus);
+      } else if (state === 'count') {
+        const before = Math.ceil(count);
+        count -= dt;
+        const after = Math.ceil(count);
+        if (after !== before && after > 0) hud.banner(String(after), '', 'big'), audio.sfx('click', 0.8);
+        if (count <= 0) {
+          state = 'play';
+          hud.banner('GO', 'light the posts', 'big');
+          hud.hint('drive', '<b>W</b> drive · <b>A D</b> steer · <b>Space</b> slide · <b>Shift</b> boost. Head for the <b class="cy">cyan ring</b>, and be inside it when the drum falls.');
+        }
+        view.frame(m, [], dt, 'chase');
+        hud.update(m, [], dt, focus);
+      } else if (state === 'play') {
+        if (inp.pause) {
+          state = 'pause';
+          menu.pause(m);
+        } else {
+          // Focus: hold to slow the clock, while the meter lasts
+          focus.on = inp.focus && focus.meter > 0.02;
+          focus.meter = TO.clamp(focus.meter + (focus.on ? -dt / 3 : dt / 12), 0, 1);
+          focus.shown = focus.on || focus.meter < 1;
+          slow += ((focus.on ? 0.33 : 1) - slow) * Math.min(1, dt * 10);
+          acc += dt * slow;
+          const n = Math.min(12, Math.floor(acc / DT));
+          acc -= n * DT;
+          let act = inp.act;
+          lastInput = inp;
+          if (auto) {
+            // #autopilot: the bot drives the player's mission (for looking at the game, and for the page check)
+            if (!bot) bot = TO.Bot.make();
+            step(n, () => (lastInput = TO.Bot.input(bot, m, DT)));
+            act = null;
+          } else
+            step(n, (i) => {
+              const x = { throttle: inp.throttle, steer: inp.steer, handbrake: inp.handbrake, act: i === 0 ? act : null };
+              return x;
+            });
+          if (n === 0 && act) {
+            // the act waits for the next step rather than being lost
+            TO.Mission.act(m, act);
+            events = events.concat(m.events);
+            m.events = [];
+          }
+          if (m.over) {
+            state = 'end';
+            endT = 0;
+            if (m.won) m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
+            hud.banner(m.won ? 'THE WAY IS OPEN' : 'DOWN', m.why, m.won ? 'big good' : 'big bad');
+          }
+          // first-time hints as things happen
+          if (m.beat.n === 2 && m.beat.t < 0.1) hud.hint('dice', '<b>Dice.</b> Four roll each beat. <b>AP</b> pays for a Boost; an element pays for its cast (keys <b>1–4</b>). Omni pays for any cast.');
+          if (m.zones.length && !m.beat.planted) hud.hint('marks', '<b>Dashed circles</b> are where the foes are aiming. When they turn solid they are set, and they land on the downbeat.');
+        }
+        view.frame(m, events, dt * slow, 'chase');
+        hud.update(m, events, dt, focus);
+        audio.update(m, lastInput, dt, state === 'play');
+        audio.events(m, events);
+        m.craft.landed = 0;
+      } else if (state === 'pause') {
+        if (inp.pause) {
+          menu.hide();
+          state = 'play';
+        }
+        view.frame(m, [], 0, 'chase');
+        audio.update(m, null, dt, false);
+      } else if (state === 'end') {
+        endT += dt;
+        if (endT > 2.2 && !menu._endShown) {
+          menu._endShown = true;
+          menu.end(m, m.record);
+        }
+        view.frame(m, events, dt * 0.5, endT > 2.2 ? 'orbit' : 'chase');
+        hud.update(m, [], dt, focus);
+        audio.update(m, null, dt, false);
+      }
+      if (state !== 'end') menu._endShown = false;
+    }
+
+    toTitle();
+    document.getElementById('loading').remove();
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})(typeof window !== 'undefined' ? window : globalThis);

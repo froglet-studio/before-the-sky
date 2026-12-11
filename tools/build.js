@@ -1,0 +1,21 @@
+/* Build: node tools/build.js → dist/index.html (every script and style inlined) and dist/assets/.
+   The page fetches only its own assets/ folder, by relative path. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const order = JSON.parse(fs.readFileSync(path.join(root, 'src/order.json'), 'utf8'));
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const js = [...order.vendor, ...order.sim, ...order.view, ...order.ui].map((f) => `/* ── ${f} ── */\n${read(f)}`).join('\n;\n');
+const css = order.css.map(read).join('\n');
+let html = read('src/index.html');
+// a function replacer, so a $ in the code is never read as a pattern
+html = html.replace('<!--STYLE-->', () => `<style>\n${css}\n</style>`).replace('<!--SCRIPTS-->', () => `<script>\n${js.replace(/<\/script/gi, '<\\/script')}\n</script>`);
+const out = path.join(root, 'dist');
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(path.join(out, 'index.html'), html);
+fs.cpSync(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true });
+// a syntax check of the sim, view and ui (the vendored library is trusted)
+for (const f of [...order.sim, ...order.view, ...order.ui]) new Function(read(f));
+console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB, assets copied`);
