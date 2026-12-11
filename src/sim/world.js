@@ -84,6 +84,7 @@
       clock: 24,
       guards: 2,
       nests: 3,
+      rigs: 1,
       cap: 11,
       every: 2,
       kinds: ["biter", "stinger", "leaper", "brute", "shellback", "lancer"],
@@ -93,6 +94,7 @@
       clock: 21,
       guards: 3,
       nests: 4,
+      rigs: 2,
       cap: 16,
       every: 2,
       kinds: [
@@ -146,6 +148,19 @@
       zone: 3.5,
       dmg: 4,
       name: "Lancer",
+    },
+    // an enemy rig: a fast armoured car that circles at range and turns wide. On the drum it tears down a long
+    // lane of marks through where the craft is going, guns blazing; it is a car, so it can be outturned and rammed
+    marauder: {
+      hp: 16,
+      speed: 25,
+      r: 2.0,
+      reach: 80,
+      zone: 4,
+      dmg: 4,
+      name: "Marauder",
+      car: true,
+      keep: 30,
     },
     // travels under the ground with its mark on the craft until the plant, then surfaces in it at the drum
     burrower: {
@@ -352,15 +367,15 @@
     },
     hauler: {
       name: "Scattercannon",
-      every: 0.85,
+      every: 0.95,
       dmg: 3,
-      splash: 1.5,
+      splash: 1.2,
       splashR: 6,
       range: 40,
       cone: 0.6,
       heat: 0.2,
       kind: "scatter",
-      text: "A short, heavy blast: 3 to the foe it hits, 1.5 to those beside it.",
+      text: "A short, heavy blast: 3 to the foe it hits, 1.2 to those beside it.",
     },
     skimmer: {
       name: "Needle Lance",
@@ -396,6 +411,48 @@
       text: "Darts that curve to a foe almost anywhere ahead.",
     },
   };
+
+  /* Weapon crates: drive through one and the gun is swapped for a heavy weapon for RELIC_T seconds. It
+     gathers no heat. The crate comes back RELIC_BACK seconds later, holding the next weapon in the ring. */
+  const RELIC_T = 10;
+  const RELIC_BACK = 45;
+  const RELICS = {
+    rail: {
+      name: "Storm Rail",
+      every: 0.45,
+      dmg: 2.5,
+      range: 95,
+      cone: 0.3,
+      heat: 0,
+      kind: "lance",
+      pierce: true,
+      text: "A thunderclap beam through every foe in line.",
+    },
+    swarm: {
+      name: "Swarm Pod",
+      every: 0.12,
+      dmg: 0.7,
+      range: 60,
+      cone: 1.3,
+      heat: 0,
+      kind: "seeker",
+      text: "A stream of darts that find a foe almost anywhere ahead.",
+    },
+    quake: {
+      name: "Quake Mortar",
+      every: 0.7,
+      dmg: 4.5,
+      splashR: 8,
+      range: 80,
+      cone: 0.9,
+      heat: 0,
+      kind: "mortar",
+      flight: 0.7,
+      text: "Shells that burst 8 m wide for 4.5 and toss what they hit.",
+      toss: 0.7,
+    },
+  };
+  const RELIC_RING = ["rail", "swarm", "quake"];
 
   const PILOTS = {
     rosh: {
@@ -484,7 +541,13 @@
         stunt: seed * 41 + 13,
         weather: seed * 53 + 17,
         spire: seed * 59 + 19,
+        relic: seed * 61 + 23,
+        rig: seed * 67 + 29,
+        pod: seed * 71 + 31,
       },
+      relics: [], // weapon crates: { id, x, z, kind, back } (back: m.t when it returns)
+      pods: [], // ember pods: { id, x, z, up } — burst when rammed, shot, or struck by a mark
+      relic: null, // the borrowed weapon: { kind, t } seconds left
       pads: [], // boost pads: { id, x, z, yaw, cd }
       spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
@@ -530,6 +593,8 @@
         smashed: 0,
         glide: 0,
         pads: 0,
+        relics: 0,
+        pods: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -658,6 +723,8 @@
     }
     placeStunts(m);
     placeSpires(m);
+    placeRelics(m);
+    placePods(m);
     if (o.ally && PILOTS[o.ally] && o.ally !== pilot) {
       const c = m.craft;
       m.ally = {
@@ -773,6 +840,126 @@
       groves++;
     }
   }
+  /* Ember pods: volatile crystal near the goals. Ram one, shoot it, or let a foe's mark land on it, and it
+     bursts for POD_DMG to every foe within POD_R, tossing them, and sets off any pod beside it. It never
+     hurts the craft: it is a tool for luring foes, not a trap. */
+  const POD_R = 8;
+  const POD_DMG = 7;
+  function placePods(m) {
+    const c = m.craft;
+    let tries = 0;
+    // a harder expedition has drier, emptier land: fewer pods
+    const want = 12 - 2 * (m.heat || 0);
+    while (m.pods.length < want && tries++ < 600) {
+      const posts = m.posts.length ? m.posts : [{ x: 256, z: 256 }];
+      const p = posts[Math.floor(draw(m, "pod") * posts.length) % posts.length];
+      const a = draw(m, "pod") * Math.PI * 2;
+      const r = 14 + draw(m, "pod") * 22;
+      const x = p.x + Math.cos(a) * r;
+      const z = p.z + Math.sin(a) * r;
+      if (x < 40 || x > 472 || z < 40 || z > 472 || !dry(m, x, z)) continue;
+      if (Math.hypot(c.p[0] - x, c.p[2] - z) < 30) continue;
+      if (m.pods.some((q) => Math.hypot(q.x - x, q.z - z) < 7)) continue;
+      m.pods.push({ id: m.pods.length, x, z, up: true });
+      // now and then a second pod close beside, so one burst can set off another
+      if (draw(m, "pod") < 0.4) {
+        const b = draw(m, "pod") * Math.PI * 2;
+        const x2 = x + Math.cos(b) * 7.5;
+        const z2 = z + Math.sin(b) * 7.5;
+        if (dry(m, x2, z2)) m.pods.push({ id: m.pods.length, x: x2, z: z2, up: true });
+      }
+    }
+  }
+  function burst(m, p) {
+    if (!p.up) return;
+    p.up = false;
+    m.stats.pods++;
+    emit(m, { t: "pod", id: p.id, x: p.x, z: p.z, r: POD_R });
+    let n = 0;
+    for (const f of m.foes) {
+      if (!f.alive || f.under) continue;
+      if (Math.hypot(f.x - p.x, f.z - p.z) > POD_R + FOES[f.type].r) continue;
+      n++;
+      hurtFoe(m, f, POD_DMG * (isBoss(f) ? 0.5 : 1), "pod");
+      if (f.alive && !isBoss(f)) {
+        const dx = f.x - p.x;
+        const dz = f.z - p.z;
+        const d = Math.hypot(dx, dz) || 1;
+        f.vx += (dx / d) * 14;
+        f.vz += (dz / d) * 14;
+        toss(f, 0.9);
+      }
+    }
+    if (n) feat(m, 80 + 40 * n, 1, "pod");
+    for (const q of m.pods) if (q.up && Math.hypot(q.x - p.x, q.z - p.z) < POD_R + 1.5) burst(m, q);
+  }
+  function stepPods(m) {
+    const c = m.craft;
+    const sp = Math.hypot(c.v[0], c.v[2]);
+    if (sp < 5) return;
+    for (const p of m.pods) {
+      if (!p.up) continue;
+      if (Math.abs(c.p[0] - p.x) > 3 || Math.abs(c.p[2] - p.z) > 3) continue;
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) > 2.6) continue;
+      if (c.p[1] - m.land.h(p.x, p.z) > 4) continue;
+      burst(m, p);
+    }
+  }
+  function placeRelics(m) {
+    const c = m.craft;
+    let tries = 0;
+    while (m.relics.length < 5 && tries++ < 300) {
+      const x = 60 + draw(m, "relic") * 392;
+      const z = 60 + draw(m, "relic") * 392;
+      if (!dry(m, x, z) || m.land.normal(x, z)[1] < 0.9) continue;
+      if (Math.hypot(c.p[0] - x, c.p[2] - z) < 45) continue;
+      if (m.relics.some((p) => Math.hypot(p.x - x, p.z - z) < 90)) continue;
+      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 20)) continue;
+      m.relics.push({
+        id: m.relics.length,
+        x,
+        z,
+        kind: RELIC_RING[m.relics.length % 3],
+        back: 0,
+      });
+    }
+  }
+  function stepRelics(m, dt) {
+    if (m.relic) {
+      m.relic.t -= dt;
+      if (m.relic.t <= 0) {
+        m.relic = null;
+        emit(m, { t: "relicEnd" });
+      }
+    }
+    const c = m.craft;
+    for (const p of m.relics) {
+      if (p.back > m.t) continue;
+      if (Math.abs(c.p[0] - p.x) > 4 || Math.abs(c.p[2] - p.z) > 4) continue;
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) > 3.4) continue;
+      if (c.p[1] - m.land.h(p.x, p.z) > 5) continue;
+      p.back = m.t + RELIC_BACK;
+      m.relic = { kind: p.kind, t: RELIC_T };
+      m.gun.heat = 0;
+      m.gun.over = 0;
+      m.gun.cd = 0;
+      m.stats.relics++;
+      emit(m, { t: "relic", kind: p.kind, x: p.x, z: p.z });
+      // the crate was guarded: its keepers wake around it, a ring the new weapon can answer
+      const n = 1 + m.tier;
+      const a0 = draw(m, "relic") * Math.PI * 2;
+      for (let k = 0; k < n; k++) {
+        const a = a0 + (k / n) * Math.PI * 2;
+        const x = p.x + Math.cos(a) * 16;
+        const z = p.z + Math.sin(a) * 16;
+        if (!dry(m, x, z)) continue;
+        const f = addFoe(m, ["biter", "leaper", "lancer"][k % 3], x, z);
+        f.bare = true; // keepers carry no shards
+      }
+      emit(m, { t: "ambush", x: p.x, z: p.z });
+      p.kind = RELIC_RING[(RELIC_RING.indexOf(p.kind) + 1) % 3];
+    }
+  }
   function stepSpires(m) {
     const c = m.craft;
     const sp = Math.hypot(c.v[0], c.v[2]);
@@ -789,7 +976,7 @@
       }
       m.stats.smashed++;
       feat(m, 60, 1, "smash");
-      shard(m, m.stats.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
+      shard(m, m.stats.smashed % 4 === 0 ? 1 : 0, p.x, p.z);
       emit(m, { t: "smash", id: p.id, x: p.x, y: m.land.h(p.x, p.z), z: p.z, sp });
     }
   }
@@ -860,6 +1047,19 @@
       addFoe(m, "nest", x, z).spawn = nests % T.every;
       nests++;
     }
+    // Marauders roam the open land from tier 2: one, then two
+    let rigs = T.rigs || 0;
+    tries = 0;
+    while (rigs > 0 && tries++ < 300) {
+      const x = 60 + draw(m, "rig") * 392;
+      const z = 60 + draw(m, "rig") * 392;
+      if (!dry(m, x, z)) continue;
+      if (Math.hypot(x - m.craft.p[0], z - m.craft.p[2]) < 160) continue;
+      const f = addFoe(m, "marauder", x, z);
+      f.home = [x, z];
+      f.yaw = draw(m, "rig") * Math.PI * 2;
+      rigs--;
+    }
   }
 
   /* ── events ── */
@@ -875,6 +1075,7 @@
     shellback: 350,
     lancer: 160,
     burrower: 200,
+    marauder: 450,
     nest: 500,
     maw: 3000,
     crown: 3000,
@@ -899,6 +1100,7 @@
   }
   /* shards: what a felled foe or a goal leaves behind, spent at the haven */
   const SHARDS = {
+    marauder: 0,
     biter: 1,
     leaper: 1,
     lancer: 1,
@@ -1020,6 +1222,7 @@
     [5, "brute"],
     [6, "shellback"],
     [7, "burrower"],
+    [8, "marauder"],
   ];
   function survive(m) {
     for (const p of m.posts)
@@ -1062,11 +1265,13 @@
       f.under = 1;
       return addZone(m, f, c.p[0], c.p[2], true);
     }
-    if (f.type === "lancer") {
+    if (f.type === "lancer" || f.type === "marauder") {
+      const rig = f.type === "marauder";
       const tx = c.p[0] + c.v[0] * 0.5 - f.x;
       const tz = c.p[2] + c.v[2] * 0.5 - f.z;
       const l = Math.hypot(tx, tz) || 1;
-      const len = Math.min(70, l + 14);
+      const len = Math.min(rig ? 85 : 70, l + (rig ? 22 : 14));
+      if (rig) f.yaw = Math.atan2(tx, tz);
       for (let k = 1; k * 7 <= len; k++)
         addZone(
           m,
@@ -1074,7 +1279,7 @@
           f.x + (tx / l) * k * 7,
           f.z + (tz / l) * k * 7,
           false,
-          3.5,
+          rig ? 4 : 3.5,
           4,
           "lance",
         );
@@ -1271,6 +1476,10 @@
         feat(m, 150, 1, "close");
         emit(m, { t: "close", x: c.p[0], z: c.p[2] });
       }
+      // a foe's blow landing on an ember pod sets it off
+      if (zn.by)
+        for (const p of m.pods)
+          if (p.up && Math.hypot(p.x - zn.x, p.z - zn.z) < zn.r) burst(m, p);
       if (zn.kind === "biter") {
         // it lunges into its mark
         f.x = zn.x - (zn.x - f.x) * 0.15;
@@ -1289,6 +1498,7 @@
       if (zn.kind === "lance" && !f._lanced) {
         // charge to the end of its lane
         const last = m.zones.filter((z) => z.by === f.id).pop();
+        emit(m, { t: "charge", id: f.id, kind: f.type, from: [f.x, f.z], to: [last.x, last.z] });
         f.x = last.x;
         f.z = last.z;
         f._lanced = 1;
@@ -1469,7 +1679,8 @@
       f.alive = false;
       m.stats.kills++;
       feat(m, (POINTS[f.type] || 100) * (f.elite ? 2 : 1), 1, how);
-      shard(m, (SHARDS[f.type] || 0) + (f.elite ? 5 : 0), f.x, f.z);
+      // a pod's blast burns what a foe carried: a cheap kill, but no loot
+      if (!f.bare && how !== "pod") shard(m, (SHARDS[f.type] || 0) + (f.elite ? 5 : 0), f.x, f.z);
       if (f.elite === "splitting")
         for (const s of [-1, 1]) addFoe(m, "biter", f.x + s * 3, f.z - s * 2);
       if (m.build.scrap && f.type !== "nest")
@@ -2011,6 +2222,10 @@
         f.vz *= 0.8;
         continue;
       }
+      if (d.car) {
+        driveRig(m, f, d, dt);
+        continue;
+      }
       const dx = c.p[0] - f.x;
       const dz = c.p[2] - f.z;
       const dist = Math.hypot(dx, dz) || 1;
@@ -2068,6 +2283,49 @@
       f.z = clamp(f.z + f.vz * dt, 35, 477);
       if (Math.hypot(f.vx, f.vz) > 0.5) f.yaw = Math.atan2(f.vx, f.vz);
     }
+  }
+
+  /* A Marauder drives like a car: it turns at most RIG_TURN radians a second toward a point that circles the
+     craft at its keeping range, so a sharp turn or a jump loses it, and a straight line lets it line up. */
+  const RIG_TURN = 1.5;
+  function driveRig(m, f, d, dt) {
+    const c = m.craft;
+    const dx = c.p[0] - f.x;
+    const dz = c.p[2] - f.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    // aim beside the craft, on the side it is already on, so it circles rather than drives at it
+    const side = f.side || (f.side = f.id % 2 ? 1 : -1);
+    let gx = c.p[0] - (dz / dist) * d.keep * side - (dx / dist) * (dist < d.keep ? d.keep : 0);
+    let gz = c.p[2] + (dx / dist) * d.keep * side - (dz / dist) * (dist < d.keep ? d.keep : 0);
+    if (dist > 150) {
+      gx = f.home ? f.home[0] : f.x;
+      gz = f.home ? f.home[1] : f.z;
+    }
+    const want = Math.atan2(gx - f.x, gz - f.z);
+    let turn = want - f.yaw;
+    while (turn > Math.PI) turn -= Math.PI * 2;
+    while (turn < -Math.PI) turn += Math.PI * 2;
+    f.yaw += clamp(turn, -RIG_TURN * dt, RIG_TURN * dt);
+    const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
+    const top = d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
+    // slows into a hard turn, like anything on wheels
+    const sp = top * (1 - 0.45 * Math.min(1, Math.abs(turn) / 1.2));
+    const k = Math.min(1, dt * 2);
+    f.vx += (Math.sin(f.yaw) * sp - f.vx) * k;
+    f.vz += (Math.cos(f.yaw) * sp - f.vz) * k;
+    // pulled by rifts like anything else
+    for (const r of m.rifts) {
+      const rx = r.x - f.x;
+      const rz = r.z - f.z;
+      const rd = Math.hypot(rx, rz);
+      if (rd < 16 && rd > 0.5) {
+        f.vx += (rx / rd) * 20 * dt;
+        f.vz += (rz / rd) * 20 * dt;
+      }
+    }
+    f.x = clamp(f.x + f.vx * dt, 35, 477);
+    f.z = clamp(f.z + f.vz * dt, 35, 477);
+    if (f.x <= 35 || f.x >= 477 || f.z <= 35 || f.z >= 477) f.yaw += Math.PI * dt;
   }
 
   /* ── the craft against the foes: a ram ── */
@@ -2205,7 +2463,7 @@
 
   /* ── the gun: fires by itself at the best foe in its cone ── */
   function gun(m, dt) {
-    const G = GUNS[m.vehicle];
+    const G = m.relic ? RELICS[m.relic.kind] : GUNS[m.vehicle];
     const g = m.gun;
     const c = m.craft;
     g.cd = Math.max(0, g.cd - dt);
@@ -2216,13 +2474,16 @@
     } else g.heat = Math.max(0, g.heat - dt * 0.25);
     // shells in flight
     for (const s of m.shells) s.t += dt;
-    for (const s of m.shells.filter((s) => s.t >= G.flight)) {
-      emit(m, { t: "shell", x: s.x, z: s.z, r: G.splashR });
+    for (const s of m.shells.filter((s) => s.t >= s.at)) {
+      emit(m, { t: "shell", x: s.x, z: s.z, r: s.r });
+      for (const p of m.pods) if (p.up && Math.hypot(p.x - s.x, p.z - s.z) < s.r) burst(m, p);
       for (const f of m.foes)
-        if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR)
-          hurtFoe(m, f, G.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, "gun");
+        if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < s.r) {
+          hurtFoe(m, f, s.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, "gun");
+          if (s.toss && f.alive) toss(f, s.toss);
+        }
     }
-    m.shells = m.shells.filter((s) => s.t < G.flight);
+    m.shells = m.shells.filter((s) => s.t < s.at);
     if (g.over || g.cd > 0) return;
     const fwd = TO.Q.rot(c.q, [0, 0, 1]);
     const fl = Math.hypot(fwd[0], fwd[2]) || 1;
@@ -2244,10 +2505,26 @@
         best = f;
       }
     }
+    // an ember pod ahead with two or more foes about it is a better shot than any one of them
+    for (const p of m.pods) {
+      if (!p.up) continue;
+      const dx = p.x - c.p[0];
+      const dz = p.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d > G.range || d < 4) continue;
+      if (Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)) > G.cone) continue;
+      let near = 0;
+      for (const f of m.foes) if (f.alive && !f.under && Math.hypot(f.x - p.x, f.z - p.z) < POD_R) near++;
+      if (near < 2) continue;
+      g.cd = G.every;
+      emit(m, { t: "shot", kind: G.kind === "mortar" ? "bolt" : G.kind, from: [c.p[0], c.p[1] + 0.9, c.p[2]], x: p.x, y: m.land.h(p.x, p.z), z: p.z });
+      burst(m, p);
+      return;
+    }
     if (!best) return;
     const ol = m.overload > 0;
     g.cd = G.every * (ol ? 0.5 : 1);
-    if (!ol) g.heat += G.heat * m.build.gun.heat;
+    if (!ol && !m.relic) g.heat += G.heat * m.build.gun.heat;
     m.stats.shots++;
     const mul = (f) => (f.still ? 2 : 1) * m.build.gun.dmg * (ol ? 1.25 : 1);
     const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
@@ -2257,6 +2534,10 @@
         x: best.x + best.vx * G.flight,
         z: best.z + best.vz * G.flight,
         t: 0,
+        at: G.flight,
+        r: G.splashR,
+        dmg: G.dmg,
+        toss: G.toss || 0,
         fx: from[0],
         fy: from[1],
         fz: from[2],
@@ -2470,6 +2751,8 @@
     TO.Land.step(m.land, dt);
     stepPads(m);
     stepSpires(m);
+    stepRelics(m, dt);
+    stepPods(m);
     if (m.wake && m.t >= (m.wakeT || 0)) {
       // the road behind the craft, a point every quarter second for four seconds, for the Coil
       m.wakeT = m.t + 0.25;
@@ -2589,6 +2872,7 @@
     castOf,
     OVERDRIVES,
     GUNS,
+    RELICS,
     MOVES,
     OVERHEAT,
     PILOTS,

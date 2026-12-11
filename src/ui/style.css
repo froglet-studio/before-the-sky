@@ -1317,6 +1317,14 @@ body.touch .hud-hint {
 .gun-heat.hot i {
   background: linear-gradient(90deg, #ffd36e, #ff6a3d);
 }
+.gun-heat.relic i {
+  background: linear-gradient(90deg, #ffffff, #7fe8ff);
+  box-shadow: 0 0 8px #7fe8ff;
+}
+.gun-name.relic {
+  color: #bff8ff;
+  text-shadow: 0 0 8px rgba(127, 232, 255, 0.8);
+}
 .gun-heat.over i {
   background: #ff3d3d;
   animation: heatblink 0.35s steps(2) infinite;

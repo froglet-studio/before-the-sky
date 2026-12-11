@@ -134,6 +134,24 @@
       }
     }
 
+    // a full weapon crate close by and roughly on the way is worth the detour
+    if (!m.relic && m.relics) {
+      const gx = tx - c.p[0];
+      const gz = tz - c.p[2];
+      const gl = Math.hypot(gx, gz) || 1;
+      for (const r of m.relics) {
+        if (r.back > m.t) continue;
+        const rx = r.x - c.p[0];
+        const rz = r.z - c.p[2];
+        const rl = Math.hypot(rx, rz);
+        if (rl > 34 || rl > gl) continue;
+        if ((rx * gx + rz * gz) / (rl * gl || 1) < 0.4) continue;
+        if (inMark(r.x, r.z)) continue;
+        tx = r.x;
+        tz = r.z;
+        break;
+      }
+    }
     let dx = tx - c.p[0];
     let dz = tz - c.p[2];
     const dist = Math.hypot(dx, dz);

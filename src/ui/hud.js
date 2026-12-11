@@ -341,6 +341,11 @@
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "relic") {
+          const R = TO.Mission.RELICS[e.kind];
+          banner(R.name.toUpperCase(), "weapon crate", "good");
+          hint("relic", `<b>${R.name}</b>: ${R.text} Yours for 10 s, and it gathers no heat. The crate refills in 45 s with the next weapon.`);
+        }
         if (e.t === "feat" && m.od >= 1 && !odTold) {
           odTold = true;
           hint(
@@ -398,6 +403,11 @@
           hint(
             "quake",
             "A <b>quake</b>: every fourth beat a fault line of marks crosses your path and heaves at the drum. Hop it or go round its end.",
+          );
+        if (e.t === "mark" && e.kind === "marauder")
+          hint(
+            "marauder",
+            "A <b>Marauder</b> rig is hunting you. It marks a long lane and tears down it at the drum. It turns wide: cut hard across its lane, or ram it.",
           );
         if (e.t === "mark" && e.kind === "lancer")
           hint(
@@ -472,8 +482,10 @@
             "glide",
             `<b>Glide.</b> While you are in the air, press <b>${root.classList.contains("pad") ? "A" : "Space"}</b> again to spread the wings: one glide a jump, and the stick still steers.`,
           );
+        else if (e.t === "pod")
+          hint("pod", "<b>Ember pod.</b> It bursts on a ram, a shot, or a foe's blow, and throws every foe near it, though it burns the shards they carried. Lure them in first: your gun picks a pod with two foes beside it.");
         else if (e.t === "smash")
-          hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
+          hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every fourth spire gives a shard.");
         else if (e.t === "rage")
           banner(
             `${TO.Mission.FOES[e.kind].name.toUpperCase()} IS FURIOUS`,
@@ -568,6 +580,19 @@
         x.lineWidth = 2;
         x.fill();
         x.stroke();
+      }
+      // ember pods: tiny orange dots
+      x.fillStyle = "#ff7a2a";
+      for (const p of m.pods || []) if (p.up) x.fillRect(p.x * k - 1.5, p.z * k - 1.5, 3, 3);
+      // weapon crates: a small diamond in the weapon's colour while full
+      for (const p of m.relics || []) {
+        if (p.back > m.t) continue;
+        x.fillStyle = TO.Models.RELIC_COL[p.kind];
+        x.save();
+        x.translate(p.x * k, p.z * k);
+        x.rotate(Math.PI / 4);
+        x.fillRect(-3, -3, 6, 6);
+        x.restore();
       }
       for (const f of m.foes) {
         if (!f.alive) continue;
@@ -723,9 +748,20 @@
         ? "R3"
         : "F";
       const g = m.gun;
+      const R = m.relic && TO.Mission.RELICS[m.relic.kind];
+      const gn = R ? `${R.name} · ${Math.ceil(m.relic.t)}` : TO.Mission.GUNS[m.vehicle].name;
+      if (el.gunName.textContent !== gn) el.gunName.textContent = gn;
+      el.gunName.classList.toggle("relic", !!R);
+      el.heat.classList.toggle("relic", !!R);
+      if (R) {
+        el.heat.firstChild.style.width = `${Math.round((m.relic.t / 10) * 100)}%`;
+        el.heat.classList.remove("over", "hot");
+      } else
       el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
-      el.heat.classList.toggle("over", g.over > 0);
-      el.heat.classList.toggle("hot", g.heat > 0.7);
+      if (!R) {
+        el.heat.classList.toggle("over", g.over > 0);
+        el.heat.classList.toggle("hot", g.heat > 0.7);
+      }
       const buffs =
         (m.slam > 0 ? '<span class="buff el-M">SLAM ARMED</span>' : "") +
         (m.charged > 0

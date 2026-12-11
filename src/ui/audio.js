@@ -351,6 +351,12 @@
           case "feat":
             if (e.what !== "gun" && e.n >= 2) note(e.n, e.n % 8 === 0);
             break;
+          case "charge":
+            if (e.kind === "marauder") {
+              sfx("laser", 0.5, 0.5);
+              sfx("explosion", 0.35, 1.4);
+            }
+            break;
           case "rage":
             drum(true);
             sfx("explosion", 0.7, 0.6);
@@ -469,6 +475,16 @@
             break;
           case "juggle":
             sfx("switch", 0.45, 1.5);
+            break;
+          case "relic":
+            sfx("speed-burst", 0.6, 0.7);
+            sfx("crystal", 0.5, 0.6);
+            break;
+          case "relicEnd":
+            sfx("switch", 0.35, 0.7);
+            break;
+          case "pod":
+            sfx("explosion", 0.7, 0.8 + Math.random() * 0.2);
             break;
           case "smash":
             sfx("crystal", 0.55, 0.8 + Math.random() * 0.5);

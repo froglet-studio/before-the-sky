@@ -362,3 +362,25 @@ What died: a scripted tutorial track with gates. It would need its own country a
 ## Round 37: foe silhouettes
 
 The Lancer and the Burrower shared bodies with the Leaper and the Biter and differed only in colour. The Lancer now carries a long glowing lance horn and swept fins; the Burrower a ringed drill snout and digging claws. Died: separate meshes per kind (more draw calls for no read the parts don't already give).
+
+## Round 38: weapon crates
+
+Five armoured crates stand under pillars of light. Driving through one swaps the gun for a heavy weapon for 10 s that gathers no heat: the Storm Rail (a piercing beam), the Swarm Pod (a stream of seeking darts) or the Quake Mortar (wide shells that toss what they hit, which sets up juggles). The crate refills 45 s later with the next weapon in the ring, so a route through the map is also a choice of weapon. Taking one wakes its keepers, 1 + tier foes in a ring that the new weapon can answer; keepers carry no shards, so the shard bar is untouched. The autopilot detours to a full crate within 34 m that lies on its way.
+
+Cost: the first version (12 s, Rail 3.5, Mortar 6, no keepers) pushed Nedira to 90–95% at tier 3 and Rosh in the Bulwark to 94%. Keepers and weaker weapons helped Nedira little: her losses are all to the clock, and the Bulwark was the common factor. Its power went from 170 to 158 kW and the Scattercannon fires every 0.95 s (was 0.85) for 1.2 splash (was 1.5). Then: Nedira 80%, Rosh in the Bulwark 75%. With Marauders (round 39) the Bulwark rose to 88% again, since it rams them apart, so its ram went from 1.5 to 1.35 and a Marauder drops 1 shard, not 2 (shards at a haven had reached the 60 ceiling).
+
+Died: crates that always hold the same weapon (no reason to route); a held weapon that replaces the gun until it runs dry of ammo (a counter to read on top of heat and dice was one too many).
+
+## Round 39: Marauders
+
+A vehicular game needs cars to fight. A Marauder is an enemy rig: a fast armoured car (25 m/s, 16 hull) that circles the craft at 30 m on the side it is already on. It turns at most 1.5 rad/s and slows into hard turns, so a sharp turn, a jump or a Fold loses it, and a straight line lets it line up. Each beat it marks a long lane (up to 85 m) through where the craft is going and tears down it at the drum, like a Lancer with more reach. It can be rammed, tossed and juggled like any foe. One roams the open land at tier 2, two at tier 3, and they join Survival from wave 8. They are placed on their own random stream, so adding them moved no other foe.
+
+Died: Marauders as full physics craft (a second rigid-body car per foe costs the sim budget and would need its own driving AI; the kinematic car reads the same from the cockpit); a gun that fires at the craft between beats (it breaks the rule that every blow is telegraphed and lands on the drum).
+
+## Round 40: ember pods
+
+Twelve clusters of volatile crystal stand near the goals, some in pairs. A pod bursts when the craft rams it, when a gun or a mortar shell hits it, or when a foe's blow lands on it at the drum, for 7 to every foe within 8 m (half to a boss), throwing and tossing them, and it sets off any pod beside it. It never hurts the craft: a pod is a tool for luring foes, not a trap. The auto-gun prefers a pod with two or more foes about it over any single foe, so the gun plays the tool for a player who hasn't learned it yet. A Marauder now drops no shards (shards at a haven read 60.1 with one).
+
+Cost: pods are flat damage, so they were worth most where foes are toughest. Heat 3 rose to 44% won against 53% at heat 0, failing the bar that heat must cost 15 points, and the extra kills pushed shards at a haven to 60.2. A harder expedition now has drier land, 12 − 2 × heat pods (6 at heat 3), and a spire gives a shard every fourth smash rather than every third. That left shards at 60.2, so a pod's blast now burns what its victims carried: a cheap kill, but no loot, which is a choice rather than a free win.
+
+Died: pods that hurt the craft too (a trap the player trips more often than the foes do); pods that come back (the land would fill with free bombs and the goals would stop mattering).

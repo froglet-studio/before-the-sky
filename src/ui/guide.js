@@ -10,6 +10,7 @@
     ["brute", "Slow and heavy, with a wide mark. Break it with a ram, a slam or a cast; guns take a while."],
     ["shellback", "Armoured: guns barely scratch it. Ram it, slam onto it, or hit it with a spell."],
     ["lancer", "Draws a lane of marks ahead of it, then charges down the lane at the downbeat. Cross the lane, never ride it."],
+    ["marauder", "An enemy rig: a fast armoured car that circles you at range. On the drum it tears down a long lane of marks through where you are going. It turns wide, so a hard turn or a jump loses it, and it can be rammed. Roams the open land from tier 2."],
     ["burrower", "Travels underground, where guns cannot reach it and spells do half. It bursts up at the downbeat. Hit it then."],
     ["nest", "Does not move, but breeds biters and leapers. Break it and the hills go quiet."],
   ];
@@ -27,7 +28,9 @@
     ["Storm", "Lightning marks the ground twice a drum. It strikes foes as well as you, so lead them under it."],
     ["Quake", "Every fourth drum the faults open: lines of marks, and the ground heaves. Foes standing on them are hurt too."],
     ["Caches", "Glowing crates of shards. Drive through to take them."],
-    ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every third one gives a shard. On a boost or in the air you lose no speed."],
+    ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every fourth one gives a shard. On a boost or in the air you lose no speed."],
+    ["Weapon crates", "Armoured boxes under a pillar of light. Drive through one and your gun becomes a heavy weapon for 10 s that gathers no heat: the Storm Rail beam, the Swarm Pod darts or the Quake Mortar, which tosses what it hits. The crate refills in 45 s with the next of the three."],
+    ["Ember pods", "Clusters of swollen orange crystal near the goals. Ram one, shoot it, or let a foe's blow land on it, and it bursts for 7 to every foe within 8 m and throws them, setting off any pod beside it. It never hurts you, but its blast burns any shards the foes carried. Your gun picks a pod with two or more foes about it."],
   ];
   const MISSIONS = [
     ["Signal posts", "Drive into each post to light it before nightfall."],

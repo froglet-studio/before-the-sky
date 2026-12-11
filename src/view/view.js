@@ -166,6 +166,8 @@
     let postsM = [];
     let padsM = [];
     let spiresM = null; // one instanced mesh of every crystal spire
+    let relicsM = []; // the weapon crates, one group each
+    let podsM = []; // the ember pods
     let convoyM = null;
     let allyM = null;
     let mission = null;
@@ -279,6 +281,10 @@
         spiresM.geometry.dispose();
         spiresM = null;
       }
+      relicsM.forEach((o) => scene.remove(o));
+      relicsM = [];
+      podsM.forEach((o) => scene.remove(o));
+      podsM = [];
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
       if (allyM) scene.remove(allyM);
@@ -308,6 +314,11 @@
         look && look.paint,
       );
       scene.add(craftM);
+      // the borrowed weapon from a crate, mounted on the roof while it lasts
+      craftM.relicMount = new THREE.Group();
+      craftM.relicMount.position.set(0, 1.45, -0.3);
+      craftM.add(craftM.relicMount);
+      craftM.relicKind = null;
       m.posts.forEach((goal) => {
         const p =
           goal.kind === "post" || goal.kind === "way"
@@ -435,6 +446,14 @@
         spiresM.shown = m.spires.map(() => true);
         scene.add(spiresM);
       }
+      podsM = (m.pods || []).map((p) => {
+        const o = TO.Models.pod();
+        o.position.set(p.x, groundY(p.x, p.z), p.z);
+        o.rotation.y = p.id * 1.3;
+        o.scale.setScalar(1.6);
+        scene.add(o);
+        return o;
+      });
       const c = m.craft;
       const fwd = TO.Q.rot(c.q, [0, 0, 1]);
       camPos.set(c.p[0] - fwd[0] * 14, c.p[1] + 6, c.p[2] - fwd[2] * 14);
@@ -449,6 +468,34 @@
       const c = m.craft;
       for (const e of events) {
         switch (e.t) {
+          case "pod": {
+            const y = groundY(e.x, e.z);
+            fx.glow(e.x, y + 1.5, e.z, { n: 80, speed: 18, colour: "#ff7a2a", size: 0.9, life: 0.7, up: 0.6 });
+            fx.glow(e.x, y + 1, e.z, { n: 30, speed: 8, colour: "#ffe0a0", size: 1.2, life: 0.4 });
+            fx.ring(e.x, y + 0.2, e.z, { colour: "#ff9a4a", r0: 1, r1: e.r * 1.3, life: 0.5 });
+            const dd = Math.hypot(c.p[0] - e.x, c.p[2] - e.z);
+            shake = Math.min(1.2, shake + Math.max(0.1, 0.6 - dd / 80));
+            break;
+          }
+          case "charge": {
+            // a Marauder tears down its lane with its gun hammering; a Lancer leaves a streak
+            const rig = e.kind === "marauder";
+            const ya = groundY(e.from[0], e.from[1]) + 1.2;
+            const yb = groundY(e.to[0], e.to[1]) + 1.2;
+            fx.beam([e.from[0], ya, e.from[1]], [e.to[0], yb, e.to[1]], {
+              colour: rig ? "#ff6a3a" : "#ff8aa0",
+              width: rig ? 1.4 : 0.6,
+              life: 0.35,
+            });
+            if (rig)
+              for (let k = 1; k <= 6; k++) {
+                const u = k / 6;
+                const x = e.from[0] + (e.to[0] - e.from[0]) * u;
+                const z = e.from[1] + (e.to[1] - e.from[1]) * u;
+                fx.glow(x, groundY(x, z) + 0.6, z, { n: 10, speed: 6, colour: "#ffb070", size: 0.5, life: 0.4 });
+              }
+            break;
+          }
           case "downbeat":
             L.downbeat();
             break;
@@ -967,6 +1014,14 @@
             });
             stillFlash = 0.5;
             break;
+          case "relic": {
+            const col = TO.Models.RELIC_COL[e.kind];
+            const y = groundY(e.x, e.z);
+            fx.glow(e.x, y + 2, e.z, { n: 60, speed: 14, colour: col, size: 0.7, life: 0.8 });
+            fx.ring(e.x, y, e.z, { colour: col, r0: 1, r1: 14, life: 0.6 });
+            shake = Math.min(1.2, shake + 0.3);
+            break;
+          }
           case "shot": {
             const G = TO.Mission.GUNS[m.vehicle];
             const to = [e.x, e.y + 1.1, e.z];
@@ -1017,16 +1072,18 @@
               });
               shake = Math.min(1.2, shake + 0.12);
             } else if (e.kind === "lance") {
+              const big = m.relic ? 2.2 : 1;
               fx.beam(e.from, [e.x, e.y + 1, e.z], {
                 colour: "#bff8ff",
-                width: 0.32,
-                life: 0.16,
+                width: 0.32 * big,
+                life: 0.16 * big,
               });
               fx.beam(e.from, [e.x, e.y + 1, e.z], {
-                colour: col,
-                width: 0.8,
-                life: 0.12,
+                colour: m.relic ? "#7fe8ff" : col,
+                width: 0.8 * big,
+                life: 0.12 * big,
               });
+              if (m.relic) shake = Math.min(1.2, shake + 0.15);
             } else if (e.kind === "seeker") {
               // a dart that leaves upward and curves down onto its foe
               const a = e.from;
@@ -1329,7 +1386,6 @@
         }
       });
       // mortar shells: a glowing lob from the craft to where it falls
-      const G = TO.Mission.GUNS[m.vehicle];
       const sseen = new Set();
       for (const s of m.shells) {
         sseen.add(s.id);
@@ -1339,7 +1395,7 @@
           scene.add(sm);
           shellsM.set(s.id, sm);
         }
-        const u = Math.min(1, s.t / G.flight);
+        const u = Math.min(1, s.t / s.at);
         const ty = groundY(s.x, s.z) + 0.5;
         sm.position.set(
           s.fx + (s.x - s.fx) * u,
@@ -1485,6 +1541,24 @@
         );
         convoyM.lamp.scale.setScalar(1 + 0.25 * Math.sin(t * 4) + hurt);
       }
+      (m.pods || []).forEach((p, i) => {
+        const o = podsM[i];
+        if (!o) return;
+        o.visible = p.up;
+        if (p.up) o.tick(t + i * 0.7);
+      });
+      // weapon crates: shown while full, rebuilt when they refill with the next weapon
+      (m.relics || []).forEach((p, i) => {
+        let o = relicsM[i];
+        if (!o || o.kind !== p.kind) {
+          if (o) scene.remove(o);
+          o = relicsM[i] = TO.Models.relic(p.kind);
+          o.position.set(p.x, groundY(p.x, p.z), p.z);
+          scene.add(o);
+        }
+        o.visible = p.back <= m.t;
+        if (o.visible) o.tick(t + i);
+      });
       // a smashed spire vanishes from the grove
       if (spiresM) {
         let dirty = false;
@@ -1510,6 +1584,41 @@
       });
       const c = m.craft;
       craftM.sync(c, dt);
+      const rk = m.relic ? m.relic.kind : null;
+      if (rk !== craftM.relicKind) {
+        craftM.relicKind = rk;
+        const g = craftM.relicMount;
+        while (g.children.length) g.remove(g.children[0]);
+        if (rk) {
+          const col = TO.Models.RELIC_COL[rk];
+          const dark = new THREE.MeshStandardMaterial({ color: "#1d1a24", metalness: 0.6, roughness: 0.35 });
+          const hot = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: col, emissiveIntensity: 2.5 });
+          g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), dark));
+          if (rk === "rail") {
+            for (const s of [-1, 1]) {
+              const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 2.6), hot);
+              b.position.set(s * 0.22, 0.2, 1.2);
+              g.add(b);
+            }
+          } else if (rk === "swarm") {
+            for (let i = 0; i < 6; i++) {
+              const t = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 6), hot);
+              t.rotation.x = Math.PI / 2;
+              t.position.set(((i % 3) - 1) * 0.26, 0.15 + Math.floor(i / 3) * 0.26, 0.6);
+              g.add(t);
+            }
+          } else {
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.4, 8), dark);
+            b.rotation.x = -0.9;
+            b.position.set(0, 0.55, 0.35);
+            g.add(b);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 6, 12), hot);
+            ring.rotation.x = -0.9 + Math.PI / 2;
+            ring.position.set(0, 1.0, 0.85);
+            g.add(ring);
+          }
+        }
+      }
       skids(c);
       // dust from the wheels: on dry ground, more when sliding or fast
       const speed = Math.hypot(c.v[0], c.v[2]);

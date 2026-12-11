@@ -1324,6 +1324,14 @@ body.touch .hud-hint {
 .gun-heat.hot i {
   background: linear-gradient(90deg, #ffd36e, #ff6a3d);
 }
+.gun-heat.relic i {
+  background: linear-gradient(90deg, #ffffff, #7fe8ff);
+  box-shadow: 0 0 8px #7fe8ff;
+}
+.gun-name.relic {
+  color: #bff8ff;
+  text-shadow: 0 0 8px rgba(127, 232, 255, 0.8);
+}
 .gun-heat.over i {
   background: #ff3d3d;
   animation: heatblink 0.35s steps(2) infinite;
@@ -2902,13 +2910,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       k: 80000,
       c: 10000,
       mu: 1.25,
-      power: 170000,
+      power: 158000,
       force: 23000,
       brake: 30000,
       cd: 2.4,
       steer: 0.48,
       steerFast: 0.14,
-      ram: 1.5,
+      ram: 1.35,
       hop: 7.2,
       airYaw: 60000,
       airPitch: 46000,
@@ -3384,6 +3392,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       clock: 24,
       guards: 2,
       nests: 3,
+      rigs: 1,
       cap: 11,
       every: 2,
       kinds: ["biter", "stinger", "leaper", "brute", "shellback", "lancer"],
@@ -3393,6 +3402,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       clock: 21,
       guards: 3,
       nests: 4,
+      rigs: 2,
       cap: 16,
       every: 2,
       kinds: [
@@ -3446,6 +3456,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       zone: 3.5,
       dmg: 4,
       name: "Lancer",
+    },
+    // an enemy rig: a fast armoured car that circles at range and turns wide. On the drum it tears down a long
+    // lane of marks through where the craft is going, guns blazing; it is a car, so it can be outturned and rammed
+    marauder: {
+      hp: 16,
+      speed: 25,
+      r: 2.0,
+      reach: 80,
+      zone: 4,
+      dmg: 4,
+      name: "Marauder",
+      car: true,
+      keep: 30,
     },
     // travels under the ground with its mark on the craft until the plant, then surfaces in it at the drum
     burrower: {
@@ -3652,15 +3675,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     },
     hauler: {
       name: "Scattercannon",
-      every: 0.85,
+      every: 0.95,
       dmg: 3,
-      splash: 1.5,
+      splash: 1.2,
       splashR: 6,
       range: 40,
       cone: 0.6,
       heat: 0.2,
       kind: "scatter",
-      text: "A short, heavy blast: 3 to the foe it hits, 1.5 to those beside it.",
+      text: "A short, heavy blast: 3 to the foe it hits, 1.2 to those beside it.",
     },
     skimmer: {
       name: "Needle Lance",
@@ -3696,6 +3719,48 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       text: "Darts that curve to a foe almost anywhere ahead.",
     },
   };
+
+  /* Weapon crates: drive through one and the gun is swapped for a heavy weapon for RELIC_T seconds. It
+     gathers no heat. The crate comes back RELIC_BACK seconds later, holding the next weapon in the ring. */
+  const RELIC_T = 10;
+  const RELIC_BACK = 45;
+  const RELICS = {
+    rail: {
+      name: "Storm Rail",
+      every: 0.45,
+      dmg: 2.5,
+      range: 95,
+      cone: 0.3,
+      heat: 0,
+      kind: "lance",
+      pierce: true,
+      text: "A thunderclap beam through every foe in line.",
+    },
+    swarm: {
+      name: "Swarm Pod",
+      every: 0.12,
+      dmg: 0.7,
+      range: 60,
+      cone: 1.3,
+      heat: 0,
+      kind: "seeker",
+      text: "A stream of darts that find a foe almost anywhere ahead.",
+    },
+    quake: {
+      name: "Quake Mortar",
+      every: 0.7,
+      dmg: 4.5,
+      splashR: 8,
+      range: 80,
+      cone: 0.9,
+      heat: 0,
+      kind: "mortar",
+      flight: 0.7,
+      text: "Shells that burst 8 m wide for 4.5 and toss what they hit.",
+      toss: 0.7,
+    },
+  };
+  const RELIC_RING = ["rail", "swarm", "quake"];
 
   const PILOTS = {
     rosh: {
@@ -3784,7 +3849,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         stunt: seed * 41 + 13,
         weather: seed * 53 + 17,
         spire: seed * 59 + 19,
+        relic: seed * 61 + 23,
+        rig: seed * 67 + 29,
+        pod: seed * 71 + 31,
       },
+      relics: [], // weapon crates: { id, x, z, kind, back } (back: m.t when it returns)
+      pods: [], // ember pods: { id, x, z, up } — burst when rammed, shot, or struck by a mark
+      relic: null, // the borrowed weapon: { kind, t } seconds left
       pads: [], // boost pads: { id, x, z, yaw, cd }
       spires: [], // crystal spires to smash through: { id, x, z, up }
       land,
@@ -3830,6 +3901,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         smashed: 0,
         glide: 0,
         pads: 0,
+        relics: 0,
+        pods: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -3958,6 +4031,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     placeStunts(m);
     placeSpires(m);
+    placeRelics(m);
+    placePods(m);
     if (o.ally && PILOTS[o.ally] && o.ally !== pilot) {
       const c = m.craft;
       m.ally = {
@@ -4073,6 +4148,126 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       groves++;
     }
   }
+  /* Ember pods: volatile crystal near the goals. Ram one, shoot it, or let a foe's mark land on it, and it
+     bursts for POD_DMG to every foe within POD_R, tossing them, and sets off any pod beside it. It never
+     hurts the craft: it is a tool for luring foes, not a trap. */
+  const POD_R = 8;
+  const POD_DMG = 7;
+  function placePods(m) {
+    const c = m.craft;
+    let tries = 0;
+    // a harder expedition has drier, emptier land: fewer pods
+    const want = 12 - 2 * (m.heat || 0);
+    while (m.pods.length < want && tries++ < 600) {
+      const posts = m.posts.length ? m.posts : [{ x: 256, z: 256 }];
+      const p = posts[Math.floor(draw(m, "pod") * posts.length) % posts.length];
+      const a = draw(m, "pod") * Math.PI * 2;
+      const r = 14 + draw(m, "pod") * 22;
+      const x = p.x + Math.cos(a) * r;
+      const z = p.z + Math.sin(a) * r;
+      if (x < 40 || x > 472 || z < 40 || z > 472 || !dry(m, x, z)) continue;
+      if (Math.hypot(c.p[0] - x, c.p[2] - z) < 30) continue;
+      if (m.pods.some((q) => Math.hypot(q.x - x, q.z - z) < 7)) continue;
+      m.pods.push({ id: m.pods.length, x, z, up: true });
+      // now and then a second pod close beside, so one burst can set off another
+      if (draw(m, "pod") < 0.4) {
+        const b = draw(m, "pod") * Math.PI * 2;
+        const x2 = x + Math.cos(b) * 7.5;
+        const z2 = z + Math.sin(b) * 7.5;
+        if (dry(m, x2, z2)) m.pods.push({ id: m.pods.length, x: x2, z: z2, up: true });
+      }
+    }
+  }
+  function burst(m, p) {
+    if (!p.up) return;
+    p.up = false;
+    m.stats.pods++;
+    emit(m, { t: "pod", id: p.id, x: p.x, z: p.z, r: POD_R });
+    let n = 0;
+    for (const f of m.foes) {
+      if (!f.alive || f.under) continue;
+      if (Math.hypot(f.x - p.x, f.z - p.z) > POD_R + FOES[f.type].r) continue;
+      n++;
+      hurtFoe(m, f, POD_DMG * (isBoss(f) ? 0.5 : 1), "pod");
+      if (f.alive && !isBoss(f)) {
+        const dx = f.x - p.x;
+        const dz = f.z - p.z;
+        const d = Math.hypot(dx, dz) || 1;
+        f.vx += (dx / d) * 14;
+        f.vz += (dz / d) * 14;
+        toss(f, 0.9);
+      }
+    }
+    if (n) feat(m, 80 + 40 * n, 1, "pod");
+    for (const q of m.pods) if (q.up && Math.hypot(q.x - p.x, q.z - p.z) < POD_R + 1.5) burst(m, q);
+  }
+  function stepPods(m) {
+    const c = m.craft;
+    const sp = Math.hypot(c.v[0], c.v[2]);
+    if (sp < 5) return;
+    for (const p of m.pods) {
+      if (!p.up) continue;
+      if (Math.abs(c.p[0] - p.x) > 3 || Math.abs(c.p[2] - p.z) > 3) continue;
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) > 2.6) continue;
+      if (c.p[1] - m.land.h(p.x, p.z) > 4) continue;
+      burst(m, p);
+    }
+  }
+  function placeRelics(m) {
+    const c = m.craft;
+    let tries = 0;
+    while (m.relics.length < 5 && tries++ < 300) {
+      const x = 60 + draw(m, "relic") * 392;
+      const z = 60 + draw(m, "relic") * 392;
+      if (!dry(m, x, z) || m.land.normal(x, z)[1] < 0.9) continue;
+      if (Math.hypot(c.p[0] - x, c.p[2] - z) < 45) continue;
+      if (m.relics.some((p) => Math.hypot(p.x - x, p.z - z) < 90)) continue;
+      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 20)) continue;
+      m.relics.push({
+        id: m.relics.length,
+        x,
+        z,
+        kind: RELIC_RING[m.relics.length % 3],
+        back: 0,
+      });
+    }
+  }
+  function stepRelics(m, dt) {
+    if (m.relic) {
+      m.relic.t -= dt;
+      if (m.relic.t <= 0) {
+        m.relic = null;
+        emit(m, { t: "relicEnd" });
+      }
+    }
+    const c = m.craft;
+    for (const p of m.relics) {
+      if (p.back > m.t) continue;
+      if (Math.abs(c.p[0] - p.x) > 4 || Math.abs(c.p[2] - p.z) > 4) continue;
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) > 3.4) continue;
+      if (c.p[1] - m.land.h(p.x, p.z) > 5) continue;
+      p.back = m.t + RELIC_BACK;
+      m.relic = { kind: p.kind, t: RELIC_T };
+      m.gun.heat = 0;
+      m.gun.over = 0;
+      m.gun.cd = 0;
+      m.stats.relics++;
+      emit(m, { t: "relic", kind: p.kind, x: p.x, z: p.z });
+      // the crate was guarded: its keepers wake around it, a ring the new weapon can answer
+      const n = 1 + m.tier;
+      const a0 = draw(m, "relic") * Math.PI * 2;
+      for (let k = 0; k < n; k++) {
+        const a = a0 + (k / n) * Math.PI * 2;
+        const x = p.x + Math.cos(a) * 16;
+        const z = p.z + Math.sin(a) * 16;
+        if (!dry(m, x, z)) continue;
+        const f = addFoe(m, ["biter", "leaper", "lancer"][k % 3], x, z);
+        f.bare = true; // keepers carry no shards
+      }
+      emit(m, { t: "ambush", x: p.x, z: p.z });
+      p.kind = RELIC_RING[(RELIC_RING.indexOf(p.kind) + 1) % 3];
+    }
+  }
   function stepSpires(m) {
     const c = m.craft;
     const sp = Math.hypot(c.v[0], c.v[2]);
@@ -4089,7 +4284,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       m.stats.smashed++;
       feat(m, 60, 1, "smash");
-      shard(m, m.stats.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
+      shard(m, m.stats.smashed % 4 === 0 ? 1 : 0, p.x, p.z);
       emit(m, { t: "smash", id: p.id, x: p.x, y: m.land.h(p.x, p.z), z: p.z, sp });
     }
   }
@@ -4160,6 +4355,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       addFoe(m, "nest", x, z).spawn = nests % T.every;
       nests++;
     }
+    // Marauders roam the open land from tier 2: one, then two
+    let rigs = T.rigs || 0;
+    tries = 0;
+    while (rigs > 0 && tries++ < 300) {
+      const x = 60 + draw(m, "rig") * 392;
+      const z = 60 + draw(m, "rig") * 392;
+      if (!dry(m, x, z)) continue;
+      if (Math.hypot(x - m.craft.p[0], z - m.craft.p[2]) < 160) continue;
+      const f = addFoe(m, "marauder", x, z);
+      f.home = [x, z];
+      f.yaw = draw(m, "rig") * Math.PI * 2;
+      rigs--;
+    }
   }
 
   /* ── events ── */
@@ -4175,6 +4383,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     shellback: 350,
     lancer: 160,
     burrower: 200,
+    marauder: 450,
     nest: 500,
     maw: 3000,
     crown: 3000,
@@ -4199,6 +4408,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   /* shards: what a felled foe or a goal leaves behind, spent at the haven */
   const SHARDS = {
+    marauder: 0,
     biter: 1,
     leaper: 1,
     lancer: 1,
@@ -4320,6 +4530,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     [5, "brute"],
     [6, "shellback"],
     [7, "burrower"],
+    [8, "marauder"],
   ];
   function survive(m) {
     for (const p of m.posts)
@@ -4362,11 +4573,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       f.under = 1;
       return addZone(m, f, c.p[0], c.p[2], true);
     }
-    if (f.type === "lancer") {
+    if (f.type === "lancer" || f.type === "marauder") {
+      const rig = f.type === "marauder";
       const tx = c.p[0] + c.v[0] * 0.5 - f.x;
       const tz = c.p[2] + c.v[2] * 0.5 - f.z;
       const l = Math.hypot(tx, tz) || 1;
-      const len = Math.min(70, l + 14);
+      const len = Math.min(rig ? 85 : 70, l + (rig ? 22 : 14));
+      if (rig) f.yaw = Math.atan2(tx, tz);
       for (let k = 1; k * 7 <= len; k++)
         addZone(
           m,
@@ -4374,7 +4587,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           f.x + (tx / l) * k * 7,
           f.z + (tz / l) * k * 7,
           false,
-          3.5,
+          rig ? 4 : 3.5,
           4,
           "lance",
         );
@@ -4571,6 +4784,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         feat(m, 150, 1, "close");
         emit(m, { t: "close", x: c.p[0], z: c.p[2] });
       }
+      // a foe's blow landing on an ember pod sets it off
+      if (zn.by)
+        for (const p of m.pods)
+          if (p.up && Math.hypot(p.x - zn.x, p.z - zn.z) < zn.r) burst(m, p);
       if (zn.kind === "biter") {
         // it lunges into its mark
         f.x = zn.x - (zn.x - f.x) * 0.15;
@@ -4589,6 +4806,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (zn.kind === "lance" && !f._lanced) {
         // charge to the end of its lane
         const last = m.zones.filter((z) => z.by === f.id).pop();
+        emit(m, { t: "charge", id: f.id, kind: f.type, from: [f.x, f.z], to: [last.x, last.z] });
         f.x = last.x;
         f.z = last.z;
         f._lanced = 1;
@@ -4769,7 +4987,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       f.alive = false;
       m.stats.kills++;
       feat(m, (POINTS[f.type] || 100) * (f.elite ? 2 : 1), 1, how);
-      shard(m, (SHARDS[f.type] || 0) + (f.elite ? 5 : 0), f.x, f.z);
+      // a pod's blast burns what a foe carried: a cheap kill, but no loot
+      if (!f.bare && how !== "pod") shard(m, (SHARDS[f.type] || 0) + (f.elite ? 5 : 0), f.x, f.z);
       if (f.elite === "splitting")
         for (const s of [-1, 1]) addFoe(m, "biter", f.x + s * 3, f.z - s * 2);
       if (m.build.scrap && f.type !== "nest")
@@ -5311,6 +5530,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         f.vz *= 0.8;
         continue;
       }
+      if (d.car) {
+        driveRig(m, f, d, dt);
+        continue;
+      }
       const dx = c.p[0] - f.x;
       const dz = c.p[2] - f.z;
       const dist = Math.hypot(dx, dz) || 1;
@@ -5368,6 +5591,49 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       f.z = clamp(f.z + f.vz * dt, 35, 477);
       if (Math.hypot(f.vx, f.vz) > 0.5) f.yaw = Math.atan2(f.vx, f.vz);
     }
+  }
+
+  /* A Marauder drives like a car: it turns at most RIG_TURN radians a second toward a point that circles the
+     craft at its keeping range, so a sharp turn or a jump loses it, and a straight line lets it line up. */
+  const RIG_TURN = 1.5;
+  function driveRig(m, f, d, dt) {
+    const c = m.craft;
+    const dx = c.p[0] - f.x;
+    const dz = c.p[2] - f.z;
+    const dist = Math.hypot(dx, dz) || 1;
+    // aim beside the craft, on the side it is already on, so it circles rather than drives at it
+    const side = f.side || (f.side = f.id % 2 ? 1 : -1);
+    let gx = c.p[0] - (dz / dist) * d.keep * side - (dx / dist) * (dist < d.keep ? d.keep : 0);
+    let gz = c.p[2] + (dx / dist) * d.keep * side - (dz / dist) * (dist < d.keep ? d.keep : 0);
+    if (dist > 150) {
+      gx = f.home ? f.home[0] : f.x;
+      gz = f.home ? f.home[1] : f.z;
+    }
+    const want = Math.atan2(gx - f.x, gz - f.z);
+    let turn = want - f.yaw;
+    while (turn > Math.PI) turn -= Math.PI * 2;
+    while (turn < -Math.PI) turn += Math.PI * 2;
+    f.yaw += clamp(turn, -RIG_TURN * dt, RIG_TURN * dt);
+    const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
+    const top = d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
+    // slows into a hard turn, like anything on wheels
+    const sp = top * (1 - 0.45 * Math.min(1, Math.abs(turn) / 1.2));
+    const k = Math.min(1, dt * 2);
+    f.vx += (Math.sin(f.yaw) * sp - f.vx) * k;
+    f.vz += (Math.cos(f.yaw) * sp - f.vz) * k;
+    // pulled by rifts like anything else
+    for (const r of m.rifts) {
+      const rx = r.x - f.x;
+      const rz = r.z - f.z;
+      const rd = Math.hypot(rx, rz);
+      if (rd < 16 && rd > 0.5) {
+        f.vx += (rx / rd) * 20 * dt;
+        f.vz += (rz / rd) * 20 * dt;
+      }
+    }
+    f.x = clamp(f.x + f.vx * dt, 35, 477);
+    f.z = clamp(f.z + f.vz * dt, 35, 477);
+    if (f.x <= 35 || f.x >= 477 || f.z <= 35 || f.z >= 477) f.yaw += Math.PI * dt;
   }
 
   /* ── the craft against the foes: a ram ── */
@@ -5505,7 +5771,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   /* ── the gun: fires by itself at the best foe in its cone ── */
   function gun(m, dt) {
-    const G = GUNS[m.vehicle];
+    const G = m.relic ? RELICS[m.relic.kind] : GUNS[m.vehicle];
     const g = m.gun;
     const c = m.craft;
     g.cd = Math.max(0, g.cd - dt);
@@ -5516,13 +5782,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     } else g.heat = Math.max(0, g.heat - dt * 0.25);
     // shells in flight
     for (const s of m.shells) s.t += dt;
-    for (const s of m.shells.filter((s) => s.t >= G.flight)) {
-      emit(m, { t: "shell", x: s.x, z: s.z, r: G.splashR });
+    for (const s of m.shells.filter((s) => s.t >= s.at)) {
+      emit(m, { t: "shell", x: s.x, z: s.z, r: s.r });
+      for (const p of m.pods) if (p.up && Math.hypot(p.x - s.x, p.z - s.z) < s.r) burst(m, p);
       for (const f of m.foes)
-        if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR)
-          hurtFoe(m, f, G.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, "gun");
+        if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < s.r) {
+          hurtFoe(m, f, s.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, "gun");
+          if (s.toss && f.alive) toss(f, s.toss);
+        }
     }
-    m.shells = m.shells.filter((s) => s.t < G.flight);
+    m.shells = m.shells.filter((s) => s.t < s.at);
     if (g.over || g.cd > 0) return;
     const fwd = TO.Q.rot(c.q, [0, 0, 1]);
     const fl = Math.hypot(fwd[0], fwd[2]) || 1;
@@ -5544,10 +5813,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         best = f;
       }
     }
+    // an ember pod ahead with two or more foes about it is a better shot than any one of them
+    for (const p of m.pods) {
+      if (!p.up) continue;
+      const dx = p.x - c.p[0];
+      const dz = p.z - c.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d > G.range || d < 4) continue;
+      if (Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)) > G.cone) continue;
+      let near = 0;
+      for (const f of m.foes) if (f.alive && !f.under && Math.hypot(f.x - p.x, f.z - p.z) < POD_R) near++;
+      if (near < 2) continue;
+      g.cd = G.every;
+      emit(m, { t: "shot", kind: G.kind === "mortar" ? "bolt" : G.kind, from: [c.p[0], c.p[1] + 0.9, c.p[2]], x: p.x, y: m.land.h(p.x, p.z), z: p.z });
+      burst(m, p);
+      return;
+    }
     if (!best) return;
     const ol = m.overload > 0;
     g.cd = G.every * (ol ? 0.5 : 1);
-    if (!ol) g.heat += G.heat * m.build.gun.heat;
+    if (!ol && !m.relic) g.heat += G.heat * m.build.gun.heat;
     m.stats.shots++;
     const mul = (f) => (f.still ? 2 : 1) * m.build.gun.dmg * (ol ? 1.25 : 1);
     const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
@@ -5557,6 +5842,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         x: best.x + best.vx * G.flight,
         z: best.z + best.vz * G.flight,
         t: 0,
+        at: G.flight,
+        r: G.splashR,
+        dmg: G.dmg,
+        toss: G.toss || 0,
         fx: from[0],
         fy: from[1],
         fz: from[2],
@@ -5770,6 +6059,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     TO.Land.step(m.land, dt);
     stepPads(m);
     stepSpires(m);
+    stepRelics(m, dt);
+    stepPods(m);
     if (m.wake && m.t >= (m.wakeT || 0)) {
       // the road behind the craft, a point every quarter second for four seconds, for the Coil
       m.wakeT = m.t + 0.25;
@@ -5889,6 +6180,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     castOf,
     OVERDRIVES,
     GUNS,
+    RELICS,
     MOVES,
     OVERHEAT,
     PILOTS,
@@ -6672,6 +6964,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
 
+    // a full weapon crate close by and roughly on the way is worth the detour
+    if (!m.relic && m.relics) {
+      const gx = tx - c.p[0];
+      const gz = tz - c.p[2];
+      const gl = Math.hypot(gx, gz) || 1;
+      for (const r of m.relics) {
+        if (r.back > m.t) continue;
+        const rx = r.x - c.p[0];
+        const rz = r.z - c.p[2];
+        const rl = Math.hypot(rx, rz);
+        if (rl > 34 || rl > gl) continue;
+        if ((rx * gx + rz * gz) / (rl * gl || 1) < 0.4) continue;
+        if (inMark(r.x, r.z)) continue;
+        tx = r.x;
+        tz = r.z;
+        break;
+      }
+    }
     let dx = tx - c.p[0];
     let dz = tz - c.p[2];
     const dist = Math.hypot(dx, dz);
@@ -7431,6 +7741,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     coil: "#b6ff5a",
     lancer: "#ff4a6a",
     burrower: "#c9a27a",
+    marauder: "#ff3a2a",
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -8233,7 +8544,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       G.trail = [];
       body.scale.setScalar(1.8);
       G.segs.forEach((sg) => sg.scale.setScalar(1.8));
-    } else {
+    } else if (type !== "marauder") {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
       const p = geo.attributes.position;
@@ -8260,6 +8571,52 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       core.position.y = 2.2;
       body.add(core);
       legs.push({ core });
+    }
+    // a Marauder: a low spiked rig on four big wheels, a gun on the roof and red lamps
+    if (type === "marauder") {
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 3.8), shell);
+      chassis.position.y = 1.0;
+      body.add(chassis);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 1.5), shell);
+      cab.position.set(0, 1.6, -0.3);
+      body.add(cab);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.05), glow);
+      slit.position.set(0, 1.7, 0.46);
+      body.add(slit);
+      const ram = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.3), vein);
+      ram.position.set(0, 0.8, 2.0);
+      body.add(ram);
+      for (const x of [-0.9, -0.3, 0.3, 0.9]) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 4), shell);
+        spike.rotation.x = Math.PI / 2;
+        spike.position.set(x, 0.8, 2.45);
+        body.add(spike);
+      }
+      for (const s of [-1, 1]) {
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 4), glow);
+        lamp.position.set(s * 0.8, 1.15, 1.92);
+        body.add(lamp);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 1.2), vein);
+        fin.position.set(s * 0.7, 2.2, -1.3);
+        fin.rotation.x = -0.4;
+        body.add(fin);
+      }
+      const gunM = new THREE.Group();
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.6, 6), vein);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.z = 0.6;
+      gunM.add(barrel, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.6), shell));
+      gunM.position.set(0, 2.05, 0.1);
+      body.add(gunM);
+      const tyre = std({ color: "#0c0b10", roughness: 0.9 });
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 10), tyre);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(sx * 1.25, 0.6, sz * 1.3);
+          body.add(w);
+          legs.push({ wheel: w });
+        }
     }
     // the Lancer: a long glowing lance horn and swept fins, read at a glance
     if (kind === "lancer") {
@@ -8434,6 +8791,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             Math.sin(phase * 2 + L.k * 2.1 + (L.s > 0 ? Math.PI : 0)) *
             0.5 *
             Math.min(1, speed / 3);
+        if (L.wheel) L.wheel.rotation.x += speed * dt * 1.6;
         if (L.wing) L.wing.rotation.z = Math.sin(t * 40 + L.s) * 0.5 * L.s;
         if (L.arm)
           L.arm.rotation.x =
@@ -8682,7 +9040,97 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return g;
   }
 
-  TO.Models = { craft, foe, post, cache, rift, shell, EL, FOE_GLOW };
+  /** A weapon crate: a dark armoured box on a glowing ring, with the weapon's colour in its core. */
+  const RELIC_COL = { rail: "#7fe8ff", swarm: "#9dff7a", quake: "#ffb04a" };
+  function relic(kind) {
+    const g = new THREE.Group();
+    const box = new THREE.Group();
+    const shellM = std({ color: "#1d1a24", metalness: 0.6, roughness: 0.35 });
+    const core = std({ color: "#ffffff", emissive: RELIC_COL[kind], emissiveIntensity: 2.6 });
+    box.add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), shellM));
+    for (const a of [0, 1, 2]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.7), core);
+      if (a === 1) band.rotation.x = Math.PI / 2;
+      if (a === 2) band.rotation.z = Math.PI / 2;
+      box.add(band);
+    }
+    box.position.y = 2;
+    g.add(box);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.2, 0.08, 6, 32),
+      new THREE.MeshBasicMaterial({ color: RELIC_COL[kind] }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.15;
+    g.add(ring);
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex(),
+        color: RELIC_COL[kind],
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    halo.scale.setScalar(7);
+    halo.position.y = 2.6;
+    g.add(halo);
+    // a tall pillar of light, so a crate reads from across the valley
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.6, 40, 8, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: RELIC_COL[kind],
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    pillar.position.y = 20;
+    g.add(pillar);
+    box.scale.setScalar(1.4);
+    g.kind = kind;
+    g.tick = (t) => {
+      box.rotation.y = t * 1.3;
+      box.rotation.x = Math.sin(t * 0.9) * 0.3;
+      box.position.y = 2.6 + Math.sin(t * 2) * 0.3;
+      pillar.material.opacity = 0.22 + 0.08 * Math.sin(t * 2.5);
+      halo.material.opacity = 0.6 + 0.3 * Math.sin(t * 3);
+    };
+    return g;
+  }
+
+  /** An ember pod: a cluster of swollen orange crystals that throbs, ready to burst. */
+  function pod() {
+    const g = new THREE.Group();
+    const hot = std({ color: "#ffd0a0", emissive: "#ff5a10", emissiveIntensity: 1.6, roughness: 0.3, flatShading: true });
+    const rock = std({ color: "#2a1a14", roughness: 0.9, flatShading: true });
+    const base = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), rock);
+    base.scale.y = 0.5;
+    base.position.y = 0.3;
+    g.add(base);
+    const parts = [];
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.55 + (k % 2) * 0.25, 0), hot);
+      c.position.set(Math.cos(a) * 0.6, 0.9 + (k % 3) * 0.25, Math.sin(a) * 0.6);
+      c.rotation.set(k, k * 2, 0);
+      g.add(c);
+      parts.push(c);
+    }
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), hot);
+    core.position.y = 1.3;
+    g.add(core);
+    g.tick = (t) => {
+      const s = 1 + 0.12 * Math.max(0, Math.sin(t * 4));
+      core.scale.setScalar(s);
+      hot.emissiveIntensity = 1.3 + 0.8 * Math.max(0, Math.sin(t * 4));
+    };
+    return g;
+  }
+
+  TO.Models = { craft, foe, post, cache, rift, shell, relic, pod, RELIC_COL, EL, FOE_GLOW };
 })(typeof window !== "undefined" ? window : globalThis);
 
 ;
@@ -9184,6 +9632,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let postsM = [];
     let padsM = [];
     let spiresM = null; // one instanced mesh of every crystal spire
+    let relicsM = []; // the weapon crates, one group each
+    let podsM = []; // the ember pods
     let convoyM = null;
     let allyM = null;
     let mission = null;
@@ -9297,6 +9747,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         spiresM.geometry.dispose();
         spiresM = null;
       }
+      relicsM.forEach((o) => scene.remove(o));
+      relicsM = [];
+      podsM.forEach((o) => scene.remove(o));
+      podsM = [];
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
       if (allyM) scene.remove(allyM);
@@ -9326,6 +9780,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         look && look.paint,
       );
       scene.add(craftM);
+      // the borrowed weapon from a crate, mounted on the roof while it lasts
+      craftM.relicMount = new THREE.Group();
+      craftM.relicMount.position.set(0, 1.45, -0.3);
+      craftM.add(craftM.relicMount);
+      craftM.relicKind = null;
       m.posts.forEach((goal) => {
         const p =
           goal.kind === "post" || goal.kind === "way"
@@ -9453,6 +9912,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         spiresM.shown = m.spires.map(() => true);
         scene.add(spiresM);
       }
+      podsM = (m.pods || []).map((p) => {
+        const o = TO.Models.pod();
+        o.position.set(p.x, groundY(p.x, p.z), p.z);
+        o.rotation.y = p.id * 1.3;
+        o.scale.setScalar(1.6);
+        scene.add(o);
+        return o;
+      });
       const c = m.craft;
       const fwd = TO.Q.rot(c.q, [0, 0, 1]);
       camPos.set(c.p[0] - fwd[0] * 14, c.p[1] + 6, c.p[2] - fwd[2] * 14);
@@ -9467,6 +9934,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const c = m.craft;
       for (const e of events) {
         switch (e.t) {
+          case "pod": {
+            const y = groundY(e.x, e.z);
+            fx.glow(e.x, y + 1.5, e.z, { n: 80, speed: 18, colour: "#ff7a2a", size: 0.9, life: 0.7, up: 0.6 });
+            fx.glow(e.x, y + 1, e.z, { n: 30, speed: 8, colour: "#ffe0a0", size: 1.2, life: 0.4 });
+            fx.ring(e.x, y + 0.2, e.z, { colour: "#ff9a4a", r0: 1, r1: e.r * 1.3, life: 0.5 });
+            const dd = Math.hypot(c.p[0] - e.x, c.p[2] - e.z);
+            shake = Math.min(1.2, shake + Math.max(0.1, 0.6 - dd / 80));
+            break;
+          }
+          case "charge": {
+            // a Marauder tears down its lane with its gun hammering; a Lancer leaves a streak
+            const rig = e.kind === "marauder";
+            const ya = groundY(e.from[0], e.from[1]) + 1.2;
+            const yb = groundY(e.to[0], e.to[1]) + 1.2;
+            fx.beam([e.from[0], ya, e.from[1]], [e.to[0], yb, e.to[1]], {
+              colour: rig ? "#ff6a3a" : "#ff8aa0",
+              width: rig ? 1.4 : 0.6,
+              life: 0.35,
+            });
+            if (rig)
+              for (let k = 1; k <= 6; k++) {
+                const u = k / 6;
+                const x = e.from[0] + (e.to[0] - e.from[0]) * u;
+                const z = e.from[1] + (e.to[1] - e.from[1]) * u;
+                fx.glow(x, groundY(x, z) + 0.6, z, { n: 10, speed: 6, colour: "#ffb070", size: 0.5, life: 0.4 });
+              }
+            break;
+          }
           case "downbeat":
             L.downbeat();
             break;
@@ -9985,6 +10480,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             });
             stillFlash = 0.5;
             break;
+          case "relic": {
+            const col = TO.Models.RELIC_COL[e.kind];
+            const y = groundY(e.x, e.z);
+            fx.glow(e.x, y + 2, e.z, { n: 60, speed: 14, colour: col, size: 0.7, life: 0.8 });
+            fx.ring(e.x, y, e.z, { colour: col, r0: 1, r1: 14, life: 0.6 });
+            shake = Math.min(1.2, shake + 0.3);
+            break;
+          }
           case "shot": {
             const G = TO.Mission.GUNS[m.vehicle];
             const to = [e.x, e.y + 1.1, e.z];
@@ -10035,16 +10538,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               });
               shake = Math.min(1.2, shake + 0.12);
             } else if (e.kind === "lance") {
+              const big = m.relic ? 2.2 : 1;
               fx.beam(e.from, [e.x, e.y + 1, e.z], {
                 colour: "#bff8ff",
-                width: 0.32,
-                life: 0.16,
+                width: 0.32 * big,
+                life: 0.16 * big,
               });
               fx.beam(e.from, [e.x, e.y + 1, e.z], {
-                colour: col,
-                width: 0.8,
-                life: 0.12,
+                colour: m.relic ? "#7fe8ff" : col,
+                width: 0.8 * big,
+                life: 0.12 * big,
               });
+              if (m.relic) shake = Math.min(1.2, shake + 0.15);
             } else if (e.kind === "seeker") {
               // a dart that leaves upward and curves down onto its foe
               const a = e.from;
@@ -10347,7 +10852,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       });
       // mortar shells: a glowing lob from the craft to where it falls
-      const G = TO.Mission.GUNS[m.vehicle];
       const sseen = new Set();
       for (const s of m.shells) {
         sseen.add(s.id);
@@ -10357,7 +10861,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           scene.add(sm);
           shellsM.set(s.id, sm);
         }
-        const u = Math.min(1, s.t / G.flight);
+        const u = Math.min(1, s.t / s.at);
         const ty = groundY(s.x, s.z) + 0.5;
         sm.position.set(
           s.fx + (s.x - s.fx) * u,
@@ -10503,6 +11007,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         );
         convoyM.lamp.scale.setScalar(1 + 0.25 * Math.sin(t * 4) + hurt);
       }
+      (m.pods || []).forEach((p, i) => {
+        const o = podsM[i];
+        if (!o) return;
+        o.visible = p.up;
+        if (p.up) o.tick(t + i * 0.7);
+      });
+      // weapon crates: shown while full, rebuilt when they refill with the next weapon
+      (m.relics || []).forEach((p, i) => {
+        let o = relicsM[i];
+        if (!o || o.kind !== p.kind) {
+          if (o) scene.remove(o);
+          o = relicsM[i] = TO.Models.relic(p.kind);
+          o.position.set(p.x, groundY(p.x, p.z), p.z);
+          scene.add(o);
+        }
+        o.visible = p.back <= m.t;
+        if (o.visible) o.tick(t + i);
+      });
       // a smashed spire vanishes from the grove
       if (spiresM) {
         let dirty = false;
@@ -10528,6 +11050,41 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
       const c = m.craft;
       craftM.sync(c, dt);
+      const rk = m.relic ? m.relic.kind : null;
+      if (rk !== craftM.relicKind) {
+        craftM.relicKind = rk;
+        const g = craftM.relicMount;
+        while (g.children.length) g.remove(g.children[0]);
+        if (rk) {
+          const col = TO.Models.RELIC_COL[rk];
+          const dark = new THREE.MeshStandardMaterial({ color: "#1d1a24", metalness: 0.6, roughness: 0.35 });
+          const hot = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: col, emissiveIntensity: 2.5 });
+          g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), dark));
+          if (rk === "rail") {
+            for (const s of [-1, 1]) {
+              const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 2.6), hot);
+              b.position.set(s * 0.22, 0.2, 1.2);
+              g.add(b);
+            }
+          } else if (rk === "swarm") {
+            for (let i = 0; i < 6; i++) {
+              const t = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 6), hot);
+              t.rotation.x = Math.PI / 2;
+              t.position.set(((i % 3) - 1) * 0.26, 0.15 + Math.floor(i / 3) * 0.26, 0.6);
+              g.add(t);
+            }
+          } else {
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.4, 8), dark);
+            b.rotation.x = -0.9;
+            b.position.set(0, 0.55, 0.35);
+            g.add(b);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 6, 12), hot);
+            ring.rotation.x = -0.9 + Math.PI / 2;
+            ring.position.set(0, 1.0, 0.85);
+            g.add(ring);
+          }
+        }
+      }
       skids(c);
       // dust from the wheels: on dry ground, more when sliding or fast
       const speed = Math.hypot(c.v[0], c.v[2]);
@@ -11436,6 +11993,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "feat":
             if (e.what !== "gun" && e.n >= 2) note(e.n, e.n % 8 === 0);
             break;
+          case "charge":
+            if (e.kind === "marauder") {
+              sfx("laser", 0.5, 0.5);
+              sfx("explosion", 0.35, 1.4);
+            }
+            break;
           case "rage":
             drum(true);
             sfx("explosion", 0.7, 0.6);
@@ -11554,6 +12117,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             break;
           case "juggle":
             sfx("switch", 0.45, 1.5);
+            break;
+          case "relic":
+            sfx("speed-burst", 0.6, 0.7);
+            sfx("crystal", 0.5, 0.6);
+            break;
+          case "relicEnd":
+            sfx("switch", 0.35, 0.7);
+            break;
+          case "pod":
+            sfx("explosion", 0.7, 0.8 + Math.random() * 0.2);
             break;
           case "smash":
             sfx("crystal", 0.55, 0.8 + Math.random() * 0.5);
@@ -11982,6 +12555,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "relic") {
+          const R = TO.Mission.RELICS[e.kind];
+          banner(R.name.toUpperCase(), "weapon crate", "good");
+          hint("relic", `<b>${R.name}</b>: ${R.text} Yours for 10 s, and it gathers no heat. The crate refills in 45 s with the next weapon.`);
+        }
         if (e.t === "feat" && m.od >= 1 && !odTold) {
           odTold = true;
           hint(
@@ -12039,6 +12617,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           hint(
             "quake",
             "A <b>quake</b>: every fourth beat a fault line of marks crosses your path and heaves at the drum. Hop it or go round its end.",
+          );
+        if (e.t === "mark" && e.kind === "marauder")
+          hint(
+            "marauder",
+            "A <b>Marauder</b> rig is hunting you. It marks a long lane and tears down it at the drum. It turns wide: cut hard across its lane, or ram it.",
           );
         if (e.t === "mark" && e.kind === "lancer")
           hint(
@@ -12113,8 +12696,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             "glide",
             `<b>Glide.</b> While you are in the air, press <b>${root.classList.contains("pad") ? "A" : "Space"}</b> again to spread the wings: one glide a jump, and the stick still steers.`,
           );
+        else if (e.t === "pod")
+          hint("pod", "<b>Ember pod.</b> It bursts on a ram, a shot, or a foe's blow, and throws every foe near it, though it burns the shards they carried. Lure them in first: your gun picks a pod with two foes beside it.");
         else if (e.t === "smash")
-          hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
+          hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every fourth spire gives a shard.");
         else if (e.t === "rage")
           banner(
             `${TO.Mission.FOES[e.kind].name.toUpperCase()} IS FURIOUS`,
@@ -12209,6 +12794,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         x.lineWidth = 2;
         x.fill();
         x.stroke();
+      }
+      // ember pods: tiny orange dots
+      x.fillStyle = "#ff7a2a";
+      for (const p of m.pods || []) if (p.up) x.fillRect(p.x * k - 1.5, p.z * k - 1.5, 3, 3);
+      // weapon crates: a small diamond in the weapon's colour while full
+      for (const p of m.relics || []) {
+        if (p.back > m.t) continue;
+        x.fillStyle = TO.Models.RELIC_COL[p.kind];
+        x.save();
+        x.translate(p.x * k, p.z * k);
+        x.rotate(Math.PI / 4);
+        x.fillRect(-3, -3, 6, 6);
+        x.restore();
       }
       for (const f of m.foes) {
         if (!f.alive) continue;
@@ -12364,9 +12962,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ? "R3"
         : "F";
       const g = m.gun;
+      const R = m.relic && TO.Mission.RELICS[m.relic.kind];
+      const gn = R ? `${R.name} · ${Math.ceil(m.relic.t)}` : TO.Mission.GUNS[m.vehicle].name;
+      if (el.gunName.textContent !== gn) el.gunName.textContent = gn;
+      el.gunName.classList.toggle("relic", !!R);
+      el.heat.classList.toggle("relic", !!R);
+      if (R) {
+        el.heat.firstChild.style.width = `${Math.round((m.relic.t / 10) * 100)}%`;
+        el.heat.classList.remove("over", "hot");
+      } else
       el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
-      el.heat.classList.toggle("over", g.over > 0);
-      el.heat.classList.toggle("hot", g.heat > 0.7);
+      if (!R) {
+        el.heat.classList.toggle("over", g.over > 0);
+        el.heat.classList.toggle("hot", g.heat > 0.7);
+      }
       const buffs =
         (m.slam > 0 ? '<span class="buff el-M">SLAM ARMED</span>' : "") +
         (m.charged > 0
@@ -12556,6 +13165,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["brute", "Slow and heavy, with a wide mark. Break it with a ram, a slam or a cast; guns take a while."],
     ["shellback", "Armoured: guns barely scratch it. Ram it, slam onto it, or hit it with a spell."],
     ["lancer", "Draws a lane of marks ahead of it, then charges down the lane at the downbeat. Cross the lane, never ride it."],
+    ["marauder", "An enemy rig: a fast armoured car that circles you at range. On the drum it tears down a long lane of marks through where you are going. It turns wide, so a hard turn or a jump loses it, and it can be rammed. Roams the open land from tier 2."],
     ["burrower", "Travels underground, where guns cannot reach it and spells do half. It bursts up at the downbeat. Hit it then."],
     ["nest", "Does not move, but breeds biters and leapers. Break it and the hills go quiet."],
   ];
@@ -12573,7 +13183,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["Storm", "Lightning marks the ground twice a drum. It strikes foes as well as you, so lead them under it."],
     ["Quake", "Every fourth drum the faults open: lines of marks, and the ground heaves. Foes standing on them are hurt too."],
     ["Caches", "Glowing crates of shards. Drive through to take them."],
-    ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every third one gives a shard. On a boost or in the air you lose no speed."],
+    ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every fourth one gives a shard. On a boost or in the air you lose no speed."],
+    ["Weapon crates", "Armoured boxes under a pillar of light. Drive through one and your gun becomes a heavy weapon for 10 s that gathers no heat: the Storm Rail beam, the Swarm Pod darts or the Quake Mortar, which tosses what it hits. The crate refills in 45 s with the next of the three."],
+    ["Ember pods", "Clusters of swollen orange crystal near the goals. Ram one, shoot it, or let a foe's blow land on it, and it bursts for 7 to every foe within 8 m and throws them, setting off any pod beside it. It never hurts you, but its blast burns any shards the foes carried. Your gun picks a pod with two or more foes about it."],
   ];
   const MISSIONS = [
     ["Signal posts", "Drive into each post to light it before nightfall."],
@@ -12655,6 +13267,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const LIST = [
     { id: "chain10", name: "Chain of ten", text: "Reach a ×10 combo.", test: (m) => m.combo.best >= 10 },
     { id: "grove", name: "Grove breaker", text: "Smash 12 crystal spires in one mission.", test: (m) => m.stats.smashed >= 12 },
+    { id: "arsenal", name: "Arsenal", text: "Take 3 weapon crates in one mission.", test: (m) => m.stats.relics >= 3 },
+    { id: "pods", name: "Chain reaction", text: "Burst 4 ember pods in one mission.", test: (m) => m.stats.pods >= 4 },
+    { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
     { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },
@@ -12677,6 +13292,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "#7dff8a", name: "Verdant", need: 6 },
     { id: "#ff5fd2", name: "Orchid", need: 8 },
     { id: "#fff3c4", name: "Pearl", need: 11 },
+    { id: "#3a3550", name: "Obsidian", need: 14 },
   ];
 
   function load() {
@@ -13132,6 +13748,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             <div><b>${s.dodged}</b><span>marks dodged in the air</span></div>
             <div><b>${s.air.toFixed(1)} s</b><span>airtime</span></div>
             <div><b>${s.taken}</b><span>hull lost</span></div>
+            ${s.smashed ? `<div><b>${s.smashed}</b><span>spires smashed</span></div>` : ""}
+            ${s.juggles ? `<div><b>${s.juggles}</b><span>juggles</span></div>` : ""}
+            ${s.relics ? `<div><b>${s.relics}</b><span>weapon crates</span></div>` : ""}
+            ${s.pods ? `<div><b>${s.pods}</b><span>ember pods burst</span></div>` : ""}
+            ${(() => {
+              const r = m.foes.filter((f) => f.type === "marauder" && !f.alive).length;
+              return r ? `<div><b>${r}</b><span>Marauders wrecked</span></div>` : "";
+            })()}
           </div>
           <div class="end-btns">
             <button class="btn" data-go="pilots">Pilots</button>
@@ -13719,6 +14343,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === "turbo") input.rumble(0.2, 0.6, 120 + e.tier * 80);
         else if (e.t === "pad") input.rumble(0.15, 0.5, 140);
         else if (e.t === "smash") input.rumble(0.25, 0.3, 90);
+        else if (e.t === "relic") input.rumble(0.6, 0.5, 220);
+        else if (e.t === "pod") input.rumble(0.7, 0.6, 200);
         else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
         else if (e.t === "rage") input.rumble(1, 0.6, 700, true);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);

@@ -294,6 +294,14 @@
             <div><b>${s.dodged}</b><span>marks dodged in the air</span></div>
             <div><b>${s.air.toFixed(1)} s</b><span>airtime</span></div>
             <div><b>${s.taken}</b><span>hull lost</span></div>
+            ${s.smashed ? `<div><b>${s.smashed}</b><span>spires smashed</span></div>` : ""}
+            ${s.juggles ? `<div><b>${s.juggles}</b><span>juggles</span></div>` : ""}
+            ${s.relics ? `<div><b>${s.relics}</b><span>weapon crates</span></div>` : ""}
+            ${s.pods ? `<div><b>${s.pods}</b><span>ember pods burst</span></div>` : ""}
+            ${(() => {
+              const r = m.foes.filter((f) => f.type === "marauder" && !f.alive).length;
+              return r ? `<div><b>${r}</b><span>Marauders wrecked</span></div>` : "";
+            })()}
           </div>
           <div class="end-btns">
             <button class="btn" data-go="pilots">Pilots</button>

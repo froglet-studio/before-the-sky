@@ -29,6 +29,7 @@
     coil: "#b6ff5a",
     lancer: "#ff4a6a",
     burrower: "#c9a27a",
+    marauder: "#ff3a2a",
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -831,7 +832,7 @@
       G.trail = [];
       body.scale.setScalar(1.8);
       G.segs.forEach((sg) => sg.scale.setScalar(1.8));
-    } else {
+    } else if (type !== "marauder") {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
       const p = geo.attributes.position;
@@ -858,6 +859,52 @@
       core.position.y = 2.2;
       body.add(core);
       legs.push({ core });
+    }
+    // a Marauder: a low spiked rig on four big wheels, a gun on the roof and red lamps
+    if (type === "marauder") {
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 3.8), shell);
+      chassis.position.y = 1.0;
+      body.add(chassis);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 1.5), shell);
+      cab.position.set(0, 1.6, -0.3);
+      body.add(cab);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.05), glow);
+      slit.position.set(0, 1.7, 0.46);
+      body.add(slit);
+      const ram = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.3), vein);
+      ram.position.set(0, 0.8, 2.0);
+      body.add(ram);
+      for (const x of [-0.9, -0.3, 0.3, 0.9]) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 4), shell);
+        spike.rotation.x = Math.PI / 2;
+        spike.position.set(x, 0.8, 2.45);
+        body.add(spike);
+      }
+      for (const s of [-1, 1]) {
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 4), glow);
+        lamp.position.set(s * 0.8, 1.15, 1.92);
+        body.add(lamp);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 1.2), vein);
+        fin.position.set(s * 0.7, 2.2, -1.3);
+        fin.rotation.x = -0.4;
+        body.add(fin);
+      }
+      const gunM = new THREE.Group();
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.6, 6), vein);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.z = 0.6;
+      gunM.add(barrel, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.6), shell));
+      gunM.position.set(0, 2.05, 0.1);
+      body.add(gunM);
+      const tyre = std({ color: "#0c0b10", roughness: 0.9 });
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 10), tyre);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(sx * 1.25, 0.6, sz * 1.3);
+          body.add(w);
+          legs.push({ wheel: w });
+        }
     }
     // the Lancer: a long glowing lance horn and swept fins, read at a glance
     if (kind === "lancer") {
@@ -1032,6 +1079,7 @@
             Math.sin(phase * 2 + L.k * 2.1 + (L.s > 0 ? Math.PI : 0)) *
             0.5 *
             Math.min(1, speed / 3);
+        if (L.wheel) L.wheel.rotation.x += speed * dt * 1.6;
         if (L.wing) L.wing.rotation.z = Math.sin(t * 40 + L.s) * 0.5 * L.s;
         if (L.arm)
           L.arm.rotation.x =
@@ -1280,5 +1328,95 @@
     return g;
   }
 
-  TO.Models = { craft, foe, post, cache, rift, shell, EL, FOE_GLOW };
+  /** A weapon crate: a dark armoured box on a glowing ring, with the weapon's colour in its core. */
+  const RELIC_COL = { rail: "#7fe8ff", swarm: "#9dff7a", quake: "#ffb04a" };
+  function relic(kind) {
+    const g = new THREE.Group();
+    const box = new THREE.Group();
+    const shellM = std({ color: "#1d1a24", metalness: 0.6, roughness: 0.35 });
+    const core = std({ color: "#ffffff", emissive: RELIC_COL[kind], emissiveIntensity: 2.6 });
+    box.add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), shellM));
+    for (const a of [0, 1, 2]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.7), core);
+      if (a === 1) band.rotation.x = Math.PI / 2;
+      if (a === 2) band.rotation.z = Math.PI / 2;
+      box.add(band);
+    }
+    box.position.y = 2;
+    g.add(box);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.2, 0.08, 6, 32),
+      new THREE.MeshBasicMaterial({ color: RELIC_COL[kind] }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.15;
+    g.add(ring);
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex(),
+        color: RELIC_COL[kind],
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    halo.scale.setScalar(7);
+    halo.position.y = 2.6;
+    g.add(halo);
+    // a tall pillar of light, so a crate reads from across the valley
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.6, 40, 8, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: RELIC_COL[kind],
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    pillar.position.y = 20;
+    g.add(pillar);
+    box.scale.setScalar(1.4);
+    g.kind = kind;
+    g.tick = (t) => {
+      box.rotation.y = t * 1.3;
+      box.rotation.x = Math.sin(t * 0.9) * 0.3;
+      box.position.y = 2.6 + Math.sin(t * 2) * 0.3;
+      pillar.material.opacity = 0.22 + 0.08 * Math.sin(t * 2.5);
+      halo.material.opacity = 0.6 + 0.3 * Math.sin(t * 3);
+    };
+    return g;
+  }
+
+  /** An ember pod: a cluster of swollen orange crystals that throbs, ready to burst. */
+  function pod() {
+    const g = new THREE.Group();
+    const hot = std({ color: "#ffd0a0", emissive: "#ff5a10", emissiveIntensity: 1.6, roughness: 0.3, flatShading: true });
+    const rock = std({ color: "#2a1a14", roughness: 0.9, flatShading: true });
+    const base = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), rock);
+    base.scale.y = 0.5;
+    base.position.y = 0.3;
+    g.add(base);
+    const parts = [];
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.55 + (k % 2) * 0.25, 0), hot);
+      c.position.set(Math.cos(a) * 0.6, 0.9 + (k % 3) * 0.25, Math.sin(a) * 0.6);
+      c.rotation.set(k, k * 2, 0);
+      g.add(c);
+      parts.push(c);
+    }
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 0), hot);
+    core.position.y = 1.3;
+    g.add(core);
+    g.tick = (t) => {
+      const s = 1 + 0.12 * Math.max(0, Math.sin(t * 4));
+      core.scale.setScalar(s);
+      hot.emissiveIntensity = 1.3 + 0.8 * Math.max(0, Math.sin(t * 4));
+    };
+    return g;
+  }
+
+  TO.Models = { craft, foe, post, cache, rift, shell, relic, pod, RELIC_COL, EL, FOE_GLOW };
 })(typeof window !== "undefined" ? window : globalThis);
