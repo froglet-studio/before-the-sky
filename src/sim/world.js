@@ -207,6 +207,19 @@
       keep: 26,
       fly: 6,
     },
+    // the third boss: a serpent of the deep land that strikes the road you have just driven, and rises under you
+    coil: {
+      hp: 100,
+      speed: 14,
+      r: 3,
+      reach: 120,
+      zone: 4,
+      dmg: 4,
+      name: "The Coil",
+      leash: 70,
+      boss: true,
+      keep: 20,
+    },
   };
 
   /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
@@ -583,14 +596,9 @@
       m.posts.forEach((p) => (p.kind = "post"));
       const cx = m.posts.reduce((a, p) => a + p.x, 0) / m.posts.length;
       const cz = m.posts.reduce((a, p) => a + p.z, 0) / m.posts.length;
-      const maw = addFoe(
-        m,
-        (o.bossType || (o.seed % 2 ? "maw" : "crown")) === "crown"
-          ? "crown"
-          : "maw",
-        cx,
-        cz,
-      );
+      const bt = o.bossType || ["crown", "maw", "coil"][o.seed % 3];
+      const maw = addFoe(m, FOES[bt] && FOES[bt].boss ? bt : "maw", cx, cz);
+      if (maw.type === "coil") m.wake = [];
       maw.home = [cx, cz];
       m.posts.push({
         id: m.posts.length,
@@ -841,6 +849,7 @@
     nest: 500,
     maw: 3000,
     crown: 3000,
+    coil: 3000,
   };
   const isBoss = (f) => !!FOES[f.type].boss;
   /* elites: a foe with an affix, tougher and richer. Each affix is a general verb, not a counter to one tool. */
@@ -1029,6 +1038,20 @@
       // and the middle, so standing still is not the answer
       return addZone(m, f, px, pz, false, 5, 4, "cage");
     }
+    if (f.type === "coil") {
+      if (m.beat.n % 4 === 0) {
+        // the rise: it dives and bursts up where the craft will be, then lies open for a beat
+        f.under = 1;
+        return addZone(m, f, c.p[0] + c.v[0], c.p[2] + c.v[2], false, 8, 6, "rise");
+      }
+      // the wake: marks on the road the craft drove one to three seconds ago, and one ahead of it
+      const w = m.wake || [];
+      for (let k = 3; k <= 11 && k < w.length; k += 2) {
+        const p = w[w.length - 1 - k];
+        addZone(m, f, p[0], p[1], false, 4, 4, "wake");
+      }
+      return addZone(m, f, c.p[0] + c.v[0] * 1.2, c.p[2] + c.v[2] * 1.2, false, 4, 4, "wake");
+    }
     if (f.type === "maw") {
       if (m.beat.n % 3 === 0) {
         // a furrow: a line of marks from the Maw through where the craft is going
@@ -1200,7 +1223,7 @@
         f.z = last.z;
         f._lanced = 1;
       }
-      if (zn.kind === "burrower") {
+      if (zn.kind === "burrower" || zn.kind === "rise") {
         f.x = zn.x;
         f.z = zn.z;
         f.under = 0;
@@ -2326,6 +2349,12 @@
     TO.Land.step(m.land, dt);
     stepPads(m);
     stepSpires(m);
+    if (m.wake && m.t >= (m.wakeT || 0)) {
+      // the road behind the craft, a point every quarter second for four seconds, for the Coil
+      m.wakeT = m.t + 0.25;
+      m.wake.push([m.craft.p[0], m.craft.p[2]]);
+      if (m.wake.length > 16) m.wake.shift();
+    }
     stepConvoy(m, dt);
     stepAlly(m, dt);
     if (m.craft.air > 0) m.stats.air += dt;

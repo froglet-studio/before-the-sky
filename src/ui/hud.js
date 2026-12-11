@@ -425,7 +425,7 @@
             );
           else if (e.kind === "boss")
             banner(
-              `${(m.foes.find((f) => f.id === m.posts.find((p) => p.kind === "boss").foe) || { type: "maw" }).type === "crown" ? "THE STORMCROWN" : "THE MAW"} FALLS`,
+              `${TO.Mission.FOES[(m.foes.find((f) => f.id === m.posts.find((p) => p.kind === "boss").foe) || { type: "maw" }).type].name.toUpperCase()} FALLS`,
               "",
               "big good",
             );
@@ -684,7 +684,8 @@
       } else if (maw) {
         el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
         el.bossName.textContent =
-          TO.Mission.FOES[maw.type].name + (maw.grounded ? " · grounded" : "");
+          TO.Mission.FOES[maw.type].name +
+          (maw.grounded || (maw.type === "coil" && maw.surf) ? " · open" : maw.under ? " · below" : "");
         const sh = m.posts.filter((p) => p.kind === "post" && !p.lit).length;
         el.shield.textContent = sh
           ? `· shielded by ${sh} anchor${sh > 1 ? "s" : ""} — light them`

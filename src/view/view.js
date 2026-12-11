@@ -1322,8 +1322,8 @@
         }
         fm.sync(f, t, dt, camera);
         if (f.under) {
-          // a burrower travels below: only its back shows, and it throws up dirt
-          fm.position.y -= 1.5;
+          // a burrower travels below: only its back shows, and it throws up dirt; the Coil goes deep
+          fm.position.y -= f.type === "coil" ? 4.5 : 1.5;
           if (Math.random() < dt * 14)
             fx.dust(f.x, groundY(f.x, f.z) + 0.2, f.z, {
               n: 2,

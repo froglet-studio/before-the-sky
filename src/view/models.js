@@ -26,6 +26,7 @@
     shellback: "#ff9a3a",
     maw: "#ffd23a",
     crown: "#7af0ff",
+    coil: "#b6ff5a",
     lancer: "#ff4a6a",
     burrower: "#c9a27a",
   };
@@ -752,6 +753,44 @@
         }
         body.scale.setScalar(2.6);
       }
+    } else if (type === "coil") {
+      // the Coil: a horned head, and a long body of plated rings that follows the road the head took
+      const head = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), shell);
+      head.scale.set(1.0, 0.7, 1.6);
+      head.position.y = 1.6;
+      body.add(head);
+      for (const sd of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.28, 2.2, 5), glow);
+        horn.position.set(sd * 0.8, 2.6, -0.6);
+        horn.rotation.set(-0.9, 0, sd * 0.4);
+        body.add(horn);
+        const jaw = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.4, 5), shell);
+        jaw.rotation.x = Math.PI / 2;
+        jaw.rotation.z = sd * 0.3;
+        jaw.position.set(sd * 0.55, 1.2, 2.5);
+        body.add(jaw);
+      }
+      eyes(body, glow, 4, 0.9, 2.0, 1.9, 0.16);
+      const segGeo = new THREE.IcosahedronGeometry(1.3, 1);
+      const finGeo = new THREE.ConeGeometry(0.25, 1.1, 4);
+      G.segs = [];
+      for (let i = 0; i < 12; i++) {
+        const sg = new THREE.Group();
+        const k = 1 - i / 14;
+        const ball = new THREE.Mesh(segGeo, i % 2 ? shell : vein);
+        ball.scale.set(k, k * 0.8, k);
+        ball.position.y = 1.3 * k;
+        sg.add(ball);
+        const fin = new THREE.Mesh(finGeo, glow);
+        fin.position.y = 2.3 * k;
+        fin.scale.setScalar(k);
+        sg.add(fin);
+        G.add(sg);
+        G.segs.push(sg);
+      }
+      G.trail = [];
+      body.scale.setScalar(1.8);
+      G.segs.forEach((sg) => sg.scale.setScalar(1.8));
     } else {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
@@ -783,7 +822,7 @@
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
       new THREE.IcosahedronGeometry(
-        type === "maw" || type === "crown"
+        type === "maw" || type === "crown" || type === "coil"
           ? 9
           : type === "brute" || type === "shellback"
             ? 3.4
@@ -829,7 +868,9 @@
     const bar = new THREE.Group();
     bar.add(barBg, barFg);
     bar.position.y =
-      type === "maw"
+      type === "coil"
+        ? 5
+        : type === "maw"
         ? 11.5
         : type === "crown"
           ? 7
@@ -840,7 +881,7 @@
               : type === "stinger"
                 ? 3.2
                 : 2.3;
-    if (type === "maw" || type === "crown") bar.scale.set(4, 2, 1);
+    if (type === "maw" || type === "crown" || type === "coil") bar.scale.set(4, 2, 1);
     bar.visible = false;
     G.add(bar);
     shadow(body);
@@ -870,6 +911,35 @@
         f.z,
       );
       G.rotation.y = f.yaw;
+      if (G.segs) {
+        // remember where the head has been; each ring sits a fixed distance back along that road
+        const tr = G.trail;
+        const last = tr[tr.length - 1];
+        if (!last || Math.hypot(f.x - last[0], f.z - last[1]) > 0.6)
+          tr.push([f.x, f.z, G.position.y]);
+        if (tr.length > 120) tr.shift();
+        const cy = Math.cos(-f.yaw);
+        const sy = Math.sin(-f.yaw);
+        let idx = tr.length - 1;
+        let acc = 0;
+        let px = f.x;
+        let pz = f.z;
+        G.segs.forEach((sg, i) => {
+          const want = 4 * (i + 1);
+          while (idx > 0 && acc < want) {
+            const q = tr[idx - 1];
+            acc += Math.hypot(q[0] - px, q[1] - pz);
+            px = q[0];
+            pz = q[1];
+            idx--;
+          }
+          const wx = px - f.x;
+          const wz = pz - f.z;
+          // into the head's frame: undo its yaw
+          sg.position.set(wx * cy + wz * sy, (tr[idx] ? tr[idx][2] : G.position.y) - G.position.y + Math.sin(t * 4 - i * 0.7) * 0.25, -wx * sy + wz * cy);
+          if (acc < want) sg.position.set(0, -0.3 * i, -4 * (i + 1));
+        });
+      }
       // thrown: it tumbles end over end until it lands
       if (f.lob > 0) {
         G.tumble = (G.tumble || 0) + dt * 9;
@@ -882,7 +952,7 @@
       if (f.still) held.rotation.y += dt * 0.6;
       const flash =
         Math.max(0, 1 - (t - (f.hitView || -9)) * 6) *
-        (type === "maw" || type === "crown" ? 0.18 : 0.6);
+        (type === "maw" || type === "crown" || type === "coil" ? 0.18 : 0.6);
       shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
         if (L.leg)

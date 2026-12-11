@@ -546,6 +546,8 @@
       burrower: 1,
       bolt: 2,
       fault: 3,
+      wake: 2,
+      rise: 3,
     };
     let flash = 0;
     return {

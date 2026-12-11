@@ -357,10 +357,10 @@
           }
           // a heavy kill, a big slam or a shatter holds the world for a few frames
           for (const e of events) {
-            if (e.t === "die" && /brute|shellback|nest|maw|crown/.test(e.kind))
+            if (e.t === "die" && /brute|shellback|nest|maw|crown|coil/.test(e.kind))
               hitStop = Math.max(
                 hitStop,
-                /maw|crown/.test(e.kind) ? 0.25 : 0.07,
+                /maw|crown|coil/.test(e.kind) ? 0.25 : 0.07,
               );
             else if (e.t === "slam" && e.n >= 3)
               hitStop = Math.max(hitStop, 0.06);

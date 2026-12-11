@@ -14,6 +14,7 @@
     ["nest", "Does not move, but breeds biters and leapers. Break it and the hills go quiet."],
   ];
   const BOSSES = [
+    ["coil", "Strikes the road you drove a moment ago, and keeps one mark waiting ahead of you. Every fourth drum it dives and bursts up under where you are going, then lies open for a beat."],
     ["maw", "Shielded by every unlit anchor post. Light the anchors, then bring it down while it stomps and calls its brood."],
     ["crown", "Flies above the land and cages you in rings of marks with one gap. Every third drum it dives into a great mark and stays down for a beat: ram it then."],
   ];

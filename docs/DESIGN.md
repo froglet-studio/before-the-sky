@@ -296,3 +296,11 @@ A slam, a Quake, a Blink Strike or an Overdrive now throws the foes it hits abou
 Bars: every bar passes (tier 3 50–80%, expedition 50–81%, heat 3 44% vs 61%). Throwing alone lifted Nedira's tier 3 from 75% to 85% (thrown foes are out of the fight for a moment, and her hauler slams most), and with a half-again bonus her expedition reached 88%, over the bar. Kept: a quarter bonus, and the hauler's slam throws for 0.6 s instead of 0.8. Lowering her hull did nothing, since her losses are to the clock.
 
 What died: the half-again juggle bonus (over the bar for Nedira), and thrown foes that drop their marks (it made slams a hard counter to every mark, against the pillar that no single answer settles a problem).
+
+## Round 27: the Coil, a third boss
+
+Boss legs now pick among three bosses by seed: the Stormcrown, the Maw and the Coil. The Coil is a horned serpent whose plated body follows the road its head took. It strikes the craft's own wake: every beat it marks five spots on the road you drove one to three seconds ago, and one where you will be in a little over a second. Every fourth beat it dives and bursts up under where you are heading, with a great mark, then lies open for a beat. Below ground it takes half damage and guns cannot find it, as with the Burrower. The lesson it teaches is the one the drive already rewards: keep moving forward, change speed, never double back.
+
+Autopilot, tier 3 boss, 12 seeds as Echo: Maw 6 wins (13 hull taken), Stormcrown 4 (11), Coil 4 (10). All bars pass.
+
+What died: a Coil whose body hurts on touch. Every graze of a 50 m body was a hit the player could not read from the marks, which breaks the rule that the marks tell you everything.
