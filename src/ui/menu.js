@@ -308,7 +308,15 @@
     function haven(run, m) {
       const mx = TO.Run.maxHull(run);
       const b = run.build;
-      const next = TO.Run.LEGS[run.leg + 1];
+      const next = TO.Run.legOf(run, run.leg + 1);
+      const base = TO.Run.LEGS[run.leg + 1];
+      const KN = { posts: "signal posts", salvage: "salvage", hunt: "nest hunt", convoy: "convoy", boss: "boss" };
+      const forkOpt = (L, i, on) =>
+        `<button class="btn road-opt fork ${on ? "on" : ""}" data-go="road" data-arg="${i}"><b>${L.name}</b><span>${KN[L.kind]}${L.weather ? ` · ${L.weather}` : ""}${L.heat ? ` · heat +${L.heat}` : ""}${L.tier > base.tier ? " · harder country" : ""}${L.bonus ? ` · <i class="shard-ic"></i>+${L.bonus} shards if crossed` : " · the usual way"}</span></button>`;
+      const fork =
+        base && base.alt
+          ? `<div class="road fork-box"><div class="road-title">The road forks</div><div class="road-opts">${forkOpt(base, 0, next === base)}${forkOpt(Object.assign({}, base, base.alt), 1, next !== base)}</div></div>`
+          : "";
       const card = (k, i) => {
         const C = TO.Run.CARDS[k];
         const ic = C.el === "E" ? TO.Mission.PILOTS[run.pilot].el : C.el;
@@ -358,8 +366,9 @@
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em class="haven-shards"><i></i>${run.shards} shards</em></div>
           <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${(b.variant && b.variant[e] ? TO.Mission.VARIANTS : TO.Mission.CASTS)[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
+          ${fork}
           <div class="haven-mid">${road}<div class="shop"><div class="road-title">Spend shards</div>${shop}</div></div>
-          <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${run.seed % 2 ? "the Maw" : "the Stormcrown"} waits` : ""}.</p>
+          <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${TO.Mission.FOES[TO.Run.BOSSES[run.seed % 3]].name} waits` : ""}.</p>
           <div class="cards">${run.offer.map(card).join("")}</div>
         </div>`,
         "haven",
@@ -415,12 +424,12 @@
       show(
         `<div class="end ${run.won ? "won" : "lost"}">
           <div class="end-head">${run.won ? "THE TUMULT IS CROSSED" : "THE EXPEDITION ENDS"}</div>
-          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? "crossed every country." : `fell in ${legs[run.results.length - 1].name}.`}</div>
+          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? "crossed every country." : `fell in ${TO.Run.legOf(run, run.results.length - 1).name}.`}</div>
           ${TO.Goals.metHtml(lastGoals)}
           <div class="legs">${legs
             .map((L, i) => {
               const r = run.results[i];
-              return `<div class="leg ${r ? (r.won ? "won" : "lost") : ""}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : "fell here") : ""}</em></div>`;
+              return `<div class="leg ${r ? (r.won ? "won" : "lost") : ""}"><b>${i + 1}</b><span>${TO.Run.legOf(run, i).name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : "fell here") : ""}</em></div>`;
             })
             .join("")}</div>
           ${unlocked}
@@ -518,6 +527,7 @@
       else if (what === "choose") H.choose(+arg);
       else if (what === "event") H.event(+arg);
       else if (what === "buy") H.buy(arg);
+      else if (what === "road") H.road(+arg);
       else if (what === "go") H.go();
       else if (what === "resume") H.resume();
       else if (what === "restart") H.restart();

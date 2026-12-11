@@ -2318,6 +2318,48 @@ body.touch .hud-hint {
   vertical-align: -2px;
   margin-right: 5px;
 }
+/* round 33: the fork in the road */
+.fork-box {
+  width: 100%;
+}
+.fork-box .road-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.road-opt.fork.on {
+  border-color: var(--cy);
+  box-shadow: 0 0 0 1px var(--cy) inset;
+}
+.shard-ic {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #5fe8ff;
+  transform: rotate(45deg);
+  margin: 0 3px 0 2px;
+}
+@media (max-height: 860px) and (min-width: 721px) {
+  .haven {
+    padding: 12px 16px;
+  }
+  .haven .end-head {
+    font-size: 34px;
+  }
+  .haven h2 {
+    margin: 4px 0 2px;
+    font-size: 22px;
+  }
+  .fork-box {
+    padding: 8px 12px;
+  }
+  .fork-box .road-title {
+    margin-bottom: 4px;
+  }
+  .haven-mid .road p {
+    margin: 4px 0;
+  }
+}
 
 </style>
   </head>
@@ -5793,9 +5835,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* The legs. Each crosses a new country; the last is the Tumult itself. */
   const LEGS = [
     { tier: 1, kind: "posts", name: "The Shallows" },
-    { tier: 2, kind: "salvage", name: "The Scrapfields", weather: "quake" },
-    { tier: 2, kind: "hunt", name: "The Nesting Hills" },
-    { tier: 3, kind: "convoy", name: "The Long Dark" },
+    {
+      tier: 2,
+      kind: "salvage",
+      name: "The Scrapfields",
+      weather: "quake",
+      alt: { tier: 3, kind: "posts", name: "The Glass Flats", weather: "storm", bonus: 8 },
+    },
+    {
+      tier: 2,
+      kind: "hunt",
+      name: "The Nesting Hills",
+      alt: { tier: 3, kind: "convoy", name: "The Pilgrim Road", heat: 1, bonus: 10 },
+    },
+    {
+      tier: 3,
+      kind: "convoy",
+      name: "The Long Dark",
+      alt: { kind: "hunt", name: "The Crystal Wastes", weather: "quake", heat: 1, bonus: 12 },
+    },
     {
       tier: 3,
       kind: "boss",
@@ -6111,6 +6169,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       offer: null,
       taken: [],
       results: [],
+      road: [], // the fork taken before each leg: 0 the usual way, 1 the harder road
       over: false,
       won: false,
       level: 1, // the pilot's mastery when the run began
@@ -6126,13 +6185,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   const maxHull = (run) => TO.Mission.PILOTS[run.pilot].hull + run.build.hull;
 
+  /* The road forks before legs 2 to 4: the usual way, or a harder one that pays shards when crossed. */
+  const BOSSES = ["crown", "maw", "coil"];
+  function legOf(run, i) {
+    const L = LEGS[i];
+    if (!L) return L;
+    return L.alt && run.road && run.road[i] === 1 ? Object.assign({}, L, L.alt) : L;
+  }
+  function road(run, pick) {
+    const i = run.leg + 1;
+    if (!LEGS[i] || !LEGS[i].alt) return run;
+    run.road = run.road || [];
+    while (run.road.length <= i) run.road.push(0);
+    run.road[i] = pick ? 1 : 0;
+    return run;
+  }
   function missionOpts(run) {
-    const L = LEGS[run.leg];
+    const L = legOf(run, run.leg);
     return {
       seed: run.seed * 101 + run.leg * 17 + 3,
       tier: L.tier,
       kind: L.kind,
-      bossType: run.seed % 2 ? "maw" : "crown",
+      bossType: BOSSES[run.seed % 3],
       pilot: run.pilot,
       vehicle: run.vehicle,
       build: run.build,
@@ -6142,7 +6216,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       legName: L.name,
       weather: L.weather || null,
       ally: run.build.ally || null,
-      heat: run.heat || 0,
+      heat: Math.min(5, (run.heat || 0) + (L.heat || 0)),
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,
     };
@@ -6161,6 +6235,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       shards: m.shards,
     });
     run.shards += m.shards;
+    const L = legOf(run, run.leg);
+    if (m.won && L.bonus) run.shards += L.bonus;
     run.next = {};
     if (!m.won) {
       run.over = true;
@@ -6363,6 +6439,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     maxHull,
     CARDS,
     LEGS,
+    BOSSES,
+    legOf,
+    road,
     SHOP,
     EVENTS,
     MASTERY,
@@ -12752,7 +12831,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function haven(run, m) {
       const mx = TO.Run.maxHull(run);
       const b = run.build;
-      const next = TO.Run.LEGS[run.leg + 1];
+      const next = TO.Run.legOf(run, run.leg + 1);
+      const base = TO.Run.LEGS[run.leg + 1];
+      const KN = { posts: "signal posts", salvage: "salvage", hunt: "nest hunt", convoy: "convoy", boss: "boss" };
+      const forkOpt = (L, i, on) =>
+        `<button class="btn road-opt fork ${on ? "on" : ""}" data-go="road" data-arg="${i}"><b>${L.name}</b><span>${KN[L.kind]}${L.weather ? ` · ${L.weather}` : ""}${L.heat ? ` · heat +${L.heat}` : ""}${L.tier > base.tier ? " · harder country" : ""}${L.bonus ? ` · <i class="shard-ic"></i>+${L.bonus} shards if crossed` : " · the usual way"}</span></button>`;
+      const fork =
+        base && base.alt
+          ? `<div class="road fork-box"><div class="road-title">The road forks</div><div class="road-opts">${forkOpt(base, 0, next === base)}${forkOpt(Object.assign({}, base, base.alt), 1, next !== base)}</div></div>`
+          : "";
       const card = (k, i) => {
         const C = TO.Run.CARDS[k];
         const ic = C.el === "E" ? TO.Mission.PILOTS[run.pilot].el : C.el;
@@ -12802,8 +12889,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em class="haven-shards"><i></i>${run.shards} shards</em></div>
           <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${(b.variant && b.variant[e] ? TO.Mission.VARIANTS : TO.Mission.CASTS)[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
+          ${fork}
           <div class="haven-mid">${road}<div class="shop"><div class="road-title">Spend shards</div>${shop}</div></div>
-          <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${run.seed % 2 ? "the Maw" : "the Stormcrown"} waits` : ""}.</p>
+          <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${TO.Mission.FOES[TO.Run.BOSSES[run.seed % 3]].name} waits` : ""}.</p>
           <div class="cards">${run.offer.map(card).join("")}</div>
         </div>`,
         "haven",
@@ -12859,12 +12947,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       show(
         `<div class="end ${run.won ? "won" : "lost"}">
           <div class="end-head">${run.won ? "THE TUMULT IS CROSSED" : "THE EXPEDITION ENDS"}</div>
-          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? "crossed every country." : `fell in ${legs[run.results.length - 1].name}.`}</div>
+          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? "crossed every country." : `fell in ${TO.Run.legOf(run, run.results.length - 1).name}.`}</div>
           ${TO.Goals.metHtml(lastGoals)}
           <div class="legs">${legs
             .map((L, i) => {
               const r = run.results[i];
-              return `<div class="leg ${r ? (r.won ? "won" : "lost") : ""}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : "fell here") : ""}</em></div>`;
+              return `<div class="leg ${r ? (r.won ? "won" : "lost") : ""}"><b>${i + 1}</b><span>${TO.Run.legOf(run, i).name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : "fell here") : ""}</em></div>`;
             })
             .join("")}</div>
           ${unlocked}
@@ -12962,6 +13050,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       else if (what === "choose") H.choose(+arg);
       else if (what === "event") H.event(+arg);
       else if (what === "buy") H.buy(arg);
+      else if (what === "road") H.road(+arg);
       else if (what === "go") H.go();
       else if (what === "resume") H.resume();
       else if (what === "restart") H.restart();
@@ -13199,6 +13288,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!run || !run.offer || !TO.Run.resolve(run, i))
           return audio.sfx("switch", 0.5, 0.7);
         audio.sfx("goal", 0.6);
+        saveRun();
+        menu.haven(run, havenOf);
+      },
+      road(i) {
+        if (!run || !run.offer) return;
+        TO.Run.road(run, i);
+        audio.sfx("switch", 0.5, 1.1);
         saveRun();
         menu.haven(run, havenOf);
       },

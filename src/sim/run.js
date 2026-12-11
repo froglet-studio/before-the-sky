@@ -15,9 +15,25 @@
   /* The legs. Each crosses a new country; the last is the Tumult itself. */
   const LEGS = [
     { tier: 1, kind: "posts", name: "The Shallows" },
-    { tier: 2, kind: "salvage", name: "The Scrapfields", weather: "quake" },
-    { tier: 2, kind: "hunt", name: "The Nesting Hills" },
-    { tier: 3, kind: "convoy", name: "The Long Dark" },
+    {
+      tier: 2,
+      kind: "salvage",
+      name: "The Scrapfields",
+      weather: "quake",
+      alt: { tier: 3, kind: "posts", name: "The Glass Flats", weather: "storm", bonus: 8 },
+    },
+    {
+      tier: 2,
+      kind: "hunt",
+      name: "The Nesting Hills",
+      alt: { tier: 3, kind: "convoy", name: "The Pilgrim Road", heat: 1, bonus: 10 },
+    },
+    {
+      tier: 3,
+      kind: "convoy",
+      name: "The Long Dark",
+      alt: { kind: "hunt", name: "The Crystal Wastes", weather: "quake", heat: 1, bonus: 12 },
+    },
     {
       tier: 3,
       kind: "boss",
@@ -333,6 +349,7 @@
       offer: null,
       taken: [],
       results: [],
+      road: [], // the fork taken before each leg: 0 the usual way, 1 the harder road
       over: false,
       won: false,
       level: 1, // the pilot's mastery when the run began
@@ -348,13 +365,28 @@
   }
   const maxHull = (run) => TO.Mission.PILOTS[run.pilot].hull + run.build.hull;
 
+  /* The road forks before legs 2 to 4: the usual way, or a harder one that pays shards when crossed. */
+  const BOSSES = ["crown", "maw", "coil"];
+  function legOf(run, i) {
+    const L = LEGS[i];
+    if (!L) return L;
+    return L.alt && run.road && run.road[i] === 1 ? Object.assign({}, L, L.alt) : L;
+  }
+  function road(run, pick) {
+    const i = run.leg + 1;
+    if (!LEGS[i] || !LEGS[i].alt) return run;
+    run.road = run.road || [];
+    while (run.road.length <= i) run.road.push(0);
+    run.road[i] = pick ? 1 : 0;
+    return run;
+  }
   function missionOpts(run) {
-    const L = LEGS[run.leg];
+    const L = legOf(run, run.leg);
     return {
       seed: run.seed * 101 + run.leg * 17 + 3,
       tier: L.tier,
       kind: L.kind,
-      bossType: run.seed % 2 ? "maw" : "crown",
+      bossType: BOSSES[run.seed % 3],
       pilot: run.pilot,
       vehicle: run.vehicle,
       build: run.build,
@@ -364,7 +396,7 @@
       legName: L.name,
       weather: L.weather || null,
       ally: run.build.ally || null,
-      heat: run.heat || 0,
+      heat: Math.min(5, (run.heat || 0) + (L.heat || 0)),
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,
     };
@@ -383,6 +415,8 @@
       shards: m.shards,
     });
     run.shards += m.shards;
+    const L = legOf(run, run.leg);
+    if (m.won && L.bonus) run.shards += L.bonus;
     run.next = {};
     if (!m.won) {
       run.over = true;
@@ -585,6 +619,9 @@
     maxHull,
     CARDS,
     LEGS,
+    BOSSES,
+    legOf,
+    road,
     SHOP,
     EVENTS,
     MASTERY,

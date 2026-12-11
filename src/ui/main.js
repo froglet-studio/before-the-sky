@@ -116,6 +116,13 @@
         saveRun();
         menu.haven(run, havenOf);
       },
+      road(i) {
+        if (!run || !run.offer) return;
+        TO.Run.road(run, i);
+        audio.sfx("switch", 0.5, 1.1);
+        saveRun();
+        menu.haven(run, havenOf);
+      },
       buy(k) {
         if (!run || !run.offer || !TO.Run.buy(run, k))
           return audio.sfx("switch", 0.5, 0.7);

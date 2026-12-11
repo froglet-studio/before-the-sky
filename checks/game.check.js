@@ -55,7 +55,8 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
 }
 // the expedition: five legs (posts, salvage, hunt, posts, a boss). At each haven the autopilot takes the event's
 // first side if it can, mends while under 60% hull, buys a second card when it can, and takes the first card(s).
-function haven(r) {
+function haven(r, hard) {
+  if (hard) TO.Run.road(r, 1);
   if (!TO.Run.resolve(r, 0)) TO.Run.resolve(r, 1);
   while (r.hull < 0.6 * TO.Run.maxHull(r) && TO.Run.buy(r, "mend"));
   TO.Run.buy(r, "second");
@@ -64,7 +65,7 @@ function haven(r) {
 let shards = 0,
   havens = 0;
 const EXP = Math.max(4, Math.round(SEEDS * 0.8));
-function expedition(pilot, seeds, heat) {
+function expedition(pilot, seeds, heat, hard) {
   let won = 0;
   for (let s = 1; s <= seeds; s++) {
     const r = TO.Run.make({ pilot, seed: s, heat });
@@ -76,12 +77,15 @@ function expedition(pilot, seeds, heat) {
         TO.Mission.step(m, TO.Bot.input(bot, m, DT), DT);
       TO.Run.finish(r, m);
       if (!r.over) {
-        shards += r.shards;
-        havens++;
+        if (!hard) {
+          // the usual road's economy: the hard road's bonus shards are its own reward
+          shards += r.shards;
+          havens++;
+        }
         // the run stays plain data through a haven
         if (JSON.stringify(JSON.parse(JSON.stringify(r))) !== JSON.stringify(r))
           say(false, "run is not plain data");
-        haven(r);
+        haven(r, hard);
       }
     }
     if (r.won) won++;
@@ -95,6 +99,17 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
   say(
     w >= 0.2 && w <= 0.85,
     `${pilot} expedition: ${Math.round(w * 100)}% won (floor 20–85%, stretch 35–65%)${w >= 0.35 && w <= 0.65 ? " stretch met" : ""}`,
+  );
+}
+// the hard road at every fork: still winnable, and no easier than the usual way
+{
+  const H = Math.max(2, Math.round(EXP / 2));
+  let hard = 0;
+  for (const pilot of Object.keys(TO.Mission.PILOTS))
+    hard += expedition(pilot, H, 0, true) / 4;
+  say(
+    hard >= 0.15 && hard <= base + 0.05,
+    `hard road expedition: ${Math.round(hard * 100)}% won vs ${Math.round(base * 100)}% the usual way (floor: 15% or more, and no more than 5 points over)`,
   );
 }
 // heat 3: tougher foes, three elites a leg, a shorter day. It should be clearly harder, and still winnable

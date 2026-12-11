@@ -334,3 +334,11 @@ A new bar: the autopilot's median wave per pilot must fall between 4 and 30. Fir
 ## Round 32: sound that follows the play
 
 Each link of a combo (from the second on, guns aside) now plays a note a step higher on a pentatonic scale, an octave every five links, louder on every eighth link when the combo mints an Omni die, so a long chain audibly climbs. Under a quarter hull a low double heartbeat thumps once a second. A survival wave lands with the big drum, and a returning mend cache chimes. All synthesised in the page, so the offline build needs no new files. I have not heard these; they are built to the same envelope as the existing ticks and drums and need a listen.
+
+## Round 33: the road forks
+
+Before legs 2, 3 and 4 the haven shows a fork: the usual way, or a harder road that pays shards when crossed. The Glass Flats (tier 3 signal posts in a storm, +8), the Pilgrim Road (a tier 3 convoy at heat +1, +10), the Crystal Wastes (a tier 3 nest hunt in a quake at heat +1, +12). The pick is kept in the run (`run.road`), the expedition screen names the legs actually driven, and boss legs now draw from all three bosses (the expedition had been choosing only between the Maw and the Stormcrown).
+
+A new bar: the hard road at every fork must still be winnable (15% or more) and no easier than the usual way. It failed on the first try at 78% against 59%, because the first hard roads were easier kinds at the same tier. Moving them to tier 3, two with heat +1: 31% against 59%. The shard bar now measures the usual road only, since the hard road's bonus is its own reward.
+
+What died: a fork between two equal roads with different scenery. A choice with nothing at stake is not a choice.
