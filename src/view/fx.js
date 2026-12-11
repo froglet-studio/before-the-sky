@@ -7,7 +7,7 @@
      fx.bolt(a, b, colour)                                               a jagged lightning line
      fx.step(dt)                                                         age everything */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const THREE = g.THREE;
 
@@ -44,10 +44,10 @@
     const size = new Float32Array(n);
     const alpha = new Float32Array(n);
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aColour', new THREE.BufferAttribute(col, 3));
-    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aColour", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    geo.setAttribute("aAlpha", new THREE.BufferAttribute(alpha, 1));
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -60,21 +60,39 @@
     pts.frustumCulled = false;
     scene.add(pts);
     const P = [];
-    for (let i = 0; i < n; i++) P.push({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 1, s1: 1, a: 1, r: 1, g: 1, b: 1, grav: 0, drag: 0 });
+    for (let i = 0; i < n; i++)
+      P.push({
+        life: 0,
+        max: 1,
+        x: 0,
+        y: 0,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        s0: 1,
+        s1: 1,
+        a: 1,
+        r: 1,
+        g: 1,
+        b: 1,
+        grav: 0,
+        drag: 0,
+      });
     let next = 0;
     const c = new THREE.Color();
     return {
       emit(x, y, z, o) {
         o = o || {};
         const count = o.n || 10;
-        c.set(o.colour || '#ffffff');
+        c.set(o.colour || "#ffffff");
         for (let k = 0; k < count; k++) {
           const p = P[next];
           next = (next + 1) % n;
           const sp = (o.speed || 6) * (0.4 + Math.random() * 0.6);
           const th = Math.random() * Math.PI * 2;
           const up = o.up == null ? 0.5 : o.up;
-          const ph = Math.acos(1 - Math.random() * (1 + up)) ;
+          const ph = Math.acos(1 - Math.random() * (1 + up));
           const dir = o.dir;
           let vx = Math.sin(ph) * Math.cos(th);
           let vy = Math.cos(ph);
@@ -146,7 +164,16 @@
     ringGeo.rotateX(-Math.PI / 2);
     const rings = [];
     for (let i = 0; i < 24; i++) {
-      const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(
+        ringGeo,
+        new THREE.MeshBasicMaterial({
+          color: "#ffffff",
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
       m.visible = false;
       scene.add(m);
       rings.push({ m, life: 0, max: 1, r0: 1, r1: 10 });
@@ -156,8 +183,19 @@
     const bolts = [];
     for (let i = 0; i < 8; i++) {
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3));
-      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(new Float32Array(24 * 3), 3),
+      );
+      const line = new THREE.Line(
+        geo,
+        new THREE.LineBasicMaterial({
+          color: "#ffffff",
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       line.visible = false;
       line.frustumCulled = false;
       scene.add(line);
@@ -169,7 +207,15 @@
     beamGeo.translate(0, 0, 0.5);
     const beams = [];
     for (let i = 0; i < 40; i++) {
-      const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const m = new THREE.Mesh(
+        beamGeo,
+        new THREE.MeshBasicMaterial({
+          color: "#ffffff",
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       m.visible = false;
       m.frustumCulled = false;
       scene.add(m);
@@ -187,7 +233,11 @@
         const t = i / 23;
         const off = i === 0 || i === 23 ? 0 : len * 0.06;
         arr[i * 3] = ax + (bx - ax) * t + (Math.random() - 0.5) * off;
-        arr[i * 3 + 1] = ay + (by - ay) * t + (Math.random() - 0.5) * off + Math.sin(t * Math.PI) * len * 0.12;
+        arr[i * 3 + 1] =
+          ay +
+          (by - ay) * t +
+          (Math.random() - 0.5) * off +
+          Math.sin(t * Math.PI) * len * 0.12;
         arr[i * 3 + 2] = az + (bz - az) * t + (Math.random() - 0.5) * off;
       }
       B.line.geometry.attributes.position.needsUpdate = true;
@@ -200,7 +250,7 @@
         const R = rings[ri];
         ri = (ri + 1) % rings.length;
         R.m.position.set(x, y + 0.3, z);
-        R.m.material.color.set(o.colour || '#ffffff');
+        R.m.material.color.set(o.colour || "#ffffff");
         R.max = R.life = o.life || 0.6;
         R.r0 = o.r0 || 1;
         R.r1 = o.r1 || 12;
@@ -212,7 +262,7 @@
         B.a = a;
         B.b = b;
         B.life = 0.35;
-        B.line.material.color.set(colour || '#fff2a8');
+        B.line.material.color.set(colour || "#fff2a8");
         B.line.visible = true;
         jag(B);
       },
@@ -228,7 +278,7 @@
         B.m.lookAt(tmpB);
         B.w = o.width || 0.12;
         B.m.scale.set(B.w, B.w, len);
-        B.m.material.color.set(o.colour || '#ffffff');
+        B.m.material.color.set(o.colour || "#ffffff");
         B.max = B.life = o.life || 0.08;
         B.m.visible = true;
       },
@@ -273,4 +323,4 @@
   }
 
   TO.Fx = { make };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

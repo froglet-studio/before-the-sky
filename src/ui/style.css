@@ -1,13 +1,13 @@
 /* Tumult: Overland — the page. Chakra Petch for the instruments, Cinzel for the drum's words. */
 @font-face {
-  font-family: 'Chakra Petch';
-  src: url('assets/fonts/ChakraPetch-SemiBold.woff2') format('woff2');
+  font-family: "Chakra Petch";
+  src: url("assets/fonts/ChakraPetch-SemiBold.woff2") format("woff2");
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Cinzel';
-  src: url('assets/fonts/Cinzel-Bold.woff2') format('woff2');
+  font-family: "Cinzel";
+  src: url("assets/fonts/Cinzel-Bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -38,7 +38,10 @@ body {
   overflow: hidden;
   background: #120c22;
   color: var(--ink);
-  font: 600 14px/1.4 'Chakra Petch', system-ui, sans-serif;
+  font:
+    600 14px/1.4 "Chakra Petch",
+    system-ui,
+    sans-serif;
   user-select: none;
 }
 #view {
@@ -67,7 +70,9 @@ b {
   line-height: 0.9;
 }
 .logo-main {
-  font: 700 clamp(56px, 11vw, 148px) 'Cinzel', serif;
+  font:
+    700 clamp(56px, 11vw, 148px) "Cinzel",
+    serif;
   letter-spacing: 0.08em;
   background: linear-gradient(180deg, #fff6e6 10%, #ffc98a 55%, #e26a4a 100%);
   -webkit-background-clip: text;
@@ -76,7 +81,7 @@ b {
   filter: drop-shadow(0 4px 22px rgba(255, 120, 60, 0.45));
 }
 .logo-sub {
-  font: 600 clamp(16px, 2.6vw, 30px) 'Chakra Petch';
+  font: 600 clamp(16px, 2.6vw, 30px) "Chakra Petch";
   letter-spacing: 0.9em;
   margin-right: -0.9em;
   color: var(--cy);
@@ -109,7 +114,7 @@ b {
 
 /* ── buttons ── */
 .btn {
-  font: 600 15px 'Chakra Petch';
+  font: 600 15px "Chakra Petch";
   letter-spacing: 0.06em;
   color: var(--ink);
   background: rgba(255, 255, 255, 0.07);
@@ -118,7 +123,10 @@ b {
   padding: 10px 20px;
   cursor: pointer;
   text-transform: uppercase;
-  transition: background 0.15s, transform 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    transform 0.15s,
+    border-color 0.15s;
 }
 .btn:hover {
   background: rgba(255, 255, 255, 0.16);
@@ -141,7 +149,7 @@ b {
   font-size: 12px;
 }
 kbd {
-  font: 600 12px 'Chakra Petch';
+  font: 600 12px "Chakra Petch";
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -164,7 +172,12 @@ kbd {
   padding: 24px 16px;
 }
 .menu.title {
-  background: linear-gradient(180deg, rgba(18, 12, 34, 0.25), rgba(18, 12, 34, 0) 40%, rgba(18, 12, 34, 0.7));
+  background: linear-gradient(
+    180deg,
+    rgba(18, 12, 34, 0.25),
+    rgba(18, 12, 34, 0) 40%,
+    rgba(18, 12, 34, 0.7)
+  );
 }
 .menu.pick,
 .menu.brief,
@@ -204,7 +217,9 @@ kbd {
   color: rgba(255, 255, 255, 0.55);
 }
 h2 {
-  font: 700 28px 'Cinzel', serif;
+  font:
+    700 28px "Cinzel",
+    serif;
   margin: 0 0 14px;
   letter-spacing: 0.04em;
   text-align: center;
@@ -232,14 +247,19 @@ h2 {
   padding: 0;
   cursor: pointer;
   min-height: 300px;
-  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .pilot:hover {
   transform: translateY(-3px);
 }
 .pilot.on {
   border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--gold), 0 10px 40px rgba(255, 198, 90, 0.25);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 10px 40px rgba(255, 198, 90, 0.25);
 }
 .pilot-scene {
   height: 92px;
@@ -264,7 +284,9 @@ h2 {
   gap: 4px;
 }
 .pilot-name {
-  font: 700 22px 'Cinzel', serif;
+  font:
+    700 22px "Cinzel",
+    serif;
 }
 .pilot-title {
   color: var(--dim);
@@ -316,7 +338,9 @@ h2 {
   gap: 2px;
 }
 .tier b {
-  font: 700 18px 'Cinzel', serif;
+  font:
+    700 18px "Cinzel",
+    serif;
 }
 .tier span {
   font-size: 12px;
@@ -341,7 +365,9 @@ h2 {
   color: var(--dim);
 }
 .country-n {
-  font: 700 20px 'Cinzel', serif;
+  font:
+    700 20px "Cinzel",
+    serif;
 }
 .pick-btns,
 .end-btns,
@@ -435,12 +461,14 @@ h2 {
   font-size: 12px;
   color: var(--dim);
 }
-input[type='range'] {
+input[type="range"] {
   accent-color: var(--gold);
   width: 150px;
 }
 .end-head {
-  font: 700 clamp(30px, 6vw, 56px) 'Cinzel', serif;
+  font:
+    700 clamp(30px, 6vw, 56px) "Cinzel",
+    serif;
   letter-spacing: 0.06em;
   text-align: center;
 }
@@ -577,7 +605,9 @@ input[type='range'] {
   top: 26px;
   left: 0;
   right: 0;
-  font: 700 40px 'Cinzel', serif;
+  font:
+    700 40px "Cinzel",
+    serif;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 .hud-beat.late .beat-num {
@@ -642,7 +672,9 @@ input[type='range'] {
   border: 2px solid rgba(255, 255, 255, 0.6);
 }
 .hull-name {
-  font: 700 16px 'Cinzel', serif;
+  font:
+    700 16px "Cinzel",
+    serif;
 }
 .hull-bar {
   position: relative;
@@ -772,7 +804,10 @@ input[type='range'] {
   padding: 6px 4px;
   text-align: center;
   opacity: 0.38;
-  transition: opacity 0.15s, transform 0.15s, box-shadow 0.15s;
+  transition:
+    opacity 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
   backdrop-filter: blur(4px);
 }
 .cast.ready {
@@ -860,14 +895,18 @@ input[type='range'] {
   text-align: center;
   opacity: 0;
   transform: scale(0.9);
-  transition: opacity 0.2s, transform 0.2s;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
 }
 .hud-banner.show {
   opacity: 1;
   transform: none;
 }
 .b-main {
-  font: 700 46px 'Cinzel', serif;
+  font:
+    700 46px "Cinzel",
+    serif;
   letter-spacing: 0.08em;
   text-shadow: 0 3px 16px rgba(0, 0, 0, 0.7);
 }
@@ -916,7 +955,9 @@ input[type='range'] {
   padding: 10px 14px;
   font-size: 14px;
   opacity: 0;
-  transition: opacity 0.3s, transform 0.3s;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
   box-shadow: 0 0 24px rgba(94, 230, 255, 0.25);
 }
 .hud-hint.show {
@@ -927,13 +968,21 @@ input[type='range'] {
   position: absolute;
   inset: 0;
   opacity: 0;
-  background: radial-gradient(ellipse at center, transparent 50%, rgba(255, 30, 50, 0.55));
+  background: radial-gradient(
+    ellipse at center,
+    transparent 50%,
+    rgba(255, 30, 50, 0.55)
+  );
 }
 .hud.focusing::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 45%, rgba(120, 60, 200, 0.35));
+  background: radial-gradient(
+    ellipse at center,
+    transparent 45%,
+    rgba(120, 60, 200, 0.35)
+  );
 }
 .el-chip {
   margin-left: 4px;
@@ -1012,7 +1061,7 @@ body.touch .hud .cast {
   align-items: flex-end;
 }
 .t-btn {
-  font: 600 13px 'Chakra Petch';
+  font: 600 13px "Chakra Petch";
   color: var(--ink);
   text-transform: uppercase;
   border-radius: 50%;
@@ -1047,7 +1096,7 @@ body.touch .hud .cast {
   border: 1px solid var(--line);
   background: rgba(14, 10, 26, 0.5);
   color: var(--ink);
-  font: 600 13px 'Chakra Petch';
+  font: 600 13px "Chakra Petch";
 }
 body.touch .hud-hint {
   display: none;
@@ -1183,21 +1232,62 @@ body.touch .hud-hint {
 }
 
 /* round 1: gamepad prompts, minted dice, focus */
-.pb-A { background: #3fae4a !important; color: #fff; }
-.pb-B { background: #d0453a !important; color: #fff; }
-.pb-X { background: #2f74d0 !important; color: #fff; }
-.pb-Y { background: #d8a82a !important; color: #1a1206; }
-.cast-key .pb { border-radius: 50% !important; padding: 0 6px !important; }
-.cast-key .pb-LB, .cast-key .pb-RB { border-radius: 4px !important; }
+.pb-A {
+  background: #3fae4a !important;
+  color: #fff;
+}
+.pb-B {
+  background: #d0453a !important;
+  color: #fff;
+}
+.pb-X {
+  background: #2f74d0 !important;
+  color: #fff;
+}
+.pb-Y {
+  background: #d8a82a !important;
+  color: #1a1206;
+}
+.cast-key .pb {
+  border-radius: 50% !important;
+  padding: 0 6px !important;
+}
+.cast-key .pb-LB,
+.cast-key .pb-RB {
+  border-radius: 4px !important;
+}
 .die.minted {
   border-color: #fff3cc;
-  box-shadow: 0 0 10px rgba(255, 230, 160, 0.8), inset 0 0 8px rgba(255, 255, 255, 0.4);
+  box-shadow:
+    0 0 10px rgba(255, 230, 160, 0.8),
+    inset 0 0 8px rgba(255, 255, 255, 0.4);
   animation: shimmer 1.2s ease-in-out infinite alternate;
 }
-@keyframes shimmer { from { filter: brightness(1); } to { filter: brightness(1.5); } }
-.btn:focus, .pilot:focus, .tier:focus { outline: 3px solid var(--cy); outline-offset: 2px; }
-.hud-banner.trick .b-main { font-size: 34px; color: #b8ff7a; }
-.pilot-veh { font: 700 15px 'Cinzel', serif; color: var(--cy); margin-top: 4px; }
+@keyframes shimmer {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.5);
+  }
+}
+.btn:focus,
+.pilot:focus,
+.tier:focus {
+  outline: 3px solid var(--cy);
+  outline-offset: 2px;
+}
+.hud-banner.trick .b-main {
+  font-size: 34px;
+  color: #b8ff7a;
+}
+.pilot-veh {
+  font:
+    700 15px "Cinzel",
+    serif;
+  color: var(--cy);
+  margin-top: 4px;
+}
 
 /* round 3: the gun's heat and the cast buffs */
 .gun-row {
@@ -1251,10 +1341,18 @@ body.touch .hud-hint {
   border: 1px solid currentColor;
   background: rgba(0, 0, 0, 0.35);
 }
-.buff.el-M { color: var(--M); }
-.buff.el-C { color: var(--C); }
-.buff.el-S { color: var(--S); }
-.buff.el-T { color: var(--T); }
+.buff.el-M {
+  color: var(--M);
+}
+.buff.el-C {
+  color: var(--C);
+}
+.buff.el-S {
+  color: var(--S);
+}
+.buff.el-T {
+  color: var(--T);
+}
 
 /* round 4: the haven and the expedition */
 .haven {
@@ -1308,19 +1406,36 @@ body.touch .hud-hint {
   text-align: left;
   border-radius: 16px;
   padding: 18px 16px 16px;
-  background: linear-gradient(160deg, rgba(40, 30, 64, 0.95), rgba(18, 14, 30, 0.95));
+  background: linear-gradient(
+    160deg,
+    rgba(40, 30, 64, 0.95),
+    rgba(18, 14, 30, 0.95)
+  );
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: inherit;
   cursor: pointer;
   font: inherit;
-  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
   --cc: #e8e2f5;
 }
-.card.el-M { --cc: var(--M); }
-.card.el-C { --cc: var(--C); }
-.card.el-S { --cc: var(--S); }
-.card.el-T { --cc: var(--T); }
-.card.el-O { --cc: #ffffff; }
+.card.el-M {
+  --cc: var(--M);
+}
+.card.el-C {
+  --cc: var(--C);
+}
+.card.el-S {
+  --cc: var(--S);
+}
+.card.el-T {
+  --cc: var(--T);
+}
+.card.el-O {
+  --cc: #ffffff;
+}
 .card:hover,
 .card:focus {
   transform: translateY(-4px);
@@ -1333,7 +1448,7 @@ body.touch .hud-hint {
   margin-bottom: 8px;
 }
 .card-name {
-  font-family: 'Cinzel', serif;
+  font-family: "Cinzel", serif;
   font-size: 20px;
   color: var(--cc);
   margin-bottom: 6px;
@@ -1387,21 +1502,25 @@ body.touch .hud-hint {
 }
 
 .menu.haven {
-  background: radial-gradient(ellipse at center, rgba(14, 10, 26, 0.72), rgba(8, 6, 16, 0.9));
+  background: radial-gradient(
+    ellipse at center,
+    rgba(14, 10, 26, 0.72),
+    rgba(8, 6, 16, 0.9)
+  );
 }
 
 /* round 5: the boss bar */
 .boss-bar {
   display: none;
   position: absolute;
-  top: 132px;
+  bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
   width: min(520px, 70vw);
   text-align: center;
 }
 .boss-name {
-  font-family: 'Cinzel', serif;
+  font-family: "Cinzel", serif;
   font-size: 18px;
   color: #ffd23a;
   text-shadow: 0 0 12px rgba(255, 180, 40, 0.6);
@@ -1424,7 +1543,11 @@ body.touch .hud-hint {
 .boss-hp i {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(90deg, #8a8aa0 0 10px, #b5b5c8 10px 20px);
+  background: repeating-linear-gradient(
+    90deg,
+    #8a8aa0 0 10px,
+    #b5b5c8 10px 20px
+  );
   transition: width 0.2s;
 }
 .boss-bar.open .boss-hp i {
@@ -1445,7 +1568,9 @@ body.touch .hud-hint {
   font-weight: 800;
   font-size: 18px;
   color: #fff;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.5);
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.6),
+    0 0 10px rgba(0, 0, 0, 0.5);
   white-space: nowrap;
   will-change: transform;
 }
@@ -1464,7 +1589,7 @@ body.touch .hud-hint {
 .num.feat {
   font-size: 20px;
   color: #ffd23a;
-  font-family: 'Cinzel', serif;
+  font-family: "Cinzel", serif;
 }
 .hud-combo {
   position: absolute;
@@ -1473,7 +1598,9 @@ body.touch .hud-hint {
   text-align: right;
   opacity: 0;
   transform: translateX(20px);
-  transition: opacity 0.2s, transform 0.2s;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
 }
 .hud-combo.show {
   opacity: 1;
@@ -1481,7 +1608,7 @@ body.touch .hud-hint {
 }
 .hud-combo b {
   display: block;
-  font-family: 'Cinzel', serif;
+  font-family: "Cinzel", serif;
   font-size: 46px;
   line-height: 1;
   color: #fff;
@@ -1510,7 +1637,7 @@ body.touch .hud-hint {
   top: 18px;
   left: 50%;
   transform: translateX(150px);
-  font-family: 'Cinzel', serif;
+  font-family: "Cinzel", serif;
   font-size: 22px;
   color: #ffe9b0;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
@@ -1526,7 +1653,7 @@ body.touch .hud-hint {
 }
 
 .end-score {
-  font-family: 'Cinzel', serif;
+  font-family: "Cinzel", serif;
   font-size: 44px;
   color: #ffd23a;
   margin: 6px 0 10px;
@@ -1554,10 +1681,18 @@ body.touch .hud-hint {
   text-transform: uppercase;
   --oc: #e8e2f5;
 }
-.od-row.el-M { --oc: var(--M); }
-.od-row.el-C { --oc: var(--C); }
-.od-row.el-S { --oc: var(--S); }
-.od-row.el-T { --oc: var(--T); }
+.od-row.el-M {
+  --oc: var(--M);
+}
+.od-row.el-C {
+  --oc: var(--C);
+}
+.od-row.el-S {
+  --oc: var(--S);
+}
+.od-row.el-T {
+  --oc: var(--T);
+}
 .od-name {
   color: var(--oc);
   min-width: 70px;
@@ -1593,8 +1728,12 @@ body.touch .hud-hint {
   box-shadow: 0 0 10px var(--oc);
 }
 @keyframes odpulse {
-  from { filter: brightness(1); }
-  to { filter: brightness(1.8); }
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.8);
+  }
 }
 
 /* round 8: any pilot in any vehicle */
@@ -1618,7 +1757,7 @@ body.touch .hud-hint {
   position: relative;
 }
 .veh b {
-  font-family: 'Cinzel', serif;
+  font-family: "Cinzel", serif;
   font-size: 15px;
 }
 .veh span,
@@ -1658,13 +1797,25 @@ body.touch .hud-hint {
   inset: -10%;
   pointer-events: none;
   opacity: 0;
-  background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(255, 255, 255, 0.22) 0deg 0.6deg, transparent 0.6deg 7deg);
+  background: repeating-conic-gradient(
+    from 0deg at 50% 52%,
+    rgba(255, 255, 255, 0.22) 0deg 0.6deg,
+    transparent 0.6deg 7deg
+  );
   mask-image: radial-gradient(ellipse at 50% 52%, transparent 38%, #000 75%);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 52%, transparent 38%, #000 75%);
+  -webkit-mask-image: radial-gradient(
+    ellipse at 50% 52%,
+    transparent 38%,
+    #000 75%
+  );
   animation: lines 0.25s steps(3) infinite;
   transition: opacity 0.25s;
 }
 @keyframes lines {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(3deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
 }

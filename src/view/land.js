@@ -7,7 +7,7 @@
 
    The view may use Math.random: nothing it does reaches the sim. */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const THREE = g.THREE;
   const MAX_ZONES = 32;
@@ -34,18 +34,18 @@
 
   const C = (s) => new THREE.Color(s);
   const PAL = {
-    wet: C('#7d6440'),
-    sand: C('#e2bf7a'),
-    grassLo: C('#93ad57'),
-    grassHi: C('#6d9447'),
-    dry: C('#c7a868'),
-    bloom: C('#a68ad6'),
-    rock: C('#a45a3a'),
-    rockDeep: C('#6b3528'),
-    top: C('#d8c9e6'),
-    rim: C('#5d4b72'),
-    scar: C('#3a2a2e'),
-    fresh: C('#b97a4a'),
+    wet: C("#7d6440"),
+    sand: C("#e2bf7a"),
+    grassLo: C("#93ad57"),
+    grassHi: C("#6d9447"),
+    dry: C("#c7a868"),
+    bloom: C("#a68ad6"),
+    rock: C("#a45a3a"),
+    rockDeep: C("#6b3528"),
+    top: C("#d8c9e6"),
+    rim: C("#5d4b72"),
+    scar: C("#3a2a2e"),
+    fresh: C("#b97a4a"),
   };
   const tmp = new THREE.Color();
 
@@ -89,7 +89,8 @@
   function normalAt(land, i, j) {
     const N = land.n;
     const H = land.hts;
-    const at = (a, b) => H[Math.min(N - 1, Math.max(0, b)) * N + Math.min(N - 1, Math.max(0, a))];
+    const at = (a, b) =>
+      H[Math.min(N - 1, Math.max(0, b)) * N + Math.min(N - 1, Math.max(0, a))];
     const dx = (at(i + 1, j) - at(i - 1, j)) / (2 * land.cell);
     const dz = (at(i, j + 1) - at(i, j - 1)) / (2 * land.cell);
     const l = Math.hypot(dx, 1, dz);
@@ -204,11 +205,30 @@
   `;
 
   function groundMaterial(uniforms) {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0 });
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0.0,
+    });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, uniforms);
-      sh.vertexShader = GROUND_VERT + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = GROUND_FRAG + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + GROUND_COLOUR).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += zEm;');
+      sh.vertexShader =
+        GROUND_VERT +
+        sh.vertexShader.replace(
+          "#include <project_vertex>",
+          "#include <project_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+        );
+      sh.fragmentShader =
+        GROUND_FRAG +
+        sh.fragmentShader
+          .replace(
+            "#include <color_fragment>",
+            "#include <color_fragment>\n" + GROUND_COLOUR,
+          )
+          .replace(
+            "#include <emissivemap_fragment>",
+            "#include <emissivemap_fragment>\n  totalEmissiveRadiance += zEm;",
+          );
     };
     return mat;
   }
@@ -235,9 +255,9 @@
         idx[q++] = c;
         idx[q++] = d;
       }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
@@ -270,7 +290,7 @@
         col[k * 3 + 1] = tmp.g;
         col[k * 3 + 2] = tmp.b;
       }
-    for (const name of ['position', 'normal', 'color']) {
+    for (const name of ["position", "normal", "color"]) {
       const at = geo.attributes[name];
       at.updateRange.offset = j0 * N * 3;
       at.updateRange.count = (j1 - j0 + 1) * N * 3;
@@ -293,9 +313,9 @@
     const K = D.length;
     const pos = new Float32Array(R * K * 3);
     const col = new Float32Array(R * K * 3);
-    const near = C('#5d4b72');
-    const far = C('#8b6f9c');
-    const snow = C('#f1e4f0');
+    const near = C("#5d4b72");
+    const far = C("#8b6f9c");
+    const snow = C("#f1e4f0");
     const c = new THREE.Color();
     ring.forEach(([i, j, ox, oz], r) => {
       const x0 = i * land.cell;
@@ -316,15 +336,18 @@
         const x = x0 + dx * d;
         const z = z0 + dz * d;
         const a = Math.atan2(rz, rx);
-        const ridge = vnoise(a * 9 + 3, d / 160) * 0.65 + vnoise(a * 31, d / 60) * 0.35;
+        const ridge =
+          vnoise(a * 9 + 3, d / 160) * 0.65 + vnoise(a * 31, d / 60) * 0.35;
         const climb = Math.pow(TO.clamp(d / 700, 0, 1), 0.7);
-        const h = h0 + climb * (40 + ridge * 230) + (k ? (hash(r, k) - 0.5) * 6 : 0);
+        const h =
+          h0 + climb * (40 + ridge * 230) + (k ? (hash(r, k) - 0.5) * 6 : 0);
         const q = (r * K + k) * 3;
         pos[q] = x;
         pos[q + 1] = h;
         pos[q + 2] = z;
         c.copy(near).lerp(far, TO.clamp(d / 600, 0, 1));
-        if (h > 190 + ridge * 40) c.lerp(snow, TO.clamp((h - 190 - ridge * 40) / 40, 0, 1));
+        if (h > 190 + ridge * 40)
+          c.lerp(snow, TO.clamp((h - 190 - ridge * 40) / 40, 0, 1));
         col[q] = c.r;
         col[q + 1] = c.g;
         col[q + 2] = c.b;
@@ -340,12 +363,20 @@
       }
     }
     let geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
     geo.setIndex(idx);
     geo = geo.toNonIndexed(); // faceted: the mountains are deliberately low-poly
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        flatShading: true,
+        roughness: 1,
+        side: THREE.DoubleSide,
+      }),
+    );
     mesh.receiveShadow = false;
     return mesh;
   }
@@ -354,30 +385,41 @@
   function buildWater(land, uniforms) {
     const geo = new THREE.PlaneGeometry(2400, 2400, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: '#1c7f8c', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.72 });
+    const mat = new THREE.MeshStandardMaterial({
+      color: "#1c7f8c",
+      roughness: 0.12,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.72,
+    });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uniforms.uTime;
-      sh.vertexShader = 'varying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.vertexShader =
+        "varying vec3 vWorld;\n" +
+        sh.vertexShader.replace(
+          "#include <project_vertex>",
+          "#include <project_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+        );
       sh.fragmentShader =
-        'varying vec3 vWorld;\nuniform float uTime;\n' +
+        "varying vec3 vWorld;\nuniform float uTime;\n" +
         sh.fragmentShader
           .replace(
-            '#include <normal_fragment_maps>',
+            "#include <normal_fragment_maps>",
             `#include <normal_fragment_maps>
             {
               vec2 p = vWorld.xz;
               float a = sin(p.x * 0.35 + uTime * 1.3) + sin(p.y * 0.42 - uTime * 1.1) + sin((p.x + p.y) * 0.9 + uTime * 2.1) * 0.4;
               float b = cos(p.x * 0.31 - uTime * 0.9) + cos(p.y * 0.38 + uTime * 1.4) + cos((p.x - p.y) * 1.1 - uTime * 1.7) * 0.4;
               normal = normalize(normal + (viewMatrix * vec4(a * 0.06, 0.0, b * 0.06, 0.0)).xyz);
-            }`
+            }`,
           )
           .replace(
-            '#include <emissivemap_fragment>',
+            "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
             {
               float glint = pow(max(0.0, sin(vWorld.x * 2.1 + uTime * 2.0) * sin(vWorld.z * 1.9 - uTime * 1.6)), 30.0);
               totalEmissiveRadiance += vec3(0.5, 0.85, 0.95) * glint * 0.08;
-            }`
+            }`,
           );
     };
     const mesh = new THREE.Mesh(geo, mat);
@@ -450,11 +492,18 @@
       uSun: { value: sun.clone() },
       uPlanet: { value: new THREE.Vector3(-0.55, 0.32, -0.75) },
       uTime: { value: 0 },
-      uZen: { value: lin('#1a1238') },
-      uMid: { value: lin('#6a4b8c') },
-      uHor: { value: lin('#f2a37c') },
+      uZen: { value: lin("#1a1238") },
+      uMid: { value: lin("#6a4b8c") },
+      uHor: { value: lin("#f2a37c") },
     };
-    const mat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms, side: THREE.BackSide, depthWrite: false, fog: false });
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SKY_VERT,
+      fragmentShader: SKY_FRAG,
+      uniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(3000, 48, 24), mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = -1;
@@ -463,9 +512,13 @@
 
   function make(scene, land, sun) {
     const uniforms = {
-      uZones: { value: Array.from({ length: MAX_ZONES }, () => new THREE.Vector4()) },
+      uZones: {
+        value: Array.from({ length: MAX_ZONES }, () => new THREE.Vector4()),
+      },
       uZoneN: { value: 0 },
-      uPosts: { value: Array.from({ length: MAX_POSTS }, () => new THREE.Vector4()) },
+      uPosts: {
+        value: Array.from({ length: MAX_POSTS }, () => new THREE.Vector4()),
+      },
       uPostN: { value: 0 },
       uFill: { value: 0 },
       uTime: { value: 0 },
@@ -478,7 +531,17 @@
     const sky = buildSky(sun);
     scene.add(ground, skirt, water, sky);
     land.dirty = null;
-    const KIND = { biter: 1, leaper: 1, stinger: 2, furrow: 2, brute: 3, shellback: 3, maw: 3 };
+    const KIND = {
+      biter: 1,
+      leaper: 1,
+      stinger: 2,
+      furrow: 2,
+      cage: 2,
+      brute: 3,
+      shellback: 3,
+      maw: 3,
+      dive: 3,
+    };
     let flash = 0;
     return {
       ground,
@@ -508,15 +571,32 @@
         let n = 0;
         for (const z of zs) {
           if (n >= MAX_ZONES) break;
-          uniforms.uZones.value[n++].set(z.x, z.z, z.r, (KIND[z.kind] || 1) + (z.planted ? 10 : 0));
+          uniforms.uZones.value[n++].set(
+            z.x,
+            z.z,
+            z.r,
+            (KIND[z.kind] || 1) + (z.planted ? 10 : 0),
+          );
         }
         uniforms.uZoneN.value = n;
         const beat = m.beat.t / TO.Mission.BEAT;
-        uniforms.uFill.value = m.beat.planted ? TO.clamp((beat - TO.Mission.PLANT) / (1 - TO.Mission.PLANT), 0, 1) : 0;
+        uniforms.uFill.value = m.beat.planted
+          ? TO.clamp((beat - TO.Mission.PLANT) / (1 - TO.Mission.PLANT), 0, 1)
+          : 0;
         let pn = 0;
         for (const p of m.posts) {
-          if (pn >= MAX_POSTS || (p.kind !== 'post' && p.kind !== 'cache') || (p.kind === 'cache' && p.lit)) continue;
-          uniforms.uPosts.value[pn++].set(p.x, p.z, p.kind === 'cache' ? 6 : TO.Mission.POST_R + m.build.reach, p.lit ? 1 : 0);
+          if (
+            pn >= MAX_POSTS ||
+            (p.kind !== "post" && p.kind !== "cache") ||
+            (p.kind === "cache" && p.lit)
+          )
+            continue;
+          uniforms.uPosts.value[pn++].set(
+            p.x,
+            p.z,
+            p.kind === "cache" ? 6 : TO.Mission.POST_R + m.build.reach,
+            p.lit ? 1 : 0,
+          );
         }
         uniforms.uPostN.value = pn;
       },
@@ -524,4 +604,4 @@
   }
 
   TO.LandView = { make };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

@@ -6,17 +6,31 @@
      H.banner(text, sub, kind)
      H.hint(text)        a short first-time hint (each shown once per browser) */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const I = () => TO.Icons;
 
   const CAST_KEYS = [
-    { a: 'hop', key: 'Space', pad: 'A', el: null, name: 'Hop', text: 'Jump. One hop a beat: time it to the drum and the marks pass under you.' },
-    { a: 'boost', key: 'Shift', pad: 'RB', el: 'A', name: 'Boost', text: '2.5 s of thrust. Costs 1 AP.' },
-    { a: 'M', key: '1', pad: 'Y', el: 'M', name: 'Upheaval' },
-    { a: 'C', key: '2', pad: 'X', el: 'C', name: 'Arc' },
-    { a: 'S', key: '3', pad: 'B', el: 'S', name: 'Fold' },
-    { a: 'T', key: '4', pad: 'LB', el: 'T', name: 'Still' },
+    {
+      a: "hop",
+      key: "Space",
+      pad: "A",
+      el: null,
+      name: "Hop",
+      text: "Jump. One hop a beat: time it to the drum and the marks pass under you.",
+    },
+    {
+      a: "boost",
+      key: "Shift",
+      pad: "RB",
+      el: "A",
+      name: "Boost",
+      text: "2.5 s of thrust. Costs 1 AP.",
+    },
+    { a: "M", key: "1", pad: "Y", el: "M", name: "Upheaval" },
+    { a: "C", key: "2", pad: "X", el: "C", name: "Arc" },
+    { a: "S", key: "3", pad: "B", el: "S", name: "Fold" },
+    { a: "T", key: "4", pad: "LB", el: "T", name: "Still" },
   ];
 
   function make(root, view) {
@@ -35,7 +49,7 @@
         </div>
         <canvas class="hud-mini" id="hMini" width="180" height="180"></canvas>
       </div>
-      <div class="boss-bar" id="hBoss"><div class="boss-name">The Maw <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
+      <div class="boss-bar" id="hBoss"><div class="boss-name"><b id="hBossName">The Maw</b> <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
       <div class="hud-markers" id="hMarkers"></div>
       <div class="hud-nums" id="hNums"></div>
       <div class="hud-combo" id="hCombo"><b></b><span>combo</span><i></i></div>
@@ -63,43 +77,47 @@
       <div class="hud-vignette" id="hVig"></div>
       <div class="hud-speed" id="hLines"></div>
     `;
-    const $ = (id) => root.querySelector('#' + id);
+    const $ = (id) => root.querySelector("#" + id);
     const el = {
-      gunName: $('hGunName'),
-      lines: $('hLines'),
-      od: $('hOd'),
-      nums: $('hNums'),
-      combo: $('hCombo'),
-      score: $('hScore'),
-      boss: $('hBoss'),
-      bossFill: $('hBossFill'),
-      shield: $('hShield'),
-      heat: $('hHeat'),
-      buffs: $('hBuffs'),
-      posts: $('hPosts'),
-      arc: $('hArc'),
-      plantTick: $('hPlantTick'),
-      clock: $('hClock'),
-      beat: $('hBeat'),
-      focus: $('hFocus'),
-      mini: $('hMini'),
-      markers: $('hMarkers'),
-      banner: $('hBanner'),
-      hint: $('hHint'),
-      face: $('hFace'),
-      name: $('hName'),
-      hullFill: $('hHullFill'),
-      hullNum: $('hHullNum'),
-      speed: $('hSpeed'),
-      air: $('hAir'),
-      dice: $('hDice'),
-      pool: $('hPool'),
-      casts: $('hCasts'),
-      vig: $('hVig'),
+      gunName: $("hGunName"),
+      lines: $("hLines"),
+      od: $("hOd"),
+      nums: $("hNums"),
+      combo: $("hCombo"),
+      score: $("hScore"),
+      boss: $("hBoss"),
+      bossFill: $("hBossFill"),
+      shield: $("hShield"),
+      bossName: $("hBossName"),
+      heat: $("hHeat"),
+      buffs: $("hBuffs"),
+      posts: $("hPosts"),
+      arc: $("hArc"),
+      plantTick: $("hPlantTick"),
+      clock: $("hClock"),
+      beat: $("hBeat"),
+      focus: $("hFocus"),
+      mini: $("hMini"),
+      markers: $("hMarkers"),
+      banner: $("hBanner"),
+      hint: $("hHint"),
+      face: $("hFace"),
+      name: $("hName"),
+      hullFill: $("hHullFill"),
+      hullNum: $("hHullNum"),
+      speed: $("hSpeed"),
+      air: $("hAir"),
+      dice: $("hDice"),
+      pool: $("hPool"),
+      casts: $("hCasts"),
+      vig: $("hVig"),
     };
     // the plant tick sits at 65% of the way round
     const pa = TO.Mission.PLANT * Math.PI * 2;
-    el.plantTick.setAttribute('transform', `rotate(${(pa * 180) / Math.PI} 60 60)`);
+    el.plantTick.setAttribute(
+      "transform",
+      `rotate(${(pa * 180) / Math.PI} 60 60)`,
+    );
 
     el.casts.innerHTML = CAST_KEYS.map((k) => {
       const C = TO.Mission.CASTS[k.a];
@@ -109,13 +127,13 @@
         ${k.el ? I().icon(k.el, 22) : '<svg class="ico" width="22" height="22" viewBox="0 0 24 24"><path fill="#b8ff7a" d="M12 2 20 12h-5v9H9v-9H4z"/></svg>'}
         <div class="cast-name">${k.name}</div>
       </div>`;
-    }).join('');
-    const castEls = Array.from(el.casts.querySelectorAll('.cast'));
+    }).join("");
+    const castEls = Array.from(el.casts.querySelectorAll(".cast"));
 
     let m = null;
     let miniBase = null;
-    let lastDice = '';
-    let lastPosts = '';
+    let lastDice = "";
+    let lastPosts = "";
     let bannerT = 0;
     let hintT = 0;
     let vig = 0;
@@ -124,10 +142,10 @@
     let hullShown = -1;
 
     function buildMini(land) {
-      const c = document.createElement('canvas');
+      const c = document.createElement("canvas");
       c.width = 128;
       c.height = 128;
-      const x = c.getContext('2d');
+      const x = c.getContext("2d");
       const img = x.createImageData(128, 128);
       for (let j = 0; j < 128; j++)
         for (let i = 0; i < 128; i++) {
@@ -159,38 +177,39 @@
       el.face.src = `assets/pilots/${P.art}.jpg`;
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
       el.gunName.textContent = TO.Mission.GUNS[m.vehicle].name;
-      el.od.querySelector('.od-name').textContent = TO.Mission.OVERDRIVES[P.el].name;
-      el.od.className = 'od-row el-' + P.el;
+      el.od.querySelector(".od-name").textContent =
+        TO.Mission.OVERDRIVES[P.el].name;
+      el.od.className = "od-row el-" + P.el;
       miniBase = buildMini(m.land);
-      lastDice = '';
-      lastPosts = '';
+      lastDice = "";
+      lastPosts = "";
       hullShown = -1;
-      el.markers.innerHTML = '';
-      el.nums.innerHTML = '';
+      el.markers.innerHTML = "";
+      el.nums.innerHTML = "";
       odTold = false;
       nums.length = 0;
       markerEls = m.posts.map(() => {
-        const d = document.createElement('div');
-        d.className = 'marker';
-        d.innerHTML = '<i></i><span></span>';
+        const d = document.createElement("div");
+        d.className = "marker";
+        d.innerHTML = "<i></i><span></span>";
         el.markers.appendChild(d);
         return d;
       });
-      arrowEl = document.createElement('div');
-      arrowEl.className = 'edge-arrow';
-      arrowEl.innerHTML = '<i></i><span></span>';
+      arrowEl = document.createElement("div");
+      arrowEl.className = "edge-arrow";
+      arrowEl.innerHTML = "<i></i><span></span>";
       el.markers.appendChild(arrowEl);
     }
 
     function banner(main, sub, kind) {
-      el.banner.querySelector('.b-main').textContent = main || '';
-      el.banner.querySelector('.b-sub').textContent = sub || '';
-      el.banner.className = 'hud-banner show ' + (kind || '');
-      bannerT = kind === 'big' ? 2.2 : 1.4;
+      el.banner.querySelector(".b-main").textContent = main || "";
+      el.banner.querySelector(".b-sub").textContent = sub || "";
+      el.banner.className = "hud-banner show " + (kind || "");
+      bannerT = kind === "big" ? 2.2 : 1.4;
     }
     const seenHints = (() => {
       try {
-        return JSON.parse(localStorage.getItem('overland_hints') || '{}');
+        return JSON.parse(localStorage.getItem("overland_hints") || "{}");
       } catch (e) {
         return {};
       }
@@ -206,12 +225,12 @@
         return true;
       }
       try {
-        localStorage.setItem('overland_hints', JSON.stringify(seenHints));
+        localStorage.setItem("overland_hints", JSON.stringify(seenHints));
       } catch (e) {
         /* fine */
       }
       el.hint.innerHTML = text;
-      el.hint.classList.add('show');
+      el.hint.classList.add("show");
       hintT = 6.5;
       return true;
     }
@@ -219,7 +238,8 @@
     // floating numbers over what was hit: one per foe, gathered while hits keep coming
     const nums = [];
     function num(e, text, cls) {
-      let n = e.id && nums.find((x) => x.id === e.id && x.age < 0.3 && x.cls === cls);
+      let n =
+        e.id && nums.find((x) => x.id === e.id && x.age < 0.3 && x.cls === cls);
       if (n) {
         n.v += e.n;
         n.el.textContent = n.v >= 1 ? Math.round(n.v) : n.v.toFixed(1);
@@ -230,28 +250,42 @@
         const old = nums.shift();
         old.el.remove();
       }
-      const d = document.createElement('div');
-      d.className = 'num ' + (cls || '');
+      const d = document.createElement("div");
+      d.className = "num " + (cls || "");
       d.textContent = text;
       el.nums.appendChild(d);
-      nums.push({ id: e.id, v: e.n, el: d, age: 0, x: e.x, y: (e.y || m.land.h(e.x, e.z)) + 2.5, z: e.z, cls, dx: (Math.random() - 0.5) * 30 });
+      nums.push({
+        id: e.id,
+        v: e.n,
+        el: d,
+        age: 0,
+        x: e.x,
+        y: (e.y || m.land.h(e.x, e.z)) + 2.5,
+        z: e.z,
+        cls,
+        dx: (Math.random() - 0.5) * 30,
+      });
     }
     function stepNums(dt) {
       for (let i = nums.length - 1; i >= 0; i--) {
         const n = nums[i];
         n.age += dt;
-        const life = n.cls === 'feat' ? 1.3 : 0.9;
+        const life = n.cls === "feat" ? 1.3 : 0.9;
         if (n.age > life) {
           n.el.remove();
           nums.splice(i, 1);
           continue;
         }
-        const p = view.project(n.x, n.y + n.age * (n.cls === 'feat' ? 1.2 : 3), n.z);
+        const p = view.project(
+          n.x,
+          n.y + n.age * (n.cls === "feat" ? 1.2 : 3),
+          n.z,
+        );
         if (!p) {
-          n.el.style.display = 'none';
+          n.el.style.display = "none";
           continue;
         }
-        n.el.style.display = 'block';
+        n.el.style.display = "block";
         n.el.style.opacity = String(Math.min(1, (life - n.age) * 3));
         n.el.style.transform = `translate(${p.x + n.dx * n.age}px, ${p.y}px) translate(-50%, -50%) scale(${1 + Math.max(0, 0.15 - n.age) * 3})`;
       }
@@ -259,64 +293,143 @@
 
     // the first time each thing happens, a line on what it means
     const FIRST = {
-      shot: () => `<b>Your ${TO.Mission.GUNS[m.vehicle].name}</b> fires by itself at foes ahead. It heats as it fires; land a trick to vent it.`,
-      overheat: () => '<b>Overheated.</b> The gun is locked for two seconds. A clean trick landing vents it at once.',
-      slamArmed: () => '<b>Slam armed.</b> Drive off the ramp: where you land, the ground breaks under every foe near you.',
-      charged: () => '<b>Charged.</b> For a few seconds every ram hits +3 and sparks on to the next foe.',
-      rift: () => '<b>A rift stays open</b> where you folded from. It drags foes in and bursts at the downbeat.',
-      still: () => '<b>Held foes shatter:</b> rams, slams and fire on them hit twice as hard.',
-      trick: () => '<b>Tricks mint dice.</b> Air gives an AP; a spin or flip gives an Omni. In the air, steer to spin and tip the stick to flip.',
-      feat: () => '<b>Combo.</b> Kills, tricks, posts and dodges in quick succession build a chain: every eighth link mints an Omni.',
-      cache: () => '<b>Salvage</b> is taken by driving through it, any time. Each gives a minted AP.',
+      shot: () =>
+        `<b>Your ${TO.Mission.GUNS[m.vehicle].name}</b> fires by itself at foes ahead. It heats as it fires; land a trick to vent it.`,
+      overheat: () =>
+        "<b>Overheated.</b> The gun is locked for two seconds. A clean trick landing vents it at once.",
+      slamArmed: () =>
+        "<b>Slam armed.</b> Drive off the ramp: where you land, the ground breaks under every foe near you.",
+      charged: () =>
+        "<b>Charged.</b> For a few seconds every ram hits +3 and sparks on to the next foe.",
+      rift: () =>
+        "<b>A rift stays open</b> where you folded from. It drags foes in and bursts at the downbeat.",
+      still: () =>
+        "<b>Held foes shatter:</b> rams, slams and fire on them hit twice as hard.",
+      trick: () =>
+        "<b>Tricks mint dice.</b> Air gives an AP; a spin or flip gives an Omni. In the air, steer to spin and tip the stick to flip.",
+      feat: () =>
+        "<b>Combo.</b> Kills, tricks, posts and dodges in quick succession build a chain: every eighth link mints an Omni.",
+      cache: () =>
+        "<b>Salvage</b> is taken by driving through it, any time. Each gives a minted AP.",
     };
     function onEvents(evs) {
       for (const e of evs) {
-        if (e.t === 'od') banner(e.name.toUpperCase(), 'overdrive', 'big bcast el-' + e.el);
-        if (e.t === 'turbo' && e.tier >= 2) banner('', ['', '', 'super turbo', 'ultra turbo'][e.tier], 'good');
-        if (e.t === 'close') banner('', 'close call', 'good');
-        if (e.t === 'feat' && m.od >= 1 && !odTold) {
+        if (e.t === "od")
+          banner(e.name.toUpperCase(), "overdrive", "big bcast el-" + e.el);
+        if (e.t === "turbo" && e.tier >= 2)
+          banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
+        if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "feat" && m.od >= 1 && !odTold) {
           odTold = true;
-          hint('od', `<b>Overdrive is full.</b> Press <b>${root.classList.contains('pad') ? 'R3 (right stick click)' : 'F'}</b> to unleash ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].name}: ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].text}`);
+          hint(
+            "od",
+            `<b>Overdrive is full.</b> Press <b>${root.classList.contains("pad") ? "R3 (right stick click)" : "F"}</b> to unleash ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].name}: ${TO.Mission.OVERDRIVES[TO.Mission.PILOTS[m.pilot].el].text}`,
+          );
         }
-        if (e.t === 'driftTier' && e.tier === 1) hint('drift', '<b>Drift turbo.</b> Hold the drift: the sparks turn blue, then orange, then violet. Let go for a free burst of speed.');
-        if (e.t === 'shot') hint('gun', FIRST.shot());
-        else if (e.t === 'overheat') hint('overheat', FIRST.overheat());
-        else if (e.t === 'cast' && e.el === 'M') hint('slam', FIRST.slamArmed());
-        else if (e.t === 'cast' && e.el === 'C') hint('charged', FIRST.charged());
-        else if (e.t === 'fold') hint('rift', FIRST.rift());
-        else if (e.t === 'still') hint('still', FIRST.still());
-        else if (e.t === 'trick') hint('trick', FIRST.trick());
-        else if (e.t === 'feat' && m.combo.n >= 2) hint('combo', FIRST.feat());
-        else if (e.t === 'post' && e.kind === 'cache') hint('cache', FIRST.cache());
-        if (e.t === 'hit') num(e, e.n >= 1 ? String(Math.round(e.n)) : e.n.toFixed(1), e.how === 'gun' ? 'gun' : e.how === 'ram' ? 'ram' : 'cast');
-        if (e.t === 'feat' && e.what !== 'gun' && e.pts >= 150) num({ x: m.craft.p[0], y: m.craft.p[1] - 0.5, z: m.craft.p[2], n: e.pts }, `+${e.pts}`, 'feat');
-        if (e.t === 'combo') banner(`COMBO ×${e.n}`, 'an Omni die minted', 'good trick');
-        if (e.t === 'post') {
+        if (e.t === "driftTier" && e.tier === 1)
+          hint(
+            "drift",
+            "<b>Drift turbo.</b> Hold the drift: the sparks turn blue, then orange, then violet. Let go for a free burst of speed.",
+          );
+        if (e.t === "shot") hint("gun", FIRST.shot());
+        else if (e.t === "overheat") hint("overheat", FIRST.overheat());
+        else if (e.t === "cast" && e.el === "M")
+          hint("slam", FIRST.slamArmed());
+        else if (e.t === "cast" && e.el === "C")
+          hint("charged", FIRST.charged());
+        else if (e.t === "fold") hint("rift", FIRST.rift());
+        else if (e.t === "still") hint("still", FIRST.still());
+        else if (e.t === "trick") hint("trick", FIRST.trick());
+        else if (e.t === "feat" && m.combo.n >= 2) hint("combo", FIRST.feat());
+        else if (e.t === "post" && e.kind === "cache")
+          hint("cache", FIRST.cache());
+        if (e.t === "hit")
+          num(
+            e,
+            e.n >= 1 ? String(Math.round(e.n)) : e.n.toFixed(1),
+            e.how === "gun" ? "gun" : e.how === "ram" ? "ram" : "cast",
+          );
+        if (e.t === "feat" && e.what !== "gun" && e.pts >= 150)
+          num(
+            {
+              x: m.craft.p[0],
+              y: m.craft.p[1] - 0.5,
+              z: m.craft.p[2],
+              n: e.pts,
+            },
+            `+${e.pts}`,
+            "feat",
+          );
+        if (e.t === "combo")
+          banner(`COMBO ×${e.n}`, "an Omni die minted", "good trick");
+        if (e.t === "post") {
           const left = m.posts.filter((p) => !p.lit).length;
-          if (e.kind === 'cache') banner('SALVAGE', left ? `${left} to go · +1 AP` : 'all aboard', 'good');
-          else if (e.kind === 'boss') banner('THE MAW FALLS', '', 'big good');
-          else if (e.kind !== 'nest') banner(m.kind === 'boss' ? 'ANCHOR LIT' : 'POST LIT', m.kind === 'boss' ? (left > 1 ? `the Maw's shield weakens · ${left - 1} to go` : 'the shield is down — bring it down') : left ? `${left} to go · hull +4` : 'every post burns', 'good');
-        } else if (e.t === 'hurt') vig = Math.min(1, vig + 0.5 + e.n * 0.06);
-        else if (e.t === 'dodge') banner('AIRBORNE', 'the mark passed under you', 'good');
-        else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
-        else if (e.t === 'righted') banner('', 'righted', 'warn');
-        else if (e.t === 'no') banner('', e.why, 'warn');
-        else if (e.t === 'slam' && e.armed) banner('SLAM', e.n ? `${e.n} foe${e.n > 1 ? 's' : ''} thrown` : 'the ground shakes', 'bcast el-M');
-        else if (e.t === 'overheat') banner('', 'gun overheated', 'warn');
-        else if (e.t === 'vent') banner('', 'trick vented the gun', 'good');
-        else if (e.t === 'ram' && e.shatter) banner('SHATTER', `${e.n} damage`, 'bcast el-T');
-        else if (e.t === 'plant' && m.zones.length) {
-          if (!hint('plant', '<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.')) {
+          if (e.kind === "cache")
+            banner(
+              "SALVAGE",
+              left ? `${left} to go · +1 AP` : "all aboard",
+              "good",
+            );
+          else if (e.kind === "boss")
+            banner(
+              `${(m.foes.find((f) => f.id === m.posts.find((p) => p.kind === "boss").foe) || { type: "maw" }).type === "crown" ? "THE STORMCROWN" : "THE MAW"} FALLS`,
+              "",
+              "big good",
+            );
+          else if (e.kind !== "nest")
+            banner(
+              m.kind === "boss" ? "ANCHOR LIT" : "POST LIT",
+              m.kind === "boss"
+                ? left > 1
+                  ? `its shield weakens · ${left - 1} to go`
+                  : "the shield is down: bring it down"
+                : left
+                  ? `${left} to go · hull +4`
+                  : "every post burns",
+              "good",
+            );
+        } else if (e.t === "hurt") vig = Math.min(1, vig + 0.5 + e.n * 0.06);
+        else if (e.t === "dodge")
+          banner("AIRBORNE", "the mark passed under you", "good");
+        else if (e.t === "trick")
+          banner(
+            e.names.length ? e.names.join(" + ").toUpperCase() : "BIG AIR",
+            `${e.air.toFixed(1)} s in the air · dice minted`,
+            "good trick",
+          );
+        else if (e.t === "righted") banner("", "righted", "warn");
+        else if (e.t === "no") banner("", e.why, "warn");
+        else if (e.t === "slam" && e.armed)
+          banner(
+            "SLAM",
+            e.n
+              ? `${e.n} foe${e.n > 1 ? "s" : ""} thrown`
+              : "the ground shakes",
+            "bcast el-M",
+          );
+        else if (e.t === "overheat") banner("", "gun overheated", "warn");
+        else if (e.t === "vent") banner("", "trick vented the gun", "good");
+        else if (e.t === "ram" && e.shatter)
+          banner("SHATTER", `${e.n} damage`, "bcast el-T");
+        else if (e.t === "plant" && m.zones.length) {
+          if (
+            !hint(
+              "plant",
+              "<b>The marks are set.</b> Where you stand at the downbeat is all that counts. Get out of every circle, or be in the air.",
+            )
+          ) {
             /* already seen */
           }
-        } else if (e.t === 'cast') banner(e.name.toUpperCase(), '', 'bcast el-' + e.el);
-        else if (e.t === 'boost') banner('BOOST', '', 'bcast el-A');
-        else if (e.t === 'die' && (e.kind === 'nest' || e.kind === 'brute')) banner(e.kind === 'nest' ? 'NEST BROKEN' : 'BRUTE DOWN', '', 'good');
+        } else if (e.t === "cast")
+          banner(e.name.toUpperCase(), "", "bcast el-" + e.el);
+        else if (e.t === "boost") banner("BOOST", "", "bcast el-A");
+        else if (e.t === "die" && (e.kind === "nest" || e.kind === "brute"))
+          banner(e.kind === "nest" ? "NEST BROKEN" : "BRUTE DOWN", "", "good");
       }
     }
 
     function drawMini() {
-      const x = el.mini.getContext('2d');
+      const x = el.mini.getContext("2d");
       const S = el.mini.width;
       const k = S / m.land.size;
       x.clearRect(0, 0, S, S);
@@ -330,15 +443,27 @@
       for (const z of m.zones) {
         x.beginPath();
         x.arc(z.x * k, z.z * k, Math.max(2, z.r * k), 0, Math.PI * 2);
-        x.fillStyle = z.planted ? 'rgba(255,60,90,0.55)' : 'rgba(255,120,60,0.25)';
+        x.fillStyle = z.planted
+          ? "rgba(255,60,90,0.55)"
+          : "rgba(255,120,60,0.25)";
         x.fill();
       }
       for (const p of m.posts) {
-        if (p.lit && (p.kind === 'cache' || p.kind === 'nest' || p.kind === 'boss')) continue;
+        if (
+          p.lit &&
+          (p.kind === "cache" || p.kind === "nest" || p.kind === "boss")
+        )
+          continue;
         x.beginPath();
-        x.arc(p.x * k, p.z * k, p.kind === 'boss' ? 8 : p.kind === 'cache' ? 3.5 : 5, 0, Math.PI * 2);
-        x.fillStyle = p.lit ? '#ffc65a' : '#0b2a33';
-        x.strokeStyle = p.lit ? '#fff3cc' : '#5ee6ff';
+        x.arc(
+          p.x * k,
+          p.z * k,
+          p.kind === "boss" ? 8 : p.kind === "cache" ? 3.5 : 5,
+          0,
+          Math.PI * 2,
+        );
+        x.fillStyle = p.lit ? "#ffc65a" : "#0b2a33";
+        x.strokeStyle = p.lit ? "#fff3cc" : "#5ee6ff";
         x.lineWidth = 2;
         x.fill();
         x.stroke();
@@ -346,7 +471,7 @@
       for (const f of m.foes) {
         if (!f.alive) continue;
         x.fillStyle = TO.Models.FOE_GLOW[f.type];
-        const r = f.type === 'nest' ? 3.5 : f.type === 'brute' ? 3 : 2;
+        const r = f.type === "nest" ? 3.5 : f.type === "brute" ? 3 : 2;
         x.fillRect(f.x * k - r / 2, f.z * k - r / 2, r, r);
       }
       const c = m.craft;
@@ -360,8 +485,8 @@
       x.lineTo(0, -2);
       x.lineTo(-4.5, -4.5);
       x.closePath();
-      x.fillStyle = '#ffffff';
-      x.strokeStyle = '#000';
+      x.fillStyle = "#ffffff";
+      x.strokeStyle = "#000";
       x.lineWidth = 1.5;
       x.stroke();
       x.fill();
@@ -369,7 +494,7 @@
       x.restore();
       x.beginPath();
       x.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2);
-      x.strokeStyle = 'rgba(255,255,255,0.35)';
+      x.strokeStyle = "rgba(255,255,255,0.35)";
       x.lineWidth = 2;
       x.stroke();
     }
@@ -378,17 +503,17 @@
       if (!m) return;
       if (evs && evs.length) onEvents(evs);
       const b = m.beat.t / TO.Mission.BEAT;
-      el.arc.setAttribute('stroke-dasharray', `${(b * 100).toFixed(1)} 100`);
-      el.beat.classList.toggle('planted', m.beat.planted);
-      el.beat.classList.toggle('danger', m.beat.planted && m.zones.length > 0);
+      el.arc.setAttribute("stroke-dasharray", `${(b * 100).toFixed(1)} 100`);
+      el.beat.classList.toggle("planted", m.beat.planted);
+      el.beat.classList.toggle("danger", m.beat.planted && m.zones.length > 0);
       el.clock.textContent = m.clock;
-      el.beat.classList.toggle('late', m.clock <= 5);
+      el.beat.classList.toggle("late", m.clock <= 5);
       // posts
-      const ps = m.posts.map((p) => (p.lit ? 1 : 0)).join('');
+      const ps = m.posts.map((p) => (p.lit ? 1 : 0)).join("");
       if (ps !== lastPosts) {
         lastPosts = ps;
         const lit = m.posts.filter((p) => p.lit).length;
-        el.posts.innerHTML = `<div class="posts-lbl">${m.kind === 'boss' ? 'Anchors · The Maw' : TO.Mission.KINDS[m.kind].label}</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
+        el.posts.innerHTML = `<div class="posts-lbl">${m.kind === "boss" ? "Anchors" : TO.Mission.KINDS[m.kind].label}</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? "lit" : ""}"></i>`).join("")}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
       }
       // hull
       if (m.hull !== hullShown) {
@@ -396,53 +521,88 @@
         hullShown = m.hull;
         el.hullFill.style.width = `${(100 * m.hull) / m.maxHull}%`;
         el.hullNum.textContent = `${m.hull} / ${m.maxHull}`;
-        el.hullFill.parentNode.classList.toggle('low', m.hull <= m.maxHull * 0.3);
+        el.hullFill.parentNode.classList.toggle(
+          "low",
+          m.hull <= m.maxHull * 0.3,
+        );
         if (was > m.hull) {
-          el.hullFill.parentNode.classList.remove('hit');
+          el.hullFill.parentNode.classList.remove("hit");
           void el.hullFill.offsetWidth;
-          el.hullFill.parentNode.classList.add('hit');
+          el.hullFill.parentNode.classList.add("hit");
         }
       }
       const c = m.craft;
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
-      el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
-      const maw = m.kind === 'boss' && m.foes.find((f) => f.type === 'maw');
-      el.boss.style.display = maw ? 'block' : 'none';
+      el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : "";
+      const maw =
+        m.kind === "boss" && m.foes.find((f) => TO.Mission.FOES[f.type].boss);
+      el.boss.style.display = maw ? "block" : "none";
       if (maw) {
         el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
-        const sh = m.posts.filter((p) => p.kind === 'post' && !p.lit).length;
-        el.shield.textContent = sh ? `· shielded ×${sh + 1} — light the anchors` : '· shield down';
-        el.boss.classList.toggle('open', !sh);
+        el.bossName.textContent =
+          TO.Mission.FOES[maw.type].name + (maw.grounded ? " · grounded" : "");
+        const sh = m.posts.filter((p) => p.kind === "post" && !p.lit).length;
+        el.shield.textContent = sh
+          ? `· shielded by ${sh} anchor${sh > 1 ? "s" : ""} — light them`
+          : "· shield down";
+        el.boss.classList.toggle("open", !sh);
       }
-      el.od.querySelector('i').style.width = `${Math.round(m.od * 100)}%`;
-      el.od.classList.toggle('full', m.od >= 1);
-      el.od.querySelector('.od-key').textContent = root.classList.contains('pad') ? 'R3' : 'F';
+      el.od.querySelector("i").style.width = `${Math.round(m.od * 100)}%`;
+      el.od.classList.toggle("full", m.od >= 1);
+      el.od.querySelector(".od-key").textContent = root.classList.contains(
+        "pad",
+      )
+        ? "R3"
+        : "F";
       const g = m.gun;
       el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
-      el.heat.classList.toggle('over', g.over > 0);
-      el.heat.classList.toggle('hot', g.heat > 0.7);
-      const buffs = (m.slam > 0 ? '<span class="buff el-M">SLAM ARMED</span>' : '') + (m.charged > 0 ? `<span class="buff el-C">CHARGED ${m.charged.toFixed(1)}</span>` : '') + (m.rifts.length ? '<span class="buff el-S">RIFT OPEN</span>' : '');
+      el.heat.classList.toggle("over", g.over > 0);
+      el.heat.classList.toggle("hot", g.heat > 0.7);
+      const buffs =
+        (m.slam > 0 ? '<span class="buff el-M">SLAM ARMED</span>' : "") +
+        (m.charged > 0
+          ? `<span class="buff el-C">CHARGED ${m.charged.toFixed(1)}</span>`
+          : "") +
+        (m.rifts.length ? '<span class="buff el-S">RIFT OPEN</span>' : "");
       if (buffs !== el.buffs._h) el.buffs.innerHTML = el.buffs._h = buffs;
       // dice
-      const ds = m.held.join('') + '|' + m.pool + '|' + m.mint.map((x) => x.d).join('');
+      const ds =
+        m.held.join("") + "|" + m.pool + "|" + m.mint.map((x) => x.d).join("");
       if (ds !== lastDice) {
-        const prev = lastDice.split('|')[0] || '';
+        const prev = lastDice.split("|")[0] || "";
         lastDice = ds;
-        const order = ['A', 'M', 'C', 'S', 'T', 'O'];
-        const sorted = m.held.slice().sort((a, z) => order.indexOf(a) - order.indexOf(z));
+        const order = ["A", "M", "C", "S", "T", "O"];
+        const sorted = m.held
+          .slice()
+          .sort((a, z) => order.indexOf(a) - order.indexOf(z));
         el.dice.innerHTML =
-          sorted.map((d) => `<div class="die die-${d}">${I().icon(d, 22)}</div>`).join('') + m.mint.map((x) => `<div class="die die-${x.d} minted" title="Minted: spent first, gone after next beat">${I().icon(x.d, 22)}</div>`).join('') ||
-          '<div class="dice-none">no dice held</div>';
+          sorted
+            .map((d) => `<div class="die die-${d}">${I().icon(d, 22)}</div>`)
+            .join("") +
+            m.mint
+              .map(
+                (x) =>
+                  `<div class="die die-${x.d} minted" title="Minted: spent first, gone after next beat">${I().icon(x.d, 22)}</div>`,
+              )
+              .join("") || '<div class="dice-none">no dice held</div>';
         el.pool.textContent = m.pool;
-        if (m.held.length > prev.length) el.dice.classList.remove('rolled'), void el.dice.offsetWidth, el.dice.classList.add('rolled');
+        if (m.held.length > prev.length)
+          (el.dice.classList.remove("rolled"),
+            void el.dice.offsetWidth,
+            el.dice.classList.add("rolled"));
       }
       castEls.forEach((ce) => {
         const a = ce.dataset.a;
-        const ok = a === 'hop' ? m.hops > 0 : a === 'boost' ? TO.Mission.can(m, 'A') && !(c.boost > 0) : TO.Mission.can(m, a);
-        ce.classList.toggle('ready', ok);
-        ce.classList.toggle('active', a === 'boost' && c.boost > 0);
+        const ok =
+          a === "hop"
+            ? m.hops > 0
+            : a === "boost"
+              ? TO.Mission.can(m, "A") && !(c.boost > 0)
+              : TO.Mission.can(m, a);
+        ce.classList.toggle("ready", ok);
+        ce.classList.toggle("active", a === "boost" && c.boost > 0);
       });
-      el.focus.style.display = focus && focus.shown ? 'block' : 'none';
+      el.focus.style.display = focus && focus.shown ? "block" : "none";
       if (focus) el.focus.firstChild.style.width = `${focus.meter * 100}%`;
       drawMini();
       // markers over the unlit posts, and an arrow to the nearest when it is off screen
@@ -460,13 +620,13 @@
         const W = window.innerWidth;
         const H = window.innerHeight;
         if (!s || s.x < 0 || s.x > W || s.y < 0 || s.y > H || d < 16) {
-          mk.style.display = 'none';
+          mk.style.display = "none";
           return;
         }
-        mk.style.display = 'block';
-        mk.className = 'marker' + (p.lit ? ' lit' : '');
+        mk.style.display = "block";
+        mk.className = "marker" + (p.lit ? " lit" : "");
         mk.style.transform = `translate(${s.x}px, ${s.y}px)`;
-        mk.lastChild.textContent = p.lit ? '' : `${Math.round(d)} m`;
+        mk.lastChild.textContent = p.lit ? "" : `${Math.round(d)} m`;
       });
       if (nearest) {
         const y = m.land.h(nearest.x, nearest.z) + 13;
@@ -474,7 +634,7 @@
         const W = window.innerWidth;
         const H = window.innerHeight;
         const off = !s || s.x < 30 || s.x > W - 30 || s.y < 30 || s.y > H - 30;
-        arrowEl.style.display = off && nd > 16 ? 'block' : 'none';
+        arrowEl.style.display = off && nd > 16 ? "block" : "none";
         if (off) {
           const a = view.bearing(nearest.x, nearest.z);
           const R = Math.min(W, H) * 0.38;
@@ -484,19 +644,19 @@
           arrowEl.firstChild.style.transform = `rotate(${(a * 180) / Math.PI}deg)`;
           arrowEl.lastChild.textContent = `${Math.round(nd)} m`;
         }
-      } else arrowEl.style.display = 'none';
+      } else arrowEl.style.display = "none";
       // timers
       if (bannerT > 0) {
         bannerT -= dt;
-        if (bannerT <= 0) el.banner.classList.remove('show');
+        if (bannerT <= 0) el.banner.classList.remove("show");
       }
       if (hintT > 0) {
         hintT -= dt;
-        if (hintT <= 0) el.hint.classList.remove('show');
+        if (hintT <= 0) el.hint.classList.remove("show");
       } else if (hintQueue.length) {
         const [, text] = hintQueue.shift();
         el.hint.innerHTML = text;
-        el.hint.classList.add('show');
+        el.hint.classList.add("show");
         hintT = 6.5;
       }
       vig = Math.max(0, vig - dt * 1.6);
@@ -506,22 +666,29 @@
       const lineA = TO.clamp((sp - 28) / 18, 0, 0.7) + (c.boost > 0 ? 0.35 : 0);
       el.lines.style.opacity = Math.min(0.9, lineA).toFixed(2);
       const k = m.combo;
-      el.combo.classList.toggle('show', k.n >= 2);
+      el.combo.classList.toggle("show", k.n >= 2);
       if (k.n >= 2) {
         el.combo.firstChild.textContent = `×${k.n}`;
         el.combo.lastChild.style.width = `${(k.t / 3.5) * 100}%`;
-        el.combo.classList.toggle('hot', k.n >= 5);
+        el.combo.classList.toggle("hot", k.n >= 5);
       }
       if (el.score._v !== m.score) {
         el.score._v = m.score;
         el.score.textContent = m.score.toLocaleString();
       }
       el.vig.style.opacity = vig.toFixed(3);
-      root.classList.toggle('focusing', !!(focus && focus.on));
+      root.classList.toggle("focusing", !!(focus && focus.on));
     }
 
-    return { setMission, update, banner, hint, root, show: (on) => root.classList.toggle('hidden', !on) };
+    return {
+      setMission,
+      update,
+      banner,
+      hint,
+      root,
+      show: (on) => root.classList.toggle("hidden", !on),
+    };
   }
 
   TO.Hud = { make, CAST_KEYS };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

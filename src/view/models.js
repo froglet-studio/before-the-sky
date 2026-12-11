@@ -7,11 +7,26 @@
    The craft is drawn to the sim's own measures (body 2 × 0.9 × 4 m, wheels where the sim puts them).
    The foes are deliberately aphysical: dark carapace, burning eyes, bodies that float or scuttle. */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const THREE = g.THREE;
-  const EL = { M: '#e0533d', C: '#f2c14e', S: '#5ec8d8', T: '#b07cf0', O: '#eef3f8' };
-  const FOE_GLOW = { biter: '#ff7a24', stinger: '#ff3ddc', brute: '#ff2a3a', nest: '#c8ff3a', leaper: '#7dff6a', shellback: '#ff9a3a', maw: '#ffd23a' };
+  const EL = {
+    M: "#e0533d",
+    C: "#f2c14e",
+    S: "#5ec8d8",
+    T: "#b07cf0",
+    O: "#eef3f8",
+  };
+  const FOE_GLOW = {
+    biter: "#ff7a24",
+    stinger: "#ff3ddc",
+    brute: "#ff2a3a",
+    nest: "#c8ff3a",
+    leaper: "#7dff6a",
+    shellback: "#ff9a3a",
+    maw: "#ffd23a",
+    crown: "#7af0ff",
+  };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const shadow = (obj) => {
@@ -26,21 +41,47 @@
 
   /* ── the craft: four vehicles, each drawn to its sim measures ── */
   function craft(el, kind) {
-    kind = kind || 'buggy';
-    const spec = Object.assign({}, TO.Craft.SPEC, TO.Craft.VEHICLES[kind] || {});
+    kind = kind || "buggy";
+    const spec = Object.assign(
+      {},
+      TO.Craft.SPEC,
+      TO.Craft.VEHICLES[kind] || {},
+    );
     const accent = new THREE.Color(EL[el] || EL.C);
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
     // no environment map to reflect, so the metals are kept low or they read as black
-    const hull = std({ color: new THREE.Color('#566079').lerp(accent, 0.22), metalness: 0.22, roughness: 0.4 });
-    const armour = std({ color: '#767c8c', metalness: 0.2, roughness: 0.5 });
+    const hull = std({
+      color: new THREE.Color("#566079").lerp(accent, 0.22),
+      metalness: 0.22,
+      roughness: 0.4,
+    });
+    const armour = std({ color: "#767c8c", metalness: 0.2, roughness: 0.5 });
     const paint = std({ color: accent, metalness: 0.15, roughness: 0.38 });
-    const dark = std({ color: '#14161d', metalness: 0.3, roughness: 0.6 });
-    const glass = std({ color: '#0b1a24', metalness: 0.9, roughness: 0.08, emissive: accent, emissiveIntensity: 0.35 });
-    const glow = std({ color: '#ffffff', emissive: accent, emissiveIntensity: 2.2 });
-    const lamp = std({ color: '#ffffff', emissive: '#fff4d8', emissiveIntensity: 3 });
-    const tail = std({ color: '#ffffff', emissive: '#ff2a2a', emissiveIntensity: 2 });
+    const dark = std({ color: "#14161d", metalness: 0.3, roughness: 0.6 });
+    const glass = std({
+      color: "#0b1a24",
+      metalness: 0.9,
+      roughness: 0.08,
+      emissive: accent,
+      emissiveIntensity: 0.35,
+    });
+    const glow = std({
+      color: "#ffffff",
+      emissive: accent,
+      emissiveIntensity: 2.2,
+    });
+    const lamp = std({
+      color: "#ffffff",
+      emissive: "#fff4d8",
+      emissiveIntensity: 3,
+    });
+    const tail = std({
+      color: "#ffffff",
+      emissive: "#ff2a2a",
+      emissiveIntensity: 2,
+    });
     const add = (geo, mat, x, y, z, rx, ry, rz) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x || 0, y || 0, z || 0);
@@ -52,7 +93,13 @@
       const sh = new THREE.Shape();
       sh.moveTo(pts[0][0], pts[0][1]);
       pts.slice(1).forEach((p) => sh.lineTo(p[0], p[1]));
-      const ex = new THREE.ExtrudeGeometry(sh, { depth: width, bevelEnabled: true, bevelSize: bevel || 0.08, bevelThickness: bevel || 0.08, bevelSegments: 2 });
+      const ex = new THREE.ExtrudeGeometry(sh, {
+        depth: width,
+        bevelEnabled: true,
+        bevelSize: bevel || 0.08,
+        bevelThickness: bevel || 0.08,
+        bevelSegments: 2,
+      });
       ex.rotateY(-Math.PI / 2);
       ex.translate(width / 2, 0, 0);
       return add(ex, mat);
@@ -60,19 +107,46 @@
     const bar = (x0, y0, z0, x1, y1, z1, r, mat) => {
       const a = new THREE.Vector3(x0, y0, z0);
       const b = new THREE.Vector3(x1, y1, z1);
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(r || 0.045, r || 0.045, a.distanceTo(b), 6), mat || dark);
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(r || 0.045, r || 0.045, a.distanceTo(b), 6),
+        mat || dark,
+      );
       m.position.copy(a).add(b).multiplyScalar(0.5);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      m.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        b.clone().sub(a).normalize(),
+      );
       body.add(m);
       return m;
     };
     const flames = [];
     const thruster = (x, y, z, r, len) => {
-      const pod = add(new THREE.CylinderGeometry(r, r * 1.2, 0.6, 10), dark, x, y, z + 0.2, Math.PI / 2);
-      const ring = add(new THREE.CircleGeometry(r * 0.8, 12), glow, x, y, z - 0.11, 0, Math.PI);
+      const pod = add(
+        new THREE.CylinderGeometry(r, r * 1.2, 0.6, 10),
+        dark,
+        x,
+        y,
+        z + 0.2,
+        Math.PI / 2,
+      );
+      const ring = add(
+        new THREE.CircleGeometry(r * 0.8, 12),
+        glow,
+        x,
+        y,
+        z - 0.11,
+        0,
+        Math.PI,
+      );
       const fl = new THREE.Mesh(
         new THREE.ConeGeometry(r * 0.85, len, 10, 1, true),
-        new THREE.MeshBasicMaterial({ color: accent.clone().lerp(new THREE.Color('#ffffff'), 0.4), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.MeshBasicMaterial({
+          color: accent.clone().lerp(new THREE.Color("#ffffff"), 0.4),
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
       );
       fl.rotation.x = -Math.PI / 2;
       fl.position.set(x, y, z - 0.1 - len / 2);
@@ -82,33 +156,77 @@
       return [pod, ring];
     };
     const lamps = (x, y, z, w, h) => {
-      for (const s of [-1, 1]) add(new THREE.BoxGeometry(w || 0.32, h || 0.09, 0.05), lamp, s * x, y, z);
+      for (const s of [-1, 1])
+        add(
+          new THREE.BoxGeometry(w || 0.32, h || 0.09, 0.05),
+          lamp,
+          s * x,
+          y,
+          z,
+        );
     };
     const tails = (x, y, z) => {
-      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.35, 0.08, 0.05), tail, s * x, y, z);
+      for (const s of [-1, 1])
+        add(new THREE.BoxGeometry(0.35, 0.08, 0.05), tail, s * x, y, z);
     };
 
-    if (kind === 'hauler') {
+    if (kind === "hauler") {
       // an armoured six-wheeler with a ram plough
-      profile([[-2.55, -0.25], [2.2, -0.25], [2.55, 0.15], [2.2, 0.55], [0.9, 0.75], [0.4, 1.2], [-1.0, 1.25], [-1.6, 0.8], [-2.55, 0.75]], 2.3, armour, 0.1);
+      profile(
+        [
+          [-2.55, -0.25],
+          [2.2, -0.25],
+          [2.55, 0.15],
+          [2.2, 0.55],
+          [0.9, 0.75],
+          [0.4, 1.2],
+          [-1.0, 1.25],
+          [-1.6, 0.8],
+          [-2.55, 0.75],
+        ],
+        2.3,
+        armour,
+        0.1,
+      );
       add(new THREE.BoxGeometry(2.0, 0.06, 1.2), paint, 0, 1.3, -0.3);
       add(new THREE.BoxGeometry(1.4, 0.4, 0.05), glass, 0, 0.98, 0.66, -0.5);
       // the plough: an angled blade with a glowing edge
-      const blade = add(new THREE.BoxGeometry(2.7, 0.9, 0.18), hull, 0, 0.15, 2.75, -0.35);
+      const blade = add(
+        new THREE.BoxGeometry(2.7, 0.9, 0.18),
+        hull,
+        0,
+        0.15,
+        2.75,
+        -0.35,
+      );
       add(new THREE.BoxGeometry(2.7, 0.08, 0.08), glow, 0, -0.27, 2.86);
-      for (const s of [-1, 1]) bar(s * 0.9, 0.0, 2.2, s * 0.9, 0.2, 2.65, 0.07, hull);
+      for (const s of [-1, 1])
+        bar(s * 0.9, 0.0, 2.2, s * 0.9, 0.2, 2.65, 0.07, hull);
       // side skirts and rivets of light
       for (const s of [-1, 1]) {
         add(new THREE.BoxGeometry(0.1, 0.5, 3.8), armour, s * 1.33, 0.25, 0);
-        for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.04, 0.08, 0.3), glow, s * 1.39, 0.32, -1.2 + i * 0.8);
+        for (let i = 0; i < 4; i++)
+          add(
+            new THREE.BoxGeometry(0.04, 0.08, 0.3),
+            glow,
+            s * 1.39,
+            0.32,
+            -1.2 + i * 0.8,
+          );
       }
-      add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), dark, -0.8, 2.0, -1.2);
+      add(
+        new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5),
+        dark,
+        -0.8,
+        2.0,
+        -1.2,
+      );
       thruster(0.7, 0.4, -2.65, 0.26, 2);
       thruster(-0.7, 0.4, -2.65, 0.26, 2);
       lamps(0.75, 0.62, 2.27, 0.4, 0.12);
       tails(0.85, 0.55, -2.6);
       blade.castShadow = true;
-    } else if (kind === 'skimmer') {
+    } else if (kind === "skimmer") {
       // a manta-shaped hover skimmer: swept wings, a long canopy, glowing pads where wheels would be
       const sh = new THREE.Shape();
       sh.moveTo(0, 2.3);
@@ -122,31 +240,99 @@
       sh.lineTo(-1.35, -0.6);
       sh.lineTo(-0.55, 0.9);
       sh.lineTo(0, 2.3);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.28, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.12, bevelSegments: 3 });
+      const g = new THREE.ExtrudeGeometry(sh, {
+        depth: 0.28,
+        bevelEnabled: true,
+        bevelSize: 0.1,
+        bevelThickness: 0.12,
+        bevelSegments: 3,
+      });
       g.rotateX(Math.PI / 2);
       g.translate(0, 0.25, 0);
       add(g, hull);
       // accent stripes along the wings
-      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.08, 0.04, 1.8), glow, s * 0.9, 0.29, -0.6, 0, s * -0.55);
-      const can = add(new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.27, 0.35);
+      for (const s of [-1, 1])
+        add(
+          new THREE.BoxGeometry(0.08, 0.04, 1.8),
+          glow,
+          s * 0.9,
+          0.29,
+          -0.6,
+          0,
+          s * -0.55,
+        );
+      const can = add(
+        new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        glass,
+        0,
+        0.27,
+        0.35,
+      );
       can.scale.set(1, 0.85, 2.3);
       // tail fins
-      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.6, 0.7), paint, s * 0.45, 0.6, -1.4, 0, 0, s * 0.25);
+      for (const s of [-1, 1])
+        add(
+          new THREE.BoxGeometry(0.05, 0.6, 0.7),
+          paint,
+          s * 0.45,
+          0.6,
+          -1.4,
+          0,
+          0,
+          s * 0.25,
+        );
       thruster(0, 0.15, -1.95, 0.22, 2.4);
       lamps(0.25, 0.2, 2.1, 0.18, 0.06);
       tails(0.95, 0.18, -1.55);
-    } else if (kind === 'strider') {
+    } else if (kind === "strider") {
       // a monster truck: a high cab on long struts, a roll bar of lights, a bull bar
       const lift = 0.55;
-      profile([[-2.1, -0.2 + lift], [2.0, -0.2 + lift], [2.15, 0.2 + lift], [1.1, 0.45 + lift], [0.6, 1.05 + lift], [-0.6, 1.1 + lift], [-0.9, 0.5 + lift], [-2.1, 0.5 + lift]], 1.9, paint, 0.09);
-      add(new THREE.BoxGeometry(1.5, 0.45, 0.05), glass, 0, 1.25 + lift - 0.25, 0.85, -0.55);
-      add(new THREE.BoxGeometry(1.7, 0.45, 0.05), glass, 0, 1.25 + lift - 0.25, -0.1, 0, 0, 0);
+      profile(
+        [
+          [-2.1, -0.2 + lift],
+          [2.0, -0.2 + lift],
+          [2.15, 0.2 + lift],
+          [1.1, 0.45 + lift],
+          [0.6, 1.05 + lift],
+          [-0.6, 1.1 + lift],
+          [-0.9, 0.5 + lift],
+          [-2.1, 0.5 + lift],
+        ],
+        1.9,
+        paint,
+        0.09,
+      );
+      add(
+        new THREE.BoxGeometry(1.5, 0.45, 0.05),
+        glass,
+        0,
+        1.25 + lift - 0.25,
+        0.85,
+        -0.55,
+      );
+      add(
+        new THREE.BoxGeometry(1.7, 0.45, 0.05),
+        glass,
+        0,
+        1.25 + lift - 0.25,
+        -0.1,
+        0,
+        0,
+        0,
+      );
       add(new THREE.BoxGeometry(2.2, 0.18, 4.4), dark, 0, lift - 0.3, 0);
       // roll bar and lights
       bar(-0.8, 1.1 + lift, -0.3, -0.8, 1.6 + lift, -0.3, 0.06);
       bar(0.8, 1.1 + lift, -0.3, 0.8, 1.6 + lift, -0.3, 0.06);
       bar(-0.8, 1.6 + lift, -0.3, 0.8, 1.6 + lift, -0.3, 0.06);
-      for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.22, 0.16, 0.1), lamp, -0.45 + i * 0.3, 1.6 + lift, -0.22);
+      for (let i = 0; i < 4; i++)
+        add(
+          new THREE.BoxGeometry(0.22, 0.16, 0.1),
+          lamp,
+          -0.45 + i * 0.3,
+          1.6 + lift,
+          -0.22,
+        );
       // bull bar
       bar(-0.9, 0.0 + lift, 2.25, 0.9, 0.0 + lift, 2.25, 0.07);
       bar(-0.9, 0.35 + lift, 2.2, 0.9, 0.35 + lift, 2.2, 0.07);
@@ -156,9 +342,27 @@
       tails(0.7, 0.3 + lift, -2.2);
     } else {
       // the buggy
-      profile([[-2.0, -0.2], [2.05, -0.2], [2.1, 0.05], [1.2, 0.32], [0.35, 0.42], [-1.6, 0.46], [-2.0, 0.3]], 1.7, hull);
+      profile(
+        [
+          [-2.0, -0.2],
+          [2.05, -0.2],
+          [2.1, 0.05],
+          [1.2, 0.32],
+          [0.35, 0.42],
+          [-1.6, 0.46],
+          [-2.0, 0.3],
+        ],
+        1.7,
+        hull,
+      );
       add(new THREE.BoxGeometry(0.5, 0.05, 3.4), paint, 0, 0.47, -0.1, 0.03);
-      const can = add(new THREE.SphereGeometry(0.62, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.42, 0.05);
+      const can = add(
+        new THREE.SphereGeometry(0.62, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+        glass,
+        0,
+        0.42,
+        0.05,
+      );
       can.scale.set(1.05, 0.75, 1.6);
       bar(-0.7, 0.45, -0.9, -0.55, 1.05, -0.5);
       bar(0.7, 0.45, -0.9, 0.55, 1.05, -0.5);
@@ -166,7 +370,14 @@
       bar(-0.55, 1.05, -0.5, -0.65, 0.42, 0.9);
       bar(0.55, 1.05, -0.5, 0.65, 0.42, 0.9);
       add(new THREE.BoxGeometry(2.1, 0.06, 0.45), paint, 0, 1.0, -1.85);
-      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.06, 0.55, 0.25), dark, s * 0.75, 0.72, -1.8);
+      for (const s of [-1, 1])
+        add(
+          new THREE.BoxGeometry(0.06, 0.55, 0.25),
+          dark,
+          s * 0.75,
+          0.72,
+          -1.8,
+        );
       thruster(0.55, 0.15, -2.25, 0.2, 1.6);
       thruster(-0.55, 0.15, -2.25, 0.2, 1.6);
       lamps(0.58, 0.12, 2.1);
@@ -175,11 +386,16 @@
 
     // wheels (or, on the skimmer, hover pads)
     const R = spec.radius;
-    const wide = kind === 'strider' ? 0.62 : kind === 'hauler' ? 0.5 : 0.36;
+    const wide = kind === "strider" ? 0.62 : kind === "hauler" ? 0.5 : 0.36;
     const tyreGeo = new THREE.CylinderGeometry(R, R, wide, 18);
     tyreGeo.rotateZ(Math.PI / 2);
-    const tyreMat = std({ color: '#191a1f', roughness: 0.9 });
-    const hubGeo = new THREE.CylinderGeometry(R * 0.52, R * 0.52, wide + 0.02, 6);
+    const tyreMat = std({ color: "#191a1f", roughness: 0.9 });
+    const hubGeo = new THREE.CylinderGeometry(
+      R * 0.52,
+      R * 0.52,
+      wide + 0.02,
+      6,
+    );
     hubGeo.rotateZ(Math.PI / 2);
     const rimGeo = new THREE.TorusGeometry(R * 0.72, 0.025 + R * 0.02, 4, 18);
     rimGeo.rotateY(Math.PI / 2);
@@ -192,15 +408,27 @@
       steerer.add(spinner);
       if (spec.hover) {
         // a hover pad: a disc and a cone of light toward the ground
-        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.14, 14), hull);
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.34, 0.42, 0.14, 14),
+          hull,
+        );
         steerer.add(pad);
-        const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 16), glow);
+        const glowDisc = new THREE.Mesh(
+          new THREE.CircleGeometry(0.32, 16),
+          glow,
+        );
         glowDisc.rotation.x = Math.PI / 2;
         glowDisc.position.y = -0.08;
         steerer.add(glowDisc);
         const beam = new THREE.Mesh(
           new THREE.ConeGeometry(0.5, 1.0, 14, 1, true),
-          new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false })
+          new THREE.MeshBasicMaterial({
+            color: accent,
+            transparent: true,
+            opacity: 0.25,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
         );
         beam.position.y = -0.55;
         steerer.add(beam);
@@ -212,7 +440,7 @@
         rim.position.x = Math.sign(wd[0]) * (wide / 2 + 0.01);
         spinner.add(rim);
         // tread knobs, so the spin reads
-        const knobs = kind === 'strider' ? 14 : 8;
+        const knobs = kind === "strider" ? 14 : 8;
         for (let i = 0; i < knobs; i++) {
           const k = new THREE.Mesh(knobGeo, tyreMat);
           const a = (i / knobs) * Math.PI * 2;
@@ -220,7 +448,10 @@
           k.rotation.x = -a;
           spinner.add(k);
         }
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(wd[0]) * 0.55, 0.07, 0.14), dark);
+        const arm = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.abs(wd[0]) * 0.55, 0.07, 0.14),
+          dark,
+        );
         arm.position.x = -Math.sign(wd[0]) * Math.abs(wd[0]) * 0.27;
         steerer.add(arm);
       }
@@ -229,13 +460,27 @@
     };
     spec.wheels.forEach((wd) => wheels.push(mkWheel(wd)));
     // the hauler's middle axle follows the other two
-    const extra = kind === 'hauler' ? [mkWheel([1.2, -0.3, 0, 0]), mkWheel([-1.2, -0.3, 0, 0])] : [];
-    const under = new THREE.PointLight(accent, spec.hover ? 14 : 6, spec.hover ? 12 : 9, 2);
+    const extra =
+      kind === "hauler"
+        ? [mkWheel([1.2, -0.3, 0, 0]), mkWheel([-1.2, -0.3, 0, 0])]
+        : [];
+    const under = new THREE.PointLight(
+      accent,
+      spec.hover ? 14 : 6,
+      spec.hover ? 12 : 9,
+      2,
+    );
     under.position.set(0, -0.2, 0);
     G.add(under);
     shadow(G);
     flames.forEach((f) => (f.castShadow = false));
-    wheels.concat(extra).forEach((w) => w.steerer.userData.beam && (w.steerer.userData.beam.castShadow = false));
+    wheels
+      .concat(extra)
+      .forEach(
+        (w) =>
+          w.steerer.userData.beam &&
+          (w.steerer.userData.beam.castShadow = false),
+      );
 
     const q = new THREE.Quaternion();
     let t = 0;
@@ -253,14 +498,17 @@
         w.spinner.rotation.x = wh.spin || 0;
         const beam = w.steerer.userData.beam;
         if (beam) {
-          beam.material.opacity = wh.contact ? 0.18 + Math.random() * 0.12 : 0.06;
+          beam.material.opacity = wh.contact
+            ? 0.18 + Math.random() * 0.12
+            : 0.06;
           w.steerer.rotation.z = Math.sin(t * 9 + i) * 0.05;
         }
       });
       extra.forEach((w, i) => {
         const a = c.wheels[i];
         const b = c.wheels[i + 2];
-        w.steerer.position.y = w.wd[1] - (spec.rest - ((a.comp || 0) + (b.comp || 0)) / 2);
+        w.steerer.position.y =
+          w.wd[1] - (spec.rest - ((a.comp || 0) + (b.comp || 0)) / 2);
         w.spinner.rotation.x = ((a.spin || 0) + (b.spin || 0)) / 2;
       });
       const boosting = c.boost > 0;
@@ -277,13 +525,13 @@
   let GLOW = null;
   function glowTex() {
     if (GLOW) return GLOW;
-    const c = document.createElement('canvas');
+    const c = document.createElement("canvas");
     c.width = c.height = 64;
-    const x = c.getContext('2d');
+    const x = c.getContext("2d");
     const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.25, 'rgba(255,255,255,0.6)');
-    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.25, "rgba(255,255,255,0.6)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
     x.fillStyle = gr;
     x.fillRect(0, 0, 64, 64);
     GLOW = new THREE.CanvasTexture(c);
@@ -304,12 +552,22 @@
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
-    const col = new THREE.Color(FOE_GLOW[type] || '#ff7a24');
-    const shell = std({ color: '#17121e', metalness: 0.35, roughness: 0.38, emissive: '#000000' });
-    const glow = std({ color: '#ffffff', emissive: col, emissiveIntensity: 3 });
-    const vein = std({ color: '#2a1020', emissive: col, emissiveIntensity: 1.1, roughness: 0.5 });
+    const col = new THREE.Color(FOE_GLOW[type] || "#ff7a24");
+    const shell = std({
+      color: "#17121e",
+      metalness: 0.35,
+      roughness: 0.38,
+      emissive: "#000000",
+    });
+    const glow = std({ color: "#ffffff", emissive: col, emissiveIntensity: 3 });
+    const vein = std({
+      color: "#2a1020",
+      emissive: col,
+      emissiveIntensity: 1.1,
+      roughness: 0.5,
+    });
     const legs = [];
-    if (type === 'biter' || type === 'leaper') {
+    if (type === "biter" || type === "leaper") {
       const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 1), shell);
       b.scale.set(1.0, 0.55, 1.35);
       b.position.y = 0.8;
@@ -329,14 +587,17 @@
       for (let i = 0; i < 6; i++) {
         const s = i < 3 ? -1 : 1;
         const k = i % 3;
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 1.4, 5), shell);
+        const leg = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.03, 1.4, 5),
+          shell,
+        );
         leg.geometry.translate(0, -0.7, 0);
         leg.position.set(s * 0.7, 0.85, (k - 1) * 0.6);
         leg.rotation.z = s * 0.9;
         body.add(leg);
         legs.push({ leg, s, k });
       }
-    } else if (type === 'stinger') {
+    } else if (type === "stinger" || type === "crown") {
       const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 1), shell);
       b.scale.set(0.9, 0.7, 1.4);
       body.add(b);
@@ -344,8 +605,15 @@
       let prev = new THREE.Vector3(0, 0.1, -1.0);
       for (let i = 0; i < 6; i++) {
         const a = (i / 5) * Math.PI * 0.95;
-        const p = new THREE.Vector3(0, 0.1 + Math.sin(a) * 1.5, -1.0 - Math.sin(a * 0.5) * 0.8 + (1 - Math.cos(a)) * 0.7);
-        const seg = new THREE.Mesh(new THREE.SphereGeometry(0.34 - i * 0.04, 8, 6), i === 5 ? glow : shell);
+        const p = new THREE.Vector3(
+          0,
+          0.1 + Math.sin(a) * 1.5,
+          -1.0 - Math.sin(a * 0.5) * 0.8 + (1 - Math.cos(a)) * 0.7,
+        );
+        const seg = new THREE.Mesh(
+          new THREE.SphereGeometry(0.34 - i * 0.04, 8, 6),
+          i === 5 ? glow : shell,
+        );
         seg.position.copy(p);
         body.add(seg);
         prev = p;
@@ -355,7 +623,14 @@
       tip.rotation.x = 2.2;
       body.add(tip);
       // flickering wings
-      const wingMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+      const wingMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
       for (const s of [-1, 1]) {
         const w = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), wingMat);
         w.geometry.translate(0.9, 0, 0);
@@ -365,12 +640,32 @@
         legs.push({ wing: w, s });
       }
       eyes(body, glow, 2, 0.5, 0.25, 1.15, 0.12);
-    } else if (type === 'brute' || type === 'shellback' || type === 'maw') {
+      if (type === "crown") {
+        // a crown of lightning-blue spikes, and a halo it flies under
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 5), glow);
+          sp.position.set(Math.cos(a) * 0.55, 0.95, 0.3 + Math.sin(a) * 0.45);
+          body.add(sp);
+        }
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(1.6, 0.05, 6, 40),
+          glow,
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = 0.2;
+        body.add(halo);
+        body.scale.setScalar(3.2);
+      }
+    } else if (type === "brute" || type === "shellback" || type === "maw") {
       const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), shell);
       b.scale.set(1.25, 1.0, 1.15);
       b.position.y = 2.0;
       body.add(b);
-      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), shell);
+      const head = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.75, 0),
+        shell,
+      );
       head.position.set(0, 1.9, 1.7);
       body.add(head);
       const crack = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.4, 0.2), glow);
@@ -384,7 +679,10 @@
         body.add(sp);
       }
       for (const s of [-1, 1]) {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 2.2, 6), shell);
+        const arm = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.55, 2.2, 6),
+          shell,
+        );
         arm.geometry.translate(0, -1.1, 0);
         arm.position.set(s * 1.6, 2.6, 0.8);
         arm.rotation.x = 0.35;
@@ -392,21 +690,27 @@
         legs.push({ arm, s });
       }
       eyes(body, glow, 2, 0.6, 2.05, 2.35, 0.13);
-      if (type === 'shellback') {
+      if (type === "shellback") {
         // a low, ribbed dome of armour over the back
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: '#3a2b22', metalness: 0.6, roughness: 0.3 }));
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(2.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+          std({ color: "#3a2b22", metalness: 0.6, roughness: 0.3 }),
+        );
         dome.scale.set(1.05, 0.75, 1.2);
         dome.position.y = 1.7;
         body.add(dome);
         for (let i = 0; i < 4; i++) {
-          const rib = new THREE.Mesh(new THREE.TorusGeometry(2.0 - i * 0.35, 0.07, 6, 24, Math.PI), glow);
+          const rib = new THREE.Mesh(
+            new THREE.TorusGeometry(2.0 - i * 0.35, 0.07, 6, 24, Math.PI),
+            glow,
+          );
           rib.position.y = 1.75;
           rib.rotation.y = Math.PI / 2;
           rib.scale.set(1, 0.75 + i * 0.05, 1.2);
           body.add(rib);
         }
       }
-      if (type === 'maw') {
+      if (type === "maw") {
         // the boss: a brute grown huge, with a burning crown and a jaw that glows from within
         for (let i = 0; i < 7; i++) {
           const a = (i / 7) * Math.PI * 2;
@@ -416,16 +720,29 @@
           body.add(sp);
         }
         // an open maw: a burning ring of teeth about a dark throat
-        const jaw = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 8, 20), glow);
+        const jaw = new THREE.Mesh(
+          new THREE.TorusGeometry(0.55, 0.12, 8, 20),
+          glow,
+        );
         jaw.position.set(0, 1.45, 2.35);
         body.add(jaw);
-        const throat = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ color: '#120008' }));
+        const throat = new THREE.Mesh(
+          new THREE.CircleGeometry(0.5, 16),
+          new THREE.MeshBasicMaterial({ color: "#120008" }),
+        );
         throat.position.set(0, 1.45, 2.34);
         body.add(throat);
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2;
-          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 4), glow);
-          tooth.position.set(Math.cos(a) * 0.45, 1.45 + Math.sin(a) * 0.45, 2.4);
+          const tooth = new THREE.Mesh(
+            new THREE.ConeGeometry(0.08, 0.32, 4),
+            glow,
+          );
+          tooth.position.set(
+            Math.cos(a) * 0.45,
+            1.45 + Math.sin(a) * 0.45,
+            2.4,
+          );
           tooth.rotation.z = a + Math.PI / 2;
           body.add(tooth);
         }
@@ -461,55 +778,123 @@
     }
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(type === 'maw' ? 9 : type === 'brute' || type === 'shellback' ? 3.4 : type === 'nest' ? 3.6 : 2.0, 0),
-      new THREE.MeshBasicMaterial({ color: EL.T, wireframe: true, transparent: true, opacity: 0.8 })
+      new THREE.IcosahedronGeometry(
+        type === "maw" || type === "crown"
+          ? 9
+          : type === "brute" || type === "shellback"
+            ? 3.4
+            : type === "nest"
+              ? 3.6
+              : 2.0,
+        0,
+      ),
+      new THREE.MeshBasicMaterial({
+        color: EL.T,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.8,
+      }),
     );
-    held.position.y = type === 'maw' ? 5 : type === 'brute' || type === 'shellback' ? 2 : 1;
+    held.position.y =
+      type === "maw"
+        ? 5
+        : type === "crown"
+          ? 1
+          : type === "brute" || type === "shellback"
+            ? 2
+            : 1;
     held.visible = false;
     G.add(held);
     // a thin health bar that faces the camera
-    const barBg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.14), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.5, depthWrite: false }));
-    const barFg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.14), new THREE.MeshBasicMaterial({ color: col, depthWrite: false }));
+    const barBg = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.6, 0.14),
+      new THREE.MeshBasicMaterial({
+        color: "#000000",
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+      }),
+    );
+    const barFg = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.6, 0.14),
+      new THREE.MeshBasicMaterial({ color: col, depthWrite: false }),
+    );
     barFg.geometry.translate(0.8, 0, 0);
     barFg.position.x = -0.8;
     barFg.position.z = 0.01;
     const bar = new THREE.Group();
     bar.add(barBg, barFg);
-    bar.position.y = type === 'maw' ? 11.5 : type === 'brute' || type === 'shellback' ? 4.6 : type === 'nest' ? 4.8 : type === 'stinger' ? 3.2 : 2.3;
-    if (type === 'maw') bar.scale.set(4, 2, 1);
+    bar.position.y =
+      type === "maw"
+        ? 11.5
+        : type === "crown"
+          ? 7
+          : type === "brute" || type === "shellback"
+            ? 4.6
+            : type === "nest"
+              ? 4.8
+              : type === "stinger"
+                ? 3.2
+                : 2.3;
+    if (type === "maw" || type === "crown") bar.scale.set(4, 2, 1);
     bar.visible = false;
     G.add(bar);
     shadow(body);
     // a beacon above it, so a foe reads at a distance (scaled with distance in sync)
-    const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const beacon = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex(),
+        color: col,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     beacon.position.y = bar.position.y - 0.2;
     G.add(beacon);
 
-    const hover = type === 'stinger' ? 2.6 : 0;
+    const hover = type === "stinger" ? 2.6 : type === "crown" ? 0.6 : 0;
     let phase = Math.random() * 10;
     G.kind = type;
     G.bar = bar;
     G.sync = (f, t, dt, cam) => {
       const speed = Math.hypot(f.vx, f.vz);
       phase += dt * (2 + speed * 0.9);
-      G.position.set(f.x, f.y + hover + (hover ? Math.sin(t * 2.3 + f.id) * 0.35 : 0), f.z);
+      G.position.set(
+        f.x,
+        f.y + hover + (hover ? Math.sin(t * 2.3 + f.id) * 0.35 : 0),
+        f.z,
+      );
       G.rotation.y = f.yaw;
       held.visible = !!f.still;
       if (f.still) held.rotation.y += dt * 0.6;
-      const flash = Math.max(0, 1 - (t - (f.hitView || -9)) * 6) * (type === 'maw' ? 0.18 : 0.6);
+      const flash =
+        Math.max(0, 1 - (t - (f.hitView || -9)) * 6) *
+        (type === "maw" || type === "crown" ? 0.18 : 0.6);
       shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
-        if (L.leg) L.leg.rotation.x = Math.sin(phase * 2 + L.k * 2.1 + (L.s > 0 ? Math.PI : 0)) * 0.5 * Math.min(1, speed / 3);
+        if (L.leg)
+          L.leg.rotation.x =
+            Math.sin(phase * 2 + L.k * 2.1 + (L.s > 0 ? Math.PI : 0)) *
+            0.5 *
+            Math.min(1, speed / 3);
         if (L.wing) L.wing.rotation.z = Math.sin(t * 40 + L.s) * 0.5 * L.s;
-        if (L.arm) L.arm.rotation.x = 0.35 + Math.sin(phase + (L.s > 0 ? Math.PI : 0)) * 0.4 * Math.min(1, speed / 2);
+        if (L.arm)
+          L.arm.rotation.x =
+            0.35 +
+            Math.sin(phase + (L.s > 0 ? Math.PI : 0)) *
+              0.4 *
+              Math.min(1, speed / 2);
         if (L.core) {
           L.core.rotation.y += dt;
           const s = 1 + Math.sin(t * 3) * 0.15;
           L.core.scale.set(s, s, s);
         }
       });
-      if (type === 'leaper') body.scale.set(0.8, 0.8, 1.1);
-    if (type === 'biter' || type === 'leaper') body.position.y = Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
+      if (type === "leaper") body.scale.set(0.8, 0.8, 1.1);
+      if (type === "biter" || type === "leaper")
+        body.position.y =
+          Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
       if (cam) {
         const d = cam.position.distanceTo(G.position);
         const s = TO.clamp(d / 30, 0.6, 7);
@@ -519,7 +904,8 @@
       bar.visible = f.hp < f.maxHp;
       if (bar.visible) {
         bar.children[1].scale.x = Math.max(0.001, f.hp / f.maxHp);
-        if (cam) bar.quaternion.copy(G.quaternion).invert().multiply(cam.quaternion);
+        if (cam)
+          bar.quaternion.copy(G.quaternion).invert().multiply(cam.quaternion);
       }
     };
     return G;
@@ -528,13 +914,29 @@
   /* ── a signal post: an obelisk with a turning crystal; lit, it sends a beam into the sky ── */
   function post() {
     const G = new THREE.Group();
-    const stone = std({ color: '#8a7fa6', metalness: 0.15, roughness: 0.6 });
-    const rune = std({ color: '#1a2030', emissive: '#5ee6ff', emissiveIntensity: 1.2 });
-    const crystalMat = std({ color: '#ffffff', emissive: '#5ee6ff', emissiveIntensity: 1.5, metalness: 0.1, roughness: 0.2 });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 1.2, 6), stone);
+    const stone = std({ color: "#8a7fa6", metalness: 0.15, roughness: 0.6 });
+    const rune = std({
+      color: "#1a2030",
+      emissive: "#5ee6ff",
+      emissiveIntensity: 1.2,
+    });
+    const crystalMat = std({
+      color: "#ffffff",
+      emissive: "#5ee6ff",
+      emissiveIntensity: 1.5,
+      metalness: 0.1,
+      roughness: 0.2,
+    });
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.6, 2.2, 1.2, 6),
+      stone,
+    );
     base.position.y = 0.6;
     G.add(base);
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.9, 7, 6), stone);
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.9, 7, 6),
+      stone,
+    );
     pillar.position.y = 4.6;
     G.add(pillar);
     for (let i = 0; i < 3; i++) {
@@ -550,18 +952,28 @@
       r.position.set(0, 2.2 + i * 1.3, 0.62 - i * 0.05);
       G.add(r);
     }
-    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.0, 0), crystalMat);
+    const crystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.0, 0),
+      crystalMat,
+    );
     crystal.scale.set(0.8, 1.4, 0.8);
     crystal.position.y = 10;
     G.add(crystal);
     const beam = new THREE.Mesh(
       new THREE.CylinderGeometry(0.7, 1.4, 300, 12, 1, true),
-      new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({
+        color: "#ffd27a",
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
     );
     beam.position.y = 160;
     beam.visible = false;
     G.add(beam);
-    const light = new THREE.PointLight('#5ee6ff', 30, 30, 2);
+    const light = new THREE.PointLight("#5ee6ff", 30, 30, 2);
     light.position.y = 10;
     G.add(light);
     shadow(G);
@@ -575,10 +987,12 @@
       if (p.lit && !was) pop = 1;
       was = p.lit;
       pop = Math.max(0, pop - dt * 1.5);
-      const c = p.lit ? '#ffc65a' : '#5ee6ff';
+      const c = p.lit ? "#ffc65a" : "#5ee6ff";
       crystalMat.emissive.set(c);
       rune.emissive.set(c);
-      crystalMat.emissiveIntensity = p.lit ? 3 + pop * 6 : 1.5 + Math.sin(t * 3) * 0.4;
+      crystalMat.emissiveIntensity = p.lit
+        ? 3 + pop * 6
+        : 1.5 + Math.sin(t * 3) * 0.4;
       light.color.set(c);
       light.intensity = p.lit ? 60 + pop * 200 : 25;
       beam.visible = p.lit;
@@ -592,18 +1006,41 @@
   /** A cache of salvage: a crate under a turning ring of light; gone once taken. */
   function cache() {
     const G = new THREE.Group();
-    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.6), std({ color: '#6b5a44', metalness: 0.5, roughness: 0.45 }));
+    const crate = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 1.2, 1.6),
+      std({ color: "#6b5a44", metalness: 0.5, roughness: 0.45 }),
+    );
     crate.position.y = 0.8;
     crate.castShadow = true;
     G.add(crate);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.18, 1.7), std({ color: '#ffffff', emissive: '#ffc65a', emissiveIntensity: 2.5 }));
+    const band = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.18, 1.7),
+      std({ color: "#ffffff", emissive: "#ffc65a", emissiveIntensity: 2.5 }),
+    );
     band.position.y = 0.9;
     G.add(band);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.06, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.8, 0.06, 6, 32),
+      new THREE.MeshBasicMaterial({
+        color: "#ffd27a",
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 2.4;
     G.add(ring);
-    const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffc65a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const beacon = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex(),
+        color: "#ffc65a",
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     beacon.position.y = 3;
     G.add(beacon);
     G.sync = (p, t, dt, y) => {
@@ -622,15 +1059,39 @@
   function rift() {
     const g = new THREE.Group();
     const add = (r, w, col, tilt) => {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const m = new THREE.Mesh(
+        new THREE.TorusGeometry(r, w, 8, 48),
+        new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       m.rotation.x = tilt;
       g.add(m);
       return m;
     };
-    const rings = [add(2.2, 0.08, EL.S, Math.PI / 2), add(1.6, 0.06, '#ffffff', 0.6), add(2.8, 0.05, EL.S, -0.9)];
-    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: '#05121a' }));
+    const rings = [
+      add(2.2, 0.08, EL.S, Math.PI / 2),
+      add(1.6, 0.06, "#ffffff", 0.6),
+      add(2.8, 0.05, EL.S, -0.9),
+    ];
+    const heart = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9, 16, 12),
+      new THREE.MeshBasicMaterial({ color: "#05121a" }),
+    );
     g.add(heart);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: EL.S, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex(),
+        color: EL.S,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     halo.scale.setScalar(9);
     g.add(halo);
     g.spin = (dt, t) => {
@@ -645,12 +1106,25 @@
   /** A mortar shell: a bright bead with a halo. */
   function shell() {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: '#f4ecff' })));
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: EL.T, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    g.add(
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 10, 8),
+        new THREE.MeshBasicMaterial({ color: "#f4ecff" }),
+      ),
+    );
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex(),
+        color: EL.T,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     halo.scale.setScalar(3);
     g.add(halo);
     return g;
   }
 
   TO.Models = { craft, foe, post, cache, rift, shell, EL, FOE_GLOW };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

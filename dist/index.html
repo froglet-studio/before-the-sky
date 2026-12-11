@@ -1401,7 +1401,7 @@ body.touch .hud-hint {
 .boss-bar {
   display: none;
   position: absolute;
-  top: 132px;
+  bottom: 96px;
   left: 50%;
   transform: translateX(-50%);
   width: min(520px, 70vw);
@@ -2476,17 +2476,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // armoured: guns barely scratch it, so it wants a ram, a slam or a cast
     shellback: { hp: 14, speed: 7, r: 2.0, reach: 28, zone: 7, dmg: 4, name: 'Shellback', armour: 0.35 },
     // the boss: shielded by every unlit anchor post; stomps and furrows, and calls its brood
-    maw: { hp: 95, speed: 6.5, r: 6, reach: 95, zone: 13, dmg: 5, name: 'The Maw', heavy: true, leash: 45 },
+    maw: { hp: 95, speed: 6.5, r: 6, reach: 95, zone: 13, dmg: 5, name: 'The Maw', heavy: true, leash: 45, boss: true },
+    // the other boss: it flies, out of reach of a ram, and cages the craft in rings of marks with one gap;
+    // every third beat it dives where it marked and stays grounded for a beat, open to everything
+    crown: { hp: 100, speed: 11, r: 4, reach: 110, zone: 4.5, dmg: 4, name: 'The Stormcrown', leash: 55, boss: true, keep: 26, fly: 9 },
   };
 
   /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
      'post' lights when the craft is inside its ring at a downbeat; 'cache' is taken by driving through it;
      'nest' and 'boss' are foes, done when they fall. */
   const KINDS = {
-    posts: { goal: 'Light every signal post before nightfall.', label: 'Signal posts', won: 'Every signal post is lit. The way across is open.' },
-    hunt: { goal: 'Break every nest before nightfall.', label: 'Nests', won: 'Every nest is broken. The hills are quiet.' },
-    salvage: { goal: 'Gather every cache of salvage before nightfall.', label: 'Salvage', won: 'Every cache is aboard.' },
-    boss: { goal: 'Light the anchors to break its shield, then bring down the Maw.', label: 'The Maw', won: 'The Maw is down. The Tumult is crossed.' },
+    posts: { go: 'light the posts', goal: 'Light every signal post before nightfall.', label: 'Signal posts', won: 'Every signal post is lit. The way across is open.' },
+    hunt: { go: 'break the nests', goal: 'Break every nest before nightfall.', label: 'Nests', won: 'Every nest is broken. The hills are quiet.' },
+    salvage: { go: 'grab the salvage', goal: 'Gather every cache of salvage before nightfall.', label: 'Salvage', won: 'Every cache is aboard.' },
+    boss: { go: 'light the anchors', goal: 'Light the anchors to break its shield, then bring it down.', label: 'Anchors', won: 'It is down. The Tumult is crossed.' },
   };
 
   /* The four casts. Each costs one etherion of its element; Omni pays for any. A cast's rank (1–3) grows on
@@ -2613,7 +2616,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       m.posts.forEach((p) => (p.kind = 'post'));
       const cx = m.posts.reduce((a, p) => a + p.x, 0) / m.posts.length;
       const cz = m.posts.reduce((a, p) => a + p.z, 0) / m.posts.length;
-      const maw = addFoe(m, 'maw', cx, cz);
+      const maw = addFoe(m, (o.bossType || (o.seed % 2 ? 'maw' : 'crown')) === 'crown' ? 'crown' : 'maw', cx, cz);
       maw.home = [cx, cz];
       m.posts.push({ id: m.posts.length, kind: 'boss', foe: maw.id, x: cx, z: cz, lit: false });
       placeFoes(m, { guards: 1, nests: 2 });
@@ -2691,7 +2694,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   /* ── score and the combo: feats in quick succession build a chain; every eighth link mints an Omni ── */
   const COMBO_T = 3.5;
-  const POINTS = { biter: 100, leaper: 120, stinger: 150, brute: 300, shellback: 350, nest: 500, maw: 3000 };
+  const POINTS = { biter: 100, leaper: 120, stinger: 150, brute: 300, shellback: 350, nest: 500, maw: 3000, crown: 3000 };
+  const isBoss = (f) => !!FOES[f.type].boss;
   function feat(m, pts, links, what) {
     const k = m.combo;
     const before = k.n;
@@ -2761,7 +2765,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const T = TIERS[m.tier];
     const alive = m.foes.filter((f) => f.alive && f.type !== 'nest').length;
     m.foes.forEach((n) => {
-      if (n.alive && n.type === 'maw' && m.beat.n % 3 === 0 && alive < T.cap) {
+      if (n.alive && isBoss(n) && m.beat.n % 3 === 0 && alive < T.cap) {
         for (let k = 0; k < 2; k++) {
           const a = draw(m, 'foes') * Math.PI * 2;
           addFoe(m, k ? 'leaper' : 'biter', n.x + Math.cos(a) * 9, n.z + Math.sin(a) * 9);
@@ -2785,6 +2789,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const dist = Math.hypot(c.p[0] - f.x, c.p[2] - f.z);
     if (f.still || !d.zone || dist > d.reach) return;
     if (f.type === 'brute') return addZone(m, f, f.x, f.z, true);
+    if (f.type === 'crown') {
+      const px = c.p[0] + c.v[0] * 0.7;
+      const pz = c.p[2] + c.v[2] * 0.7;
+      if (m.beat.n % 3 === 0) {
+        // the dive: one great mark, and it comes down into it
+        f.dive = [px, pz];
+        return addZone(m, f, px, pz, false, 10, 6, 'dive');
+      }
+      // the cage: eight marks in a ring about where the craft is going, one of them missing
+      const gap = Math.floor(draw(m, 'foes') * 8);
+      for (let k = 0; k < 8; k++) {
+        if (k === gap) continue;
+        const a = (k / 8) * Math.PI * 2;
+        addZone(m, f, px + Math.cos(a) * 10, pz + Math.sin(a) * 10, false, 4.5, 4, 'cage');
+      }
+      // and the middle, so standing still is not the answer
+      return addZone(m, f, px, pz, false, 5, 4, 'cage');
+    }
     if (f.type === 'maw') {
       if (m.beat.n % 3 === 0) {
         // a furrow: a line of marks from the Maw through where the craft is going
@@ -2833,6 +2855,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (zn.kind === 'stinger') {
         TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: 4.5, h: 1.6, dur: 0.25 });
       }
+      if (zn.kind === 'dive') {
+        f.x = zn.x;
+        f.z = zn.z;
+        f.grounded = 2; // through this downbeat and the next beat
+        TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: 5, h: 1.8, dur: 0.25 });
+      }
       if (zn.kind === 'maw' || zn.kind === 'furrow') TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: zn.r * 0.45, h: zn.kind === 'maw' ? 2.2 : 1.2, dur: 0.25 });
       if (zn.kind === 'brute' || zn.kind === 'maw') {
         TO.Land.cast(m.land, { kind: 'bump', x: zn.x, z: zn.z, r: 5, h: 1.8, dur: 0.3 });
@@ -2865,6 +2893,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.foes.forEach((f) => {
       f.plan = null;
       if (f.still) f.still--;
+      if (f.grounded) f.grounded--;
     });
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
@@ -2878,7 +2907,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     if (m.posts.every((p) => p.lit)) return end(m, true, KINDS[m.kind].won);
     m.clock--;
-    if (m.clock <= 0) end(m, false, m.kind === 'boss' ? 'Night fell with the Maw still standing.' : m.kind === 'hunt' ? 'Night fell before the nests were broken.' : m.kind === 'salvage' ? 'Night fell before the salvage was gathered.' : 'Night fell before the posts were lit.');
+    if (m.clock <= 0) end(m, false, m.kind === 'boss' ? `Night fell with ${(FOES[(m.foes.find((f) => isBoss(f)) || { type: 'maw' }).type].name)} still standing.` : m.kind === 'hunt' ? 'Night fell before the nests were broken.' : m.kind === 'salvage' ? 'Night fell before the salvage was gathered.' : 'Night fell before the posts were lit.');
   }
 
   function hurtCraft(m, n, by) {
@@ -2892,7 +2921,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (!f.alive) return;
     const d = FOES[f.type];
     if (d.armour && how === 'gun') n *= d.armour;
-    if (f.type === 'maw') n /= 1 + m.posts.filter((p) => p.kind === 'post' && !p.lit).length; // each unlit anchor shields it
+    if (isBoss(f)) n /= 1 + m.posts.filter((p) => p.kind === 'post' && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
     f.hit = m.t;
     emit(m, { t: 'hit', id: f.id, n, how, x: f.x, y: f.y, z: f.z });
@@ -2950,7 +2979,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           const d = Math.hypot(dx, dz);
           if (d > 28) continue;
           hurtFoe(m, f, 8 * (f.still ? 2 : 1), 'od');
-          if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
+          if (f.alive && f.type !== 'nest' && !isBoss(f)) {
             f.vx += (dx / (d || 1)) * 22;
             f.vz += (dz / (d || 1)) * 22;
           }
@@ -3023,7 +3052,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       c.p[2] += Math.cos(yaw) * d;
       c.p[1] = Math.max(c.p[1], m.land.h(c.p[0], c.p[2]) + 1.2);
       m.foes.forEach((f) => {
-        if (!f.alive || f.type === 'nest' || f.type === 'maw') return;
+        if (!f.alive || f.type === 'nest' || isBoss(f)) return;
         const dx = f.x - c.p[0];
         const dz = f.z - c.p[2];
         const dd = Math.hypot(dx, dz);
@@ -3060,7 +3089,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!f.alive) continue;
       const d = FOES[f.type];
       f.y = m.land.h(f.x, f.z);
-      if (!d.speed || f.still) {
+      if (d.fly) {
+        // in the air out of a ram's reach, unless it has dived
+        f.alt = (f.alt == null ? d.fly : f.alt) + ((f.grounded ? 0 : d.fly) - (f.alt == null ? d.fly : f.alt)) * Math.min(1, dt * 3);
+        f.y += f.alt;
+      }
+      if (!d.speed || f.still || f.grounded) {
         f.vx *= 0.8;
         f.vz *= 0.8;
         continue;
@@ -3090,7 +3124,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       // a Fold rift drags foes near it toward its heart
-      for (const r of f.type === 'maw' ? [] : m.rifts) {
+      for (const r of isBoss(f) ? [] : m.rifts) {
         const rx = r.x - f.x;
         const rz = r.z - f.z;
         const rd = Math.hypot(rx, rz);
@@ -3162,17 +3196,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       // the craft loses some speed into the foe; a heavy one stops it harder
-      const heavy = f.type === 'brute' || f.type === 'nest' || f.type === 'maw' || f.type === 'shellback';
+      const heavy = f.type === 'brute' || f.type === 'nest' || isBoss(f) || f.type === 'shellback';
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);
-      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
+      if (f.alive && f.type !== 'nest' && !isBoss(f)) {
         f.vx += nx * closing * 0.8;
         f.vz += nz * closing * 0.8;
         f.x += nx * 2;
         f.z += nz * 2;
       }
-      if (heavy && f.alive && f.type !== 'maw' && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
+      if (heavy && f.alive && !isBoss(f) && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
     }
   }
 
@@ -3344,7 +3378,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (d > r) continue;
       n++;
       hurtFoe(m, f, dmg * (f.still ? 2 : 1), 'slam');
-      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
+      if (f.alive && f.type !== 'nest' && !isBoss(f)) {
         f.vx += (dx / (d || 1)) * 14;
         f.vz += (dz / (d || 1)) * 14;
       }
@@ -3576,7 +3610,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function missionOpts(run) {
     const L = LEGS[run.leg];
-    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, kind: L.kind, pilot: run.pilot, vehicle: run.vehicle, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
+    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, kind: L.kind, bossType: run.seed % 2 ? 'maw' : 'crown', pilot: run.pilot, vehicle: run.vehicle, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
   }
 
   function finish(run, m) {
@@ -3710,7 +3744,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const dist = Math.hypot(dx, dz);
     // steer around heavy foes (brutes, nests) that lie ahead: ramming them hurts the craft too
     for (const f of m.foes) {
-      if (!f.alive || (f.type !== 'brute' && f.type !== 'nest' && f.type !== 'maw' && f.type !== 'shellback') || f.id === post.foe) continue;
+      if (!f.alive || (f.type !== 'brute' && f.type !== 'nest' && !M.FOES[f.type].boss && f.type !== 'shellback') || f.id === post.foe) continue;
       const fx = f.x - c.p[0];
       const fz = f.z - c.p[2];
       const fd = Math.hypot(fx, fz);
@@ -3759,7 +3793,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Overdrive when it would land on a crowd, or on the Maw
     if (m.od >= 1 && !b.cool) {
       const near = m.foes.filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 30);
-      if (near.length >= 3 || near.some((f) => f.type === 'maw')) {
+      if (near.length >= 3 || near.some((f) => TO.Mission.FOES[f.type].boss)) {
         out.act = 'od';
         b.cool = 0.5;
         return out;
@@ -4270,7 +4304,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const sky = buildSky(sun);
     scene.add(ground, skirt, water, sky);
     land.dirty = null;
-    const KIND = { biter: 1, leaper: 1, stinger: 2, furrow: 2, brute: 3, shellback: 3, maw: 3 };
+    const KIND = { biter: 1, leaper: 1, stinger: 2, furrow: 2, cage: 2, brute: 3, shellback: 3, maw: 3, dive: 3 };
     let flash = 0;
     return {
       ground,
@@ -4333,7 +4367,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const TO = g.TO;
   const THREE = g.THREE;
   const EL = { M: '#e0533d', C: '#f2c14e', S: '#5ec8d8', T: '#b07cf0', O: '#eef3f8' };
-  const FOE_GLOW = { biter: '#ff7a24', stinger: '#ff3ddc', brute: '#ff2a3a', nest: '#c8ff3a', leaper: '#7dff6a', shellback: '#ff9a3a', maw: '#ffd23a' };
+  const FOE_GLOW = { biter: '#ff7a24', stinger: '#ff3ddc', brute: '#ff2a3a', nest: '#c8ff3a', leaper: '#7dff6a', shellback: '#ff9a3a', maw: '#ffd23a', crown: '#7af0ff' };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const shadow = (obj) => {
@@ -4658,7 +4692,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         body.add(leg);
         legs.push({ leg, s, k });
       }
-    } else if (type === 'stinger') {
+    } else if (type === 'stinger' || type === 'crown') {
       const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 1), shell);
       b.scale.set(0.9, 0.7, 1.4);
       body.add(b);
@@ -4687,6 +4721,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         legs.push({ wing: w, s });
       }
       eyes(body, glow, 2, 0.5, 0.25, 1.15, 0.12);
+      if (type === 'crown') {
+        // a crown of lightning-blue spikes, and a halo it flies under
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 5), glow);
+          sp.position.set(Math.cos(a) * 0.55, 0.95, 0.3 + Math.sin(a) * 0.45);
+          body.add(sp);
+        }
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.05, 6, 40), glow);
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = 0.2;
+        body.add(halo);
+        body.scale.setScalar(3.2);
+      }
     } else if (type === 'brute' || type === 'shellback' || type === 'maw') {
       const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), shell);
       b.scale.set(1.25, 1.0, 1.15);
@@ -4783,10 +4831,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(type === 'maw' ? 9 : type === 'brute' || type === 'shellback' ? 3.4 : type === 'nest' ? 3.6 : 2.0, 0),
+      new THREE.IcosahedronGeometry(type === 'maw' || type === 'crown' ? 9 : type === 'brute' || type === 'shellback' ? 3.4 : type === 'nest' ? 3.6 : 2.0, 0),
       new THREE.MeshBasicMaterial({ color: EL.T, wireframe: true, transparent: true, opacity: 0.8 })
     );
-    held.position.y = type === 'maw' ? 5 : type === 'brute' || type === 'shellback' ? 2 : 1;
+    held.position.y = type === 'maw' ? 5 : type === 'crown' ? 1 : type === 'brute' || type === 'shellback' ? 2 : 1;
     held.visible = false;
     G.add(held);
     // a thin health bar that faces the camera
@@ -4797,8 +4845,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     barFg.position.z = 0.01;
     const bar = new THREE.Group();
     bar.add(barBg, barFg);
-    bar.position.y = type === 'maw' ? 11.5 : type === 'brute' || type === 'shellback' ? 4.6 : type === 'nest' ? 4.8 : type === 'stinger' ? 3.2 : 2.3;
-    if (type === 'maw') bar.scale.set(4, 2, 1);
+    bar.position.y = type === 'maw' ? 11.5 : type === 'crown' ? 7 : type === 'brute' || type === 'shellback' ? 4.6 : type === 'nest' ? 4.8 : type === 'stinger' ? 3.2 : 2.3;
+    if (type === 'maw' || type === 'crown') bar.scale.set(4, 2, 1);
     bar.visible = false;
     G.add(bar);
     shadow(body);
@@ -4807,7 +4855,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     beacon.position.y = bar.position.y - 0.2;
     G.add(beacon);
 
-    const hover = type === 'stinger' ? 2.6 : 0;
+    const hover = type === 'stinger' ? 2.6 : type === 'crown' ? 0.6 : 0;
     let phase = Math.random() * 10;
     G.kind = type;
     G.bar = bar;
@@ -4818,7 +4866,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       G.rotation.y = f.yaw;
       held.visible = !!f.still;
       if (f.still) held.rotation.y += dt * 0.6;
-      const flash = Math.max(0, 1 - (t - (f.hitView || -9)) * 6) * (type === 'maw' ? 0.18 : 0.6);
+      const flash = Math.max(0, 1 - (t - (f.hitView || -9)) * 6) * (type === 'maw' || type === 'crown' ? 0.18 : 0.6);
       shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
         if (L.leg) L.leg.rotation.x = Math.sin(phase * 2 + L.k * 2.1 + (L.s > 0 ? Math.PI : 0)) * 0.5 * Math.min(1, speed / 3);
@@ -5446,8 +5494,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case 'die': {
             const col = TO.Models.FOE_GLOW[e.kind] || '#ff7a24';
-            const big = e.kind === 'brute' || e.kind === 'nest' || e.kind === 'shellback' || e.kind === 'maw';
-            if (e.kind === 'maw') {
+            const big = e.kind === 'brute' || e.kind === 'nest' || e.kind === 'shellback' || TO.Mission.FOES[e.kind].boss;
+            if (TO.Mission.FOES[e.kind].boss) {
               fx.ring(e.x, e.y, e.z, { colour: '#ffd23a', r0: 2, r1: 70, life: 1.4 });
               fx.glow(e.x, e.y + 8, e.z, { n: 300, speed: 30, colour: '#ffe27a', size: 1.2, life: 1.6, up: 1 });
               shake = 1.4;
@@ -6467,7 +6515,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         </div>
         <canvas class="hud-mini" id="hMini" width="180" height="180"></canvas>
       </div>
-      <div class="boss-bar" id="hBoss"><div class="boss-name">The Maw <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
+      <div class="boss-bar" id="hBoss"><div class="boss-name"><b id="hBossName">The Maw</b> <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
       <div class="hud-markers" id="hMarkers"></div>
       <div class="hud-nums" id="hNums"></div>
       <div class="hud-combo" id="hCombo"><b></b><span>combo</span><i></i></div>
@@ -6506,6 +6554,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       boss: $('hBoss'),
       bossFill: $('hBossFill'),
       shield: $('hShield'),
+      bossName: $('hBossName'),
       heat: $('hHeat'),
       buffs: $('hBuffs'),
       posts: $('hPosts'),
@@ -6726,8 +6775,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (e.t === 'post') {
           const left = m.posts.filter((p) => !p.lit).length;
           if (e.kind === 'cache') banner('SALVAGE', left ? `${left} to go · +1 AP` : 'all aboard', 'good');
-          else if (e.kind === 'boss') banner('THE MAW FALLS', '', 'big good');
-          else if (e.kind !== 'nest') banner(m.kind === 'boss' ? 'ANCHOR LIT' : 'POST LIT', m.kind === 'boss' ? (left > 1 ? `the Maw's shield weakens · ${left - 1} to go` : 'the shield is down — bring it down') : left ? `${left} to go · hull +4` : 'every post burns', 'good');
+          else if (e.kind === 'boss') banner(`${(m.foes.find((f) => f.id === m.posts.find((p) => p.kind === 'boss').foe) || { type: 'maw' }).type === 'crown' ? 'THE STORMCROWN' : 'THE MAW'} FALLS`, '', 'big good');
+          else if (e.kind !== 'nest') banner(m.kind === 'boss' ? 'ANCHOR LIT' : 'POST LIT', m.kind === 'boss' ? (left > 1 ? `its shield weakens · ${left - 1} to go` : 'the shield is down: bring it down') : left ? `${left} to go · hull +4` : 'every post burns', 'good');
         } else if (e.t === 'hurt') vig = Math.min(1, vig + 0.5 + e.n * 0.06);
         else if (e.t === 'dodge') banner('AIRBORNE', 'the mark passed under you', 'good');
         else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
@@ -6820,7 +6869,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (ps !== lastPosts) {
         lastPosts = ps;
         const lit = m.posts.filter((p) => p.lit).length;
-        el.posts.innerHTML = `<div class="posts-lbl">${m.kind === 'boss' ? 'Anchors · The Maw' : TO.Mission.KINDS[m.kind].label}</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
+        el.posts.innerHTML = `<div class="posts-lbl">${m.kind === 'boss' ? 'Anchors' : TO.Mission.KINDS[m.kind].label}</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
       }
       // hull
       if (m.hull !== hullShown) {
@@ -6838,10 +6887,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const c = m.craft;
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
-      const maw = m.kind === 'boss' && m.foes.find((f) => f.type === 'maw');
+      const maw = m.kind === 'boss' && m.foes.find((f) => TO.Mission.FOES[f.type].boss);
       el.boss.style.display = maw ? 'block' : 'none';
       if (maw) {
         el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
+        el.bossName.textContent = TO.Mission.FOES[maw.type].name + (maw.grounded ? ' · grounded' : '');
         const sh = m.posts.filter((p) => p.kind === 'post' && !p.lit).length;
         el.shield.textContent = sh ? `· shielded ×${sh + 1} — light the anchors` : '· shield down';
         el.boss.classList.toggle('open', !sh);
@@ -7113,13 +7163,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       );
     }
 
+    const bossOf = (m) => (m.foes.find((f) => TO.Mission.FOES[f.type].boss) || { type: 'maw' }).type;
     function brief(m) {
       const P = TO.Mission.PILOTS[m.pilot];
       show(
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
-          <h2>${m.kind === 'posts' ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === 'hunt' ? `Break ${m.posts.length} nests before nightfall` : m.kind === 'salvage' ? `Gather ${m.posts.length} caches before nightfall` : 'Bring down the Maw'}</h2>
-          ${m.kind !== 'posts' ? `<p class="brief-goal">${m.kind === 'hunt' ? 'Nests breed foes every few beats. Ram them, shoot them, slam them.' : m.kind === 'salvage' ? 'Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter.' : 'Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood.'}</p>` : ''}
+          <h2>${m.kind === 'posts' ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === 'hunt' ? `Break ${m.posts.length} nests before nightfall` : m.kind === 'salvage' ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
+          ${m.kind !== 'posts' ? `<p class="brief-goal">${m.kind === 'hunt' ? 'Nests breed foes every few beats. Ram them, shoot them, slam them.' : m.kind === 'salvage' ? 'Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter.' : bossOf(m) === 'crown' ? 'Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it.' : 'Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood.'}</p>` : ''}
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
             <li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>
@@ -7204,7 +7255,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em>half of the damage mended</em></div>
           <div class="haven-build">${['M', 'C', 'S', 'T'].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${'I'.repeat(b.ranks[e])}</span>`).join('')}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ''}</span></div>
-          <p class="haven-lead">Choose one, then on to <b>${next.name}</b>${next.boss ? ' — where the Tumult waits' : ''}.</p>
+          <p class="haven-lead">Choose one, then on to <b>${next.name}</b>${next.boss ? `, where ${run.seed % 2 ? 'the Maw' : 'the Stormcrown'} waits` : ''}.</p>
           <div class="cards">${run.offer.map(card).join('')}</div>
         </div>`,
         'haven'
@@ -7513,7 +7564,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === 'turbo') input.rumble(0.2, 0.6, 120 + e.tier * 80);
         else if (e.t === 'shot' && e.kind !== 'bolt') input.rumble(e.kind === 'scatter' ? 0.4 : 0.15, 0.3, 70);
         else if (e.t === 'shot') input.rumble(0, 0.12, 30);
-        else if (e.t === 'die' && (e.kind === 'brute' || e.kind === 'nest' || e.kind === 'maw')) input.rumble(0.8, 0.6, e.kind === 'maw' ? 900 : 300, true);
+        else if (e.t === 'die' && (e.kind === 'brute' || e.kind === 'nest' || TO.Mission.FOES[e.kind].boss)) input.rumble(0.8, 0.6, TO.Mission.FOES[e.kind].boss ? 900 : 300, true);
         else if (e.t === 'strike') input.rumble(0.3, 0.5, 80);
       }
       const c = mm.craft;
@@ -7557,7 +7608,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (after !== before && after > 0) hud.banner(String(after), '', 'big'), audio.sfx('click', 0.8);
         if (count <= 0) {
           state = 'play';
-          hud.banner('GO', 'light the posts', 'big');
+          hud.banner('GO', (TO.Mission.KINDS[m.kind] || {}).go || 'light the posts', 'big');
           hud.hint('drive', input.usingPad() ? '<b>RT</b> drive · <b>A</b> hop · <b>RB</b> boost · <b>X Y B LB</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.' : '<b>W</b> drive · <b>Space</b> hop · <b>Shift</b> boost · <b>1–4</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.');
         }
         view.frame(m, [], dt, 'chase');

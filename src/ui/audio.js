@@ -8,10 +8,42 @@
      A.update(m, input, dt)     the engine, tyres and wind from the craft's state
      A.events(m, events)        the beat and the sim's events */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
-  const SFX = ['ally-mass', 'ally-charge', 'ally-space', 'ally-time', 'boost', 'bump', 'click', 'hover', 'confirm', 'creature-hit', 'crystal', 'denied', 'drift-release', 'energy', 'explosion', 'game-over', 'goal', 'impact', 'kill-1', 'kill-3', 'kill-5', 'lets-go', 'score', 'shield-down', 'spawn', 'speed-burst', 'switch', 'laser'];
-  const MUSIC = { menu: 'assets/music/cosmic-shore-3-loop.mp3', drive: 'assets/music/sky-fire.mp3' };
+  const SFX = [
+    "ally-mass",
+    "ally-charge",
+    "ally-space",
+    "ally-time",
+    "boost",
+    "bump",
+    "click",
+    "hover",
+    "confirm",
+    "creature-hit",
+    "crystal",
+    "denied",
+    "drift-release",
+    "energy",
+    "explosion",
+    "game-over",
+    "goal",
+    "impact",
+    "kill-1",
+    "kill-3",
+    "kill-5",
+    "lets-go",
+    "score",
+    "shield-down",
+    "spawn",
+    "speed-burst",
+    "switch",
+    "laser",
+  ];
+  const MUSIC = {
+    menu: "assets/music/cosmic-shore-3-loop.mp3",
+    drive: "assets/music/sky-fire.mp3",
+  };
 
   function make() {
     let ctx = null;
@@ -25,14 +57,17 @@
     let musicName = null;
     const vol = { master: 0.9, music: 0.45, sfx: 0.8 };
     try {
-      Object.assign(vol, JSON.parse(localStorage.getItem('overland_audio') || '{}'));
+      Object.assign(
+        vol,
+        JSON.parse(localStorage.getItem("overland_audio") || "{}"),
+      );
     } catch (e) {
       /* no storage: the defaults */
     }
 
     function unlock() {
       if (ctx) {
-        if (ctx.state === 'suspended') ctx.resume();
+        if (ctx.state === "suspended") ctx.resume();
         return;
       }
       const AC = g.AudioContext || g.webkitAudioContext;
@@ -58,7 +93,7 @@
           .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
           .then((b) => ctx.decodeAudioData(b))
           .then((buf) => (buffers[n] = buf))
-          .catch(() => {})
+          .catch(() => {}),
       );
       buildEngine();
       if (musicName) {
@@ -79,11 +114,11 @@
       const o1 = ctx.createOscillator();
       const o2 = ctx.createOscillator();
       const sub = ctx.createOscillator();
-      o1.type = 'sawtooth';
-      o2.type = 'sawtooth';
-      sub.type = 'sine';
+      o1.type = "sawtooth";
+      o2.type = "sawtooth";
+      sub.type = "sine";
       const filt = ctx.createBiquadFilter();
-      filt.type = 'lowpass';
+      filt.type = "lowpass";
       filt.Q.value = 4;
       const eg = ctx.createGain();
       eg.gain.value = 0;
@@ -99,7 +134,7 @@
       tyre.buffer = nb;
       tyre.loop = true;
       const tf = ctx.createBiquadFilter();
-      tf.type = 'bandpass';
+      tf.type = "bandpass";
       tf.frequency.value = 1400;
       tf.Q.value = 1.5;
       const tg = ctx.createGain();
@@ -110,7 +145,7 @@
       wind.loop = true;
       wind.playbackRate.value = 0.7;
       const wf = ctx.createBiquadFilter();
-      wf.type = 'lowpass';
+      wf.type = "lowpass";
       wf.frequency.value = 500;
       const wg = ctx.createGain();
       wg.gain.value = 0;
@@ -135,7 +170,7 @@
       const t = ctx.currentTime;
       const o = ctx.createOscillator();
       const gn = ctx.createGain();
-      o.type = 'triangle';
+      o.type = "triangle";
       o.frequency.value = strong ? 880 : 660;
       gn.gain.setValueAtTime(strong ? 0.12 : 0.06, t);
       gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
@@ -148,7 +183,7 @@
       const t = ctx.currentTime;
       const o = ctx.createOscillator();
       const gn = ctx.createGain();
-      o.type = 'sine';
+      o.type = "sine";
       o.frequency.setValueAtTime(big ? 120 : 90, t);
       o.frequency.exponentialRampToValueAtTime(38, t + 0.35);
       gn.gain.setValueAtTime(big ? 0.9 : 0.5, t);
@@ -172,7 +207,7 @@
       if (!name || !MUSIC[name]) return;
       const el = new Audio(MUSIC[name]);
       el.loop = true;
-      el.crossOrigin = 'anonymous';
+      el.crossOrigin = "anonymous";
       const src = ctx.createMediaElementSource(el);
       const gn = ctx.createGain();
       gn.gain.value = 0;
@@ -200,17 +235,30 @@
       const gear = Math.min(4, Math.floor(speed / 11));
       const inGear = (speed - gear * 11) / 11;
       const air = c.air > 0.2 ? 0.25 : 0;
-      const target = 0.18 + inGear * 0.6 + thr * 0.2 + air + (c.boost > 0 ? 0.25 : 0);
+      const target =
+        0.18 + inGear * 0.6 + thr * 0.2 + air + (c.boost > 0 ? 0.25 : 0);
       eng.rpm += (target - eng.rpm) * Math.min(1, dt * 8);
       const f = 48 + eng.rpm * 110;
       eng.o1.frequency.setTargetAtTime(f, t, 0.03);
       eng.o2.frequency.setTargetAtTime(f * 1.012, t, 0.03);
       eng.sub.frequency.setTargetAtTime(f * 0.5, t, 0.03);
-      eng.filt.frequency.setTargetAtTime(350 + thr * 1400 + eng.rpm * 900 + (c.boost > 0 ? 1500 : 0), t, 0.05);
-      eng.eg.gain.setTargetAtTime(0.05 + thr * 0.08 + (c.boost > 0 ? 0.05 : 0), t, 0.05);
+      eng.filt.frequency.setTargetAtTime(
+        350 + thr * 1400 + eng.rpm * 900 + (c.boost > 0 ? 1500 : 0),
+        t,
+        0.05,
+      );
+      eng.eg.gain.setTargetAtTime(
+        0.05 + thr * 0.08 + (c.boost > 0 ? 0.05 : 0),
+        t,
+        0.05,
+      );
       eng.sg.gain.setTargetAtTime(0.18 + thr * 0.1, t, 0.05);
       const slip = c.wheels.reduce((a, w) => a + (w.contact ? w.slip : 0), 0);
-      eng.tg.gain.setTargetAtTime(TO.clamp((slip - 2) / 10, 0, 1) * 0.35, t, 0.05);
+      eng.tg.gain.setTargetAtTime(
+        TO.clamp((slip - 2) / 10, 0, 1) * 0.35,
+        t,
+        0.05,
+      );
       eng.tf.frequency.setTargetAtTime(900 + speed * 25, t, 0.1);
       eng.wg.gain.setTargetAtTime(TO.clamp(speed / 40, 0, 1) * 0.22, t, 0.1);
       eng.wf.frequency.setTargetAtTime(300 + speed * 30, t, 0.1);
@@ -225,132 +273,166 @@
       lastQuarter = q;
       for (const e of evs) {
         switch (e.t) {
-          case 'downbeat':
+          case "downbeat":
             drum(m.zones.length > 0);
             break;
-          case 'plant':
-            sfx('switch', 0.5, 0.8);
+          case "plant":
+            sfx("switch", 0.5, 0.8);
             break;
-          case 'roll':
-            sfx('crystal', 0.4, 1.1);
+          case "roll":
+            sfx("crystal", 0.4, 1.1);
             break;
-          case 'hurt':
-            sfx('shield-down', 0.8);
-            sfx('impact', 0.9, 0.8);
+          case "hurt":
+            sfx("shield-down", 0.8);
+            sfx("impact", 0.9, 0.8);
             break;
-          case 'ram':
-            sfx('bump', 0.8, 0.9 + Math.random() * 0.2);
-            sfx('creature-hit', 0.6);
+          case "ram":
+            sfx("bump", 0.8, 0.9 + Math.random() * 0.2);
+            sfx("creature-hit", 0.6);
             break;
-          case 'hit':
-            if (e.how !== 'ram' && (e.how !== 'gun' || Math.random() < 0.3)) sfx('creature-hit', e.how === 'gun' ? 0.3 : 0.5, 1.1);
+          case "hit":
+            if (e.how !== "ram" && (e.how !== "gun" || Math.random() < 0.3))
+              sfx("creature-hit", e.how === "gun" ? 0.3 : 0.5, 1.1);
             break;
-          case 'die':
-            sfx(e.kind === 'brute' || e.kind === 'nest' ? 'explosion' : ['kill-1', 'kill-3', 'kill-5'][Math.floor(Math.random() * 3)], 0.8);
+          case "die":
+            sfx(
+              e.kind === "brute" || e.kind === "nest"
+                ? "explosion"
+                : ["kill-1", "kill-3", "kill-5"][Math.floor(Math.random() * 3)],
+              0.8,
+            );
             break;
-          case 'post':
-            sfx('goal', 0.9);
+          case "post":
+            sfx("goal", 0.9);
             break;
-          case 'win':
-            sfx('score', 1);
+          case "win":
+            sfx("score", 1);
             break;
-          case 'lose':
-            sfx('game-over', 0.9);
+          case "lose":
+            sfx("game-over", 0.9);
             break;
-          case 'no':
-            sfx('denied', 0.5);
+          case "no":
+            sfx("denied", 0.5);
             break;
-          case 'boost':
-            sfx('speed-burst', 0.8);
+          case "boost":
+            sfx("speed-burst", 0.8);
             break;
-          case 'hop':
-            sfx('boost', 0.6, 1.3);
+          case "hop":
+            sfx("boost", 0.6, 1.3);
             break;
-          case 'trick':
-            sfx('score', 0.7, 1.2);
+          case "trick":
+            sfx("score", 0.7, 1.2);
             break;
-          case 'mint':
-            sfx('energy', 0.5, e.d === 'O' ? 1.3 : 1);
+          case "mint":
+            sfx("energy", 0.5, e.d === "O" ? 1.3 : 1);
             break;
-          case 'cast':
-            sfx({ M: 'ally-mass', C: 'ally-charge', S: 'ally-space', T: 'ally-time' }[e.el], 0.9);
+          case "cast":
+            sfx(
+              {
+                M: "ally-mass",
+                C: "ally-charge",
+                S: "ally-space",
+                T: "ally-time",
+              }[e.el],
+              0.9,
+            );
             break;
-          case 'arc':
-            sfx('laser', 0.35, 1.3);
+          case "arc":
+            sfx("laser", 0.35, 1.3);
             break;
-          case 'shot':
-            if (e.kind === 'bolt') sfx('laser', 0.1, 1.9 + Math.random() * 0.2);
-            else if (e.kind === 'scatter') (sfx('impact', 0.6, 1.5), sfx('laser', 0.2, 0.7));
-            else if (e.kind === 'lance') sfx('laser', 0.25, 0.75);
-            else sfx('bump', 0.5, 1.4);
+          case "shot":
+            if (e.kind === "bolt") sfx("laser", 0.1, 1.9 + Math.random() * 0.2);
+            else if (e.kind === "scatter")
+              (sfx("impact", 0.6, 1.5), sfx("laser", 0.2, 0.7));
+            else if (e.kind === "lance") sfx("laser", 0.25, 0.75);
+            else sfx("bump", 0.5, 1.4);
             break;
-          case 'od':
-            sfx({ M: 'ally-mass', C: 'ally-charge', S: 'ally-space', T: 'ally-time' }[e.el], 1, 0.7);
-            sfx('explosion', 0.8, 0.7);
+          case "od":
+            sfx(
+              {
+                M: "ally-mass",
+                C: "ally-charge",
+                S: "ally-space",
+                T: "ally-time",
+              }[e.el],
+              1,
+              0.7,
+            );
+            sfx("explosion", 0.8, 0.7);
             break;
-          case 'strike':
-            sfx('laser', 0.35, 0.6 + Math.random() * 0.3);
+          case "strike":
+            sfx("laser", 0.35, 0.6 + Math.random() * 0.3);
             break;
-          case 'turbo':
-            sfx('speed-burst', 0.4 + e.tier * 0.15, 0.9 + e.tier * 0.1);
+          case "turbo":
+            sfx("speed-burst", 0.4 + e.tier * 0.15, 0.9 + e.tier * 0.1);
             break;
-          case 'driftTier':
-            sfx('switch', 0.4, 1 + e.tier * 0.2);
+          case "driftTier":
+            sfx("switch", 0.4, 1 + e.tier * 0.2);
             break;
-          case 'close':
-            sfx('drift-release', 0.5, 1.2);
+          case "close":
+            sfx("drift-release", 0.5, 1.2);
             break;
-          case 'shell':
-            sfx('explosion', 0.35, 1.3);
+          case "shell":
+            sfx("explosion", 0.35, 1.3);
             break;
-          case 'slam':
-            sfx('explosion', e.armed ? 0.8 : 0.4, e.armed ? 0.8 : 1.2);
+          case "slam":
+            sfx("explosion", e.armed ? 0.8 : 0.4, e.armed ? 0.8 : 1.2);
             break;
-          case 'burst':
-            sfx('ally-space', 0.6, 0.7);
-            sfx('explosion', 0.4, 1.1);
+          case "burst":
+            sfx("ally-space", 0.6, 0.7);
+            sfx("explosion", 0.4, 1.1);
             break;
-          case 'overheat':
-            sfx('shield-down', 0.4, 1.4);
+          case "overheat":
+            sfx("shield-down", 0.4, 1.4);
             break;
-          case 'vent':
-            sfx('drift-release', 0.5, 1.4);
+          case "vent":
+            sfx("drift-release", 0.5, 1.4);
             break;
-          case 'spawn':
-            sfx('spawn', 0.35);
+          case "spawn":
+            sfx("spawn", 0.35);
             break;
-          case 'dodge':
-            sfx('drift-release', 0.7);
+          case "dodge":
+            sfx("drift-release", 0.7);
             break;
-          case 'land': {
+          case "land": {
             const d = Math.hypot(e.x - m.craft.p[0], e.z - m.craft.p[2]);
-            if (d < 60) sfx('impact', 0.5 * (1 - d / 60), 0.6);
+            if (d < 60) sfx("impact", 0.5 * (1 - d / 60), 0.6);
             break;
           }
           default:
             break;
         }
       }
-      if (m.craft.landed > 6) sfx('bump', TO.clamp((m.craft.landed - 6) / 8, 0.2, 1), 0.7);
+      if (m.craft.landed > 6)
+        sfx("bump", TO.clamp((m.craft.landed - 6) / 8, 0.2, 1), 0.7);
     }
 
     function setVol(k, v) {
       vol[k] = v;
       try {
-        localStorage.setItem('overland_audio', JSON.stringify(vol));
+        localStorage.setItem("overland_audio", JSON.stringify(vol));
       } catch (e) {
         /* fine */
       }
       if (!ctx) return;
-      if (k === 'master') master.gain.value = v;
-      if (k === 'music') musicBus.gain.value = v;
-      if (k === 'sfx') {
+      if (k === "master") master.gain.value = v;
+      if (k === "music") musicBus.gain.value = v;
+      if (k === "sfx") {
         sfxBus.gain.value = v;
         engineBus.gain.value = v * 0.9;
       }
     }
 
-    return { unlock, music, sfx, update, events, setVol, vol, ui: (n) => sfx(n || 'click', 0.5) };
+    return {
+      unlock,
+      music,
+      sfx,
+      update,
+      events,
+      setVol,
+      vol,
+      ui: (n) => sfx(n || "click", 0.5),
+    };
   }
   TO.Audio = { make };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

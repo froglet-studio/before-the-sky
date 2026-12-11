@@ -1,7 +1,5 @@
 {
-  "vendor": [
-    "vendor/three.min.js"
-  ],
+  "vendor": ["vendor/three.min.js"],
   "sim": [
     "src/sim/core.js",
     "src/sim/terrain.js",
@@ -24,7 +22,5 @@
     "src/ui/menu.js",
     "src/ui/main.js"
   ],
-  "css": [
-    "src/ui/style.css"
-  ]
+  "css": ["src/ui/style.css"]
 }

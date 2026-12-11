@@ -125,3 +125,14 @@ Never almost-real.
 
 - Rumble through the Gamepad API's dual-rumble: a short low thump on every downbeat (the drum in the hands), heavy on a hit taken, a ram, a slam, an Overdrive, a big foe falling; a rising hum while a drift charges; a flick for each shot. Off in Sound if unwanted. tools/pad-check.js counts the rumbles from a pretend pad.
 - Speed lines at the screen's edge from 30 m/s and whenever boosting.
+
+## Round 10: the Stormcrown
+
+A second boss, so the last leg is not always the same fight. The expedition picks by seed (odd: the Maw, even: the Stormcrown); a single boss run does the same.
+
+- **The Stormcrown** flies 6 m up, out of ram reach. Every third beat it marks a wide circle and dives onto it at the drum, then sits grounded for two beats: that is the window to ram it. On other beats it cages you: a ring of marks with one gap and one in the centre, so you have to read the gap and drive through it.
+- It shares the Maw's rules: anchors shield it, it calls brood, it is leashed to its home.
+- Tier 3 boss, 8 seeds per pilot: Stormcrown Rosh 8/8, Nedira 4/8, Echo 6/8, Ekora 5/8 (the Maw: 8, 3, 5, 6).
+- The boss bar moved to the bottom of the screen; at the top it sat on the beat clock. The shield now reads "shielded by 2 anchors" instead of a divisor.
+
+What died: a flyer that never lands. Guns could still hit it but rams and Upheaval could not, so the vehicle fantasy went away in the one fight that should be loudest.

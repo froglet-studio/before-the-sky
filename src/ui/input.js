@@ -9,7 +9,7 @@
    LB Still, RB Boost, stick click Focus, View right the craft, Start pause. Brake while steering fast to drift.
    In menus the d-pad or stick moves, A presses, B goes back. */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   function make() {
     const down = new Set();
@@ -19,17 +19,35 @@
       const k = e.code;
       down.add(k);
       pressed.push(k);
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k)) e.preventDefault();
+      if (
+        [
+          "Space",
+          "ArrowUp",
+          "ArrowDown",
+          "ArrowLeft",
+          "ArrowRight",
+          "Tab",
+        ].includes(k)
+      )
+        e.preventDefault();
     };
     const onUp = (e) => down.delete(e.code);
-    window.addEventListener('keydown', onDown);
-    window.addEventListener('keyup', onUp);
-    window.addEventListener('blur', () => down.clear());
+    window.addEventListener("keydown", onDown);
+    window.addEventListener("keyup", onUp);
+    window.addEventListener("blur", () => down.clear());
     // touch: a steering strip on the left, pedals on the right; casts are the HUD's own buttons
-    const touch = { on: false, steer: 0, gas: false, brake: false, slide: false, acts: [], pause: false };
+    const touch = {
+      on: false,
+      steer: 0,
+      gas: false,
+      brake: false,
+      slide: false,
+      acts: [],
+      pause: false,
+    };
     function attachTouch(root) {
       touch.on = true;
-      document.body.classList.add('touch');
+      document.body.classList.add("touch");
       root.innerHTML = `
         <div class="t-steer" id="tSteer"><div class="t-knob" id="tKnob"></div></div>
         <div class="t-pedals">
@@ -38,17 +56,17 @@
           <button class="t-btn t-gas" data-t="gas">drive</button>
         </div>
         <button class="t-pause" data-t="pause">II</button>`;
-      const strip = root.querySelector('#tSteer');
-      const knob = root.querySelector('#tKnob');
+      const strip = root.querySelector("#tSteer");
+      const knob = root.querySelector("#tKnob");
       let sid = null;
       let x0 = 0;
-      strip.addEventListener('pointerdown', (e) => {
+      strip.addEventListener("pointerdown", (e) => {
         sid = e.pointerId;
         x0 = e.clientX;
         strip.setPointerCapture(sid);
         e.preventDefault();
       });
-      strip.addEventListener('pointermove', (e) => {
+      strip.addEventListener("pointermove", (e) => {
         if (e.pointerId !== sid) return;
         touch.steer = TO.clamp((e.clientX - x0) / 70, -1, 1);
         knob.style.transform = `translateX(${touch.steer * 60}px)`;
@@ -57,25 +75,25 @@
         if (e.pointerId !== sid) return;
         sid = null;
         touch.steer = 0;
-        knob.style.transform = '';
+        knob.style.transform = "";
       };
-      strip.addEventListener('pointerup', endSteer);
-      strip.addEventListener('pointercancel', endSteer);
-      root.querySelectorAll('[data-t]').forEach((b) => {
+      strip.addEventListener("pointerup", endSteer);
+      strip.addEventListener("pointercancel", endSteer);
+      root.querySelectorAll("[data-t]").forEach((b) => {
         const k = b.dataset.t;
-        b.addEventListener('pointerdown', (e) => {
+        b.addEventListener("pointerdown", (e) => {
           e.preventDefault();
           b.setPointerCapture(e.pointerId);
-          b.classList.add('on');
-          if (k === 'pause') touch.pause = true;
+          b.classList.add("on");
+          if (k === "pause") touch.pause = true;
           else touch[k] = true;
         });
         const up = () => {
-          b.classList.remove('on');
-          if (k !== 'pause') touch[k] = false;
+          b.classList.remove("on");
+          if (k !== "pause") touch[k] = false;
         };
-        b.addEventListener('pointerup', up);
-        b.addEventListener('pointercancel', up);
+        b.addEventListener("pointerup", up);
+        b.addEventListener("pointercancel", up);
       });
     }
     const tap = (a) => touch.acts.push(a);
@@ -84,25 +102,55 @@
     let navPrev = null;
     let steerS = 0;
     let usingPad = false;
-    const actOf = { Space: 'hop', KeyE: 'C', Digit1: 'M', Digit2: 'C', Digit3: 'S', Digit4: 'T', Numpad1: 'M', Numpad2: 'C', Numpad3: 'S', Numpad4: 'T', ShiftLeft: 'boost', ShiftRight: 'boost', KeyR: 'right', KeyF: 'od' };
+    const actOf = {
+      Space: "hop",
+      KeyE: "C",
+      Digit1: "M",
+      Digit2: "C",
+      Digit3: "S",
+      Digit4: "T",
+      Numpad1: "M",
+      Numpad2: "C",
+      Numpad3: "S",
+      Numpad4: "T",
+      ShiftLeft: "boost",
+      ShiftRight: "boost",
+      KeyR: "right",
+      KeyF: "od",
+    };
 
     function read(dt) {
-      const out = { throttle: 0, steer: 0, handbrake: false, act: null, focus: false, pause: false, any: false };
+      const out = {
+        throttle: 0,
+        steer: 0,
+        handbrake: false,
+        act: null,
+        focus: false,
+        pause: false,
+        any: false,
+      };
       const k = (c) => down.has(c);
-      const fwd = k('KeyW') || k('ArrowUp');
-      const back = k('KeyS') || k('ArrowDown');
+      const fwd = k("KeyW") || k("ArrowUp");
+      const back = k("KeyS") || k("ArrowDown");
       out.throttle = (fwd ? 1 : 0) - (back ? 1 : 0);
-      const want = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0);
+      const want =
+        (k("KeyD") || k("ArrowRight") ? 1 : 0) -
+        (k("KeyA") || k("ArrowLeft") ? 1 : 0);
       // keys steer through a short ramp, so a tap is a nudge
-      const rate = want === 0 ? 7 : Math.sign(want) !== Math.sign(steerS) ? 9 : 4.5;
-      steerS += TO.clamp(want - steerS, -rate * (dt || 1 / 60), rate * (dt || 1 / 60));
+      const rate =
+        want === 0 ? 7 : Math.sign(want) !== Math.sign(steerS) ? 9 : 4.5;
+      steerS += TO.clamp(
+        want - steerS,
+        -rate * (dt || 1 / 60),
+        rate * (dt || 1 / 60),
+      );
       out.steer = steerS;
-      out.handbrake = k('ControlLeft') || k('ControlRight') || k('KeyC');
+      out.handbrake = k("ControlLeft") || k("ControlRight") || k("KeyC");
       out.brake = back;
       out.pitch = out.throttle;
-      out.focus = k('KeyQ');
+      out.focus = k("KeyQ");
       for (const p of pressed) {
-        if (p === 'Escape' || p === 'KeyP') out.pause = true;
+        if (p === "Escape" || p === "KeyP") out.pause = true;
         else if (actOf[p] && !out.act) out.act = actOf[p];
         out.any = true;
       }
@@ -110,8 +158,11 @@
       pressed.length = 0;
 
       if (touch.on) {
-        if (touch.gas || touch.brake) out.throttle = (touch.gas ? 1 : 0) - (touch.brake ? 1 : 0);
-        if (touch.steer) out.steer = Math.sign(touch.steer) * Math.pow(Math.abs(touch.steer), 1.3);
+        if (touch.gas || touch.brake)
+          out.throttle = (touch.gas ? 1 : 0) - (touch.brake ? 1 : 0);
+        if (touch.steer)
+          out.steer =
+            Math.sign(touch.steer) * Math.pow(Math.abs(touch.steer), 1.3);
         out.handbrake = out.handbrake || touch.slide;
         if (touch.acts.length && !out.act) out.act = touch.acts.shift();
         if (touch.pause) out.pause = true;
@@ -138,20 +189,29 @@
           out.brake = v(6) > 0.3;
         }
         // A hop · X Arc · Y Upheaval · B Fold · LB Still · RB Boost · View right · Start pause
-        if (hit(0)) out.act = 'hop';
-        if (hit(2)) out.act = 'C';
-        if (hit(3)) out.act = 'M';
-        if (hit(1)) out.act = 'S';
-        if (hit(4)) out.act = 'T';
-        if (hit(5)) out.act = 'boost';
-        if (hit(8)) out.act = 'right';
-        if (hit(11)) out.act = 'od';
+        if (hit(0)) out.act = "hop";
+        if (hit(2)) out.act = "C";
+        if (hit(3)) out.act = "M";
+        if (hit(1)) out.act = "S";
+        if (hit(4)) out.act = "T";
+        if (hit(5)) out.act = "boost";
+        if (hit(8)) out.act = "right";
+        if (hit(11)) out.act = "od";
         if ([0, 1, 2, 3, 4, 5, 8, 11].some((k) => b[k])) out.padAct = true;
         if (hit(9)) out.pause = true;
         // menus
         const ay = Math.abs(gp.axes[1]) > 0.6 ? Math.sign(gp.axes[1]) : 0;
         const ax = Math.abs(gp.axes[0]) > 0.6 ? Math.sign(gp.axes[0]) : 0;
-        const navNow = b[12] || ay < 0 ? 'up' : b[13] || ay > 0 ? 'down' : b[14] || ax < 0 ? 'left' : b[15] || ax > 0 ? 'right' : null;
+        const navNow =
+          b[12] || ay < 0
+            ? "up"
+            : b[13] || ay > 0
+              ? "down"
+              : b[14] || ax < 0
+                ? "left"
+                : b[15] || ax > 0
+                  ? "right"
+                  : null;
         if (navNow && navNow !== navPrev) out.nav = navNow;
         navPrev = navNow;
         if (hit(0)) out.ok = true;
@@ -173,7 +233,11 @@
         const a = gp && gp.vibrationActuator;
         if (!a || !a.playEffect) continue;
         try {
-          a.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) });
+          a.playEffect("dual-rumble", {
+            duration: ms,
+            strongMagnitude: Math.min(1, strong),
+            weakMagnitude: Math.min(1, weak),
+          });
         } catch (e) {
           /* not every pad rumbles */
         }
@@ -181,11 +245,34 @@
     }
     let rumbleOff = false;
     try {
-      rumbleOff = localStorage.getItem('overland_rumble') === 'off';
+      rumbleOff = localStorage.getItem("overland_rumble") === "off";
     } catch (e) {
       /* fine */
     }
-    return { rumble, setRumble: (on) => ((rumbleOff = !on), (() => { try { localStorage.setItem('overland_rumble', on ? 'on' : 'off'); } catch (e) { /* fine */ } })()), rumbleOn: () => !rumbleOff, read, down, attachTouch, tap, touch, padConnected: () => Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected), usingPad: () => usingPad };
+    return {
+      rumble,
+      setRumble: (on) => (
+        (rumbleOff = !on),
+        (() => {
+          try {
+            localStorage.setItem("overland_rumble", on ? "on" : "off");
+          } catch (e) {
+            /* fine */
+          }
+        })()
+      ),
+      rumbleOn: () => !rumbleOff,
+      read,
+      down,
+      attachTouch,
+      tap,
+      touch,
+      padConnected: () =>
+        Array.from(
+          (navigator.getGamepads && navigator.getGamepads()) || [],
+        ).some((x) => x && x.connected),
+      usingPad: () => usingPad,
+    };
   }
   TO.Input = { make };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

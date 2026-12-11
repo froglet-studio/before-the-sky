@@ -3,36 +3,40 @@
    The sim steps at 120 Hz whatever the frame rate; Focus (hold Q) slows the clock the sim is fed, never the sim
    itself, so a mission plays the same at any speed. Behind the title the autopilot drives a mission of its own. */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const DT = 1 / TO.Mission.HZ;
 
   function boot() {
-    const canvas = document.getElementById('view');
+    const canvas = document.getElementById("view");
     let view;
     try {
       view = TO.View.make(canvas, { lowPower: /low/.test(location.hash) });
     } catch (e) {
-      document.getElementById('fatal').innerHTML = '<h2>This browser could not start WebGL.</h2><p>Tumult: Overland draws its land in 3D. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>';
-      document.getElementById('fatal').style.display = 'flex';
+      document.getElementById("fatal").innerHTML =
+        "<h2>This browser could not start WebGL.</h2><p>Tumult: Overland draws its land in 3D. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>";
+      document.getElementById("fatal").style.display = "flex";
       return;
     }
     const input = TO.Input.make();
     const audio = TO.Audio.make();
     // touch screens get pedals and a steering strip, and the HUD's cast buttons become tappable
-    const touchRoot = document.getElementById('touch');
+    const touchRoot = document.getElementById("touch");
     const goTouch = () => {
       if (input.touch.on) return;
       input.attachTouch(touchRoot);
     };
-    if (g.matchMedia && g.matchMedia('(pointer: coarse)').matches) goTouch();
-    window.addEventListener('touchstart', goTouch, { once: true, passive: true });
-    document.getElementById('hud').addEventListener('pointerdown', (e) => {
-      const c = e.target.closest('.cast');
-      if (c && state === 'play') input.tap(c.dataset.a);
+    if (g.matchMedia && g.matchMedia("(pointer: coarse)").matches) goTouch();
+    window.addEventListener("touchstart", goTouch, {
+      once: true,
+      passive: true,
     });
-    const hud = TO.Hud.make(document.getElementById('hud'), view);
-    let state = 'title';
+    document.getElementById("hud").addEventListener("pointerdown", (e) => {
+      const c = e.target.closest(".cast");
+      if (c && state === "play") input.tap(c.dataset.a);
+    });
+    const hud = TO.Hud.make(document.getElementById("hud"), view);
+    let state = "title";
     let m = null; // the mission on screen
     let bot = null; // drives it on the title screen
     let acc = 0;
@@ -47,7 +51,7 @@
     let run = null; // the expedition, when on one
     const saveRun = () => {
       try {
-        localStorage.setItem('overland_run', JSON.stringify(run));
+        localStorage.setItem("overland_run", JSON.stringify(run));
       } catch (e) {
         /* fine */
       }
@@ -55,13 +59,13 @@
     const startLeg = () => {
       briefT = 0;
       newMission(TO.Run.missionOpts(run));
-      state = 'brief';
+      state = "brief";
       hud.show(true);
       menu.brief(m);
-      audio.music('drive');
+      audio.music("drive");
     };
     let lastOpts = null;
-    const menu = TO.Menu.make(document.getElementById('menu'), {
+    const menu = TO.Menu.make(document.getElementById("menu"), {
       audio,
       input,
       start(o) {
@@ -69,10 +73,10 @@
         briefT = 0;
         lastOpts = Object.assign({}, o);
         newMission(o);
-        state = 'brief';
+        state = "brief";
         hud.show(true);
         menu.brief(m);
-        audio.music('drive');
+        audio.music("drive");
       },
       expedition(o) {
         run = TO.Run.make({ pilot: o.pilot, seed: o.seed, vehicle: o.vehicle });
@@ -81,14 +85,17 @@
       },
       continueRun() {
         try {
-          run = JSON.parse(localStorage.getItem('overland_run'));
+          run = JSON.parse(localStorage.getItem("overland_run"));
         } catch (e) {
           run = null;
         }
         if (!run) return menu.title();
         if (run.offer) {
-          state = 'haven';
-          menu.haven(run, { why: 'Back at the haven.', stats: { kills: 0, tricks: 0 } });
+          state = "haven";
+          menu.haven(run, {
+            why: "Back at the haven.",
+            stats: { kills: 0, tricks: 0 },
+          });
         } else startLeg();
       },
       choose(i) {
@@ -103,14 +110,14 @@
       },
       go() {
         menu.hide();
-        state = 'count';
+        state = "count";
         count = 3.2;
-        hud.banner('3', '', 'big');
-        audio.sfx('lets-go', 0.7);
+        hud.banner("3", "", "big");
+        audio.sfx("lets-go", 0.7);
       },
       resume() {
         menu.hide();
-        state = 'play';
+        state = "play";
       },
       quit() {
         toTitle();
@@ -124,21 +131,33 @@
       focus.meter = 1;
       view.setMission(m);
       hud.setMission(m);
-      g.TO_GAME = { get m() { return m; }, get state() { return state; } };
+      g.TO_GAME = {
+        get m() {
+          return m;
+        },
+        get state() {
+          return state;
+        },
+      };
     }
     function demo() {
       const pilots = Object.keys(TO.Mission.PILOTS);
-      m = TO.Mission.make({ seed: 1 + Math.floor(Math.random() * 999), tier: 2, pilot: pilots[Math.floor(Math.random() * pilots.length)], leg: Math.floor(Math.random() * 5) });
+      m = TO.Mission.make({
+        seed: 1 + Math.floor(Math.random() * 999),
+        tier: 2,
+        pilot: pilots[Math.floor(Math.random() * pilots.length)],
+        leg: Math.floor(Math.random() * 5),
+      });
       bot = TO.Bot.make();
       view.setMission(m);
       hud.setMission(m);
     }
     function toTitle() {
-      state = 'title';
+      state = "title";
       hud.show(false);
       demo();
       menu.title();
-      audio.music('menu');
+      audio.music("menu");
     }
 
     // unlock sound on the first gesture
@@ -146,30 +165,49 @@
       audio.unlock();
       if (!audio._started) {
         audio._started = true;
-        audio.music(state === 'play' || state === 'brief' || state === 'count' ? 'drive' : 'menu');
+        audio.music(
+          state === "play" || state === "brief" || state === "count"
+            ? "drive"
+            : "menu",
+        );
       }
     };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
 
     // the controller feels the game: the drum, the hits, the landings
     function feel(mm, evs) {
       for (const e of evs) {
-        if (e.t === 'downbeat') input.rumble(0.35, 0.05, 90);
-        else if (e.t === 'hurt') input.rumble(0.9, 0.7, 260, true);
-        else if (e.t === 'ram') input.rumble(0.55, 0.4, 140, true);
-        else if (e.t === 'slam') input.rumble(e.armed ? 1 : 0.6, 0.5, e.armed ? 320 : 180, true);
-        else if (e.t === 'od') input.rumble(1, 1, 600, true);
-        else if (e.t === 'turbo') input.rumble(0.2, 0.6, 120 + e.tier * 80);
-        else if (e.t === 'shot' && e.kind !== 'bolt') input.rumble(e.kind === 'scatter' ? 0.4 : 0.15, 0.3, 70);
-        else if (e.t === 'shot') input.rumble(0, 0.12, 30);
-        else if (e.t === 'die' && (e.kind === 'brute' || e.kind === 'nest' || e.kind === 'maw')) input.rumble(0.8, 0.6, e.kind === 'maw' ? 900 : 300, true);
-        else if (e.t === 'strike') input.rumble(0.3, 0.5, 80);
+        if (e.t === "downbeat") input.rumble(0.35, 0.05, 90);
+        else if (e.t === "hurt") input.rumble(0.9, 0.7, 260, true);
+        else if (e.t === "ram") input.rumble(0.55, 0.4, 140, true);
+        else if (e.t === "slam")
+          input.rumble(e.armed ? 1 : 0.6, 0.5, e.armed ? 320 : 180, true);
+        else if (e.t === "od") input.rumble(1, 1, 600, true);
+        else if (e.t === "turbo") input.rumble(0.2, 0.6, 120 + e.tier * 80);
+        else if (e.t === "shot" && e.kind !== "bolt")
+          input.rumble(e.kind === "scatter" ? 0.4 : 0.15, 0.3, 70);
+        else if (e.t === "shot") input.rumble(0, 0.12, 30);
+        else if (
+          e.t === "die" &&
+          (e.kind === "brute" ||
+            e.kind === "nest" ||
+            TO.Mission.FOES[e.kind].boss)
+        )
+          input.rumble(
+            0.8,
+            0.6,
+            TO.Mission.FOES[e.kind].boss ? 900 : 300,
+            true,
+          );
+        else if (e.t === "strike") input.rumble(0.3, 0.5, 80);
       }
       const c = mm.craft;
-      if (c.landed > 5) input.rumble(Math.min(1, (c.landed - 5) / 8), 0.3, 120, true);
+      if (c.landed > 5)
+        input.rumble(Math.min(1, (c.landed - 5) / 8), 0.3, 120, true);
       // a drift hums in the hands, rising with its tier
-      if (mm.drift > 0.25) input.rumble(0, 0.15 + Math.min(0.35, mm.drift * 0.12), 60);
+      if (mm.drift > 0.25)
+        input.rumble(0, 0.15 + Math.min(0.35, mm.drift * 0.12), 60);
     }
 
     let last = performance.now();
@@ -179,7 +217,7 @@
       last = now;
       const inp = input.read(dt);
       let events = [];
-      if (state !== 'play' && state !== 'count') menu.pad(inp);
+      if (state !== "play" && state !== "count") menu.pad(inp);
       const step = (n, inputFor) => {
         for (let i = 0; i < n && !m.over; i++) {
           TO.Mission.step(m, inputFor(i), DT);
@@ -187,39 +225,58 @@
         }
       };
 
-      if (state === 'title') {
+      if (state === "title") {
         acc += dt;
         const n = Math.min(12, Math.floor(acc / DT));
         acc -= n * DT;
         step(n, () => TO.Bot.input(bot, m, DT));
         if (m.over) demo();
-        view.frame(m, events, dt, 'orbit');
+        view.frame(m, events, dt, "orbit");
         audio.update(m, null, dt, false);
-      } else if (state === 'brief') {
+      } else if (state === "brief") {
         briefT += dt;
-        if (inp.any && !inp.pause && briefT > 0.7) menu.hide(), (state = 'count'), (count = 3.2), hud.banner('3', '', 'big'), audio.sfx('lets-go', 0.7);
-        view.frame(m, [], dt, 'chase');
+        if (inp.any && !inp.pause && briefT > 0.7)
+          (menu.hide(),
+            (state = "count"),
+            (count = 3.2),
+            hud.banner("3", "", "big"),
+            audio.sfx("lets-go", 0.7));
+        view.frame(m, [], dt, "chase");
         hud.update(m, [], dt, focus);
-      } else if (state === 'count') {
+      } else if (state === "count") {
         const before = Math.ceil(count);
         count -= dt;
         const after = Math.ceil(count);
-        if (after !== before && after > 0) hud.banner(String(after), '', 'big'), audio.sfx('click', 0.8);
+        if (after !== before && after > 0)
+          (hud.banner(String(after), "", "big"), audio.sfx("click", 0.8));
         if (count <= 0) {
-          state = 'play';
-          hud.banner('GO', 'light the posts', 'big');
-          hud.hint('drive', input.usingPad() ? '<b>RT</b> drive · <b>A</b> hop · <b>RB</b> boost · <b>X Y B LB</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.' : '<b>W</b> drive · <b>Space</b> hop · <b>Shift</b> boost · <b>1–4</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.');
+          state = "play";
+          hud.banner(
+            "GO",
+            (TO.Mission.KINDS[m.kind] || {}).go || "light the posts",
+            "big",
+          );
+          hud.hint(
+            "drive",
+            input.usingPad()
+              ? '<b>RT</b> drive · <b>A</b> hop · <b>RB</b> boost · <b>X Y B LB</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.'
+              : '<b>W</b> drive · <b>Space</b> hop · <b>Shift</b> boost · <b>1–4</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.',
+          );
         }
-        view.frame(m, [], dt, 'chase');
+        view.frame(m, [], dt, "chase");
         hud.update(m, [], dt, focus);
-      } else if (state === 'play') {
+      } else if (state === "play") {
         if (inp.pause) {
-          state = 'pause';
+          state = "pause";
           menu.pause(m);
         } else {
           // Focus: hold to slow the clock, while the meter lasts
           focus.on = inp.focus && focus.meter > 0.02;
-          focus.meter = TO.clamp(focus.meter + (focus.on ? -dt / 3 : dt / 12), 0, 1);
+          focus.meter = TO.clamp(
+            focus.meter + (focus.on ? -dt / 3 : dt / 12),
+            0,
+            1,
+          );
           focus.shown = focus.on || focus.meter < 1;
           slow += ((focus.on ? 0.33 : 1) - slow) * Math.min(1, dt * 10);
           acc += dt * slow;
@@ -237,8 +294,19 @@
               // brake while steering at speed: a drift, not a stop
               const c = m.craft;
               const fwdSpeed = TO.V.dot(c.v, TO.Q.rot(c.q, [0, 0, 1]));
-              const drift = inp.handbrake || (inp.brake && Math.abs(inp.steer) > 0.35 && fwdSpeed > 12);
-              const x = { throttle: drift && !inp.handbrake ? Math.max(0, inp.throttle) : inp.throttle, steer: inp.steer, pitch: inp.pitch, handbrake: drift, act: i === 0 ? act : null };
+              const drift =
+                inp.handbrake ||
+                (inp.brake && Math.abs(inp.steer) > 0.35 && fwdSpeed > 12);
+              const x = {
+                throttle:
+                  drift && !inp.handbrake
+                    ? Math.max(0, inp.throttle)
+                    : inp.throttle,
+                steer: inp.steer,
+                pitch: inp.pitch,
+                handbrake: drift,
+                act: i === 0 ? act : null,
+              };
               return x;
             });
           if (n === 0 && act) {
@@ -248,34 +316,47 @@
             m.events = [];
           }
           if (m.over) {
-            state = 'end';
+            state = "end";
             endT = 0;
-            if (m.won && !run) m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
+            if (m.won && !run)
+              m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
             if (run) {
               TO.Run.finish(run, m);
               saveRun();
             }
-            hud.banner(m.won ? 'THE WAY IS OPEN' : 'DOWN', m.why, m.won ? 'big good' : 'big bad');
+            hud.banner(
+              m.won ? "THE WAY IS OPEN" : "DOWN",
+              m.why,
+              m.won ? "big good" : "big bad",
+            );
           }
           // first-time hints as things happen
-          if (m.beat.n === 2 && m.beat.t < 0.1) hud.hint('dice', '<b>Dice.</b> Four roll each beat. <b>AP</b> pays for a Boost; an element pays for its cast (keys <b>1–4</b>). Omni pays for any cast.');
-          if (m.zones.length && !m.beat.planted) hud.hint('marks', '<b>Dashed circles</b> are where the foes are aiming. When they turn solid they are set, and they land on the downbeat.');
+          if (m.beat.n === 2 && m.beat.t < 0.1)
+            hud.hint(
+              "dice",
+              "<b>Dice.</b> Four roll each beat. <b>AP</b> pays for a Boost; an element pays for its cast (keys <b>1–4</b>). Omni pays for any cast.",
+            );
+          if (m.zones.length && !m.beat.planted)
+            hud.hint(
+              "marks",
+              "<b>Dashed circles</b> are where the foes are aiming. When they turn solid they are set, and they land on the downbeat.",
+            );
         }
-        view.frame(m, events, dt * slow, 'chase');
-        hud.root.classList.toggle('pad', input.usingPad());
+        view.frame(m, events, dt * slow, "chase");
+        hud.root.classList.toggle("pad", input.usingPad());
         hud.update(m, events, dt, focus);
-        audio.update(m, lastInput, dt, state === 'play');
+        audio.update(m, lastInput, dt, state === "play");
         audio.events(m, events);
         feel(m, events);
         m.craft.landed = 0;
-      } else if (state === 'pause') {
+      } else if (state === "pause") {
         if (inp.pause) {
           menu.hide();
-          state = 'play';
+          state = "play";
         }
-        view.frame(m, [], 0, 'chase');
+        view.frame(m, [], 0, "chase");
         audio.update(m, null, dt, false);
-      } else if (state === 'end') {
+      } else if (state === "end") {
         endT += dt;
         if (endT > 2.2 && !menu._endShown) {
           menu._endShown = true;
@@ -283,18 +364,19 @@
           else if (run) (menu.haven(run, m), hud.show(false));
           else menu.end(m, m.record);
         }
-        view.frame(m, events, dt * 0.5, endT > 2.2 ? 'orbit' : 'chase');
+        view.frame(m, events, dt * 0.5, endT > 2.2 ? "orbit" : "chase");
         hud.update(m, [], dt, focus);
         audio.update(m, null, dt, false);
       }
-      if (state !== 'end') menu._endShown = false;
+      if (state !== "end") menu._endShown = false;
     }
 
     toTitle();
-    document.getElementById('loading').remove();
+    document.getElementById("loading").remove();
     requestAnimationFrame(loop);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", boot);
   else boot();
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

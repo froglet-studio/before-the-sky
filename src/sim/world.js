@@ -13,7 +13,7 @@
      moving. At the downbeat every planted mark lands at once. A craft in the air above a mark is not hit.
    - A signal post is lit by being beside it at a downbeat. Light them all before the clock runs out. */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const { V, clamp, draw } = TO;
 
@@ -21,85 +21,328 @@
   const PLANT = 0.65;
   const HZ = 120;
   const POST_R = 13;
-  const PLAIN = ['A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'M', 'C', 'S', 'T', 'O'];
-  const ELS = ['M', 'C', 'S', 'T'];
-  const elDie = (el) => [el, el, el, el].concat(ELS.filter((e) => e !== el), ['O']);
-  const OMNI_DIE = ['M', 'M', 'C', 'C', 'S', 'S', 'T', 'T', 'O', 'O', 'A', 'A']; // the ethereal d12: two of every symbol
-  const BUILD = { ranks: { M: 1, C: 1, S: 1, T: 1 }, dice: { el: 1, omni: 0 }, gun: { dmg: 1, heat: 1 }, hull: 0, hops: 1, ram: 1, boost: 1, scrap: 0, reach: 0, turboRam: 0, staticTyres: 0, odRate: 1, hangTime: 0, afterimage: 0, deepStill: 0 };
+  const PLAIN = [
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "M",
+    "C",
+    "S",
+    "T",
+    "O",
+  ];
+  const ELS = ["M", "C", "S", "T"];
+  const elDie = (el) =>
+    [el, el, el, el].concat(
+      ELS.filter((e) => e !== el),
+      ["O"],
+    );
+  const OMNI_DIE = ["M", "M", "C", "C", "S", "S", "T", "T", "O", "O", "A", "A"]; // the ethereal d12: two of every symbol
+  const BUILD = {
+    ranks: { M: 1, C: 1, S: 1, T: 1 },
+    dice: { el: 1, omni: 0 },
+    gun: { dmg: 1, heat: 1 },
+    hull: 0,
+    hops: 1,
+    ram: 1,
+    boost: 1,
+    scrap: 0,
+    reach: 0,
+    turboRam: 0,
+    staticTyres: 0,
+    odRate: 1,
+    hangTime: 0,
+    afterimage: 0,
+    deepStill: 0,
+  };
 
   const TIERS = {
-    1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger', 'leaper'] },
-    2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'leaper', 'brute', 'shellback'] },
-    3: { posts: 6, clock: 21, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'leaper', 'stinger', 'stinger', 'brute', 'shellback'] },
+    1: {
+      posts: 4,
+      clock: 26,
+      guards: 1,
+      nests: 2,
+      cap: 6,
+      every: 3,
+      kinds: ["biter", "biter", "stinger", "leaper"],
+    },
+    2: {
+      posts: 5,
+      clock: 24,
+      guards: 2,
+      nests: 3,
+      cap: 11,
+      every: 2,
+      kinds: ["biter", "stinger", "leaper", "brute", "shellback"],
+    },
+    3: {
+      posts: 6,
+      clock: 21,
+      guards: 3,
+      nests: 4,
+      cap: 16,
+      every: 2,
+      kinds: ["biter", "leaper", "stinger", "stinger", "brute", "shellback"],
+    },
   };
 
   const FOES = {
-    biter: { hp: 6, speed: 15, r: 1.4, reach: 26, zone: 5, dmg: 3, name: 'Biter' },
-    stinger: { hp: 6, speed: 11, r: 1.3, reach: 70, zone: 7, dmg: 4, name: 'Stinger', keep: 42 },
-    brute: { hp: 16, speed: 8, r: 2.4, reach: 30, zone: 12, dmg: 5, name: 'Brute' },
-    nest: { hp: 18, speed: 0, r: 3.2, reach: 0, zone: 0, dmg: 0, name: 'Nest' },
+    biter: {
+      hp: 6,
+      speed: 15,
+      r: 1.4,
+      reach: 26,
+      zone: 5,
+      dmg: 3,
+      name: "Biter",
+    },
+    stinger: {
+      hp: 6,
+      speed: 11,
+      r: 1.3,
+      reach: 70,
+      zone: 7,
+      dmg: 4,
+      name: "Stinger",
+      keep: 42,
+    },
+    brute: {
+      hp: 16,
+      speed: 8,
+      r: 2.4,
+      reach: 30,
+      zone: 12,
+      dmg: 5,
+      name: "Brute",
+    },
+    nest: { hp: 18, speed: 0, r: 3.2, reach: 0, zone: 0, dmg: 0, name: "Nest" },
     // marks far down the road ahead of the craft: driving straight on is what it punishes
-    leaper: { hp: 4, speed: 18, r: 1.1, reach: 45, zone: 4.5, dmg: 3, name: 'Leaper', lead: 2.0 },
+    leaper: {
+      hp: 4,
+      speed: 18,
+      r: 1.1,
+      reach: 45,
+      zone: 4.5,
+      dmg: 3,
+      name: "Leaper",
+      lead: 2.0,
+    },
     // armoured: guns barely scratch it, so it wants a ram, a slam or a cast
-    shellback: { hp: 14, speed: 7, r: 2.0, reach: 28, zone: 7, dmg: 4, name: 'Shellback', armour: 0.35 },
+    shellback: {
+      hp: 14,
+      speed: 7,
+      r: 2.0,
+      reach: 28,
+      zone: 7,
+      dmg: 4,
+      name: "Shellback",
+      armour: 0.35,
+    },
     // the boss: shielded by every unlit anchor post; stomps and furrows, and calls its brood
-    maw: { hp: 95, speed: 6.5, r: 6, reach: 95, zone: 13, dmg: 5, name: 'The Maw', heavy: true, leash: 45 },
+    maw: {
+      hp: 95,
+      speed: 6.5,
+      r: 6,
+      reach: 95,
+      zone: 13,
+      dmg: 5,
+      name: "The Maw",
+      heavy: true,
+      leash: 45,
+      boss: true,
+    },
+    // the other boss: it flies, out of reach of a ram, and cages the craft in rings of marks with one gap;
+    // every third beat it dives where it marked and stays grounded for a beat, open to everything
+    crown: {
+      hp: 100,
+      speed: 11,
+      r: 4,
+      reach: 110,
+      zone: 4.5,
+      dmg: 4,
+      name: "The Stormcrown",
+      leash: 55,
+      boss: true,
+      keep: 26,
+      fly: 6,
+    },
   };
 
   /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
      'post' lights when the craft is inside its ring at a downbeat; 'cache' is taken by driving through it;
      'nest' and 'boss' are foes, done when they fall. */
   const KINDS = {
-    posts: { goal: 'Light every signal post before nightfall.', label: 'Signal posts', won: 'Every signal post is lit. The way across is open.' },
-    hunt: { goal: 'Break every nest before nightfall.', label: 'Nests', won: 'Every nest is broken. The hills are quiet.' },
-    salvage: { goal: 'Gather every cache of salvage before nightfall.', label: 'Salvage', won: 'Every cache is aboard.' },
-    boss: { goal: 'Light the anchors to break its shield, then bring down the Maw.', label: 'The Maw', won: 'The Maw is down. The Tumult is crossed.' },
+    posts: {
+      go: "light the posts",
+      goal: "Light every signal post before nightfall.",
+      label: "Signal posts",
+      won: "Every signal post is lit. The way across is open.",
+    },
+    hunt: {
+      go: "break the nests",
+      goal: "Break every nest before nightfall.",
+      label: "Nests",
+      won: "Every nest is broken. The hills are quiet.",
+    },
+    salvage: {
+      go: "grab the salvage",
+      goal: "Gather every cache of salvage before nightfall.",
+      label: "Salvage",
+      won: "Every cache is aboard.",
+    },
+    boss: {
+      go: "light the anchors",
+      goal: "Light the anchors to break its shield, then bring it down.",
+      label: "Anchors",
+      won: "It is down. The Tumult is crossed.",
+    },
   };
 
   /* The four casts. Each costs one etherion of its element; Omni pays for any. A cast's rank (1–3) grows on
      an expedition; `text(r)` says what it does at that rank. */
   const CASTS = {
     M: {
-      name: 'Upheaval',
-      text: (r) => `Raise a ramp ahead. Fly off it and your landing is a Slam: ${3 + 2 * r} damage and a shove to foes within ${8 + 2 * r} m.`,
+      name: "Upheaval",
+      text: (r) =>
+        `Raise a ramp ahead. Fly off it and your landing is a Slam: ${3 + 2 * r} damage and a shove to foes within ${8 + 2 * r} m.`,
     },
     C: {
-      name: 'Arc',
-      text: (r) => `Lightning leaps to ${2 + r} foes within 50 m for 5 each, and leaves you charged for ${2 + r} s: rams hit +3 and spark onward.`,
+      name: "Arc",
+      text: (r) =>
+        `Lightning leaps to ${2 + r} foes within 50 m for 5 each, and leaves you charged for ${2 + r} s: rams hit +3 and spark onward.`,
     },
     S: {
-      name: 'Fold',
-      text: (r) => `Jump 30 m ahead, keeping your speed. A rift stays where you were: it drags foes in and bursts at the downbeat for ${2 + 2 * r}.`,
+      name: "Fold",
+      text: (r) =>
+        `Jump 30 m ahead, keeping your speed. A rift stays where you were: it drags foes in and bursts at the downbeat for ${2 + 2 * r}.`,
     },
     T: {
-      name: 'Still',
-      text: (r) => `Foes within ${35 + 5 * r} m are held until the downbeat and their marks fade. Held foes shatter: rams and fire on them hit ×2.`,
+      name: "Still",
+      text: (r) =>
+        `Foes within ${35 + 5 * r} m are held until the downbeat and their marks fade. Held foes shatter: rams and fire on them hit ×2.`,
     },
   };
 
   /* Overdrive: each element's great working, when the meter is full. */
   const OVERDRIVES = {
-    M: { name: 'Cataclysm', text: 'The ground breaks in a 28 m ring: 8 to every foe in it, and they are thrown.' },
-    C: { name: 'Tempest', text: 'For 5 s lightning falls on a foe within 60 m every third of a second, 3 a strike.' },
-    S: { name: 'Sunder', text: 'Three rifts tear open along your road ahead; each drags foes in and bursts at the downbeat for 10.' },
-    T: { name: 'Stasis', text: 'Every foe within 90 m is held until the next downbeat, their marks gone; held foes shatter.' },
+    M: {
+      name: "Cataclysm",
+      text: "The ground breaks in a 28 m ring: 8 to every foe in it, and they are thrown.",
+    },
+    C: {
+      name: "Tempest",
+      text: "For 5 s lightning falls on a foe within 60 m every third of a second, 3 a strike.",
+    },
+    S: {
+      name: "Sunder",
+      text: "Three rifts tear open along your road ahead; each drags foes in and bursts at the downbeat for 10.",
+    },
+    T: {
+      name: "Stasis",
+      text: "Every foe within 90 m is held until the next downbeat, their marks gone; held foes shatter.",
+    },
   };
 
   /* Each vehicle's own gun. It fires by itself at the nearest foe inside its cone and range, and heats as it
      fires; at full heat it locks for OVERHEAT seconds. A clean trick landing vents the heat. */
   const OVERHEAT = 2;
   const GUNS = {
-    buggy: { name: 'Twin Bolters', every: 0.16, dmg: 1, range: 55, cone: 0.42, heat: 0.075, kind: 'bolt', text: 'Fast twin bolts at whatever is ahead.' },
-    hauler: { name: 'Scattercannon', every: 0.8, dmg: 3, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast: 3 to the foe it hits, 2 to those beside it.' },
-    skimmer: { name: 'Needle Lance', every: 0.28, dmg: 1.5, range: 80, cone: 0.2, heat: 0.08, kind: 'lance', pierce: true, text: 'A long, narrow beam that runs through every foe in line.' },
-    strider: { name: 'Tide Mortar', every: 0.95, dmg: 4, splashR: 6, range: 70, cone: 0.75, heat: 0.22, kind: 'mortar', flight: 0.8, text: 'Lobs a shell that bursts where the foe stands: 4 to all within 6 m.' },
+    buggy: {
+      name: "Twin Bolters",
+      every: 0.16,
+      dmg: 1,
+      range: 55,
+      cone: 0.42,
+      heat: 0.075,
+      kind: "bolt",
+      text: "Fast twin bolts at whatever is ahead.",
+    },
+    hauler: {
+      name: "Scattercannon",
+      every: 0.8,
+      dmg: 3,
+      splash: 2,
+      splashR: 6,
+      range: 34,
+      cone: 0.6,
+      heat: 0.2,
+      kind: "scatter",
+      text: "A short, heavy blast: 3 to the foe it hits, 2 to those beside it.",
+    },
+    skimmer: {
+      name: "Needle Lance",
+      every: 0.28,
+      dmg: 1.5,
+      range: 80,
+      cone: 0.2,
+      heat: 0.08,
+      kind: "lance",
+      pierce: true,
+      text: "A long, narrow beam that runs through every foe in line.",
+    },
+    strider: {
+      name: "Tide Mortar",
+      every: 0.95,
+      dmg: 4,
+      splashR: 6,
+      range: 70,
+      cone: 0.75,
+      heat: 0.22,
+      kind: "mortar",
+      flight: 0.8,
+      text: "Lobs a shell that bursts where the foe stands: 4 to all within 6 m.",
+    },
   };
 
   const PILOTS = {
-    rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 24, art: 'BANDIT', vehicle: 'buggy', line: 'Rams first and asks the lightning later.' },
-    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 30, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
-    echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 22, art: 'ECHO', vehicle: 'skimmer', line: 'Folds through space; lighter and quicker than anyone.' },
-    ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 28, art: 'FLUME', vehicle: 'strider', line: 'Holds the swarm still, and flies off every hill.' },
+    rosh: {
+      name: "Rosh",
+      title: "the Brawler-in-the-Cloud",
+      el: "C",
+      hull: 24,
+      art: "BANDIT",
+      vehicle: "buggy",
+      line: "Rams first and asks the lightning later.",
+    },
+    nedira: {
+      name: "Nedira",
+      title: "the Bulwark",
+      el: "M",
+      hull: 30,
+      art: "CITADEL",
+      vehicle: "hauler",
+      line: "Heaviest hull, and the land rises when she asks.",
+    },
+    echo: {
+      name: "Echo",
+      title: "the Nightwing",
+      el: "S",
+      hull: 22,
+      art: "ECHO",
+      vehicle: "skimmer",
+      line: "Folds through space; lighter and quicker than anyone.",
+    },
+    ekora: {
+      name: "Ekora",
+      title: "the Tidewarden",
+      el: "T",
+      hull: 28,
+      art: "FLUME",
+      vehicle: "strider",
+      line: "Holds the swarm still, and flies off every hill.",
+    },
   };
 
   /* ── setup ── */
@@ -107,9 +350,11 @@
     o = o || {};
     const seed = o.seed || 1;
     const tier = TIERS[o.tier] ? o.tier : 1;
-    const pilot = PILOTS[o.pilot] ? o.pilot : 'rosh';
+    const pilot = PILOTS[o.pilot] ? o.pilot : "rosh";
     const P = PILOTS[pilot];
-    const build = JSON.parse(JSON.stringify(Object.assign({}, BUILD, o.build || {})));
+    const build = JSON.parse(
+      JSON.stringify(Object.assign({}, BUILD, o.build || {})),
+    );
     if (o.ranks) Object.assign(build.ranks, o.ranks);
     const maxHull = P.hull + build.hull;
     const land = TO.Land.make(seed);
@@ -122,12 +367,15 @@
       rngs: { place: seed * 31 + 7, dice: seed * 17 + 3, foes: seed * 13 + 11 },
       land,
       beat: { n: 0, t: 0, planted: false },
-      clock: TIERS[tier].clock - (o.kind === 'salvage' ? 1 : 0) + (o.kind === 'boss' ? 6 : 0),
+      clock:
+        TIERS[tier].clock -
+        (o.kind === "salvage" ? 1 : 0) +
+        (o.kind === "boss" ? 6 : 0),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
       maxHull,
       build,
       hopsPerBeat: build.hops,
-      kind: KINDS[o.kind] ? o.kind : 'posts',
+      kind: KINDS[o.kind] ? o.kind : "posts",
       vehicle: TO.Craft.VEHICLES[o.vehicle] ? o.vehicle : P.vehicle,
       leg: o.leg == null ? null : o.leg,
       legName: o.legName || null,
@@ -141,8 +389,19 @@
       events: [],
       over: false,
       won: false,
-      why: '',
-      stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0, slams: 0, shots: 0 },
+      why: "",
+      stats: {
+        rams: 0,
+        kills: 0,
+        taken: 0,
+        casts: 0,
+        dodged: 0,
+        air: 0,
+        tricks: 0,
+        hops: 0,
+        slams: 0,
+        shots: 0,
+      },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
       shells: [], // mortar shells in flight: { id, x, z, t, at }
@@ -162,34 +421,52 @@
       focus: false,
     };
     const T = TIERS[tier];
-    if (m.kind === 'posts') placePosts(m, T.posts, 'post', 110);
-    else if (m.kind === 'salvage') placePosts(m, T.posts + 3, 'cache', 75);
-    else placePosts(m, m.kind === 'boss' ? 3 : T.nests + 1, 'mark', 100); // where the nests or the anchors stand
+    if (m.kind === "posts") placePosts(m, T.posts, "post", 110);
+    else if (m.kind === "salvage") placePosts(m, T.posts + 3, "cache", 75);
+    else placePosts(m, m.kind === "boss" ? 3 : T.nests + 1, "mark", 100); // where the nests or the anchors stand
     const start = startPoint(m);
     const yaw = Math.atan2(m.posts[0].x - start[0], m.posts[0].z - start[1]);
-    m.craft = TO.Craft.make(TO.Craft.VEHICLES[m.vehicle] || {}, [start[0], land.h(start[0], start[1]) + 1.6, start[1]], yaw);
-    if (m.kind === 'hunt') {
+    m.craft = TO.Craft.make(
+      TO.Craft.VEHICLES[m.vehicle] || {},
+      [start[0], land.h(start[0], start[1]) + 1.6, start[1]],
+      yaw,
+    );
+    if (m.kind === "hunt") {
       // each goal is a nest; there are no other nests
       m.posts.forEach((p) => {
-        const n = addFoe(m, 'nest', p.x, p.z);
+        const n = addFoe(m, "nest", p.x, p.z);
         n.spawn = p.id % T.every;
-        Object.assign(p, { kind: 'nest', foe: n.id });
+        Object.assign(p, { kind: "nest", foe: n.id });
       });
       placeFoes(m, { guards: 1, nests: 0 });
-    } else if (m.kind === 'boss') {
-      m.posts.forEach((p) => (p.kind = 'post'));
+    } else if (m.kind === "boss") {
+      m.posts.forEach((p) => (p.kind = "post"));
       const cx = m.posts.reduce((a, p) => a + p.x, 0) / m.posts.length;
       const cz = m.posts.reduce((a, p) => a + p.z, 0) / m.posts.length;
-      const maw = addFoe(m, 'maw', cx, cz);
+      const maw = addFoe(
+        m,
+        (o.bossType || (o.seed % 2 ? "maw" : "crown")) === "crown"
+          ? "crown"
+          : "maw",
+        cx,
+        cz,
+      );
       maw.home = [cx, cz];
-      m.posts.push({ id: m.posts.length, kind: 'boss', foe: maw.id, x: cx, z: cz, lit: false });
+      m.posts.push({
+        id: m.posts.length,
+        kind: "boss",
+        foe: maw.id,
+        x: cx,
+        z: cz,
+        lit: false,
+      });
       placeFoes(m, { guards: 1, nests: 2 });
     } else placeFoes(m);
     beatBegin(m);
     return m;
   }
 
-  const rand = (m, k) => draw(m, k || 'place');
+  const rand = (m, k) => draw(m, k || "place");
   const dry = (m, x, z) => m.land.h(x, z) > m.land.water + 1.2;
 
   function placePosts(m, count, kind, spacing) {
@@ -198,7 +475,12 @@
       const x = 70 + rand(m) * 372;
       const z = 70 + rand(m) * 372;
       if (!dry(m, x, z)) continue;
-      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < spacing - tries * 0.01)) continue;
+      if (
+        m.posts.some(
+          (p) => Math.hypot(p.x - x, p.z - z) < spacing - tries * 0.01,
+        )
+      )
+        continue;
       // a post stands on fairly level ground
       const n = m.land.normal(x, z);
       if (n[1] < 0.9) continue;
@@ -226,7 +508,23 @@
   }
   function addFoe(m, type, x, z) {
     const d = FOES[type];
-    const f = { id: ++m.uid, type, x, z, y: m.land.h(x, z), vx: 0, vz: 0, yaw: 0, hp: d.hp, maxHp: d.hp, alive: true, still: 0, hit: 0, plan: null, spawn: 0 };
+    const f = {
+      id: ++m.uid,
+      type,
+      x,
+      z,
+      y: m.land.h(x, z),
+      vx: 0,
+      vz: 0,
+      yaw: 0,
+      hp: d.hp,
+      maxHp: d.hp,
+      alive: true,
+      still: 0,
+      hit: 0,
+      plan: null,
+      spawn: 0,
+    };
     m.foes.push(f);
     return f;
   }
@@ -234,21 +532,26 @@
     const T = Object.assign({}, TIERS[m.tier], o || {});
     // guards at each goal, and nests between them
     m.posts.forEach((p, i) => {
-      if (p.kind === 'boss') return;
+      if (p.kind === "boss") return;
       for (let k = 0; k < T.guards; k++) {
-        const a = rand(m, 'foes') * Math.PI * 2;
-        addFoe(m, T.kinds[(i + k) % T.kinds.length], p.x + Math.cos(a) * 22, p.z + Math.sin(a) * 22);
+        const a = rand(m, "foes") * Math.PI * 2;
+        addFoe(
+          m,
+          T.kinds[(i + k) % T.kinds.length],
+          p.x + Math.cos(a) * 22,
+          p.z + Math.sin(a) * 22,
+        );
       }
     });
     let tries = 0;
     let nests = 0;
     while (nests < T.nests && tries++ < 500) {
-      const x = 60 + rand(m, 'foes') * 392;
-      const z = 60 + rand(m, 'foes') * 392;
+      const x = 60 + rand(m, "foes") * 392;
+      const z = 60 + rand(m, "foes") * 392;
       if (!dry(m, x, z)) continue;
       if (Math.hypot(x - m.craft.p[0], z - m.craft.p[2]) < 120) continue;
       if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 40)) continue;
-      addFoe(m, 'nest', x, z).spawn = nests % T.every;
+      addFoe(m, "nest", x, z).spawn = nests % T.every;
       nests++;
     }
   }
@@ -258,7 +561,17 @@
 
   /* ── score and the combo: feats in quick succession build a chain; every eighth link mints an Omni ── */
   const COMBO_T = 3.5;
-  const POINTS = { biter: 100, leaper: 120, stinger: 150, brute: 300, shellback: 350, nest: 500, maw: 3000 };
+  const POINTS = {
+    biter: 100,
+    leaper: 120,
+    stinger: 150,
+    brute: 300,
+    shellback: 350,
+    nest: 500,
+    maw: 3000,
+    crown: 3000,
+  };
+  const isBoss = (f) => !!FOES[f.type].boss;
   function feat(m, pts, links, what) {
     const k = m.combo;
     const before = k.n;
@@ -269,10 +582,10 @@
     const got = Math.round(pts * mult);
     m.score += got;
     m.od = Math.min(1, m.od + (pts / 4000) * m.build.odRate);
-    emit(m, { t: 'feat', pts: got, what, n: k.n, mult });
+    emit(m, { t: "feat", pts: got, what, n: k.n, mult });
     if (Math.floor(k.n / 8) > Math.floor(before / 8)) {
-      mint(m, 'O', `combo ×${k.n}`);
-      emit(m, { t: 'combo', n: k.n });
+      mint(m, "O", `combo ×${k.n}`);
+      emit(m, { t: "combo", n: k.n });
     }
   }
 
@@ -284,35 +597,40 @@
       // the last dice of the four are the special ones: element d8s, then Omni d12s
       const dz = m.build.dice;
       const k = 3 - i;
-      const faces = k < dz.el ? elDie(PILOTS[m.pilot].el) : k < dz.el + dz.omni ? OMNI_DIE : PLAIN;
-      got.push(faces[Math.floor(draw(m, 'dice') * faces.length)]);
+      const faces =
+        k < dz.el
+          ? elDie(PILOTS[m.pilot].el)
+          : k < dz.el + dz.omni
+            ? OMNI_DIE
+            : PLAIN;
+      got.push(faces[Math.floor(draw(m, "dice") * faces.length)]);
     }
     m.pool -= take;
     m.held = m.held.concat(got);
-    emit(m, { t: 'roll', dice: got });
+    emit(m, { t: "roll", dice: got });
   }
   /** Spend one die: an AP ('A'), or an etherion of el (Omni pays when there is none of el). */
   function spend(m, el) {
     // a minted die is spent first: it was never in the pool, so it does not go back
     let k = m.mint.findIndex((x) => x.d === el);
-    if (k < 0 && el !== 'A') k = m.mint.findIndex((x) => x.d === 'O');
+    if (k < 0 && el !== "A") k = m.mint.findIndex((x) => x.d === "O");
     if (k >= 0) {
       m.mint.splice(k, 1);
       return true;
     }
     let i = m.held.indexOf(el);
-    if (i < 0 && el !== 'A') i = m.held.indexOf('O');
+    if (i < 0 && el !== "A") i = m.held.indexOf("O");
     if (i < 0) return false;
     m.held.splice(i, 1);
     m.pool++;
     return true;
   }
   const has = (m, el) => m.held.includes(el) || m.mint.some((x) => x.d === el);
-  const can = (m, el) => has(m, el) || (el !== 'A' && has(m, 'O'));
+  const can = (m, el) => has(m, el) || (el !== "A" && has(m, "O"));
   /** Mint a temporary die (a reward): it lasts until it is spent or the next beat but one ends. */
   function mint(m, d, why) {
     m.mint.push({ d, until: m.beat.n + 1 });
-    emit(m, { t: 'mint', d, why });
+    emit(m, { t: "mint", d, why });
   }
 
   /* ── the beat ── */
@@ -320,28 +638,33 @@
     m.beat.n++;
     m.beat.t = 0;
     m.beat.planted = false;
-    emit(m, { t: 'beat', n: m.beat.n });
+    emit(m, { t: "beat", n: m.beat.n });
     m.hops = m.hopsPerBeat || 1;
     m.mint = m.mint.filter((x) => x.until >= m.beat.n);
     roll(m);
     // nests breed
     const T = TIERS[m.tier];
-    const alive = m.foes.filter((f) => f.alive && f.type !== 'nest').length;
+    const alive = m.foes.filter((f) => f.alive && f.type !== "nest").length;
     m.foes.forEach((n) => {
-      if (n.alive && n.type === 'maw' && m.beat.n % 3 === 0 && alive < T.cap) {
+      if (n.alive && isBoss(n) && m.beat.n % 3 === 0 && alive < T.cap) {
         for (let k = 0; k < 2; k++) {
-          const a = draw(m, 'foes') * Math.PI * 2;
-          addFoe(m, k ? 'leaper' : 'biter', n.x + Math.cos(a) * 9, n.z + Math.sin(a) * 9);
+          const a = draw(m, "foes") * Math.PI * 2;
+          addFoe(
+            m,
+            k ? "leaper" : "biter",
+            n.x + Math.cos(a) * 9,
+            n.z + Math.sin(a) * 9,
+          );
         }
-        emit(m, { t: 'spawn', x: n.x, z: n.z, boss: true });
+        emit(m, { t: "spawn", x: n.x, z: n.z, boss: true });
       }
-      if (!n.alive || n.type !== 'nest') return;
+      if (!n.alive || n.type !== "nest") return;
       n.spawn = (n.spawn + 1) % T.every;
       if (n.spawn || alive >= T.cap) return;
-      const kind = T.kinds[Math.floor(draw(m, 'foes') * T.kinds.length)];
-      const a = draw(m, 'foes') * Math.PI * 2;
+      const kind = T.kinds[Math.floor(draw(m, "foes") * T.kinds.length)];
+      const a = draw(m, "foes") * Math.PI * 2;
       addFoe(m, kind, n.x + Math.cos(a) * 6, n.z + Math.sin(a) * 6);
-      emit(m, { t: 'spawn', x: n.x, z: n.z });
+      emit(m, { t: "spawn", x: n.x, z: n.z });
     });
   }
 
@@ -351,8 +674,35 @@
     const c = m.craft;
     const dist = Math.hypot(c.p[0] - f.x, c.p[2] - f.z);
     if (f.still || !d.zone || dist > d.reach) return;
-    if (f.type === 'brute') return addZone(m, f, f.x, f.z, true);
-    if (f.type === 'maw') {
+    if (f.type === "brute") return addZone(m, f, f.x, f.z, true);
+    if (f.type === "crown") {
+      const px = c.p[0] + c.v[0] * 0.7;
+      const pz = c.p[2] + c.v[2] * 0.7;
+      if (m.beat.n % 3 === 0) {
+        // the dive: one great mark, and it comes down into it
+        f.dive = [px, pz];
+        return addZone(m, f, px, pz, false, 10, 6, "dive");
+      }
+      // the cage: eight marks in a ring about where the craft is going, one of them missing
+      const gap = Math.floor(draw(m, "foes") * 8);
+      for (let k = 0; k < 8; k++) {
+        if (k === gap) continue;
+        const a = (k / 8) * Math.PI * 2;
+        addZone(
+          m,
+          f,
+          px + Math.cos(a) * 10,
+          pz + Math.sin(a) * 10,
+          false,
+          4.5,
+          4,
+          "cage",
+        );
+      }
+      // and the middle, so standing still is not the answer
+      return addZone(m, f, px, pz, false, 5, 4, "cage");
+    }
+    if (f.type === "maw") {
       if (m.beat.n % 3 === 0) {
         // a furrow: a line of marks from the Maw through where the craft is going
         const tx = c.p[0] + c.v[0] * 0.8 - f.x;
@@ -360,28 +710,47 @@
         const l = Math.hypot(tx, tz) || 1;
         for (let k = 0; k < 8; k++) {
           const d = 10 + k * 9.5;
-          addZone(m, f, f.x + (tx / l) * d, f.z + (tz / l) * d, false, 5, 5, 'furrow');
+          addZone(
+            m,
+            f,
+            f.x + (tx / l) * d,
+            f.z + (tz / l) * d,
+            false,
+            5,
+            5,
+            "furrow",
+          );
         }
         return;
       }
       return addZone(m, f, c.p[0] + c.v[0] * 0.8, c.p[2] + c.v[2] * 0.8, false);
     }
-    const lead = d.lead || (f.type === 'stinger' ? 1.2 : 0.6);
+    const lead = d.lead || (f.type === "stinger" ? 1.2 : 0.6);
     addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, false);
   }
   function addZone(m, f, x, z, follows, r, dmg, kind) {
     const d = FOES[f.type];
-    const zn = { id: ++m.uid, by: f.id, kind: kind || f.type, x, z, r: r || d.zone, dmg: dmg || d.dmg, follows: !!follows, planted: false };
+    const zn = {
+      id: ++m.uid,
+      by: f.id,
+      kind: kind || f.type,
+      x,
+      z,
+      r: r || d.zone,
+      dmg: dmg || d.dmg,
+      follows: !!follows,
+      planted: false,
+    };
     m.zones.push(zn);
     f.plan = zn.id;
-    emit(m, { t: 'mark', id: zn.id, kind: f.type });
+    emit(m, { t: "mark", id: zn.id, kind: f.type });
   }
 
   function downbeat(m) {
     const c = m.craft;
     const above = c.p[1] - m.land.h(c.p[0], c.p[2]);
     const airborne = c.air > 0.15 && above > 2.0;
-    emit(m, { t: 'downbeat', n: m.beat.n });
+    emit(m, { t: "downbeat", n: m.beat.n });
     for (const zn of m.zones) {
       const f = m.foes.find((x) => x.id === zn.by);
       if (!f || !f.alive || f.still) continue;
@@ -389,20 +758,55 @@
       const inside = dz0 < zn.r + 1.2;
       if (!inside && dz0 < zn.r + 4.5 && !m._close) {
         m._close = true;
-        feat(m, 150, 1, 'close');
-        emit(m, { t: 'close', x: c.p[0], z: c.p[2] });
+        feat(m, 150, 1, "close");
+        emit(m, { t: "close", x: c.p[0], z: c.p[2] });
       }
-      if (zn.kind === 'biter') {
+      if (zn.kind === "biter") {
         // it lunges into its mark
         f.x = zn.x - (zn.x - f.x) * 0.15;
         f.z = zn.z - (zn.z - f.z) * 0.15;
       }
-      if (zn.kind === 'stinger') {
-        TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: 4.5, h: 1.6, dur: 0.25 });
+      if (zn.kind === "stinger") {
+        TO.Land.cast(m.land, {
+          kind: "crater",
+          x: zn.x,
+          z: zn.z,
+          r: 4.5,
+          h: 1.6,
+          dur: 0.25,
+        });
       }
-      if (zn.kind === 'maw' || zn.kind === 'furrow') TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: zn.r * 0.45, h: zn.kind === 'maw' ? 2.2 : 1.2, dur: 0.25 });
-      if (zn.kind === 'brute' || zn.kind === 'maw') {
-        TO.Land.cast(m.land, { kind: 'bump', x: zn.x, z: zn.z, r: 5, h: 1.8, dur: 0.3 });
+      if (zn.kind === "dive") {
+        f.x = zn.x;
+        f.z = zn.z;
+        f.grounded = 2; // through this downbeat and the next beat
+        TO.Land.cast(m.land, {
+          kind: "crater",
+          x: zn.x,
+          z: zn.z,
+          r: 5,
+          h: 1.8,
+          dur: 0.25,
+        });
+      }
+      if (zn.kind === "maw" || zn.kind === "furrow")
+        TO.Land.cast(m.land, {
+          kind: "crater",
+          x: zn.x,
+          z: zn.z,
+          r: zn.r * 0.45,
+          h: zn.kind === "maw" ? 2.2 : 1.2,
+          dur: 0.25,
+        });
+      if (zn.kind === "brute" || zn.kind === "maw") {
+        TO.Land.cast(m.land, {
+          kind: "bump",
+          x: zn.x,
+          z: zn.z,
+          r: 5,
+          h: 1.8,
+          dur: 0.3,
+        });
         if (inside && !airborne) {
           const dx = c.p[0] - zn.x;
           const dz = c.p[2] - zn.z;
@@ -412,12 +816,12 @@
           c.v[1] += 7;
         }
       }
-      emit(m, { t: 'land', kind: zn.kind, x: zn.x, z: zn.z, r: zn.r });
+      emit(m, { t: "land", kind: zn.kind, x: zn.x, z: zn.z, r: zn.r });
       if (!inside) continue;
       if (airborne) {
         m.stats.dodged++;
-        feat(m, 200, 1, 'dodge');
-        emit(m, { t: 'dodge', x: c.p[0], z: c.p[2] });
+        feat(m, 200, 1, "dodge");
+        emit(m, { t: "dodge", x: c.p[0], z: c.p[2] });
         continue;
       }
       hurtCraft(m, zn.dmg, zn.kind);
@@ -425,51 +829,74 @@
     m.zones = [];
     m._close = false;
     for (const r of m.rifts) {
-      emit(m, { t: 'burst', x: r.x, z: r.z, r: 8 });
-      for (const f of m.foes) if (f.alive && Math.hypot(f.x - r.x, f.z - r.z) < 8) hurtFoe(m, f, r.dmg, 'rift');
+      emit(m, { t: "burst", x: r.x, z: r.z, r: 8 });
+      for (const f of m.foes)
+        if (f.alive && Math.hypot(f.x - r.x, f.z - r.z) < 8)
+          hurtFoe(m, f, r.dmg, "rift");
     }
     m.rifts = [];
     m.foes.forEach((f) => {
       f.plan = null;
       if (f.still) f.still--;
+      if (f.grounded) f.grounded--;
     });
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
-      if (p.lit || p.kind !== 'post') continue;
+      if (p.lit || p.kind !== "post") continue;
       if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R + m.build.reach) {
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
-        feat(m, 500, 1, 'post');
-        emit(m, { t: 'post', id: p.id, x: p.x, z: p.z });
+        feat(m, 500, 1, "post");
+        emit(m, { t: "post", id: p.id, x: p.x, z: p.z });
       }
     }
     if (m.posts.every((p) => p.lit)) return end(m, true, KINDS[m.kind].won);
     m.clock--;
-    if (m.clock <= 0) end(m, false, m.kind === 'boss' ? 'Night fell with the Maw still standing.' : m.kind === 'hunt' ? 'Night fell before the nests were broken.' : m.kind === 'salvage' ? 'Night fell before the salvage was gathered.' : 'Night fell before the posts were lit.');
+    if (m.clock <= 0)
+      end(
+        m,
+        false,
+        m.kind === "boss"
+          ? `Night fell with ${FOES[(m.foes.find((f) => isBoss(f)) || { type: "maw" }).type].name} still standing.`
+          : m.kind === "hunt"
+            ? "Night fell before the nests were broken."
+            : m.kind === "salvage"
+              ? "Night fell before the salvage was gathered."
+              : "Night fell before the posts were lit.",
+      );
   }
 
   function hurtCraft(m, n, by) {
     if (m.over) return;
     m.hull = Math.max(0, m.hull - n);
     m.stats.taken += n;
-    emit(m, { t: 'hurt', n, by, x: m.craft.p[0], y: m.craft.p[1], z: m.craft.p[2] });
-    if (m.hull <= 0) end(m, false, 'The craft is wrecked.');
+    emit(m, {
+      t: "hurt",
+      n,
+      by,
+      x: m.craft.p[0],
+      y: m.craft.p[1],
+      z: m.craft.p[2],
+    });
+    if (m.hull <= 0) end(m, false, "The craft is wrecked.");
   }
   function hurtFoe(m, f, n, how) {
     if (!f.alive) return;
     const d = FOES[f.type];
-    if (d.armour && how === 'gun') n *= d.armour;
-    if (f.type === 'maw') n /= 1 + m.posts.filter((p) => p.kind === 'post' && !p.lit).length; // each unlit anchor shields it
+    if (d.armour && how === "gun") n *= d.armour;
+    if (isBoss(f))
+      n /= 1 + m.posts.filter((p) => p.kind === "post" && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
     f.hit = m.t;
-    emit(m, { t: 'hit', id: f.id, n, how, x: f.x, y: f.y, z: f.z });
+    emit(m, { t: "hit", id: f.id, n, how, x: f.x, y: f.y, z: f.z });
     if (f.hp <= 0) {
       f.alive = false;
       m.stats.kills++;
       feat(m, POINTS[f.type] || 100, 1, how);
-      if (m.build.scrap && f.type !== 'nest') m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
+      if (m.build.scrap && f.type !== "nest")
+        m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
-      emit(m, { t: 'die', id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
+      emit(m, { t: "die", id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
     }
   }
   function end(m, won, why) {
@@ -477,7 +904,7 @@
     m.over = true;
     m.won = won;
     m.why = why;
-    emit(m, { t: won ? 'win' : 'lose', why });
+    emit(m, { t: won ? "win" : "lose", why });
   }
 
   /* ── the casts and the boost ── */
@@ -485,16 +912,16 @@
     const c = m.craft;
     const fwd = TO.Q.rot(c.q, [0, 0, 1]);
     const yaw = Math.atan2(fwd[0], fwd[2]);
-    const no = (why) => (emit(m, { t: 'no', why }), false);
-    if (a === 'right') {
-      if (!c.flipped) return no('Not flipped.');
+    const no = (why) => (emit(m, { t: "no", why }), false);
+    if (a === "right") {
+      if (!c.flipped) return no("Not flipped.");
       TO.Craft.right(c, m.land);
       return true;
     }
-    if (a === 'hop') {
+    if (a === "hop") {
       const touch = c.wheels.filter((w) => w.contact).length;
-      if (touch < 2 && !c.inWater) return no('');
-      if (m.hops <= 0) return no('One hop a beat.');
+      if (touch < 2 && !c.inWater) return no("");
+      if (m.hops <= 0) return no("One hop a beat.");
       m.hops--;
       m.stats.hops++;
       const up = TO.Q.rot(c.q, [0, 1, 0]);
@@ -502,61 +929,98 @@
       c.v[0] += up[0] * k;
       c.v[1] += up[1] * k;
       c.v[2] += up[2] * k;
-      emit(m, { t: 'hop', x: c.p[0], y: c.p[1], z: c.p[2] });
+      emit(m, { t: "hop", x: c.p[0], y: c.p[1], z: c.p[2] });
       return true;
     }
-    if (a === 'od') {
-      if (m.od < 1) return no('Overdrive is not full yet.');
+    if (a === "od") {
+      if (m.od < 1) return no("Overdrive is not full yet.");
       m.od = 0;
       const el = PILOTS[m.pilot].el;
-      if (el === 'M') {
+      if (el === "M") {
         for (const f of m.foes) {
           if (!f.alive) continue;
           const dx = f.x - c.p[0];
           const dz = f.z - c.p[2];
           const d = Math.hypot(dx, dz);
           if (d > 28) continue;
-          hurtFoe(m, f, 8 * (f.still ? 2 : 1), 'od');
-          if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
+          hurtFoe(m, f, 8 * (f.still ? 2 : 1), "od");
+          if (f.alive && f.type !== "nest" && !isBoss(f)) {
             f.vx += (dx / (d || 1)) * 22;
             f.vz += (dz / (d || 1)) * 22;
           }
         }
         for (let k = 0; k < 8; k++) {
           const ang = (k / 8) * Math.PI * 2;
-          TO.Land.cast(m.land, { kind: 'bump', x: c.p[0] + Math.cos(ang) * 16, z: c.p[2] + Math.sin(ang) * 16, r: 4, h: 2.2, dur: 0.3 });
+          TO.Land.cast(m.land, {
+            kind: "bump",
+            x: c.p[0] + Math.cos(ang) * 16,
+            z: c.p[2] + Math.sin(ang) * 16,
+            r: 4,
+            h: 2.2,
+            dur: 0.3,
+          });
         }
-      } else if (el === 'C') {
+      } else if (el === "C") {
         m.tempest = 5;
         m.tempestT = 0;
-      } else if (el === 'S') {
-        for (let k = 1; k <= 3; k++) m.rifts.push({ id: ++m.uid, x: clamp(c.p[0] + Math.sin(yaw) * 22 * k, 35, 477), z: clamp(c.p[2] + Math.cos(yaw) * 22 * k, 35, 477), dmg: 10 });
+      } else if (el === "S") {
+        for (let k = 1; k <= 3; k++)
+          m.rifts.push({
+            id: ++m.uid,
+            x: clamp(c.p[0] + Math.sin(yaw) * 22 * k, 35, 477),
+            z: clamp(c.p[2] + Math.cos(yaw) * 22 * k, 35, 477),
+            dmg: 10,
+          });
       } else {
         for (const f of m.foes) {
-          if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 90) continue;
+          if (
+            !f.alive ||
+            f.type === "nest" ||
+            Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 90
+          )
+            continue;
           f.still = 1;
           m.zones = m.zones.filter((z) => z.by !== f.id);
         }
       }
-      emit(m, { t: 'od', el, name: OVERDRIVES[el].name, x: c.p[0], y: c.p[1], z: c.p[2] });
+      emit(m, {
+        t: "od",
+        el,
+        name: OVERDRIVES[el].name,
+        x: c.p[0],
+        y: c.p[1],
+        z: c.p[2],
+      });
       return true;
     }
-    if (a === 'boost') {
-      if (c.boost > 0) return no('Already boosting.');
-      if (!spend(m, 'A')) return no('Boost needs 1 AP.');
+    if (a === "boost") {
+      if (c.boost > 0) return no("Already boosting.");
+      if (!spend(m, "A")) return no("Boost needs 1 AP.");
       c.boost = 2.5 * m.build.boost;
-      emit(m, { t: 'boost' });
+      emit(m, { t: "boost" });
       return true;
     }
     if (!CASTS[a]) return false;
-    if (!can(m, a)) return no(`${CASTS[a].name} needs 1 ${{ M: 'Mass', C: 'Charge', S: 'Space', T: 'Time' }[a]} or Omni.`);
-    if (a === 'M') {
+    if (!can(m, a))
+      return no(
+        `${CASTS[a].name} needs 1 ${{ M: "Mass", C: "Charge", S: "Space", T: "Time" }[a]} or Omni.`,
+      );
+    if (a === "M") {
       const sp = Math.max(8, V.len(c.v));
       const ahead = clamp(sp * 0.45, 7, 18);
-      TO.Land.cast(m.land, { kind: 'ramp', x: c.p[0] + Math.sin(yaw) * ahead, z: c.p[2] + Math.cos(yaw) * ahead, yaw, r: 3.8, h: 3.6, len: 11, dur: 0.35 });
+      TO.Land.cast(m.land, {
+        kind: "ramp",
+        x: c.p[0] + Math.sin(yaw) * ahead,
+        z: c.p[2] + Math.cos(yaw) * ahead,
+        yaw,
+        r: 3.8,
+        h: 3.6,
+        len: 11,
+        dur: 0.35,
+      });
       m.slam = 5;
     }
-    if (a === 'C') {
+    if (a === "C") {
       const targets = m.foes
         .filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 50)
         .map((f) => {
@@ -568,14 +1032,21 @@
         })
         .sort((x, y) => x.s - y.s)
         .slice(0, 2 + m.ranks.C);
-      if (!targets.length) return no('No foe within 50 m for the Arc.');
+      if (!targets.length) return no("No foe within 50 m for the Arc.");
       targets.forEach(({ f }, i) => {
-        emit(m, { t: 'arc', from: i ? targets[i - 1].f.id : 0, id: f.id, x: f.x, y: f.y, z: f.z });
-        hurtFoe(m, f, 5, 'arc');
+        emit(m, {
+          t: "arc",
+          from: i ? targets[i - 1].f.id : 0,
+          id: f.id,
+          x: f.x,
+          y: f.y,
+          z: f.z,
+        });
+        hurtFoe(m, f, 5, "arc");
       });
       m.charged = 2 + m.ranks.C;
     }
-    if (a === 'S') {
+    if (a === "S") {
       let d = 30;
       // fold short of the rim
       while (d > 5) {
@@ -585,38 +1056,61 @@
         d -= 5;
       }
       const from = c.p.slice();
-      m.rifts.push({ id: ++m.uid, x: from[0], z: from[2], dmg: 2 + 2 * m.ranks.S });
+      m.rifts.push({
+        id: ++m.uid,
+        x: from[0],
+        z: from[2],
+        dmg: 2 + 2 * m.ranks.S,
+      });
       c.p[0] += Math.sin(yaw) * d;
       c.p[2] += Math.cos(yaw) * d;
       c.p[1] = Math.max(c.p[1], m.land.h(c.p[0], c.p[2]) + 1.2);
       m.foes.forEach((f) => {
-        if (!f.alive || f.type === 'nest' || f.type === 'maw') return;
+        if (!f.alive || f.type === "nest" || isBoss(f)) return;
         const dx = f.x - c.p[0];
         const dz = f.z - c.p[2];
         const dd = Math.hypot(dx, dz);
         if (dd < 8) {
           f.x += (dx / (dd || 1)) * 10;
           f.z += (dz / (dd || 1)) * 10;
-          hurtFoe(m, f, 2, 'fold');
+          hurtFoe(m, f, 2, "fold");
         }
       });
-      if (m.build.afterimage) m.rifts.push({ id: ++m.uid, x: c.p[0], z: c.p[2], dmg: 2 + 2 * m.ranks.S });
-      emit(m, { t: 'fold', from, to: c.p.slice() });
+      if (m.build.afterimage)
+        m.rifts.push({
+          id: ++m.uid,
+          x: c.p[0],
+          z: c.p[2],
+          dmg: 2 + 2 * m.ranks.S,
+        });
+      emit(m, { t: "fold", from, to: c.p.slice() });
     }
-    if (a === 'T') {
+    if (a === "T") {
       let n = 0;
       m.foes.forEach((f) => {
-        if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 35 + 5 * m.ranks.T) return;
+        if (
+          !f.alive ||
+          f.type === "nest" ||
+          Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 35 + 5 * m.ranks.T
+        )
+          return;
         f.still = 1 + m.build.deepStill;
         n++;
         m.zones = m.zones.filter((z) => z.by !== f.id);
       });
-      if (!n) return no('No foe within 40 m to hold.');
-      emit(m, { t: 'still', n, x: c.p[0], z: c.p[2], r: 35 + 5 * m.ranks.T });
+      if (!n) return no("No foe within 40 m to hold.");
+      emit(m, { t: "still", n, x: c.p[0], z: c.p[2], r: 35 + 5 * m.ranks.T });
     }
     spend(m, a);
     m.stats.casts++;
-    emit(m, { t: 'cast', el: a, name: CASTS[a].name, x: c.p[0], y: c.p[1], z: c.p[2] });
+    emit(m, {
+      t: "cast",
+      el: a,
+      name: CASTS[a].name,
+      x: c.p[0],
+      y: c.p[1],
+      z: c.p[2],
+    });
     return true;
   }
 
@@ -627,7 +1121,15 @@
       if (!f.alive) continue;
       const d = FOES[f.type];
       f.y = m.land.h(f.x, f.z);
-      if (!d.speed || f.still) {
+      if (d.fly) {
+        // in the air out of a ram's reach, unless it has dived
+        f.alt =
+          (f.alt == null ? d.fly : f.alt) +
+          ((f.grounded ? 0 : d.fly) - (f.alt == null ? d.fly : f.alt)) *
+            Math.min(1, dt * 3);
+        f.y += f.alt;
+      }
+      if (!d.speed || f.still || f.grounded) {
         f.vx *= 0.8;
         f.vz *= 0.8;
         continue;
@@ -657,7 +1159,7 @@
         }
       }
       // a Fold rift drags foes near it toward its heart
-      for (const r of f.type === 'maw' ? [] : m.rifts) {
+      for (const r of isBoss(f) ? [] : m.rifts) {
         const rx = r.x - f.x;
         const rz = r.z - f.z;
         const rd = Math.hypot(rx, rz);
@@ -713,33 +1215,62 @@
         continue;
       }
       // damage grows with the closing speed; a boost hits harder
-      let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1) * m.build.ram));
+      let n = Math.max(
+        1,
+        Math.round(
+          (Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) *
+            (c.spec.ram || 1) *
+            m.build.ram,
+        ),
+      );
       if (m.charged > 0) n += 3;
       if (c.boost > 0) n += m.build.turboRam;
       if (f.still) n *= 2;
       m.stats.rams++;
-      emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing, shatter: !!f.still, charged: m.charged > 0 });
-      hurtFoe(m, f, n, 'ram');
+      emit(m, {
+        t: "ram",
+        id: f.id,
+        n,
+        x: f.x,
+        y: f.y + d.r * 0.5,
+        z: f.z,
+        speed: closing,
+        shatter: !!f.still,
+        charged: m.charged > 0,
+      });
+      hurtFoe(m, f, n, "ram");
       if (m.charged > 0) {
         // the charge sparks on to the nearest other foe
         const o = nearest(m, f.x, f.z, 25, f);
         if (o) {
-          emit(m, { t: 'arc', fromXYZ: [f.x, f.y + 1.2, f.z], id: o.id, x: o.x, y: o.y, z: o.z });
-          hurtFoe(m, o, 3, 'arc');
+          emit(m, {
+            t: "arc",
+            fromXYZ: [f.x, f.y + 1.2, f.z],
+            id: o.id,
+            x: o.x,
+            y: o.y,
+            z: o.z,
+          });
+          hurtFoe(m, o, 3, "arc");
         }
       }
       // the craft loses some speed into the foe; a heavy one stops it harder
-      const heavy = f.type === 'brute' || f.type === 'nest' || f.type === 'maw' || f.type === 'shellback';
+      const heavy =
+        f.type === "brute" ||
+        f.type === "nest" ||
+        isBoss(f) ||
+        f.type === "shellback";
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);
-      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
+      if (f.alive && f.type !== "nest" && !isBoss(f)) {
         f.vx += nx * closing * 0.8;
         f.vz += nz * closing * 0.8;
         f.x += nx * 2;
         f.z += nz * 2;
       }
-      if (heavy && f.alive && f.type !== 'maw' && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
+      if (heavy && f.alive && !isBoss(f) && (c.spec.ram || 1) < 1.5)
+        hurtCraft(m, 1, "ram");
     }
   }
 
@@ -762,13 +1293,13 @@
     const c = m.craft;
     for (const p of m.posts) {
       if (p.lit) continue;
-      if (p.kind === 'cache') {
+      if (p.kind === "cache") {
         if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < 6 + m.build.reach * 0.5) {
           p.lit = true;
           m.hull = Math.min(m.maxHull, m.hull + 1);
-          feat(m, 200, 1, 'cache');
-          mint(m, 'A', 'salvage');
-          emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: 'cache' });
+          feat(m, 200, 1, "cache");
+          mint(m, "A", "salvage");
+          emit(m, { t: "post", id: p.id, x: p.x, z: p.z, kind: "cache" });
         }
       } else if (p.foe) {
         const f = m.foes.find((x) => x.id === p.foe);
@@ -778,12 +1309,14 @@
         }
         if (!f || !f.alive) {
           p.lit = true;
-          emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: p.kind });
+          emit(m, { t: "post", id: p.id, x: p.x, z: p.z, kind: p.kind });
         }
       }
     }
-    if (m.kind !== 'posts' && m.kind !== 'boss' && m.posts.every((p) => p.lit)) end(m, true, KINDS[m.kind].won);
-    if (m.kind === 'boss' && m.posts.every((p) => p.lit)) end(m, true, KINDS.boss.won);
+    if (m.kind !== "posts" && m.kind !== "boss" && m.posts.every((p) => p.lit))
+      end(m, true, KINDS[m.kind].won);
+    if (m.kind === "boss" && m.posts.every((p) => p.lit))
+      end(m, true, KINDS.boss.won);
   }
 
   /* ── the gun: fires by itself at the best foe in its cone ── */
@@ -795,13 +1328,15 @@
     if (g.over > 0) {
       g.over = Math.max(0, g.over - dt);
       g.heat = g.over / OVERHEAT;
-      if (!g.over) emit(m, { t: 'cooled' });
+      if (!g.over) emit(m, { t: "cooled" });
     } else g.heat = Math.max(0, g.heat - dt * 0.25);
     // shells in flight
     for (const s of m.shells) s.t += dt;
     for (const s of m.shells.filter((s) => s.t >= G.flight)) {
-      emit(m, { t: 'shell', x: s.x, z: s.z, r: G.splashR });
-      for (const f of m.foes) if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR) hurtFoe(m, f, G.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, 'gun');
+      emit(m, { t: "shell", x: s.x, z: s.z, r: G.splashR });
+      for (const f of m.foes)
+        if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR)
+          hurtFoe(m, f, G.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, "gun");
     }
     m.shells = m.shells.filter((s) => s.t < G.flight);
     if (g.over || g.cd > 0) return;
@@ -831,34 +1366,71 @@
     m.stats.shots++;
     const mul = (f) => (f.still ? 2 : 1) * m.build.gun.dmg;
     const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
-    if (G.kind === 'mortar') {
-      m.shells.push({ id: ++m.uid, x: best.x + best.vx * G.flight, z: best.z + best.vz * G.flight, t: 0, fx: from[0], fy: from[1], fz: from[2] });
-      emit(m, { t: 'shot', kind: G.kind, from, x: best.x, y: best.y, z: best.z });
-    } else if (G.kind === 'lance') {
+    if (G.kind === "mortar") {
+      m.shells.push({
+        id: ++m.uid,
+        x: best.x + best.vx * G.flight,
+        z: best.z + best.vz * G.flight,
+        t: 0,
+        fx: from[0],
+        fy: from[1],
+        fz: from[2],
+      });
+      emit(m, {
+        t: "shot",
+        kind: G.kind,
+        from,
+        x: best.x,
+        y: best.y,
+        z: best.z,
+      });
+    } else if (G.kind === "lance") {
       const dx = best.x - c.p[0];
       const dz = best.z - c.p[2];
       const d = Math.hypot(dx, dz);
       const ux = dx / d;
       const uz = dz / d;
       const end = [c.p[0] + ux * G.range, best.y + 1, c.p[2] + uz * G.range];
-      emit(m, { t: 'shot', kind: G.kind, from, x: end[0], y: end[1] - 1, z: end[2] });
+      emit(m, {
+        t: "shot",
+        kind: G.kind,
+        from,
+        x: end[0],
+        y: end[1] - 1,
+        z: end[2],
+      });
       for (const f of m.foes) {
         if (!f.alive) continue;
         const px = f.x - c.p[0];
         const pz = f.z - c.p[2];
         const along = px * ux + pz * uz;
         if (along < 0 || along > G.range) continue;
-        if (Math.abs(px * uz - pz * ux) < FOES[f.type].r + 0.6) hurtFoe(m, f, G.dmg * mul(f), 'gun');
+        if (Math.abs(px * uz - pz * ux) < FOES[f.type].r + 0.6)
+          hurtFoe(m, f, G.dmg * mul(f), "gun");
       }
     } else {
-      emit(m, { t: 'shot', kind: G.kind, from, x: best.x, y: best.y, z: best.z });
-      hurtFoe(m, best, G.dmg * mul(best), 'gun');
-      if (G.splash) for (const f of m.foes) if (f.alive && f !== best && Math.hypot(f.x - best.x, f.z - best.z) < G.splashR) hurtFoe(m, f, G.splash * mul(f), 'gun');
+      emit(m, {
+        t: "shot",
+        kind: G.kind,
+        from,
+        x: best.x,
+        y: best.y,
+        z: best.z,
+      });
+      hurtFoe(m, best, G.dmg * mul(best), "gun");
+      if (G.splash)
+        for (const f of m.foes)
+          if (
+            f.alive &&
+            f !== best &&
+            Math.hypot(f.x - best.x, f.z - best.z) < G.splashR
+          )
+            hurtFoe(m, f, G.splash * mul(f), "gun");
     }
     if (g.heat >= 1) {
       g.heat = 1;
       g.over = OVERHEAT;
-      emit(m, { t: 'overheat' });
+      emit(m, { t: "overheat" });
     }
   }
 
@@ -869,24 +1441,44 @@
     const right = TO.Q.rot(c.q, [1, 0, 0]);
     const side = Math.abs(V.dot(c.v, right));
     const along = V.dot(c.v, fwd);
-    const ground = c.wheels.filter((w) => w.contact).length >= 2 || (c.spec.hover && c.air === 0);
+    const ground =
+      c.wheels.filter((w) => w.contact).length >= 2 ||
+      (c.spec.hover && c.air === 0);
     if (input.handbrake && ground && along > 9 && side > 2.5) {
       const before = m.drift;
       m.drift += dt;
-      for (const tier of [0.8, 1.6, 2.6]) if (before < tier && m.drift >= tier) emit(m, { t: 'driftTier', tier: tier < 1 ? 1 : tier < 2 ? 2 : 3 });
+      for (const tier of [0.8, 1.6, 2.6])
+        if (before < tier && m.drift >= tier)
+          emit(m, { t: "driftTier", tier: tier < 1 ? 1 : tier < 2 ? 2 : 3 });
     } else if (!input.handbrake && m.drift > 0) {
-      const tier = m.drift >= 2.6 ? 3 : m.drift >= 1.6 ? 2 : m.drift >= 0.8 ? 1 : 0;
+      const tier =
+        m.drift >= 2.6 ? 3 : m.drift >= 1.6 ? 2 : m.drift >= 0.8 ? 1 : 0;
       m.drift = 0;
       if (tier) {
         c.boost = Math.max(c.boost, [0, 0.7, 1.3, 2.0][tier]);
-        emit(m, { t: 'turbo', tier });
-        if (tier >= 2) feat(m, 100 * tier, 1, 'drift');
+        emit(m, { t: "turbo", tier });
+        if (tier >= 2) feat(m, 100 * tier, 1, "drift");
         if (tier >= 2 && m.build.staticTyres) {
           // the slide's charge leaps to the nearest foes
-          const near = m.foes.filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 30).sort((a, z) => Math.hypot(a.x - c.p[0], a.z - c.p[2]) - Math.hypot(z.x - c.p[0], z.z - c.p[2]));
+          const near = m.foes
+            .filter(
+              (f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 30,
+            )
+            .sort(
+              (a, z) =>
+                Math.hypot(a.x - c.p[0], a.z - c.p[2]) -
+                Math.hypot(z.x - c.p[0], z.z - c.p[2]),
+            );
           near.slice(0, tier).forEach((f) => {
-            emit(m, { t: 'arc', fromXYZ: [c.p[0], c.p[1] + 1, c.p[2]], id: f.id, x: f.x, y: f.y, z: f.z });
-            hurtFoe(m, f, 4, 'arc');
+            emit(m, {
+              t: "arc",
+              fromXYZ: [c.p[0], c.p[1] + 1, c.p[2]],
+              id: f.id,
+              x: f.x,
+              y: f.y,
+              z: f.z,
+            });
+            hurtFoe(m, f, 4, "arc");
           });
         }
       }
@@ -910,13 +1502,13 @@
       const d = Math.hypot(dx, dz);
       if (d > r) continue;
       n++;
-      hurtFoe(m, f, dmg * (f.still ? 2 : 1), 'slam');
-      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
+      hurtFoe(m, f, dmg * (f.still ? 2 : 1), "slam");
+      if (f.alive && f.type !== "nest" && !isBoss(f)) {
         f.vx += (dx / (d || 1)) * 14;
         f.vz += (dz / (d || 1)) * 14;
       }
     }
-    emit(m, { t: 'slam', x: c.p[0], z: c.p[2], r, n, armed });
+    emit(m, { t: "slam", x: c.p[0], z: c.p[2], r, n, armed });
   }
 
   /* ── one step ── */
@@ -940,23 +1532,36 @@
       const spin = turns(t.yaw);
       const flip = turns(t.pitch);
       const barrel = turns(t.roll);
-      if (spin) names.push(spin > 1 ? `${spin * 360} spin` : '360 spin');
-      if (flip) names.push(flip > 1 ? `${flip}× ${t.pitch > 0 ? 'front' : 'back'}flip` : t.pitch > 0 ? 'frontflip' : 'backflip');
-      if (barrel) names.push(barrel > 1 ? `${barrel}× barrel roll` : 'barrel roll');
+      if (spin) names.push(spin > 1 ? `${spin * 360} spin` : "360 spin");
+      if (flip)
+        names.push(
+          flip > 1
+            ? `${flip}× ${t.pitch > 0 ? "front" : "back"}flip`
+            : t.pitch > 0
+              ? "frontflip"
+              : "backflip",
+        );
+      if (barrel)
+        names.push(barrel > 1 ? `${barrel}× barrel roll` : "barrel roll");
       const big = t.t >= 1.6;
       if (!names.length && !big) return;
       m.stats.tricks++;
-      feat(m, 150 * Math.max(1, spin + flip * 2 + barrel * 2), Math.max(1, names.length), 'trick');
+      feat(
+        m,
+        150 * Math.max(1, spin + flip * 2 + barrel * 2),
+        Math.max(1, names.length),
+        "trick",
+      );
       const score = spin + flip * 2 + barrel * 2 + (big ? 1 : 0);
-      emit(m, { t: 'trick', names, air: t.t, score });
+      emit(m, { t: "trick", names, air: t.t, score });
       // the reward: AP for air, Omni for a rotation, a second Omni for a combo
-      if (big || names.length) mint(m, 'A', 'air');
-      if (names.length) mint(m, 'O', names.join(' + '));
-      if (score >= 4) mint(m, 'O', 'combo');
+      if (big || names.length) mint(m, "A", "air");
+      if (names.length) mint(m, "O", names.join(" + "));
+      if (score >= 4) mint(m, "O", "combo");
       if (names.length && (m.gun.heat > 0 || m.gun.over)) {
         m.gun.heat = 0;
         m.gun.over = 0;
-        emit(m, { t: 'vent' });
+        emit(m, { t: "vent" });
       }
     }
   }
@@ -979,7 +1584,7 @@
     if (m.flipT > 1.2) {
       TO.Craft.right(cs, m.land);
       m.flipT = 0;
-      emit(m, { t: 'righted' });
+      emit(m, { t: "righted" });
     }
     stepFoes(m, dt);
     collide(m);
@@ -991,11 +1596,13 @@
       if (m.tempestT <= 0) {
         m.tempestT = 1 / 3;
         const c = m.craft;
-        const live = m.foes.filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 60);
+        const live = m.foes.filter(
+          (f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 60,
+        );
         if (live.length) {
-          const f = live[Math.floor(draw(m, 'foes') * live.length)];
-          emit(m, { t: 'strike', id: f.id, x: f.x, y: f.y, z: f.z });
-          hurtFoe(m, f, 3 * (f.still ? 2 : 1), 'od');
+          const f = live[Math.floor(draw(m, "foes") * live.length)];
+          emit(m, { t: "strike", id: f.id, x: f.x, y: f.y, z: f.z });
+          hurtFoe(m, f, 3 * (f.still ? 2 : 1), "od");
         }
       }
     }
@@ -1003,29 +1610,31 @@
     if (m.combo.t > 0) {
       m.combo.t = Math.max(0, m.combo.t - dt);
       if (!m.combo.t) {
-        if (m.combo.n >= 3) emit(m, { t: 'comboEnd', n: m.combo.n });
+        if (m.combo.n >= 3) emit(m, { t: "comboEnd", n: m.combo.n });
         m.combo.n = 0;
       }
     }
     if (m.over) return m;
     m.charged = Math.max(0, m.charged - dt);
-    if (m.slam > 0 && m.craft.air === 0 && !m.trick) m.slam = Math.max(0, m.slam - dt);
+    if (m.slam > 0 && m.craft.air === 0 && !m.trick)
+      m.slam = Math.max(0, m.slam - dt);
     // the beat
     const b = m.beat;
     const before = b.t / BEAT;
     b.t += dt;
     const now = b.t / BEAT;
-    if (before < 0.3 && now >= 0.3) for (const f of m.foes) if (f.alive && !f.plan) plan(m, f);
+    if (before < 0.3 && now >= 0.3)
+      for (const f of m.foes) if (f.alive && !f.plan) plan(m, f);
     // a mark that follows the craft does so until the plant
     if (!b.planted)
       for (const zn of m.zones) {
-        if (!zn.follows || zn.kind === 'brute') continue;
+        if (!zn.follows || zn.kind === "brute") continue;
         const c = m.craft;
         zn.x += (c.p[0] + c.v[0] * 1.2 - zn.x) * Math.min(1, dt * 1.6);
         zn.z += (c.p[2] + c.v[2] * 1.2 - zn.z) * Math.min(1, dt * 1.6);
       }
     for (const zn of m.zones) {
-      if (zn.kind !== 'brute') continue;
+      if (zn.kind !== "brute") continue;
       const f = m.foes.find((x) => x.id === zn.by);
       if (f && !b.planted) {
         zn.x = f.x;
@@ -1035,16 +1644,37 @@
     if (before < PLANT && now >= PLANT) {
       b.planted = true;
       m.zones.forEach((z) => (z.planted = true));
-      emit(m, { t: 'plant' });
+      emit(m, { t: "plant" });
     }
     if (b.t >= BEAT) {
       downbeat(m);
       if (!m.over) beatBegin(m);
     }
     // the craft fell into deep water or off the world
-    if (m.craft.p[1] < m.land.water - 6) end(m, false, 'The craft sank.');
+    if (m.craft.p[1] < m.land.water - 6) end(m, false, "The craft sank.");
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, KINDS, CASTS, OVERDRIVES, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
-})(typeof window !== 'undefined' ? window : globalThis);
+  TO.Mission = {
+    make,
+    step,
+    act,
+    can,
+    spend,
+    mint,
+    addFoe,
+    BEAT,
+    PLANT,
+    HZ,
+    POST_R,
+    FOES,
+    KINDS,
+    CASTS,
+    OVERDRIVES,
+    GUNS,
+    OVERHEAT,
+    PILOTS,
+    TIERS,
+    ELS,
+  };
+})(typeof window !== "undefined" ? window : globalThis);

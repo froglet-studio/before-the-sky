@@ -2,7 +2,7 @@
    Every sim file attaches to one global, TO (window.TO in a page, global.TO in Node). The sim never touches the
    DOM and never calls Math.random: the same seed and inputs always give the same mission. */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = (g.TO = g.TO || {});
 
   /* ── vectors as plain [x, y, z] arrays (y is up) ── */
@@ -11,7 +11,11 @@
     sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
     mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
     dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    cross: (a, b) => [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ],
     len: (a) => Math.hypot(a[0], a[1], a[2]),
     norm: (a) => {
       const l = Math.hypot(a[0], a[1], a[2]) || 1;
@@ -85,7 +89,9 @@
   }
   /** A stable hash of plain data (for the determinism bar). */
   function hash(x) {
-    const s = JSON.stringify(x, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v));
+    const s = JSON.stringify(x, (k, v) =>
+      typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v,
+    );
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);
@@ -99,4 +105,4 @@
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   Object.assign(TO, { V, Q, rng, draw, hash, clamp, lerp, wrapAngle, G: 9.81 });
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

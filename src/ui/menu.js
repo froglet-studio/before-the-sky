@@ -5,83 +5,100 @@
 
    handlers: { start(opts), resume(), restart(), quit(), audio } */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const I = () => TO.Icons;
-  const TIER_NAMES = { 1: ['Calm', 'Four posts, few foes. Learn the beat.'], 2: ['Rising', 'Five posts. Brutes walk the land.'], 3: ['Tumult', 'Six posts, four nests. The land fights back.'] };
+  const TIER_NAMES = {
+    1: ["Calm", "Four posts, few foes. Learn the beat."],
+    2: ["Rising", "Five posts. Brutes walk the land."],
+    3: ["Tumult", "Six posts, four nests. The land fights back."],
+  };
   const CONTROLS = [
-    ['Drive / brake', 'W S  or  ↑ ↓', 'RT / LT'],
-    ['Steer', 'A D  or  ← →', 'left stick'],
-    ['Hop (one a beat)', 'Space', 'A'],
-    ['Boost (1 AP)', 'Shift', 'RB'],
-    ['Upheaval (ramp)', '1', 'Y'],
-    ['Arc (lightning)', '2  or  E', 'X'],
-    ['Fold (blink)', '3', 'B'],
-    ['Still (hold foes)', '4', 'LB'],
-    ['Tricks in the air', 'W S tip · A D spin', 'left stick'],
-    ['Drift turbo', 'hold Ctrl, let go', 'hold LT while steering, let go'],
-    ['Overdrive (when full)', 'F', 'R3 (right stick click)'],
-    ['Focus (slow time)', 'hold Q', 'left stick click'],
-    ['Pause', 'Esc', 'Start'],
+    ["Drive / brake", "W S  or  ↑ ↓", "RT / LT"],
+    ["Steer", "A D  or  ← →", "left stick"],
+    ["Hop (one a beat)", "Space", "A"],
+    ["Boost (1 AP)", "Shift", "RB"],
+    ["Upheaval (ramp)", "1", "Y"],
+    ["Arc (lightning)", "2  or  E", "X"],
+    ["Fold (blink)", "3", "B"],
+    ["Still (hold foes)", "4", "LB"],
+    ["Tricks in the air", "W S tip · A D spin", "left stick"],
+    ["Drift turbo", "hold Ctrl, let go", "hold LT while steering, let go"],
+    ["Overdrive (when full)", "F", "R3 (right stick click)"],
+    ["Focus (slow time)", "hold Q", "left stick click"],
+    ["Pause", "Esc", "Start"],
   ];
 
-
   function make(root, H) {
-    let opts = { pilot: 'rosh', tier: 1, seed: 1 + Math.floor(Math.random() * 999) };
+    let opts = {
+      pilot: "rosh",
+      tier: 1,
+      seed: 1 + Math.floor(Math.random() * 999),
+    };
     try {
-      Object.assign(opts, JSON.parse(localStorage.getItem('overland_opts') || '{}'));
+      Object.assign(
+        opts,
+        JSON.parse(localStorage.getItem("overland_opts") || "{}"),
+      );
     } catch (e) {
       /* fine */
     }
     const save = () => {
       try {
-        localStorage.setItem('overland_opts', JSON.stringify(opts));
+        localStorage.setItem("overland_opts", JSON.stringify(opts));
       } catch (e) {
         /* fine */
       }
     };
     const records = () => {
       try {
-        return JSON.parse(localStorage.getItem('overland_records') || '{}');
+        return JSON.parse(localStorage.getItem("overland_records") || "{}");
       } catch (e) {
         return {};
       }
     };
     const show = (html, cls) => {
       root.innerHTML = html;
-      root.className = 'menu show ' + (cls || '');
-      root.querySelectorAll('[data-go]').forEach((b) => {
-        b.addEventListener('mouseenter', () => H.audio.ui('hover'));
-        b.addEventListener('click', (e) => {
+      root.className = "menu show " + (cls || "");
+      root.querySelectorAll("[data-go]").forEach((b) => {
+        b.addEventListener("mouseenter", () => H.audio.ui("hover"));
+        b.addEventListener("click", (e) => {
           H.audio.unlock();
-          H.audio.ui('click');
+          H.audio.ui("click");
           go(b.dataset.go, b.dataset.arg, e);
         });
       });
     };
     const hide = () => {
-      root.className = 'menu';
-      root.innerHTML = '';
+      root.className = "menu";
+      root.innerHTML = "";
     };
 
     const hasRun = () => {
       try {
-        const r = JSON.parse(localStorage.getItem('overland_run') || 'null');
+        const r = JSON.parse(localStorage.getItem("overland_run") || "null");
         return r && !r.over;
       } catch (e) {
         return false;
       }
     };
     function controlsTable() {
-      return `<table class="controls"><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr>${CONTROLS.map((r) => `<tr><td>${r[0]}</td><td><kbd>${r[1]}</kbd></td><td><kbd>${r[2]}</kbd></td></tr>`).join('')}</table>`;
+      return `<table class="controls"><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr>${CONTROLS.map((r) => `<tr><td>${r[0]}</td><td><kbd>${r[1]}</kbd></td><td><kbd>${r[2]}</kbd></td></tr>`).join("")}</table>`;
     }
     function sound() {
       const v = H.audio.vol;
-      const row = (k, name) => `<label class="slider"><span>${name}</span><input type="range" min="0" max="1" step="0.05" value="${v[k]}" data-vol="${k}"></label>`;
-      return `<div class="sound">${row('master', 'Volume')}${row('music', 'Music')}${row('sfx', 'Effects')}${H.input ? `<button class="btn small" data-go="rumble">Controller rumble: ${H.input.rumbleOn() ? 'on' : 'off'}</button>` : ''}</div>`;
+      const row = (k, name) =>
+        `<label class="slider"><span>${name}</span><input type="range" min="0" max="1" step="0.05" value="${v[k]}" data-vol="${k}"></label>`;
+      return `<div class="sound">${row("master", "Volume")}${row("music", "Music")}${row("sfx", "Effects")}${H.input ? `<button class="btn small" data-go="rumble">Controller rumble: ${H.input.rumbleOn() ? "on" : "off"}</button>` : ""}</div>`;
     }
     function bindSliders() {
-      root.querySelectorAll('[data-vol]').forEach((s) => s.addEventListener('input', () => H.audio.setVol(s.dataset.vol, +s.value)));
+      root
+        .querySelectorAll("[data-vol]")
+        .forEach((s) =>
+          s.addEventListener("input", () =>
+            H.audio.setVol(s.dataset.vol, +s.value),
+          ),
+        );
     }
 
     function title() {
@@ -90,14 +107,14 @@
           <div class="logo"><div class="logo-main">TUMULT</div><div class="logo-sub">OVERLAND</div></div>
           <p class="tagline">The land is alive. The beat is a drum. Every sixth second, what the foes have marked comes down.</p>
           <div class="title-btns">
-            ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ''}
-            <button class="btn ${hasRun() ? '' : 'big'}" data-go="pilots">Drive</button>
+            ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
+            <button class="btn ${hasRun() ? "" : "big"}" data-go="pilots">Drive</button>
             <button class="btn" data-go="controls">Controls</button>
             <button class="btn" data-go="sound">Sound</button>
           </div>
           <div class="title-foot">A Froglet game set on Tumult · music and effects from Cosmic Shore</div>
         </div>`,
-        'title'
+        "title",
       );
     }
 
@@ -108,7 +125,7 @@
         const p = P[k];
         const C = TO.Mission.CASTS[p.el];
         const best = rec[`${k}:${opts.tier}`];
-        return `<button class="pilot ${opts.pilot === k ? 'on' : ''}" data-go="pick" data-arg="${k}" style="--scene:url('assets/scenes/${p.art}.webp')">
+        return `<button class="pilot ${opts.pilot === k ? "on" : ""}" data-go="pick" data-arg="${k}" style="--scene:url('assets/scenes/${p.art}.webp')">
           <div class="pilot-scene"></div>
           <img class="pilot-face" src="assets/pilots/${p.art}.jpg" alt="">
           <div class="pilot-body">
@@ -117,24 +134,24 @@
             <div class="pilot-stats"><span>${I().icon(p.el, 16)} ${I().NAME[p.el]}</span><span>Hull ${p.hull}</span></div>
             <div class="pilot-line">${p.line}</div>
             <div class="pilot-cast">Element die favours <b>${C.name}</b></div>
-            ${best ? `<div class="pilot-best">Best: lit in ${best} beats</div>` : ''}
+            ${best ? `<div class="pilot-best">Best: lit in ${best} beats</div>` : ""}
           </div>
         </button>`;
       };
       show(
         `<div class="pick-wrap">
           <h2>Choose your pilot</h2>
-          <div class="pilots">${Object.keys(P).map(card).join('')}</div>
+          <div class="pilots">${Object.keys(P).map(card).join("")}</div>
           <div class="vehicles">${Object.keys(TO.Craft.VEHICLES)
             .map((k) => {
               const V = TO.Craft.VEHICLES[k];
               const on = (opts.vehicle || P[opts.pilot].vehicle) === k;
               const own = Object.keys(P).find((pk) => P[pk].vehicle === k);
-              return `<button class="veh ${on ? 'on' : ''}" data-go="veh" data-arg="${k}"><b>${V.name}</b><span>${V.text}</span><em>${TO.Mission.GUNS[k].name} · ${TO.Mission.GUNS[k].text}</em>${own ? `<i>${P[own].name}'s own</i>` : ''}</button>`;
+              return `<button class="veh ${on ? "on" : ""}" data-go="veh" data-arg="${k}"><b>${V.name}</b><span>${V.text}</span><em>${TO.Mission.GUNS[k].name} · ${TO.Mission.GUNS[k].text}</em>${own ? `<i>${P[own].name}'s own</i>` : ""}</button>`;
             })
-            .join('')}</div>
+            .join("")}</div>
           <div class="pick-row">
-            <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? 'on' : ''}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join('')}</div>
+            <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
             <div class="country">
               <div class="country-lbl">Country</div>
               <div class="country-n">No. ${opts.seed}</div>
@@ -147,29 +164,35 @@
             <button class="btn big" data-go="expedition">Expedition · ${TO.Run.LEGS.length} legs</button>
           </div>
         </div>`,
-        'pick'
+        "pick",
       );
     }
 
+    const bossOf = (m) =>
+      (m.foes.find((f) => TO.Mission.FOES[f.type].boss) || { type: "maw" })
+        .type;
     function brief(m) {
       const P = TO.Mission.PILOTS[m.pilot];
       show(
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
-          <h2>${m.kind === 'posts' ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === 'hunt' ? `Break ${m.posts.length} nests before nightfall` : m.kind === 'salvage' ? `Gather ${m.posts.length} caches before nightfall` : 'Bring down the Maw'}</h2>
-          ${m.kind !== 'posts' ? `<p class="brief-goal">${m.kind === 'hunt' ? 'Nests breed foes every few beats. Ram them, shoot them, slam them.' : m.kind === 'salvage' ? 'Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter.' : 'Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood.'}</p>` : ''}
+          <h2>${m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
+          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
             <li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>
             <li><b>Foes mark the ground</b> with circles. Two-thirds into the beat the marks are set; at the downbeat they land. Be out of every circle, or in the air.</li>
             <li><b>Dice.</b> Four roll each beat: AP for Boost, element dice for casts. ${P.name}'s element die favours ${I().icon(P.el, 14)} ${TO.Mission.CASTS[P.el].name}.</li>
           </ol>
-          <div class="brief-casts">${['M', 'C', 'S', 'T']
-            .map((e) => `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${['M', 'C', 'S', 'T'].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(m.ranks[e])}</div></div>`)
-            .join('')}</div>
+          <div class="brief-casts">${["M", "C", "S", "T"]
+            .map(
+              (e) =>
+                `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${["M", "C", "S", "T"].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(m.ranks[e])}</div></div>`,
+            )
+            .join("")}</div>
           <button class="btn big" data-go="go">Drive <span class="kbd-hint">(any key)</span></button>
         </div>`,
-        'brief'
+        "brief",
       );
     }
 
@@ -185,19 +208,25 @@
           ${sound()}
           ${controlsTable()}
         </div>`,
-        'pause'
+        "pause",
       );
       bindSliders();
     }
 
     function end(m, rec) {
       const s = m.stats;
-      const head = m.won ? 'THE WAY IS OPEN' : /wreck/.test(m.why) ? 'WRECKED' : /sank/.test(m.why) ? 'SUNK' : 'NIGHTFALL';
+      const head = m.won
+        ? "THE WAY IS OPEN"
+        : /wreck/.test(m.why)
+          ? "WRECKED"
+          : /sank/.test(m.why)
+            ? "SUNK"
+            : "NIGHTFALL";
       const lit = m.posts.filter((p) => p.lit).length;
       show(
-        `<div class="end ${m.won ? 'won' : 'lost'}">
+        `<div class="end ${m.won ? "won" : "lost"}">
           <div class="end-head">${head}</div>
-          <div class="end-why">${m.why}${rec ? ' <b class="newrec">New best!</b>' : ''}</div>
+          <div class="end-why">${m.why}${rec ? ' <b class="newrec">New best!</b>' : ""}</div>
           <div class="end-score">${m.score.toLocaleString()}<span>score · best combo ×${m.combo.best}</span></div>
           <div class="end-stats">
             <div><b>${lit}/${m.posts.length}</b><span>goals done</span></div>
@@ -216,7 +245,7 @@
             ${m.won && m.tier < 3 ? '<button class="btn big" data-go="next">Next tier</button>' : '<button class="btn big" data-go="again">Again</button>'}
           </div>
         </div>`,
-        'end'
+        "end",
       );
     }
 
@@ -227,25 +256,25 @@
       const next = TO.Run.LEGS[run.leg + 1];
       const card = (k, i) => {
         const C = TO.Run.CARDS[k];
-        const ic = C.el === 'E' ? TO.Mission.PILOTS[run.pilot].el : C.el;
+        const ic = C.el === "E" ? TO.Mission.PILOTS[run.pilot].el : C.el;
         return `<button class="card el-${ic}" data-go="choose" data-arg="${i}">
           <div class="card-icon">${I().icon(ic, 34)}</div>
           <div class="card-name">${C.name}</div>
           <div class="card-text">${C.text(b)}</div>
-          <div class="card-key">${['1', '2', '3'][i]}</div>
+          <div class="card-key">${["1", "2", "3"][i]}</div>
         </button>`;
       };
       show(
         `<div class="haven">
           <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
-          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ''}</div>
+          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ""}</div>
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em>half of the damage mended</em></div>
-          <div class="haven-build">${['M', 'C', 'S', 'T'].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${'I'.repeat(b.ranks[e])}</span>`).join('')}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ''}</span></div>
-          <p class="haven-lead">Choose one, then on to <b>${next.name}</b>${next.boss ? ' — where the Tumult waits' : ''}.</p>
-          <div class="cards">${run.offer.map(card).join('')}</div>
+          <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
+          <p class="haven-lead">Choose one, then on to <b>${next.name}</b>${next.boss ? `, where ${run.seed % 2 ? "the Maw" : "the Stormcrown"} waits` : ""}.</p>
+          <div class="cards">${run.offer.map(card).join("")}</div>
         </div>`,
-        'haven'
+        "haven",
       );
     }
 
@@ -253,13 +282,15 @@
     function runEnd(run) {
       const legs = TO.Run.LEGS;
       show(
-        `<div class="end ${run.won ? 'won' : 'lost'}">
-          <div class="end-head">${run.won ? 'THE TUMULT IS CROSSED' : 'THE EXPEDITION ENDS'}</div>
-          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? 'crossed every country.' : `fell in ${legs[run.results.length - 1].name}.`}</div>
-          <div class="legs">${legs.map((L, i) => {
-            const r = run.results[i];
-            return `<div class="leg ${r ? (r.won ? 'won' : 'lost') : ''}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : 'fell here') : ''}</em></div>`;
-          }).join('')}</div>
+        `<div class="end ${run.won ? "won" : "lost"}">
+          <div class="end-head">${run.won ? "THE TUMULT IS CROSSED" : "THE EXPEDITION ENDS"}</div>
+          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? "crossed every country." : `fell in ${legs[run.results.length - 1].name}.`}</div>
+          <div class="legs">${legs
+            .map((L, i) => {
+              const r = run.results[i];
+              return `<div class="leg ${r ? (r.won ? "won" : "lost") : ""}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : "fell here") : ""}</em></div>`;
+            })
+            .join("")}</div>
           <div class="end-score">${run.results.reduce((a, r) => a + (r.score || 0), 0).toLocaleString()}<span>expedition score · best combo ×${Math.max(0, ...run.results.map((r) => r.combo || 0))}</span></div>
           <div class="end-stats"><div><b>${run.taken.length}</b><span>cards taken</span></div><div><b>${run.results.reduce((a, r) => a + r.kills, 0)}</b><span>foes felled</span></div><div><b>${run.results.reduce((a, r) => a + r.tricks, 0)}</b><span>tricks</span></div></div>
           <div class="end-btns">
@@ -268,72 +299,89 @@
             <button class="btn big" data-go="expedition">New expedition</button>
           </div>
         </div>`,
-        'end'
+        "end",
       );
     }
 
     function go(what, arg) {
-      if (what === 'pilots') pilots();
-      else if (what === 'title') title();
-      else if (what === 'controls') show(`<div class="pause"><h2>Controls</h2>${controlsTable()}<button class="btn" data-go="title">Back</button></div>`, 'pause');
-      else if (what === 'sound') {
-        show(`<div class="pause"><h2>Sound</h2>${sound()}<button class="btn" data-go="title">Back</button></div>`, 'pause');
+      if (what === "pilots") pilots();
+      else if (what === "title") title();
+      else if (what === "controls")
+        show(
+          `<div class="pause"><h2>Controls</h2>${controlsTable()}<button class="btn" data-go="title">Back</button></div>`,
+          "pause",
+        );
+      else if (what === "sound") {
+        show(
+          `<div class="pause"><h2>Sound</h2>${sound()}<button class="btn" data-go="title">Back</button></div>`,
+          "pause",
+        );
         bindSliders();
-      } else if (what === 'rumble') {
+      } else if (what === "rumble") {
         H.input.setRumble(!H.input.rumbleOn());
         const b = root.querySelector('[data-go="rumble"]');
-        if (b) b.textContent = `Controller rumble: ${H.input.rumbleOn() ? 'on' : 'off'}`;
-      } else if (what === 'veh') {
+        if (b)
+          b.textContent = `Controller rumble: ${H.input.rumbleOn() ? "on" : "off"}`;
+      } else if (what === "veh") {
         opts.vehicle = arg;
         save();
         pilots();
-      } else if (what === 'pick') {
+      } else if (what === "pick") {
         opts.pilot = arg;
         opts.vehicle = null; // a pilot comes with their own vehicle until another is chosen
         save();
         pilots();
-      } else if (what === 'tier') {
+      } else if (what === "tier") {
         opts.tier = +arg;
         save();
         pilots();
-      } else if (what === 'reroll') {
+      } else if (what === "reroll") {
         opts.seed = 1 + Math.floor(Math.random() * 999);
         save();
         pilots();
-      } else if (what === 'start' || what === 'again') H.start(opts);
-      else if (what === 'newland') {
+      } else if (what === "start" || what === "again") H.start(opts);
+      else if (what === "newland") {
         opts.seed = 1 + Math.floor(Math.random() * 999);
         save();
         H.start(opts);
-      } else if (what === 'next') {
+      } else if (what === "next") {
         opts.tier = Math.min(3, opts.tier + 1);
         save();
         H.start(opts);
-      } else if (what === 'expedition') {
+      } else if (what === "expedition") {
         opts.seed = 1 + Math.floor(Math.random() * 999);
         save();
         H.expedition(opts);
-      } else if (what === 'continue') H.continueRun();
-      else if (what === 'choose') H.choose(+arg);
-      else if (what === 'go') H.go();
-      else if (what === 'resume') H.resume();
-      else if (what === 'restart') H.restart();
-      else if (what === 'quit') H.quit();
+      } else if (what === "continue") H.continueRun();
+      else if (what === "choose") H.choose(+arg);
+      else if (what === "go") H.go();
+      else if (what === "resume") H.resume();
+      else if (what === "restart") H.restart();
+      else if (what === "quit") H.quit();
     }
 
     // gamepad: move focus between buttons, A presses, B goes back
     function pad(inp) {
-      if (!root.classList.contains('show')) return;
-      const btns = Array.from(root.querySelectorAll('[data-go]'));
+      if (!root.classList.contains("show")) return;
+      const btns = Array.from(root.querySelectorAll("[data-go]"));
       if (!btns.length) return;
       let i = btns.indexOf(document.activeElement);
       if (inp.nav) {
-        if (i < 0) i = Math.max(0, btns.findIndex((b) => b.classList.contains('big')));
+        if (i < 0)
+          i = Math.max(
+            0,
+            btns.findIndex((b) => b.classList.contains("big")),
+          );
         else {
           // the nearest button in the pressed direction
           const r0 = btns[i].getBoundingClientRect();
           const c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
-          const dir = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[inp.nav];
+          const dir = {
+            up: [0, -1],
+            down: [0, 1],
+            left: [-1, 0],
+            right: [1, 0],
+          }[inp.nav];
           let best = -1;
           let bd = 1e9;
           btns.forEach((b, j) => {
@@ -352,34 +400,56 @@
           if (best >= 0) i = best;
         }
         btns[i].focus();
-        H.audio.ui('hover');
+        H.audio.ui("hover");
       }
       const pick = { M: 1, C: 2, S: 3 }[inp.act];
-      if (pick && root.classList.contains('haven') && !inp.padAct) {
-        const b = root.querySelector(`[data-go="choose"][data-arg="${pick - 1}"]`);
+      if (pick && root.classList.contains("haven") && !inp.padAct) {
+        const b = root.querySelector(
+          `[data-go="choose"][data-arg="${pick - 1}"]`,
+        );
         if (b) return b.click();
       }
       if (inp.ok) {
-        const b = i >= 0 ? btns[i] : btns.find((x) => x.classList.contains('big')) || btns[0];
+        const b =
+          i >= 0
+            ? btns[i]
+            : btns.find((x) => x.classList.contains("big")) || btns[0];
         b.click();
       }
       if (inp.back) {
-        const back = btns.find((b) => ['title', 'resume', 'pilots'].includes(b.dataset.go) && !b.classList.contains('big'));
+        const back = btns.find(
+          (b) =>
+            ["title", "resume", "pilots"].includes(b.dataset.go) &&
+            !b.classList.contains("big"),
+        );
         if (back) back.click();
       }
     }
 
-    return { title, pilots, brief, pause, end, haven, runEnd, hide, pad, opts: () => opts, records, saveRecord: (k, v) => {
-      const r = records();
-      const better = !r[k] || v < r[k];
-      if (better) r[k] = v;
-      try {
-        localStorage.setItem('overland_records', JSON.stringify(r));
-      } catch (e) {
-        /* fine */
-      }
-      return better;
-    } };
+    return {
+      title,
+      pilots,
+      brief,
+      pause,
+      end,
+      haven,
+      runEnd,
+      hide,
+      pad,
+      opts: () => opts,
+      records,
+      saveRecord: (k, v) => {
+        const r = records();
+        const better = !r[k] || v < r[k];
+        if (better) r[k] = v;
+        try {
+          localStorage.setItem("overland_records", JSON.stringify(r));
+        } catch (e) {
+          /* fine */
+        }
+        return better;
+      },
+    };
   }
   TO.Menu = { make };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);

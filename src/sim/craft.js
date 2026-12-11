@@ -14,7 +14,7 @@
    - Positions advance by the mean of the old and new velocities: exact for a constant force.
    Everything is plain data; the same inputs always give the same motion. */
 (function (g) {
-  'use strict';
+  "use strict";
   const TO = g.TO;
   const { V, Q, clamp } = TO;
 
@@ -54,11 +54,15 @@
 
   /* The vehicles. Each is the buggy above with its own measures; the physics is the same for all. */
   const VEHICLES = {
-    buggy: { name: 'Stormrunner', kind: 'buggy', text: 'A light off-road buggy. Quick, grippy, honest.' },
+    buggy: {
+      name: "Stormrunner",
+      kind: "buggy",
+      text: "A light off-road buggy. Quick, grippy, honest.",
+    },
     hauler: {
-      name: 'Bulwark',
-      kind: 'hauler',
-      text: 'A six-wheeled armoured hauler. Slow to start, impossible to stop. Rams hard and shrugs off brutes.',
+      name: "Bulwark",
+      kind: "hauler",
+      text: "A six-wheeled armoured hauler. Slow to start, impossible to stop. Rams hard and shrugs off brutes.",
       mass: 2600,
       inertia: [5200, 6400, 2000],
       half: [1.25, 0.6, 2.5],
@@ -85,9 +89,9 @@
       airPitch: 46000,
     },
     skimmer: {
-      name: 'Nightwing',
-      kind: 'skimmer',
-      text: 'A hover skimmer. Fastest of all, floats over water, slides like soap. Light in a crash.',
+      name: "Nightwing",
+      kind: "skimmer",
+      text: "A hover skimmer. Fastest of all, floats over water, slides like soap. Light in a crash.",
       mass: 760,
       inertia: [1000, 1300, 380],
       half: [0.8, 0.32, 1.9],
@@ -117,9 +121,9 @@
       airPitch: 16000,
     },
     strider: {
-      name: 'Tidestrider',
-      kind: 'strider',
-      text: 'A monster truck on tall springs. Soaks up anything, flies off every bump, paddles fast in water.',
+      name: "Tidestrider",
+      kind: "strider",
+      text: "A monster truck on tall springs. Soaks up anything, flies off every bump, paddles fast in water.",
       mass: 1500,
       inertia: [2600, 3100, 1100],
       half: [1.05, 0.5, 2.1],
@@ -155,7 +159,14 @@
       q: Q.yaw(yaw || 0),
       w: [0, 0, 0],
       steer: 0,
-      wheels: s.wheels.map(() => ({ comp: 0, contact: false, spin: 0, anchor: null, load: 0, slip: 0 })),
+      wheels: s.wheels.map(() => ({
+        comp: 0,
+        contact: false,
+        spin: 0,
+        anchor: null,
+        load: 0,
+        slip: 0,
+      })),
       boost: 0, // seconds of boost left
       air: 0, // seconds since any wheel touched
       landed: 0, // the impact speed of the last landing (for the camera and sound), cleared by the reader
@@ -194,12 +205,17 @@
       V.addTo(T, V.cross(r, f), 1);
     };
     // a hover craft's thrusters push off water as off land
-    const surf = s.hover ? (x, z) => Math.max(land.h(x, z), land.water) : land.h;
-    const normalAt = s.hover ? (x, z) => (land.h(x, z) < land.water ? [0, 1, 0] : land.normal(x, z)) : land.normal;
+    const surf = s.hover
+      ? (x, z) => Math.max(land.h(x, z), land.water)
+      : land.h;
+    const normalAt = s.hover
+      ? (x, z) => (land.h(x, z) < land.water ? [0, 1, 0] : land.normal(x, z))
+      : land.normal;
     const speed = V.dot(c.v, fwd);
     const thr = clamp(input.throttle || 0, -1, 1);
     // steering eases toward the input, and narrows with speed so a fast craft does not spin out
-    const lock = s.steer + (s.steerFast - s.steer) * clamp(Math.abs(speed) / 40, 0, 1);
+    const lock =
+      s.steer + (s.steerFast - s.steer) * clamp(Math.abs(speed) / 40, 0, 1);
     const want = -clamp(input.steer || 0, -1, 1) * lock;
     c.steer += clamp(want - c.steer, -3 * dt, 3 * dt);
     if (input.boost && c.boost <= 0) c.boost = 0; // a boost is started by the mission (it costs AP)
@@ -211,13 +227,20 @@
     let brake = 0;
     if (thr > 0) {
       if (speed < -0.5) brake = s.brake * thr;
-      else drive = Math.min(s.force * (boosting ? s.boostForce : 1), (s.power * (boosting ? s.boostPower : 1)) / Math.max(Math.abs(speed), 1)) * thr;
+      else
+        drive =
+          Math.min(
+            s.force * (boosting ? s.boostForce : 1),
+            (s.power * (boosting ? s.boostPower : 1)) /
+              Math.max(Math.abs(speed), 1),
+          ) * thr;
     } else if (thr < 0) {
       if (speed > 0.5) brake = s.brake * -thr;
       else if (speed > -s.reverse) drive = -s.force * 0.6 * -thr;
     }
     // off the throttle: a little engine braking, and the brakes come on as the craft comes to rest
-    if (!thr && !input.handbrake) brake = Math.abs(speed) < 3 ? s.brake : s.brake * 0.1;
+    if (!thr && !input.handbrake)
+      brake = Math.abs(speed) < 3 ? s.brake : s.brake * 0.1;
     const held = !thr || input.handbrake;
     let touching = 0;
 
@@ -284,8 +307,16 @@
         fs = -cap * Math.tanh(vLat / s.slip);
         const share = rear ? s.rearShare / 2 : (1 - s.rearShare) / 2;
         fl = drive * share;
-        if (brake) fl -= Math.sign(vLong) * Math.min(brake / 4, cap) * Math.tanh(Math.abs(vLong) / 0.5);
-        if (rear && input.handbrake) fl -= Math.sign(vLong) * Math.min(s.brake / 4, cap * 0.6) * Math.tanh(Math.abs(vLong) / 0.5);
+        if (brake)
+          fl -=
+            Math.sign(vLong) *
+            Math.min(brake / 4, cap) *
+            Math.tanh(Math.abs(vLong) / 0.5);
+        if (rear && input.handbrake)
+          fl -=
+            Math.sign(vLong) *
+            Math.min(s.brake / 4, cap * 0.6) *
+            Math.tanh(Math.abs(vLong) / 0.5);
         fl -= s.crr * load * Math.tanh(vLong / 0.5);
         // the friction circle: a tyre pushing hard along its heading grips less sideways
         const m = Math.hypot(fl, fs);
@@ -317,7 +348,10 @@
           const fn = Math.max(0, 220000 * pen - 9000 * vn);
           const vt = V.sub(vp, V.mul(n, vn));
           const vtl = V.len(vt);
-          const ft = vtl > 1e-6 ? V.mul(vt, (-0.6 * fn * Math.tanh(vtl / 0.5)) / vtl) : [0, 0, 0];
+          const ft =
+            vtl > 1e-6
+              ? V.mul(vt, (-0.6 * fn * Math.tanh(vtl / 0.5)) / vtl)
+              : [0, 0, 0];
           push(V.add(V.mul(n, fn), ft), rc);
         }
 
@@ -332,8 +366,16 @@
       V.addTo(T, c.w, -2500);
       // afloat, the wheels paddle: a slow push along the heading and a turn from the rudder
       const flat = V.norm([fwd[0], 0, fwd[2]]);
-      V.addTo(F, flat, thr * s.mass * 3.2 * (s.paddle || 1) * (boosting ? 1.6 : 1));
-      T[1] += -clamp(input.steer || 0, -1, 1) * 5200 * Math.sign(speed || 1) * Math.min(1, Math.abs(speed) / 3 + 0.3);
+      V.addTo(
+        F,
+        flat,
+        thr * s.mass * 3.2 * (s.paddle || 1) * (boosting ? 1.6 : 1),
+      );
+      T[1] +=
+        -clamp(input.steer || 0, -1, 1) *
+        5200 *
+        Math.sign(speed || 1) *
+        Math.min(1, Math.abs(speed) / 3 + 0.3);
       // and a floating craft rights itself
       V.addTo(T, V.cross(up, [0, 1, 0]), 9000);
     }
@@ -346,8 +388,14 @@
       const wb = Q.inv(c.q, c.w);
       const wantYaw = -clamp(input.steer || 0, -1, 1) * s.airRate;
       const wantPitch = clamp(input.pitch || 0, -1, 1) * s.airRate;
-      const ty = clamp((wantYaw - wb[1]) * s.inertia[1] * 6, -s.airYaw, s.airYaw);
-      const tp = input.pitch ? clamp((wantPitch - wb[0]) * s.inertia[0] * 6, -s.airPitch, s.airPitch) : 0;
+      const ty = clamp(
+        (wantYaw - wb[1]) * s.inertia[1] * 6,
+        -s.airYaw,
+        s.airYaw,
+      );
+      const tp = input.pitch
+        ? clamp((wantPitch - wb[0]) * s.inertia[0] * 6, -s.airPitch, s.airPitch)
+        : 0;
       V.addTo(T, up, input.steer ? ty : 0);
       V.addTo(T, right, tp);
     }
@@ -361,7 +409,11 @@
     const I = s.inertia;
     const Iw = [I[0] * wb[0], I[1] * wb[1], I[2] * wb[2]];
     const gyro = V.cross(wb, Iw);
-    const dw = [(Tb[0] - gyro[0]) / I[0], (Tb[1] - gyro[1]) / I[1], (Tb[2] - gyro[2]) / I[2]];
+    const dw = [
+      (Tb[0] - gyro[0]) / I[0],
+      (Tb[1] - gyro[1]) / I[1],
+      (Tb[2] - gyro[2]) / I[2],
+    ];
     c.w = Q.rot(c.q, V.add(wb, V.mul(dw, dt)));
     c.q = Q.step(c.q, c.w, dt);
 
@@ -388,7 +440,9 @@
     const s = c.spec;
     const wb = Q.inv(c.q, c.w);
     const I = s.inertia;
-    const ke = 0.5 * s.mass * V.dot(c.v, c.v) + 0.5 * (I[0] * wb[0] ** 2 + I[1] * wb[1] ** 2 + I[2] * wb[2] ** 2);
+    const ke =
+      0.5 * s.mass * V.dot(c.v, c.v) +
+      0.5 * (I[0] * wb[0] ** 2 + I[1] * wb[1] ** 2 + I[2] * wb[2] ** 2);
     const pe = s.mass * TO.G * c.p[1];
     const se = c.wheels.reduce((a, w) => a + 0.5 * s.k * w.comp * w.comp, 0);
     return ke + pe + se;
@@ -400,4 +454,4 @@
   };
 
   TO.Craft = { make, step, right, energy, yawOf, SPEC, VEHICLES, rayLand };
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== "undefined" ? window : globalThis);
