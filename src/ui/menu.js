@@ -110,7 +110,9 @@
           <p class="tagline">The land is alive. The beat is a drum. Every sixth second, what the foes have marked comes down.</p>
           <div class="title-btns">
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
-            <button class="btn ${hasRun() ? "" : "big"}" data-go="pilots">Drive</button>
+            ${TO.Train.trained() ? "" : '<button class="btn big" data-go="train">First drive</button>'}
+            <button class="btn ${hasRun() || !TO.Train.trained() ? "" : "big"}" data-go="pilots">Drive</button>
+            ${TO.Train.trained() ? '<button class="btn" data-go="train">First drive</button>' : ""}
             <button class="btn" data-go="guide">Field guide</button>
             <button class="btn" data-go="goals">Goals · ${TO.Goals.count()}/${TO.Goals.LIST.length}</button>
             <button class="btn" data-go="controls">Controls</button>
@@ -449,6 +451,8 @@
       if (what === "pilots") pilots();
       else if (what === "title") title();
       else if (what === "gnote") return;
+      else if (what === "train")
+        H.start({ pilot: "rosh", tier: 1, seed: 7, kind: "posts", clockBonus: 40, train: true });
       else if (what === "goals") show(TO.Goals.render(), "pause");
       else if (what === "paint") {
         opts.paint = arg;

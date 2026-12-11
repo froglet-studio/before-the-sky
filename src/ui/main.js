@@ -36,6 +36,7 @@
       if (c && state === "play") input.tap(c.dataset.a);
     });
     const hud = TO.Hud.make(document.getElementById("hud"), view);
+    const train = TO.Train.make(document.getElementById("hud"));
     let state = "title";
     let m = null; // the mission on screen
     let bot = null; // drives it on the title screen
@@ -72,6 +73,8 @@
       input,
       start(o) {
         run = null;
+        if (o.train) train.begin();
+        else train.stop();
         briefT = 0;
         lastOpts = Object.assign({}, o);
         newMission(o);
@@ -81,6 +84,7 @@
         audio.music("drive");
       },
       expedition(o) {
+        train.stop();
         run = TO.Run.make({
           pilot: o.pilot,
           seed: o.seed,
@@ -187,6 +191,7 @@
     }
     function toTitle() {
       state = "title";
+      train.stop();
       hud.show(false);
       demo();
       menu.title();
@@ -404,6 +409,10 @@
               "marks",
               "<b>Dashed circles</b> are where the foes are aiming. When they turn solid they are set, and they land on the downbeat.",
             );
+        }
+        if (train.update(m, events, input.usingPad(), m.t)) {
+          hud.banner("FIRST DRIVE DONE", "the land is yours: try an expedition", "big good");
+          audio.sfx("score", 0.8);
         }
         view.frame(m, events, dt * slow, "chase");
         hud.root.classList.toggle("pad", input.usingPad());

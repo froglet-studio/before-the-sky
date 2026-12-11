@@ -21,6 +21,7 @@
     "src/ui/hud.js",
     "src/ui/guide.js",
     "src/ui/goals.js",
+    "src/ui/train.js",
     "src/ui/menu.js",
     "src/ui/main.js"
   ],

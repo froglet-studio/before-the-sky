@@ -352,3 +352,9 @@ Autopilot as Echo, tier 3 boss, 12 seeds: Maw 6 wins, Stormcrown 5, Coil 3 (befo
 ## Round 35: tracks and squash
 
 A sliding wheel on dry ground now lays dark dashes along its path (a ring of 700, the oldest reused), so a drift leaves its curve on the land and a fight leaves its scrawl; hover craft and water leave none. A hard landing squashes the craft's body down onto its springs and lets it spring back. View only: the sim and every bar are unchanged.
+
+## Round 36: the first drive
+
+A new player's title screen leads with First drive: an ordinary tier 1 signal-post country with a long day (40 extra beats) and a card of nine steps that tick off as the player does each thing, in any order: drive to 50 km/h, hop, boost, ride a pad (the card shows the nearest pad's distance), raise a ramp, land a trick, fell a foe, slip a mark, light a post. Each step names the pad button when a pad is in use. Finishing it says so and moves First drive into the title's smaller buttons, where it stays for anyone who wants it again. It only watches the mission's events, so the sim is untouched.
+
+What died: a scripted tutorial track with gates. It would need its own country and could not teach the drum, which only makes sense among real foes.

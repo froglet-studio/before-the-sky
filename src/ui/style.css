@@ -2353,3 +2353,74 @@ body.touch .hud-hint {
     margin: 4px 0;
   }
 }
+/* round 36: the first drive */
+.train {
+  position: absolute;
+  left: 16px;
+  top: 190px;
+  width: 300px;
+  background: rgba(12, 10, 24, 0.82);
+  border: 1px solid rgba(95, 232, 255, 0.4);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  font-size: 13px;
+}
+.train.show {
+  display: flex;
+}
+.train-head {
+  color: var(--cy);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+.train-step {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  opacity: 0.45;
+}
+.train-step i {
+  font-style: normal;
+  flex: 0 0 18px;
+  text-align: center;
+  font-weight: 700;
+}
+.train-step.done {
+  opacity: 0.7;
+}
+.train-step.done i {
+  color: #7dff8a;
+}
+.train-step.now {
+  opacity: 1;
+}
+.train-step.now i {
+  color: var(--cy);
+}
+.train-step span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.35;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+.train-step em {
+  display: block;
+  font-style: normal;
+  color: var(--cy);
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  .train {
+    top: auto;
+    bottom: 150px;
+    width: auto;
+    right: 16px;
+  }
+}

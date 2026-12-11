@@ -2360,6 +2360,77 @@ body.touch .hud-hint {
     margin: 4px 0;
   }
 }
+/* round 36: the first drive */
+.train {
+  position: absolute;
+  left: 16px;
+  top: 190px;
+  width: 300px;
+  background: rgba(12, 10, 24, 0.82);
+  border: 1px solid rgba(95, 232, 255, 0.4);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  font-size: 13px;
+}
+.train.show {
+  display: flex;
+}
+.train-head {
+  color: var(--cy);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+.train-step {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  opacity: 0.45;
+}
+.train-step i {
+  font-style: normal;
+  flex: 0 0 18px;
+  text-align: center;
+  font-weight: 700;
+}
+.train-step.done {
+  opacity: 0.7;
+}
+.train-step.done i {
+  color: #7dff8a;
+}
+.train-step.now {
+  opacity: 1;
+}
+.train-step.now i {
+  color: var(--cy);
+}
+.train-step span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.35;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+.train-step em {
+  display: block;
+  font-style: normal;
+  color: var(--cy);
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  .train {
+    top: auto;
+    bottom: 150px;
+    width: auto;
+    right: 16px;
+  }
+}
 
 </style>
   </head>
@@ -12635,6 +12706,104 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 })();
 
 ;
+/* ── src/ui/train.js ── */
+/* The first drive: a tier 1 country with a card of steps that tick off as the player does each thing.
+   It only watches the mission's events; the mission itself is an ordinary one with a long day. */
+(function () {
+  const TO = (window.TO = window.TO || {});
+
+  // [title, keyboard, pad, done(m, e)]; e is an event, or null for a per-frame check
+  const STEPS = [
+    ["Drive", "Hold <b>W</b> to drive, <b>A D</b> to steer. Reach 50 km/h.", "Hold <b>RT</b> to drive, the <b>left stick</b> steers. Reach 50 km/h.", (m) => Math.hypot(m.craft.v[0], m.craft.v[2]) > 14],
+    ["Hop", "Press <b>Space</b> to hop.", "Press <b>A</b> to hop.", (m, e) => e && (e.t === "hop" || e.t === "dash" || e.t === "stomp")],
+    ["Boost", "Press <b>Shift</b> to boost. It costs one AP die.", "Press <b>RB</b> to boost. It costs one AP die.", (m, e) => e && e.t === "boost"],
+    ["Ride a pad", "Drive over the glowing chevrons on the ground.", "Drive over the glowing chevrons on the ground.", (m, e) => e && e.t === "pad"],
+    ["Raise a ramp", "Press <b>1</b> for Upheaval: a ramp rises ahead. It costs a Mass die (red) or Omni.", "Press <b>Y</b> for Upheaval: a ramp rises ahead. It costs a Mass die (red) or Omni.", (m, e) => e && e.t === "cast" && e.el === "M"],
+    ["Trick", "In the air, <b>W S</b> tip the craft and <b>A D</b> spin it. Land upright.", "In the air, the <b>left stick</b> tips and spins the craft. Land upright.", (m, e) => e && e.t === "trick"],
+    ["Fell a foe", "Your gun fires by itself at what is ahead. Ram or shoot a foe down.", "Your gun fires by itself at what is ahead. Ram or shoot a foe down.", (m, e) => e && e.t === "die"],
+    ["Slip a mark", "Red circles land on the drum. Be outside one (or in the air) as it falls.", "Red circles land on the drum. Be outside one (or in the air) as it falls.", (m, e) => e && (e.t === "close" || e.t === "dodge")],
+    ["Light a post", "Be inside a cyan ring as the drum falls.", "Be inside a cyan ring as the drum falls.", (m, e) => e && e.t === "post"],
+  ];
+
+  function make(root) {
+    const box = document.createElement("div");
+    box.className = "train";
+    root.appendChild(box);
+    let on = false;
+    let done = [];
+    let shownAt = -1;
+    let finished = false;
+
+    function nearestPad(m) {
+      const c = m.craft;
+      let d = Infinity;
+      for (const p of m.pads) d = Math.min(d, Math.hypot(p.x - c.p[0], p.z - c.p[2]));
+      return d;
+    }
+    function render(m, pad) {
+      const next = done.indexOf(false);
+      const extra = STEPS[next] && STEPS[next][0] === "Ride a pad" && m ? ` <em>Nearest: ${Math.round(nearestPad(m))} m</em>` : "";
+      box.innerHTML = `<div class="train-head">First drive · ${done.filter(Boolean).length} / ${STEPS.length}</div>${STEPS.map(
+        (s, i) =>
+          `<div class="train-step ${done[i] ? "done" : i === next ? "now" : ""}"><i>${done[i] ? "✓" : i + 1}</i><div><b>${s[0]}</b>${i === next ? `<span>${pad ? s[2] : s[1]}${extra}</span>` : ""}</div></div>`,
+      ).join("")}`;
+    }
+    return {
+      begin() {
+        on = true;
+        finished = false;
+        done = STEPS.map(() => false);
+        box.classList.add("show");
+        render(null, false);
+      },
+      stop() {
+        on = false;
+        box.classList.remove("show");
+      },
+      get on() {
+        return on;
+      },
+      /** Tick steps off from this frame's events; returns true once, when the last step is done. */
+      update(m, evs, pad, t) {
+        if (!on) return false;
+        let changed = false;
+        // steps may be done in any order; the card shows the first one left
+        STEPS.forEach((s, i) => {
+          if (done[i]) return;
+          if (s[3](m, null) || evs.some((e) => s[3](m, e))) {
+            done[i] = true;
+            changed = true;
+          }
+        });
+        if (changed || t - shownAt > 0.5) {
+          shownAt = t;
+          render(m, pad);
+        }
+        if (!finished && done.every(Boolean)) {
+          finished = true;
+          try {
+            localStorage.setItem("overland_trained", "1");
+          } catch (e) {
+            /* fine */
+          }
+          return true;
+        }
+        return false;
+      },
+    };
+  }
+  const trained = () => {
+    try {
+      return !!localStorage.getItem("overland_trained");
+    } catch (e) {
+      return false;
+    }
+  };
+
+  TO.Train = { make, STEPS, trained };
+})();
+
+;
 /* ── src/ui/menu.js ── */
 /* Tumult: Overland — the screens around the drive: title, pilot and country, briefing, pause, the end.
 
@@ -12748,7 +12917,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           <p class="tagline">The land is alive. The beat is a drum. Every sixth second, what the foes have marked comes down.</p>
           <div class="title-btns">
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
-            <button class="btn ${hasRun() ? "" : "big"}" data-go="pilots">Drive</button>
+            ${TO.Train.trained() ? "" : '<button class="btn big" data-go="train">First drive</button>'}
+            <button class="btn ${hasRun() || !TO.Train.trained() ? "" : "big"}" data-go="pilots">Drive</button>
+            ${TO.Train.trained() ? '<button class="btn" data-go="train">First drive</button>' : ""}
             <button class="btn" data-go="guide">Field guide</button>
             <button class="btn" data-go="goals">Goals · ${TO.Goals.count()}/${TO.Goals.LIST.length}</button>
             <button class="btn" data-go="controls">Controls</button>
@@ -13087,6 +13258,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (what === "pilots") pilots();
       else if (what === "title") title();
       else if (what === "gnote") return;
+      else if (what === "train")
+        H.start({ pilot: "rosh", tier: 1, seed: 7, kind: "posts", clockBonus: 40, train: true });
       else if (what === "goals") show(TO.Goals.render(), "pause");
       else if (what === "paint") {
         opts.paint = arg;
@@ -13326,6 +13499,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (c && state === "play") input.tap(c.dataset.a);
     });
     const hud = TO.Hud.make(document.getElementById("hud"), view);
+    const train = TO.Train.make(document.getElementById("hud"));
     let state = "title";
     let m = null; // the mission on screen
     let bot = null; // drives it on the title screen
@@ -13362,6 +13536,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       input,
       start(o) {
         run = null;
+        if (o.train) train.begin();
+        else train.stop();
         briefT = 0;
         lastOpts = Object.assign({}, o);
         newMission(o);
@@ -13371,6 +13547,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         audio.music("drive");
       },
       expedition(o) {
+        train.stop();
         run = TO.Run.make({
           pilot: o.pilot,
           seed: o.seed,
@@ -13477,6 +13654,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function toTitle() {
       state = "title";
+      train.stop();
       hud.show(false);
       demo();
       menu.title();
@@ -13694,6 +13872,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               "marks",
               "<b>Dashed circles</b> are where the foes are aiming. When they turn solid they are set, and they land on the downbeat.",
             );
+        }
+        if (train.update(m, events, input.usingPad(), m.t)) {
+          hud.banner("FIRST DRIVE DONE", "the land is yours: try an expedition", "big good");
+          audio.sfx("score", 0.8);
         }
         view.frame(m, events, dt * slow, "chase");
         hud.root.classList.toggle("pad", input.usingPad());
