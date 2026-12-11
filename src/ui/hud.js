@@ -60,6 +60,7 @@
       <div class="hud-bottom">
         <div class="hud-hull">
           <img class="hull-face" id="hFace" alt="">
+          <img class="ally-face" id="hAlly" alt="">
           <div>
             <div class="hull-name" id="hName"></div>
             <div class="hull-bar"><i id="hHullFill"></i><span id="hHullNum"></span></div>
@@ -177,6 +178,12 @@
       m = mm;
       const P = TO.Mission.PILOTS[m.pilot];
       el.face.src = `assets/pilots/${P.art}.jpg`;
+      const allyImg = root.querySelector("#hAlly");
+      if (m.ally) {
+        allyImg.src = `assets/pilots/${TO.Mission.PILOTS[m.ally.pilot].art}.jpg`;
+        allyImg.title = `${TO.Mission.PILOTS[m.ally.pilot].name}, your squadmate`;
+        allyImg.style.display = "block";
+      } else allyImg.style.display = "none";
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
       el.gunName.textContent = TO.Mission.GUNS[m.vehicle].name;
       // the hop button is the vehicle's own move
@@ -400,6 +407,8 @@
             "burrower",
             "A <b>Burrower</b> tunnels after you with its mark on you until the marks set. Then move: it surfaces there and stays up for a beat, open to a ram.",
           );
+        if (e.t === "allyCast")
+          banner(e.name.toUpperCase(), "squadmate", "bcast");
         if (e.t === "shard")
           num({ x: e.x, z: e.z, n: e.n }, `+${e.n} ◆`, "shard");
         if (e.t === "combo")

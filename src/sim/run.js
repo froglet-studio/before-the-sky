@@ -44,9 +44,16 @@
     afterimage: 0, // Fold leaves a rift at both ends
     deepStill: 0, // Still holds through two downbeats
     variant: {}, // elements whose second spell is swapped in
+    ally: null, // a squadmate's pilot key
   });
 
   const EN = { M: "Mass", C: "Charge", S: "Space", T: "Time" };
+  const ALLY_CAST = {
+    M: "a quake about you",
+    C: "an arc through three foes",
+    S: "a rift on the nearest foe",
+    T: "a hold on the two nearest foes",
+  };
 
   /* The haven's cards. Each is a general improvement: none names the one problem it beats. */
   const CARDS = {
@@ -225,6 +232,42 @@
         `Swap ${TO.Mission.CASTS.T.name} for Rewind: ${TO.Mission.VARIANTS.T.text(b.ranks.T)}`,
       apply: (b) => (b.variant = Object.assign({}, b.variant, { T: 1 })),
     },
+    ally_rosh: {
+      el: TO.Mission.PILOTS.rosh.el,
+      ally: "rosh",
+      name: `${TO.Mission.PILOTS.rosh.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "rosh",
+      text: () =>
+        `${TO.Mission.PILOTS.rosh.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.rosh.el]}.`,
+      apply: (b) => (b.ally = "rosh"),
+    },
+    ally_nedira: {
+      el: TO.Mission.PILOTS.nedira.el,
+      ally: "nedira",
+      name: `${TO.Mission.PILOTS.nedira.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "nedira",
+      text: () =>
+        `${TO.Mission.PILOTS.nedira.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.nedira.el]}.`,
+      apply: (b) => (b.ally = "nedira"),
+    },
+    ally_echo: {
+      el: TO.Mission.PILOTS.echo.el,
+      ally: "echo",
+      name: `${TO.Mission.PILOTS.echo.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "echo",
+      text: () =>
+        `${TO.Mission.PILOTS.echo.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.echo.el]}.`,
+      apply: (b) => (b.ally = "echo"),
+    },
+    ally_ekora: {
+      el: TO.Mission.PILOTS.ekora.el,
+      ally: "ekora",
+      name: `${TO.Mission.PILOTS.ekora.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "ekora",
+      text: () =>
+        `${TO.Mission.PILOTS.ekora.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.ekora.el]}.`,
+      apply: (b) => (b.ally = "ekora"),
+    },
     beacon: {
       el: "A",
       name: "Beacon Tuning",
@@ -320,6 +363,7 @@
       leg: run.leg,
       legName: L.name,
       weather: L.weather || null,
+      ally: run.build.ally || null,
       heat: run.heat || 0,
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,
@@ -505,7 +549,7 @@
   function offer(run) {
     const b = run.build;
     const el = TO.Mission.PILOTS[run.pilot].el;
-    const open = Object.keys(CARDS).filter((k) => CARDS[k].max(b));
+    const open = Object.keys(CARDS).filter((k) => CARDS[k].max(b, run));
     const out = [];
     while (out.length < 3 && open.length) {
       const w = open.map((k) => (CARDS[k].el === el ? 3 : 1));

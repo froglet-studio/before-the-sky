@@ -2138,6 +2138,33 @@ body.touch .hud-hint {
   height: 100%;
   background: linear-gradient(90deg, #ffc65a, #ff8a3a);
 }
+.card-face {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+}
+.hud-hull {
+  position: relative;
+}
+.ally-face {
+  display: none;
+  position: absolute;
+  left: 44px;
+  top: 52px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+}
+.kinds.allies > span {
+  font-size: 12px;
+  opacity: 0.7;
+  align-self: center;
+  margin-right: 4px;
+}
 
 </style>
   </head>
@@ -3508,6 +3535,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           : o.weather === undefined && tier === 3 && o.leg == null
             ? [null, "storm", "quake"][seed % 3]
             : null,
+      ally: null, // a squadmate: { pilot, el, x, y, z, cd }
       steer: 0, // the last steer input, for the skimmer's dash
       overload: 0, // seconds of Overload left
       past: [], // where the craft was, every 0.25 s for the last 4 s: { p, v, q, hull }, for Rewind
@@ -3609,6 +3637,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       makeElite(m, guards.splice(i, 1)[0]);
     }
     placeStunts(m);
+    if (o.ally && PILOTS[o.ally] && o.ally !== pilot) {
+      const c = m.craft;
+      m.ally = {
+        pilot: o.ally,
+        el: PILOTS[o.ally].el,
+        x: c.p[0],
+        y: c.p[1] + 3,
+        z: c.p[2],
+        cd: 1,
+      };
+    }
     if (o.odStart) m.od = Math.min(1, o.odStart);
     beatBegin(m);
     return m;
@@ -4072,6 +4111,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   function downbeat(m) {
+    allyCast(m);
     const c = m.craft;
     const above = c.p[1] - m.land.h(c.p[0], c.p[2]);
     const airborne = c.air > 0.15 && above > 2.0;
@@ -4636,6 +4676,97 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (v.next >= m.posts.length) end(m, true, KINDS.convoy.won);
     }
   }
+  /* a squadmate: another pilot flying beside the craft. It shoots the nearest foe twice a second and, every
+     third drum, casts its element: Mass quakes about the craft, Charge arcs through three foes, Space opens a
+     rift on the nearest foe, Time holds the two nearest. */
+  function stepAlly(m, dt) {
+    const A = m.ally;
+    if (!A) return;
+    const c = m.craft;
+    const f = TO.Q.rot(c.q, [0, 0, 1]);
+    const fl = Math.hypot(f[0], f[2]) || 1;
+    // hover behind and to the right of the craft
+    const tx = c.p[0] - (f[0] / fl) * 8 - (f[2] / fl) * 6;
+    const tz = c.p[2] - (f[2] / fl) * 8 + (f[0] / fl) * 6;
+    const k = Math.min(1, dt * 4);
+    A.x += (tx - A.x) * k;
+    A.z += (tz - A.z) * k;
+    A.y = Math.max(m.land.h(A.x, A.z), m.land.water) + 5;
+    A.cd = Math.max(0, A.cd - dt);
+    if (A.cd > 0) return;
+    let best = null;
+    let bd = 40;
+    for (const g of m.foes) {
+      if (!g.alive || g.under) continue;
+      const d = Math.hypot(g.x - A.x, g.z - A.z);
+      if (d < bd) ((bd = d), (best = g));
+    }
+    if (!best) return;
+    A.cd = 0.5;
+    emit(m, {
+      t: "allyShot",
+      el: A.el,
+      from: [A.x, A.y, A.z],
+      to: [best.x, best.y + 1, best.z],
+    });
+    hurtFoe(m, best, best.still ? 2 : 1, "ally");
+  }
+  function allyCast(m) {
+    const A = m.ally;
+    if (!A || m.beat.n % 3 !== 0) return;
+    const c = m.craft;
+    const near = m.foes
+      .filter(
+        (g) =>
+          g.alive &&
+          g.type !== "nest" &&
+          Math.hypot(g.x - c.p[0], g.z - c.p[2]) < 40,
+      )
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - c.p[0], a.z - c.p[2]) -
+          Math.hypot(b.x - c.p[0], b.z - c.p[2]),
+      );
+    if (!near.length) return;
+    if (A.el === "M") {
+      for (const g of near)
+        if (Math.hypot(g.x - c.p[0], g.z - c.p[2]) < 12) {
+          hurtFoe(m, g, 4, "ally");
+          if (g.alive && !isBoss(g)) {
+            g.vx += (g.x - c.p[0]) * 1.2;
+            g.vz += (g.z - c.p[2]) * 1.2;
+          }
+        }
+      emit(m, { t: "slam", x: c.p[0], z: c.p[2], r: 12, n: 1, armed: true });
+    } else if (A.el === "C") {
+      near.slice(0, 3).forEach((g, i, arr) => {
+        emit(m, {
+          t: "arc",
+          from: i ? arr[i - 1].id : 0,
+          id: g.id,
+          x: g.x,
+          y: g.y,
+          z: g.z,
+        });
+        hurtFoe(m, g, 4, "ally");
+      });
+    } else if (A.el === "S") {
+      m.rifts.push({ id: ++m.uid, x: near[0].x, z: near[0].z, dmg: 6 });
+    } else {
+      near.slice(0, 2).forEach((g) => {
+        g.still = 1;
+        m.zones = m.zones.filter((z) => z.by !== g.id);
+      });
+      emit(m, {
+        t: "still",
+        n: Math.min(2, near.length),
+        x: c.p[0],
+        z: c.p[2],
+        r: 40,
+      });
+    }
+    emit(m, { t: "allyCast", el: A.el, name: PILOTS[A.pilot].name });
+  }
   function stepPads(m) {
     const c = m.craft;
     for (const p of m.pads) {
@@ -5124,6 +5255,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     TO.Land.step(m.land, dt);
     stepPads(m);
     stepConvoy(m, dt);
+    stepAlly(m, dt);
     if (m.craft.air > 0) m.stats.air += dt;
     // a craft left on its roof rights itself after a moment
     const cs = m.craft;
@@ -5291,9 +5423,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     afterimage: 0, // Fold leaves a rift at both ends
     deepStill: 0, // Still holds through two downbeats
     variant: {}, // elements whose second spell is swapped in
+    ally: null, // a squadmate's pilot key
   });
 
   const EN = { M: "Mass", C: "Charge", S: "Space", T: "Time" };
+  const ALLY_CAST = {
+    M: "a quake about you",
+    C: "an arc through three foes",
+    S: "a rift on the nearest foe",
+    T: "a hold on the two nearest foes",
+  };
 
   /* The haven's cards. Each is a general improvement: none names the one problem it beats. */
   const CARDS = {
@@ -5472,6 +5611,42 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         `Swap ${TO.Mission.CASTS.T.name} for Rewind: ${TO.Mission.VARIANTS.T.text(b.ranks.T)}`,
       apply: (b) => (b.variant = Object.assign({}, b.variant, { T: 1 })),
     },
+    ally_rosh: {
+      el: TO.Mission.PILOTS.rosh.el,
+      ally: "rosh",
+      name: `${TO.Mission.PILOTS.rosh.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "rosh",
+      text: () =>
+        `${TO.Mission.PILOTS.rosh.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.rosh.el]}.`,
+      apply: (b) => (b.ally = "rosh"),
+    },
+    ally_nedira: {
+      el: TO.Mission.PILOTS.nedira.el,
+      ally: "nedira",
+      name: `${TO.Mission.PILOTS.nedira.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "nedira",
+      text: () =>
+        `${TO.Mission.PILOTS.nedira.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.nedira.el]}.`,
+      apply: (b) => (b.ally = "nedira"),
+    },
+    ally_echo: {
+      el: TO.Mission.PILOTS.echo.el,
+      ally: "echo",
+      name: `${TO.Mission.PILOTS.echo.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "echo",
+      text: () =>
+        `${TO.Mission.PILOTS.echo.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.echo.el]}.`,
+      apply: (b) => (b.ally = "echo"),
+    },
+    ally_ekora: {
+      el: TO.Mission.PILOTS.ekora.el,
+      ally: "ekora",
+      name: `${TO.Mission.PILOTS.ekora.name} joins`,
+      max: (b, run) => !b.ally && run && run.pilot !== "ekora",
+      text: () =>
+        `${TO.Mission.PILOTS.ekora.name} joins you for the rest of the expedition: flies beside you, shoots the nearest foe, and every third drum casts ${ALLY_CAST[TO.Mission.PILOTS.ekora.el]}.`,
+      apply: (b) => (b.ally = "ekora"),
+    },
     beacon: {
       el: "A",
       name: "Beacon Tuning",
@@ -5567,6 +5742,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       leg: run.leg,
       legName: L.name,
       weather: L.weather || null,
+      ally: run.build.ally || null,
       heat: run.heat || 0,
       odStart: run.next.od || 0,
       clockBonus: run.next.clock || 0,
@@ -5752,7 +5928,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function offer(run) {
     const b = run.build;
     const el = TO.Mission.PILOTS[run.pilot].el;
-    const open = Object.keys(CARDS).filter((k) => CARDS[k].max(b));
+    const open = Object.keys(CARDS).filter((k) => CARDS[k].max(b, run));
     const out = [];
     while (out.length < 3 && open.length) {
       const w = open.map((k) => (CARDS[k].el === el ? 3 : 1));
@@ -8297,6 +8473,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let postsM = [];
     let padsM = [];
     let convoyM = null;
+    let allyM = null;
     let mission = null;
     let t = 0;
     let shake = 0;
@@ -8339,6 +8516,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       padsM = [];
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
+      if (allyM) scene.remove(allyM);
+      allyM = null;
       riftsM.forEach((o) => scene.remove(o));
       shellsM.forEach((o) => scene.remove(o));
       riftsM = new Map();
@@ -8389,6 +8568,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         convoyM.add(lamp);
         convoyM.lamp = lamp;
         scene.add(convoyM);
+      }
+      // a squadmate: their own vehicle, small, hovering on a glow of their element
+      if (m.ally) {
+        const P = TO.Mission.PILOTS[m.ally.pilot];
+        allyM = new THREE.Group();
+        const body = TO.Models.craft(P.el, P.vehicle);
+        body.scale.setScalar(0.55);
+        allyM.add(body);
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(1.4, 0.08, 6, 24),
+          new THREE.MeshBasicMaterial({
+            color: TO.Models.EL[P.el],
+            transparent: true,
+            opacity: 0.8,
+          }),
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = -0.4;
+        allyM.add(halo);
+        scene.add(allyM);
       }
       // boost pads: three glowing chevrons laid on the ground along the pad's arrow
       const chevGeo = (() => {
@@ -8619,6 +8818,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case "mark":
             break;
+          case "allyShot": {
+            fx.beam(e.from, e.to, {
+              colour: TO.Models.EL[e.el],
+              width: 0.12,
+              life: 0.08,
+            });
+            break;
+          }
           case "rewind": {
             // a thread of light back along the way you came
             fx.beam(e.from, e.to, { colour: "#c9a2ff", width: 0.5, life: 0.6 });
@@ -9375,6 +9582,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       m.posts.forEach(
         (p, i) => postsM[i] && postsM[i].sync(p, t, dt, groundY(p.x, p.z)),
       );
+      if (allyM && m.ally) {
+        const A = m.ally;
+        allyM.position.set(A.x, A.y + Math.sin(t * 3) * 0.3, A.z);
+        allyM.rotation.y = TO.Craft.yawOf ? TO.Craft.yawOf(m.craft) : 0;
+      }
       if (convoyM && m.convoy) {
         const v = m.convoy;
         convoyM.position.set(v.x, v.y + 0.9 + Math.sin(t * 2) * 0.15, v.z);
@@ -10479,6 +10691,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       <div class="hud-bottom">
         <div class="hud-hull">
           <img class="hull-face" id="hFace" alt="">
+          <img class="ally-face" id="hAlly" alt="">
           <div>
             <div class="hull-name" id="hName"></div>
             <div class="hull-bar"><i id="hHullFill"></i><span id="hHullNum"></span></div>
@@ -10596,6 +10809,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       m = mm;
       const P = TO.Mission.PILOTS[m.pilot];
       el.face.src = `assets/pilots/${P.art}.jpg`;
+      const allyImg = root.querySelector("#hAlly");
+      if (m.ally) {
+        allyImg.src = `assets/pilots/${TO.Mission.PILOTS[m.ally.pilot].art}.jpg`;
+        allyImg.title = `${TO.Mission.PILOTS[m.ally.pilot].name}, your squadmate`;
+        allyImg.style.display = "block";
+      } else allyImg.style.display = "none";
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
       el.gunName.textContent = TO.Mission.GUNS[m.vehicle].name;
       // the hop button is the vehicle's own move
@@ -10819,6 +11038,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             "burrower",
             "A <b>Burrower</b> tunnels after you with its mark on you until the marks set. Then move: it surfaces there and stays up for a beat, open to a ram.",
           );
+        if (e.t === "allyCast")
+          banner(e.name.toUpperCase(), "squadmate", "bcast");
         if (e.t === "shard")
           num({ x: e.x, z: e.z, n: e.n }, `+${e.n} ◆`, "shard");
         if (e.t === "combo")
@@ -11407,6 +11628,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             .join("")}</div>
           <div class="pick-row">
             <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss" }[k]}</button>`).join("")}</div>
+            <div class="kinds allies"><span>Squadmate</span>${["", ...Object.keys(P).filter((k) => k !== opts.pilot)].map((k) => `<button class="kindb ${(opts.ally || "") === k ? "on" : ""}" data-go="ally" data-arg="${k}">${k ? P[k].name : "None"}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
             <div class="country">
               <div class="country-lbl">Country</div>
@@ -11526,7 +11748,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const C = TO.Run.CARDS[k];
         const ic = C.el === "E" ? TO.Mission.PILOTS[run.pilot].el : C.el;
         return `<button class="card el-${ic}" data-go="choose" data-arg="${i}">
-          <div class="card-icon">${I().icon(ic, 34)}</div>
+          <div class="card-icon">${C.ally ? `<img class="card-face" src="assets/pilots/${TO.Mission.PILOTS[C.ally].art}.jpg" alt="">` : I().icon(ic, 34)}</div>
           <div class="card-name">${C.name}</div>
           <div class="card-text">${C.text(b)}</div>
           <div class="card-key">${["1", "2", "3"][i]}</div>
@@ -11679,6 +11901,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         opts.tier = +arg;
         save();
         pilots();
+      } else if (what === "ally") {
+        opts.ally = arg || undefined;
+        save();
+        pilots();
       } else if (what === "kind") {
         opts.kind = arg;
         save();
@@ -11709,6 +11935,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }),
         );
       } else if (what === "expedition") {
+        // an expedition's squadmate is earned at a haven, not brought
         opts.seed = 1 + Math.floor(Math.random() * 999);
         save();
         H.expedition(opts);

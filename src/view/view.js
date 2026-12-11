@@ -166,6 +166,7 @@
     let postsM = [];
     let padsM = [];
     let convoyM = null;
+    let allyM = null;
     let mission = null;
     let t = 0;
     let shake = 0;
@@ -208,6 +209,8 @@
       padsM = [];
       if (convoyM) scene.remove(convoyM);
       convoyM = null;
+      if (allyM) scene.remove(allyM);
+      allyM = null;
       riftsM.forEach((o) => scene.remove(o));
       shellsM.forEach((o) => scene.remove(o));
       riftsM = new Map();
@@ -258,6 +261,26 @@
         convoyM.add(lamp);
         convoyM.lamp = lamp;
         scene.add(convoyM);
+      }
+      // a squadmate: their own vehicle, small, hovering on a glow of their element
+      if (m.ally) {
+        const P = TO.Mission.PILOTS[m.ally.pilot];
+        allyM = new THREE.Group();
+        const body = TO.Models.craft(P.el, P.vehicle);
+        body.scale.setScalar(0.55);
+        allyM.add(body);
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(1.4, 0.08, 6, 24),
+          new THREE.MeshBasicMaterial({
+            color: TO.Models.EL[P.el],
+            transparent: true,
+            opacity: 0.8,
+          }),
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = -0.4;
+        allyM.add(halo);
+        scene.add(allyM);
       }
       // boost pads: three glowing chevrons laid on the ground along the pad's arrow
       const chevGeo = (() => {
@@ -488,6 +511,14 @@
           }
           case "mark":
             break;
+          case "allyShot": {
+            fx.beam(e.from, e.to, {
+              colour: TO.Models.EL[e.el],
+              width: 0.12,
+              life: 0.08,
+            });
+            break;
+          }
           case "rewind": {
             // a thread of light back along the way you came
             fx.beam(e.from, e.to, { colour: "#c9a2ff", width: 0.5, life: 0.6 });
@@ -1244,6 +1275,11 @@
       m.posts.forEach(
         (p, i) => postsM[i] && postsM[i].sync(p, t, dt, groundY(p.x, p.z)),
       );
+      if (allyM && m.ally) {
+        const A = m.ally;
+        allyM.position.set(A.x, A.y + Math.sin(t * 3) * 0.3, A.z);
+        allyM.rotation.y = TO.Craft.yawOf ? TO.Craft.yawOf(m.craft) : 0;
+      }
       if (convoyM && m.convoy) {
         const v = m.convoy;
         convoyM.position.set(v.x, v.y + 0.9 + Math.sin(t * 2) * 0.15, v.z);

@@ -260,3 +260,11 @@ Tumult's land is alive, so now it attacks too, and it does not take sides.
 - Tier 3 clock 20 → 21: with weather and the new foes, Ekora's tier 3 fell to 35%, near the floor. At 21 every pilot is 45–80%, and the expeditions are 50–81%.
 
 What died: bolts that also charged the craft (as Arc does) if it was struck. A hit should not also reward you.
+
+## Round 22: squadmates
+
+A second pilot can now fly beside you. In the expedition a haven can offer an "X joins" card (X is another pilot, and the card's element is theirs); in a single run the pilot screen has a Squadmate row. The squadmate hovers behind and to your right, fires a light bolt at the nearest foe in 40 m every half second, and every third drum casts its element: Mass a quake (radius 12, 4 damage), Charge an arc through three foes, Space a rift on the nearest foe, Time a two-second hold. It cannot be hurt, so it never becomes a second thing to protect: the convoy already is that.
+
+Bars after the change: every game bar passes (tier 3 45–80%, expedition 56–75% per pilot, heat 3 44% vs 66%, convoy tier 2 88%, shards 57 at a haven).
+
+What died: a squadmate with its own hull. It doubled the work of watching the screen, and when it fell the run felt punished for something the player could not control.

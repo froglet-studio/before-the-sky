@@ -170,6 +170,7 @@
             .join("")}</div>
           <div class="pick-row">
             <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss" }[k]}</button>`).join("")}</div>
+            <div class="kinds allies"><span>Squadmate</span>${["", ...Object.keys(P).filter((k) => k !== opts.pilot)].map((k) => `<button class="kindb ${(opts.ally || "") === k ? "on" : ""}" data-go="ally" data-arg="${k}">${k ? P[k].name : "None"}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
             <div class="country">
               <div class="country-lbl">Country</div>
@@ -289,7 +290,7 @@
         const C = TO.Run.CARDS[k];
         const ic = C.el === "E" ? TO.Mission.PILOTS[run.pilot].el : C.el;
         return `<button class="card el-${ic}" data-go="choose" data-arg="${i}">
-          <div class="card-icon">${I().icon(ic, 34)}</div>
+          <div class="card-icon">${C.ally ? `<img class="card-face" src="assets/pilots/${TO.Mission.PILOTS[C.ally].art}.jpg" alt="">` : I().icon(ic, 34)}</div>
           <div class="card-name">${C.name}</div>
           <div class="card-text">${C.text(b)}</div>
           <div class="card-key">${["1", "2", "3"][i]}</div>
@@ -442,6 +443,10 @@
         opts.tier = +arg;
         save();
         pilots();
+      } else if (what === "ally") {
+        opts.ally = arg || undefined;
+        save();
+        pilots();
       } else if (what === "kind") {
         opts.kind = arg;
         save();
@@ -472,6 +477,7 @@
           }),
         );
       } else if (what === "expedition") {
+        // an expedition's squadmate is earned at a haven, not brought
         opts.seed = 1 + Math.floor(Math.random() * 999);
         save();
         H.expedition(opts);

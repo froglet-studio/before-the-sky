@@ -516,6 +516,7 @@
           : o.weather === undefined && tier === 3 && o.leg == null
             ? [null, "storm", "quake"][seed % 3]
             : null,
+      ally: null, // a squadmate: { pilot, el, x, y, z, cd }
       steer: 0, // the last steer input, for the skimmer's dash
       overload: 0, // seconds of Overload left
       past: [], // where the craft was, every 0.25 s for the last 4 s: { p, v, q, hull }, for Rewind
@@ -617,6 +618,17 @@
       makeElite(m, guards.splice(i, 1)[0]);
     }
     placeStunts(m);
+    if (o.ally && PILOTS[o.ally] && o.ally !== pilot) {
+      const c = m.craft;
+      m.ally = {
+        pilot: o.ally,
+        el: PILOTS[o.ally].el,
+        x: c.p[0],
+        y: c.p[1] + 3,
+        z: c.p[2],
+        cd: 1,
+      };
+    }
     if (o.odStart) m.od = Math.min(1, o.odStart);
     beatBegin(m);
     return m;
@@ -1080,6 +1092,7 @@
   }
 
   function downbeat(m) {
+    allyCast(m);
     const c = m.craft;
     const above = c.p[1] - m.land.h(c.p[0], c.p[2]);
     const airborne = c.air > 0.15 && above > 2.0;
@@ -1644,6 +1657,97 @@
       if (v.next >= m.posts.length) end(m, true, KINDS.convoy.won);
     }
   }
+  /* a squadmate: another pilot flying beside the craft. It shoots the nearest foe twice a second and, every
+     third drum, casts its element: Mass quakes about the craft, Charge arcs through three foes, Space opens a
+     rift on the nearest foe, Time holds the two nearest. */
+  function stepAlly(m, dt) {
+    const A = m.ally;
+    if (!A) return;
+    const c = m.craft;
+    const f = TO.Q.rot(c.q, [0, 0, 1]);
+    const fl = Math.hypot(f[0], f[2]) || 1;
+    // hover behind and to the right of the craft
+    const tx = c.p[0] - (f[0] / fl) * 8 - (f[2] / fl) * 6;
+    const tz = c.p[2] - (f[2] / fl) * 8 + (f[0] / fl) * 6;
+    const k = Math.min(1, dt * 4);
+    A.x += (tx - A.x) * k;
+    A.z += (tz - A.z) * k;
+    A.y = Math.max(m.land.h(A.x, A.z), m.land.water) + 5;
+    A.cd = Math.max(0, A.cd - dt);
+    if (A.cd > 0) return;
+    let best = null;
+    let bd = 40;
+    for (const g of m.foes) {
+      if (!g.alive || g.under) continue;
+      const d = Math.hypot(g.x - A.x, g.z - A.z);
+      if (d < bd) ((bd = d), (best = g));
+    }
+    if (!best) return;
+    A.cd = 0.5;
+    emit(m, {
+      t: "allyShot",
+      el: A.el,
+      from: [A.x, A.y, A.z],
+      to: [best.x, best.y + 1, best.z],
+    });
+    hurtFoe(m, best, best.still ? 2 : 1, "ally");
+  }
+  function allyCast(m) {
+    const A = m.ally;
+    if (!A || m.beat.n % 3 !== 0) return;
+    const c = m.craft;
+    const near = m.foes
+      .filter(
+        (g) =>
+          g.alive &&
+          g.type !== "nest" &&
+          Math.hypot(g.x - c.p[0], g.z - c.p[2]) < 40,
+      )
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - c.p[0], a.z - c.p[2]) -
+          Math.hypot(b.x - c.p[0], b.z - c.p[2]),
+      );
+    if (!near.length) return;
+    if (A.el === "M") {
+      for (const g of near)
+        if (Math.hypot(g.x - c.p[0], g.z - c.p[2]) < 12) {
+          hurtFoe(m, g, 4, "ally");
+          if (g.alive && !isBoss(g)) {
+            g.vx += (g.x - c.p[0]) * 1.2;
+            g.vz += (g.z - c.p[2]) * 1.2;
+          }
+        }
+      emit(m, { t: "slam", x: c.p[0], z: c.p[2], r: 12, n: 1, armed: true });
+    } else if (A.el === "C") {
+      near.slice(0, 3).forEach((g, i, arr) => {
+        emit(m, {
+          t: "arc",
+          from: i ? arr[i - 1].id : 0,
+          id: g.id,
+          x: g.x,
+          y: g.y,
+          z: g.z,
+        });
+        hurtFoe(m, g, 4, "ally");
+      });
+    } else if (A.el === "S") {
+      m.rifts.push({ id: ++m.uid, x: near[0].x, z: near[0].z, dmg: 6 });
+    } else {
+      near.slice(0, 2).forEach((g) => {
+        g.still = 1;
+        m.zones = m.zones.filter((z) => z.by !== g.id);
+      });
+      emit(m, {
+        t: "still",
+        n: Math.min(2, near.length),
+        x: c.p[0],
+        z: c.p[2],
+        r: 40,
+      });
+    }
+    emit(m, { t: "allyCast", el: A.el, name: PILOTS[A.pilot].name });
+  }
   function stepPads(m) {
     const c = m.craft;
     for (const p of m.pads) {
@@ -2132,6 +2236,7 @@
     TO.Land.step(m.land, dt);
     stepPads(m);
     stepConvoy(m, dt);
+    stepAlly(m, dt);
     if (m.craft.air > 0) m.stats.air += dt;
     // a craft left on its roof rights itself after a moment
     const cs = m.craft;
