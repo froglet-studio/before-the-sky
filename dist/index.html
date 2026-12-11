@@ -3273,6 +3273,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     },
   };
 
+  /* each vehicle's move, on the hop button */
+  const MOVES = {
+    buggy: { name: "Hop", text: "a hop, any time you are on the ground" },
+    hauler: {
+      name: "Stomp",
+      air: true,
+      hop: 0.8,
+      text: "a low hop; in the air, slam straight down for a full Slam",
+    },
+    skimmer: {
+      name: "Dash",
+      dash: 15,
+      text: "a dash to the side you steer, or ahead",
+    },
+    strider: { name: "Bound", hop: 1.45, text: "a hop half again as high" },
+  };
+
   /* ── setup ── */
   function make(o) {
     o = o || {};
@@ -3357,6 +3374,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       trick: null, // rotation gathered in the air
       flipT: 0,
       focus: false,
+      steer: 0, // the last steer input, for the skimmer's dash
+      stomp: 0, // 1: the hauler is stomping down; its landing is a full Slam
     };
     const T = TIERS[tier];
     if (m.kind === "posts") placePosts(m, T.posts, "post", 110);
@@ -4030,13 +4049,41 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return true;
     }
     if (a === "hop") {
+      // the hop button is each vehicle's own move: the buggy hops, the hauler stomps down from the air,
+      // the skimmer dashes to the side, the strider bounds high
       const touch = c.wheels.filter((w) => w.contact).length;
-      if (touch < 2 && !c.inWater) return no("");
-      if (m.hops <= 0) return no("One hop a beat.");
+      const grounded = touch >= 2 || c.inWater;
+      const move = MOVES[m.vehicle] || MOVES.buggy;
+      const above = c.p[1] - m.land.h(c.p[0], c.p[2]);
+      if (move.air && !grounded && above > 2) {
+        if (m.hops <= 0) return no("One move a beat.");
+        m.hops--;
+        m.stats.hops++;
+        c.v[0] *= 0.5;
+        c.v[2] *= 0.5;
+        c.v[1] = Math.min(c.v[1], -24);
+        m.stomp = 1;
+        emit(m, { t: "stomp", x: c.p[0], y: c.p[1], z: c.p[2] });
+        return true;
+      }
+      if (!grounded) return no("");
+      if (m.hops <= 0) return no("One move a beat.");
       m.hops--;
       m.stats.hops++;
+      if (move.dash) {
+        const f = TO.Q.rot(c.q, [0, 0, 1]);
+        const r = [f[2], 0, -f[0]]; // the craft's right, flat
+        const side = Math.abs(m.steer || 0) > 0.3 ? -Math.sign(m.steer) : 0;
+        const dx = side ? r[0] * side : f[0];
+        const dz = side ? r[2] * side : f[2];
+        c.v[0] += dx * move.dash;
+        c.v[2] += dz * move.dash;
+        c.v[1] += 2.5;
+        emit(m, { t: "dash", x: c.p[0], y: c.p[1], z: c.p[2], side });
+        return true;
+      }
       const up = TO.Q.rot(c.q, [0, 1, 0]);
-      const k = (c.spec.hop || 8.6) * (c.inWater ? 0.75 : 1);
+      const k = (c.spec.hop || 8.6) * (c.inWater ? 0.75 : 1) * (move.hop || 1);
       c.v[0] += up[0] * k;
       c.v[1] += up[1] * k;
       c.v[2] += up[2] * k;
@@ -4649,8 +4696,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* ── the Slam: a landing after real air shakes the ground; after an Upheaval it is far stronger ── */
   function slam(m, air) {
     const c = m.craft;
-    const armed = m.slam > 0 || (m.build.hangTime && air >= 1.0);
-    if (air < (armed ? 0.5 : 1.2)) return;
+    const stomp = m.stomp;
+    m.stomp = 0;
+    const armed = m.slam > 0 || stomp || (m.build.hangTime && air >= 1.0);
+    if (air < (stomp ? 0.2 : armed ? 0.5 : 1.2)) return;
     const r = armed ? 8 + 2 * m.ranks.M : 6;
     const dmg = armed ? 3 + 2 * m.ranks.M : 2;
     m.slam = 0;
@@ -4731,6 +4780,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.events = [];
     if (m.over) return m;
     input = input || {};
+    m.steer = input.steer || 0;
     if (input.act) act(m, input.act);
     m.t += dt;
     m.tick++;
@@ -4836,6 +4886,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     CASTS,
     OVERDRIVES,
     GUNS,
+    MOVES,
     OVERHEAT,
     PILOTS,
     TIERS,
@@ -5513,6 +5564,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       toDown < 0.75 &&
       toDown > 0.45 &&
       m.hops > 0 &&
+      c.air === 0 &&
       inMark(c.p[0] + c.v[0] * toDown, c.p[2] + c.v[2] * toDown)
     ) {
       out.act = "hop";
@@ -8117,6 +8169,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case "mark":
             break;
+          case "dash": {
+            // a streak of afterimages along the dash
+            for (let k = 0; k < 4; k++)
+              fx.glow(
+                c.p[0] - c.v[0] * k * 0.03,
+                c.p[1],
+                c.p[2] - c.v[2] * k * 0.03,
+                {
+                  n: 10,
+                  speed: 2,
+                  colour: "#7fe8ff",
+                  size: 0.6,
+                  life: 0.35,
+                },
+              );
+            shake = Math.min(1.2, shake + 0.15);
+            break;
+          }
+          case "stomp": {
+            fx.glow(c.p[0], c.p[1] + 1, c.p[2], {
+              n: 30,
+              speed: 6,
+              colour: "#ff9a5a",
+              size: 0.7,
+              life: 0.4,
+            });
+            break;
+          }
           case "hop": {
             const y = groundY(c.p[0], c.p[2]);
             fx.ring(c.p[0], y, c.p[2], {
@@ -9675,6 +9755,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "hop":
             sfx("boost", 0.6, 1.3);
             break;
+          case "dash":
+            sfx("speed-burst", 0.5, 1.4);
+            break;
+          case "stomp":
+            sfx("boost", 0.7, 0.7);
+            break;
           case "trick":
             sfx("score", 0.7, 1.2);
             break;
@@ -9978,6 +10064,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       el.face.src = `assets/pilots/${P.art}.jpg`;
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
       el.gunName.textContent = TO.Mission.GUNS[m.vehicle].name;
+      // the hop button is the vehicle's own move
+      const mv = TO.Mission.MOVES[m.vehicle] || TO.Mission.MOVES.buggy;
+      const hb = castEls[0];
+      hb.querySelector(".cast-name").textContent = mv.name;
+      hb.title = `${mv.name}: ${mv.text}. One a beat: time it to the drum and the marks pass under you.`;
       el.od.querySelector(".od-name").textContent =
         TO.Mission.OVERDRIVES[P.el].name;
       el.od.className = "od-row el-" + P.el;
@@ -10726,7 +10817,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               const V = TO.Craft.VEHICLES[k];
               const on = (opts.vehicle || P[opts.pilot].vehicle) === k;
               const own = Object.keys(P).find((pk) => P[pk].vehicle === k);
-              return `<button class="veh ${on ? "on" : ""}" data-go="veh" data-arg="${k}"><b>${V.name}</b><span>${V.text}</span><em>${TO.Mission.GUNS[k].name} · ${TO.Mission.GUNS[k].text}</em>${own ? `<i>${P[own].name}'s own</i>` : ""}</button>`;
+              return `<button class="veh ${on ? "on" : ""}" data-go="veh" data-arg="${k}"><b>${V.name}</b><span>${V.text}</span><em>${TO.Mission.GUNS[k].name} · ${TO.Mission.GUNS[k].text}</em><em>${TO.Mission.MOVES[k].name} · ${TO.Mission.MOVES[k].text}</em>${own ? `<i>${P[own].name}'s own</i>` : ""}</button>`;
             })
             .join("")}</div>
           <div class="pick-row">
@@ -11315,6 +11406,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === "od") input.rumble(1, 1, 600, true);
         else if (e.t === "turbo") input.rumble(0.2, 0.6, 120 + e.tier * 80);
         else if (e.t === "pad") input.rumble(0.15, 0.5, 140);
+        else if (e.t === "dash") input.rumble(0.1, 0.5, 90);
+        else if (e.t === "stomp") input.rumble(0.4, 0.2, 120);
         else if (e.t === "shot" && e.kind !== "bolt")
           input.rumble(e.kind === "scatter" ? 0.4 : 0.15, 0.3, 70);
         else if (e.t === "shot") input.rumble(0, 0.12, 30);

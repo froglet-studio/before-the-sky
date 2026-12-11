@@ -480,6 +480,34 @@
           }
           case "mark":
             break;
+          case "dash": {
+            // a streak of afterimages along the dash
+            for (let k = 0; k < 4; k++)
+              fx.glow(
+                c.p[0] - c.v[0] * k * 0.03,
+                c.p[1],
+                c.p[2] - c.v[2] * k * 0.03,
+                {
+                  n: 10,
+                  speed: 2,
+                  colour: "#7fe8ff",
+                  size: 0.6,
+                  life: 0.35,
+                },
+              );
+            shake = Math.min(1.2, shake + 0.15);
+            break;
+          }
+          case "stomp": {
+            fx.glow(c.p[0], c.p[1] + 1, c.p[2], {
+              n: 30,
+              speed: 6,
+              colour: "#ff9a5a",
+              size: 0.7,
+              life: 0.4,
+            });
+            break;
+          }
           case "hop": {
             const y = groundY(c.p[0], c.p[2]);
             fx.ring(c.p[0], y, c.p[2], {

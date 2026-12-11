@@ -194,6 +194,7 @@
       toDown < 0.75 &&
       toDown > 0.45 &&
       m.hops > 0 &&
+      c.air === 0 &&
       inMark(c.p[0] + c.v[0] * toDown, c.p[2] + c.v[2] * toDown)
     ) {
       out.act = "hop";

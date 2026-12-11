@@ -185,3 +185,17 @@ A mission about someone else: not every problem is a fight you win for yourself.
 - Bar added: convoy tier 2, 40–95%. Rebalance: Rosh hull 24 → 22 and Twin Bolters range 55 → 48; Nedira's Scattercannon range 34 → 40. Expedition: Rosh 75%, Nedira 56%, Echo 38%, Ekora 50%; heat 3 22% vs 55%.
 
 What died: a convoy hit by marks aimed at its current spot with the craft's short lead. At 9 m/s it was 38 m away by the drum and almost never hit, so it was a sightseeing tour. Also the convoy as leg 3 at tier 2: with leg 4 as a tier 3 hunt, Rosh won 88%.
+
+## Round 15: a move for every vehicle
+
+The four vehicles drove differently but every one hopped the same. The hop button is now each vehicle's own move, so no new button is needed.
+
+- **Buggy: Hop**, as before.
+- **Hauler: Stomp.** A low hop on the ground (0.8×). In the air, more than 2 m up, it halves your speed and drives you straight down, and the landing is a full Slam, as if Upheaval had armed it.
+- **Skimmer: Dash.** 15 m/s to the side you steer, or straight ahead with the stick centred. It steps you out of a mark, but it does not lift you over one.
+- **Strider: Bound.** A hop 1.45× as high.
+- Still one move a beat (two with Spring Coils). The HUD's hop button and the pilot screen name the move; each has its own effect, sound and rumble.
+- A check confirms that a dash with the stick right goes the way a right turn turns.
+- The autopilot no longer presses the button in the air, so the hauler does not stomp itself into a mark.
+
+What died: a dash with a moment of immunity. The sim settles marks by position at the drum, so immunity would be a hidden exception to "be out of the mark".

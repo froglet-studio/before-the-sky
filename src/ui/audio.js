@@ -323,6 +323,12 @@
           case "hop":
             sfx("boost", 0.6, 1.3);
             break;
+          case "dash":
+            sfx("speed-burst", 0.5, 1.4);
+            break;
+          case "stomp":
+            sfx("boost", 0.7, 0.7);
+            break;
           case "trick":
             sfx("score", 0.7, 1.2);
             break;

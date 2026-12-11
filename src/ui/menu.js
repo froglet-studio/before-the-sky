@@ -151,7 +151,7 @@
               const V = TO.Craft.VEHICLES[k];
               const on = (opts.vehicle || P[opts.pilot].vehicle) === k;
               const own = Object.keys(P).find((pk) => P[pk].vehicle === k);
-              return `<button class="veh ${on ? "on" : ""}" data-go="veh" data-arg="${k}"><b>${V.name}</b><span>${V.text}</span><em>${TO.Mission.GUNS[k].name} · ${TO.Mission.GUNS[k].text}</em>${own ? `<i>${P[own].name}'s own</i>` : ""}</button>`;
+              return `<button class="veh ${on ? "on" : ""}" data-go="veh" data-arg="${k}"><b>${V.name}</b><span>${V.text}</span><em>${TO.Mission.GUNS[k].name} · ${TO.Mission.GUNS[k].text}</em><em>${TO.Mission.MOVES[k].name} · ${TO.Mission.MOVES[k].text}</em>${own ? `<i>${P[own].name}'s own</i>` : ""}</button>`;
             })
             .join("")}</div>
           <div class="pick-row">

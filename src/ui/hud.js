@@ -179,6 +179,11 @@
       el.face.src = `assets/pilots/${P.art}.jpg`;
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
       el.gunName.textContent = TO.Mission.GUNS[m.vehicle].name;
+      // the hop button is the vehicle's own move
+      const mv = TO.Mission.MOVES[m.vehicle] || TO.Mission.MOVES.buggy;
+      const hb = castEls[0];
+      hb.querySelector(".cast-name").textContent = mv.name;
+      hb.title = `${mv.name}: ${mv.text}. One a beat: time it to the drum and the marks pass under you.`;
       el.od.querySelector(".od-name").textContent =
         TO.Mission.OVERDRIVES[P.el].name;
       el.od.className = "od-row el-" + P.el;

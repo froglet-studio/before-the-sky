@@ -351,6 +351,23 @@
     },
   };
 
+  /* each vehicle's move, on the hop button */
+  const MOVES = {
+    buggy: { name: "Hop", text: "a hop, any time you are on the ground" },
+    hauler: {
+      name: "Stomp",
+      air: true,
+      hop: 0.8,
+      text: "a low hop; in the air, slam straight down for a full Slam",
+    },
+    skimmer: {
+      name: "Dash",
+      dash: 15,
+      text: "a dash to the side you steer, or ahead",
+    },
+    strider: { name: "Bound", hop: 1.45, text: "a hop half again as high" },
+  };
+
   /* ── setup ── */
   function make(o) {
     o = o || {};
@@ -435,6 +452,8 @@
       trick: null, // rotation gathered in the air
       flipT: 0,
       focus: false,
+      steer: 0, // the last steer input, for the skimmer's dash
+      stomp: 0, // 1: the hauler is stomping down; its landing is a full Slam
     };
     const T = TIERS[tier];
     if (m.kind === "posts") placePosts(m, T.posts, "post", 110);
@@ -1108,13 +1127,41 @@
       return true;
     }
     if (a === "hop") {
+      // the hop button is each vehicle's own move: the buggy hops, the hauler stomps down from the air,
+      // the skimmer dashes to the side, the strider bounds high
       const touch = c.wheels.filter((w) => w.contact).length;
-      if (touch < 2 && !c.inWater) return no("");
-      if (m.hops <= 0) return no("One hop a beat.");
+      const grounded = touch >= 2 || c.inWater;
+      const move = MOVES[m.vehicle] || MOVES.buggy;
+      const above = c.p[1] - m.land.h(c.p[0], c.p[2]);
+      if (move.air && !grounded && above > 2) {
+        if (m.hops <= 0) return no("One move a beat.");
+        m.hops--;
+        m.stats.hops++;
+        c.v[0] *= 0.5;
+        c.v[2] *= 0.5;
+        c.v[1] = Math.min(c.v[1], -24);
+        m.stomp = 1;
+        emit(m, { t: "stomp", x: c.p[0], y: c.p[1], z: c.p[2] });
+        return true;
+      }
+      if (!grounded) return no("");
+      if (m.hops <= 0) return no("One move a beat.");
       m.hops--;
       m.stats.hops++;
+      if (move.dash) {
+        const f = TO.Q.rot(c.q, [0, 0, 1]);
+        const r = [f[2], 0, -f[0]]; // the craft's right, flat
+        const side = Math.abs(m.steer || 0) > 0.3 ? -Math.sign(m.steer) : 0;
+        const dx = side ? r[0] * side : f[0];
+        const dz = side ? r[2] * side : f[2];
+        c.v[0] += dx * move.dash;
+        c.v[2] += dz * move.dash;
+        c.v[1] += 2.5;
+        emit(m, { t: "dash", x: c.p[0], y: c.p[1], z: c.p[2], side });
+        return true;
+      }
       const up = TO.Q.rot(c.q, [0, 1, 0]);
-      const k = (c.spec.hop || 8.6) * (c.inWater ? 0.75 : 1);
+      const k = (c.spec.hop || 8.6) * (c.inWater ? 0.75 : 1) * (move.hop || 1);
       c.v[0] += up[0] * k;
       c.v[1] += up[1] * k;
       c.v[2] += up[2] * k;
@@ -1727,8 +1774,10 @@
   /* ── the Slam: a landing after real air shakes the ground; after an Upheaval it is far stronger ── */
   function slam(m, air) {
     const c = m.craft;
-    const armed = m.slam > 0 || (m.build.hangTime && air >= 1.0);
-    if (air < (armed ? 0.5 : 1.2)) return;
+    const stomp = m.stomp;
+    m.stomp = 0;
+    const armed = m.slam > 0 || stomp || (m.build.hangTime && air >= 1.0);
+    if (air < (stomp ? 0.2 : armed ? 0.5 : 1.2)) return;
     const r = armed ? 8 + 2 * m.ranks.M : 6;
     const dmg = armed ? 3 + 2 * m.ranks.M : 2;
     m.slam = 0;
@@ -1809,6 +1858,7 @@
     m.events = [];
     if (m.over) return m;
     input = input || {};
+    m.steer = input.steer || 0;
     if (input.act) act(m, input.act);
     m.t += dt;
     m.tick++;
@@ -1914,6 +1964,7 @@
     CASTS,
     OVERDRIVES,
     GUNS,
+    MOVES,
     OVERHEAT,
     PILOTS,
     TIERS,
