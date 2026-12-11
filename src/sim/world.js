@@ -631,6 +631,7 @@
         shots: 0,
         juggles: 0,
         drafts: 0,
+        skykills: 0,
         smashed: 0,
         glide: 0,
         pads: 0,
@@ -1808,6 +1809,13 @@
         m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
       emit(m, { t: "die", id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
+      // a kill made from high in the air (a ram from above counts) is a sky kill: style points only
+      const c = m.craft;
+      if (c.air > 0.3 && !c.flipped && c.p[1] - m.land.h(c.p[0], c.p[2]) > 2.5 && f.type !== "nest") {
+        m.stats.skykills++;
+        feat(m, 150, 1, "skykill");
+        emit(m, { t: "skykill", x: f.x, y: f.y, z: f.z });
+      }
     }
   }
   function end(m, won, why) {

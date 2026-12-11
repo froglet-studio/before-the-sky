@@ -486,6 +486,9 @@
           case "aircast":
             sfx("switch", 0.5, 2.0);
             break;
+          case "skykill":
+            sfx("switch", 0.45, 1.5);
+            break;
           case "focus":
             sfx("switch", 0.4, 2.4);
             break;

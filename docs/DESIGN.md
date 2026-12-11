@@ -442,3 +442,7 @@ Died: making the wake shove the craft forward directly. A boost reuses the meter
 ## Round 50: the Needle Lance focuses
 
 Echo's skimmer was the weakest boss fighter at tier 3 (Crown and Coil 20%), and its gun had no feel beyond "thin". The Needle Lance now focuses: each hit in a row on the same foe burns 15% hotter, up to +90% after six, shown as pips beside the gun name, with a "lance focused" banner the first time it peaks. Switching targets resets it; a borrowed Storm Rail doesn't focus. Holding your nose on one target is a pilot skill that suits the precise skimmer and pays most against bosses. The autopilot's tier 3 boss record for Echo moved from 15 of 40 to 15 of 40 (Maw down, the others up), so the bars stand; the gain is for a person who keeps aim.
+
+## Round 51: sky kills
+
+Ramps, hops, rings and air casts all put the craft in the air, but felling a foe from up there was worth no more than doing it on the ground. A kill made while the craft is lofted (more than 2.5 m up, not flipped; a ram from above counts) is now a sky kill: 150 points, a link in the combo (so it feeds Overdrive and the combo's Omni die like any feat), a banner and a goal (Dive bomber, 8 in one mission). The autopilot makes 3–6 a mission without trying, so the goal asks for a person who aims for them.

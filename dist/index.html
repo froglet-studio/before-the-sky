@@ -3963,6 +3963,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         shots: 0,
         juggles: 0,
         drafts: 0,
+        skykills: 0,
         smashed: 0,
         glide: 0,
         pads: 0,
@@ -5140,6 +5141,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
       emit(m, { t: "die", id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
+      // a kill made from high in the air (a ram from above counts) is a sky kill: style points only
+      const c = m.craft;
+      if (c.air > 0.3 && !c.flipped && c.p[1] - m.land.h(c.p[0], c.p[2]) > 2.5 && f.type !== "nest") {
+        m.stats.skykills++;
+        feat(m, 150, 1, "skykill");
+        emit(m, { t: "skykill", x: f.x, y: f.y, z: f.z });
+      }
     }
   }
   function end(m, won, why) {
@@ -12616,6 +12624,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "aircast":
             sfx("switch", 0.5, 2.0);
             break;
+          case "skykill":
+            sfx("switch", 0.45, 1.5);
+            break;
           case "focus":
             sfx("switch", 0.4, 2.4);
             break;
@@ -13056,6 +13067,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "skykill") {
+          banner("", "sky kill", "good");
+          hint("skykill", "<b>Sky kill.</b> Fell a foe while you are high in the air for style points. Ramps and hops set them up; so does a Stomp.");
+        }
         if (e.t === "focus") {
           banner("", "lance focused", "good");
           hint("focus", "<b>Focus.</b> The Needle Lance burns 15% hotter with each hit in a row on the same foe, up to +90%. Keep your nose on one target.");
@@ -13830,6 +13845,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "jug", name: "Giant killer", text: "Wreck a Juggernaut.", test: (m) => m.foes.some((f) => f.type === "juggernaut" && !f.alive) },
     { id: "warlord", name: "Warbreaker", text: "Bring down the Warlord.", test: (m) => m.won && bossOf(m) === "warlord" },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
+    { id: "skykill", name: "Dive bomber", text: "Make 8 sky kills in one mission.", test: (m) => m.stats.skykills >= 8 },
     { id: "draft", name: "Slipstreamer", text: "Slingshot out of a rig's slipstream 3 times in one mission.", test: (m) => m.stats.drafts >= 3 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
     { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },

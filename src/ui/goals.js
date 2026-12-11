@@ -20,6 +20,7 @@
     { id: "jug", name: "Giant killer", text: "Wreck a Juggernaut.", test: (m) => m.foes.some((f) => f.type === "juggernaut" && !f.alive) },
     { id: "warlord", name: "Warbreaker", text: "Bring down the Warlord.", test: (m) => m.won && bossOf(m) === "warlord" },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
+    { id: "skykill", name: "Dive bomber", text: "Make 8 sky kills in one mission.", test: (m) => m.stats.skykills >= 8 },
     { id: "draft", name: "Slipstreamer", text: "Slingshot out of a rig's slipstream 3 times in one mission.", test: (m) => m.stats.drafts >= 3 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
     { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },

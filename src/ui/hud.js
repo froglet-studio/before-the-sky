@@ -341,6 +341,10 @@
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "skykill") {
+          banner("", "sky kill", "good");
+          hint("skykill", "<b>Sky kill.</b> Fell a foe while you are high in the air for style points. Ramps and hops set them up; so does a Stomp.");
+        }
         if (e.t === "focus") {
           banner("", "lance focused", "good");
           hint("focus", "<b>Focus.</b> The Needle Lance burns 15% hotter with each hit in a row on the same foe, up to +90%. Keep your nose on one target.");
