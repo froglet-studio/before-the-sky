@@ -454,3 +454,7 @@ Echo still lost most tier 3 boss fights by being wrecked, not by running out of 
 ## Round 53: the end screen counts the new tricks
 
 Sky kills and slipstream slingshots now show among the end-of-mission numbers when you made any. The view only. Final full check after round 52: every physics and game bar passed (54 bars).
+
+## Round 54: bosses introduce themselves
+
+The first time you come within 90 m of a boss (after the countdown), a big banner names it and says in one line how it fights: the Maw is shielded by the anchors, the Stormcrown can be rammed when it dives, the Coil lies open after it bursts up, the Warlord's broadside has one gap and it charges every third beat. The view only. tools/shot-fx.js gained UNTIL=seconds to photograph a moment by mission time.

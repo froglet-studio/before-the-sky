@@ -12902,8 +12902,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return c;
     }
 
+    // the first close look at a boss names it and says how it fights
+    const BOSS_TELL = {
+      maw: "shielded by the anchors · light them, then strike",
+      crown: "it flies · ram it when it dives into its great mark",
+      coil: "it dives and bursts up ahead · hit it while it lies open",
+      warlord: "broadsides with one gap · a charge every third beat",
+    };
+    let bossMet = false;
     function setMission(mm) {
       m = mm;
+      bossMet = false;
       const P = TO.Mission.PILOTS[m.pilot];
       el.face.src = `assets/pilots/${P.art}.jpg`;
       const allyImg = root.querySelector("#hAlly");
@@ -13428,6 +13437,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!m) return;
       if (evs && evs.length) onEvents(evs);
       if (dt > 0) drawSpeed(dt);
+      if (!bossMet) {
+        const bp = m.posts.find((p) => p.kind === "boss");
+        const bf = bp && m.foes.find((f) => f.id === bp.foe);
+        if (!bf) bossMet = true;
+        else if (m.t > 3 && Math.hypot(bf.x - m.craft.p[0], bf.z - m.craft.p[2]) < 90) {
+          bossMet = true;
+          banner(TO.Mission.FOES[bf.type].name.toUpperCase(), BOSS_TELL[bf.type] || "", "big");
+        }
+      }
       const b = m.beat.t / TO.Mission.BEAT;
       el.arc.setAttribute("stroke-dasharray", `${(b * 100).toFixed(1)} 100`);
       el.beat.classList.toggle("planted", m.beat.planted);

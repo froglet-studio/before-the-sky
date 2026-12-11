@@ -61,6 +61,10 @@ require("fs").mkdirSync(out, { recursive: true });
         c.q = [0, Math.sin(Math.PI / 4), 0, Math.cos(Math.PI / 4)];
       });
     if (process.env.STAY) await page.keyboard.down("w");
+    if (process.env.UNTIL) {
+      await page.waitForFunction((t) => window.TO_GAME.m.t > t, +process.env.UNTIL, { timeout: 60000 });
+      await page.screenshot({ path: path.join(out, "until.png") });
+    }
     for (let i = 0; i < 4; i++) {
       await page.waitForTimeout(+(process.env.WAIT || 1500));
       await page.screenshot({ path: path.join(out, `goal-${i}.png`) });
