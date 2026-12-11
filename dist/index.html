@@ -1263,6 +1263,140 @@ body.touch .hud-hint {
 .buff.el-S { color: var(--S); }
 .buff.el-T { color: var(--T); }
 
+/* round 4: the haven and the expedition */
+.haven {
+  max-width: 980px;
+  margin: auto;
+  text-align: center;
+  padding: 24px 16px;
+}
+.haven h2 {
+  margin: 10px 0 6px;
+}
+.haven-hull {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin: 8px auto;
+  max-width: 520px;
+}
+.haven-hull .hull-bar {
+  flex: 1;
+}
+.haven-hull em {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.haven-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: center;
+  font-size: 13px;
+  opacity: 0.85;
+  margin: 6px 0 12px;
+}
+.haven-build span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.haven-lead {
+  margin: 6px 0 14px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.card {
+  position: relative;
+  text-align: left;
+  border-radius: 16px;
+  padding: 18px 16px 16px;
+  background: linear-gradient(160deg, rgba(40, 30, 64, 0.95), rgba(18, 14, 30, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  --cc: #e8e2f5;
+}
+.card.el-M { --cc: var(--M); }
+.card.el-C { --cc: var(--C); }
+.card.el-S { --cc: var(--S); }
+.card.el-T { --cc: var(--T); }
+.card.el-O { --cc: #ffffff; }
+.card:hover,
+.card:focus {
+  transform: translateY(-4px);
+  border-color: var(--cc);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--cc) 40%, transparent);
+  outline: none;
+}
+.card-icon {
+  color: var(--cc);
+  margin-bottom: 8px;
+}
+.card-name {
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  color: var(--cc);
+  margin-bottom: 6px;
+}
+.card-text {
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+.card-key {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+.legs {
+  display: grid;
+  gap: 6px;
+  max-width: 520px;
+  margin: 14px auto;
+}
+.leg {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: left;
+  opacity: 0.55;
+}
+.leg.won {
+  opacity: 1;
+  border-left: 3px solid #7be58b;
+}
+.leg.lost {
+  opacity: 1;
+  border-left: 3px solid #ff6a5a;
+}
+.leg em {
+  font-size: 12px;
+  opacity: 0.75;
+  font-style: normal;
+}
+@media (max-width: 720px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.menu.haven {
+  background: radial-gradient(ellipse at center, rgba(14, 10, 26, 0.72), rgba(8, 6, 16, 0.9));
+}
+
 </style>
   </head>
   <body>
@@ -2044,6 +2178,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const PLAIN = ['A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'M', 'C', 'S', 'T', 'O'];
   const ELS = ['M', 'C', 'S', 'T'];
   const elDie = (el) => [el, el, el, el].concat(ELS.filter((e) => e !== el), ['O']);
+  const OMNI_DIE = ['M', 'M', 'C', 'C', 'S', 'S', 'T', 'T', 'O', 'O', 'A', 'A']; // the ethereal d12: two of every symbol
+  const BUILD = { ranks: { M: 1, C: 1, S: 1, T: 1 }, dice: { el: 1, omni: 0 }, gun: { dmg: 1, heat: 1 }, hull: 0, hops: 1, ram: 1, boost: 1, scrap: 0, reach: 0 };
 
   const TIERS = {
     1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger'] },
@@ -2103,6 +2239,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const tier = TIERS[o.tier] ? o.tier : 1;
     const pilot = PILOTS[o.pilot] ? o.pilot : 'rosh';
     const P = PILOTS[pilot];
+    const build = JSON.parse(JSON.stringify(Object.assign({}, BUILD, o.build || {})));
+    if (o.ranks) Object.assign(build.ranks, o.ranks);
+    const maxHull = P.hull + build.hull;
     const land = TO.Land.make(seed);
     const m = {
       seed,
@@ -2114,8 +2253,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       land,
       beat: { n: 0, t: 0, planted: false },
       clock: TIERS[tier].clock,
-      hull: P.hull,
-      maxHull: P.hull,
+      hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
+      maxHull,
+      build,
+      hopsPerBeat: build.hops,
+      leg: o.leg == null ? null : o.leg,
+      legName: o.legName || null,
+      boss: !!o.boss,
       pool: 15,
       held: [],
       foes: [],
@@ -2127,7 +2271,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       won: false,
       why: '',
       stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0, slams: 0, shots: 0 },
-      ranks: Object.assign({ M: 1, C: 1, S: 1, T: 1 }, o.ranks || {}),
+      ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
       shells: [], // mortar shells in flight: { id, x, z, t, at }
       rifts: [], // Fold rifts: { id, x, z, r, dmg }
@@ -2220,7 +2364,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const take = Math.min(4, m.pool);
     const got = [];
     for (let i = 0; i < take; i++) {
-      const faces = i === 3 ? elDie(PILOTS[m.pilot].el) : PLAIN;
+      // the last dice of the four are the special ones: element d8s, then Omni d12s
+      const dz = m.build.dice;
+      const k = 3 - i;
+      const faces = k < dz.el ? elDie(PILOTS[m.pilot].el) : k < dz.el + dz.omni ? OMNI_DIE : PLAIN;
       got.push(faces[Math.floor(draw(m, 'dice') * faces.length)]);
     }
     m.pool -= take;
@@ -2342,7 +2489,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
       if (p.lit) continue;
-      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R) {
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R + m.build.reach) {
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
         emit(m, { t: 'post', id: p.id, x: p.x, z: p.z });
@@ -2368,6 +2515,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (f.hp <= 0) {
       f.alive = false;
       m.stats.kills++;
+      if (m.build.scrap && f.type !== 'nest') m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
       emit(m, { t: 'die', id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
     }
@@ -2408,7 +2556,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (a === 'boost') {
       if (c.boost > 0) return no('Already boosting.');
       if (!spend(m, 'A')) return no('Boost needs 1 AP.');
-      c.boost = 2.5;
+      c.boost = 2.5 * m.build.boost;
       emit(m, { t: 'boost' });
       return true;
     }
@@ -2566,7 +2714,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         continue;
       }
       // damage grows with the closing speed; a boost hits harder
-      let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
+      let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1) * m.build.ram));
       if (m.charged > 0) n += 3;
       if (f.still) n *= 2;
       m.stats.rams++;
@@ -2624,7 +2772,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     for (const s of m.shells) s.t += dt;
     for (const s of m.shells.filter((s) => s.t >= G.flight)) {
       emit(m, { t: 'shell', x: s.x, z: s.z, r: G.splashR });
-      for (const f of m.foes) if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR) hurtFoe(m, f, G.dmg * (f.still ? 2 : 1), 'gun');
+      for (const f of m.foes) if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR) hurtFoe(m, f, G.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, 'gun');
     }
     m.shells = m.shells.filter((s) => s.t < G.flight);
     if (g.over || g.cd > 0) return;
@@ -2650,9 +2798,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     if (!best) return;
     g.cd = G.every;
-    g.heat += G.heat;
+    g.heat += G.heat * m.build.gun.heat;
     m.stats.shots++;
-    const mul = (f) => (f.still ? 2 : 1);
+    const mul = (f) => (f.still ? 2 : 1) * m.build.gun.dmg;
     const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
     if (G.kind === 'mortar') {
       m.shells.push({ id: ++m.uid, x: best.x + best.vx * G.flight, z: best.z + best.vz * G.flight, t: 0, fx: from[0], fy: from[1], fz: from[2] });
@@ -2814,6 +2962,138 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+/* ── src/sim/run.js ── */
+/* Tumult: Overland — an expedition: legs in a row across rising country, and a haven between them.
+
+     const run = TO.Run.make({ pilot, seed })
+     TO.Run.missionOpts(run)          the options for this leg's TO.Mission.make
+     TO.Run.finish(run, m)            after a leg: carry the hull, count it, and draw the haven's offer
+     TO.Run.choose(run, i)            take offer i; the next leg is ready (or the expedition is won)
+
+   A run is plain data, like a mission: it can be saved and resumed. Every random choice is drawn from
+   run.rngs, never Math.random. The build in run.build is what the cards change; TO.Mission.make reads it. */
+(function (g) {
+  'use strict';
+  const TO = g.TO;
+  const { draw } = TO;
+
+  /* The legs. Each crosses a new country; the last is the Tumult itself. */
+  const LEGS = [
+    { tier: 1, name: 'The Shallows' },
+    { tier: 2, name: 'Brute Country' },
+    { tier: 2, name: 'The Nesting Hills' },
+    { tier: 3, name: 'The Long Dark' },
+    { tier: 3, name: 'The Heart of the Tumult', boss: true },
+  ];
+
+  const baseBuild = () => ({
+    ranks: { M: 1, C: 1, S: 1, T: 1 },
+    dice: { el: 1, omni: 0 }, // how many of the four rolled dice are element d8s, and Omni d12s; the rest are plain d20s
+    gun: { dmg: 1, heat: 1 },
+    hull: 0, // extra max hull
+    hops: 1,
+    ram: 1,
+    boost: 1,
+    scrap: 0, // hull mended per foe felled
+    reach: 0, // extra metres of post ring
+  });
+
+  const EN = { M: 'Mass', C: 'Charge', S: 'Space', T: 'Time' };
+
+  /* The haven's cards. Each is a general improvement: none names the one problem it beats. */
+  const CARDS = {
+    rankM: { el: 'M', name: 'Upheaval II', max: (b) => b.ranks.M < 3, text: (b) => `Upheaval rank ${b.ranks.M + 1}: ${TO.Mission.CASTS.M.text(b.ranks.M + 1)}`, apply: (b) => b.ranks.M++ },
+    rankC: { el: 'C', name: 'Arc II', max: (b) => b.ranks.C < 3, text: (b) => `Arc rank ${b.ranks.C + 1}: ${TO.Mission.CASTS.C.text(b.ranks.C + 1)}`, apply: (b) => b.ranks.C++ },
+    rankS: { el: 'S', name: 'Fold II', max: (b) => b.ranks.S < 3, text: (b) => `Fold rank ${b.ranks.S + 1}: ${TO.Mission.CASTS.S.text(b.ranks.S + 1)}`, apply: (b) => b.ranks.S++ },
+    rankT: { el: 'T', name: 'Still II', max: (b) => b.ranks.T < 3, text: (b) => `Still rank ${b.ranks.T + 1}: ${TO.Mission.CASTS.T.text(b.ranks.T + 1)}`, apply: (b) => b.ranks.T++ },
+    awaken: { el: 'E', name: 'Awaken', max: (b) => b.dice.el < 3 && b.dice.el + b.dice.omni < 3, text: () => 'One plain d20 in your roll becomes another element d8: more of your own element, fewer AP.', apply: (b) => b.dice.el++ },
+    omni: { el: 'O', name: 'Omni Core', max: (b) => b.dice.omni < 1 && b.dice.el + b.dice.omni < 3, text: () => 'One plain d20 becomes an ethereal d12: two of every symbol, Omni and AP among them.', apply: (b) => b.dice.omni++ },
+    barrels: { el: 'A', name: 'Hot Barrels', max: (b) => b.gun.dmg < 2, text: () => 'Your gun hits half again as hard.', apply: (b) => (b.gun.dmg += 0.5) },
+    coolant: { el: 'A', name: 'Coolant Loop', max: (b) => b.gun.heat > 0.5, text: () => 'Each shot heats the gun 30% less.', apply: (b) => (b.gun.heat = Math.round(b.gun.heat * 0.7 * 100) / 100) },
+    plating: { el: 'A', name: 'Plating', max: (b) => b.hull < 18, text: () => 'Six more hull, and the haven mends six now.', apply: (b, run) => ((b.hull += 6), (run.hull += 6)) },
+    spikes: { el: 'A', name: 'Ram Spikes', max: (b) => b.ram < 1.8, text: () => 'Rams hit 40% harder.', apply: (b) => (b.ram = Math.round((b.ram + 0.4) * 10) / 10) },
+    coils: { el: 'A', name: 'Spring Coils', max: (b) => b.hops < 2, text: () => 'Two hops a beat instead of one.', apply: (b) => (b.hops = 2) },
+    burner: { el: 'A', name: 'Afterburner', max: (b) => b.boost < 1.5, text: () => 'A boost lasts 4 s instead of 2.5.', apply: (b) => (b.boost = 1.6) },
+    scrap: { el: 'A', name: 'Scrap Magnet', max: (b) => !b.scrap, text: () => 'Each foe felled mends 1 hull.', apply: (b) => (b.scrap = 1) },
+    beacon: { el: 'A', name: 'Beacon Tuning', max: (b) => !b.reach, text: () => 'Posts light from 4 m further out.', apply: (b) => (b.reach = 4) },
+  };
+
+  function make(o) {
+    o = o || {};
+    const pilot = TO.Mission.PILOTS[o.pilot] ? o.pilot : 'rosh';
+    const seed = o.seed || 1;
+    return {
+      pilot,
+      seed,
+      leg: 0,
+      legs: LEGS.length,
+      hull: TO.Mission.PILOTS[pilot].hull,
+      build: baseBuild(),
+      rngs: { offer: seed * 7 + 5 },
+      offer: null,
+      taken: [],
+      results: [],
+      over: false,
+      won: false,
+    };
+  }
+  const maxHull = (run) => TO.Mission.PILOTS[run.pilot].hull + run.build.hull;
+
+  function missionOpts(run) {
+    const L = LEGS[run.leg];
+    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, pilot: run.pilot, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
+  }
+
+  function finish(run, m) {
+    run.results.push({ leg: run.leg, won: m.won, beats: m.beat.n, kills: m.stats.kills, tricks: m.stats.tricks, taken: m.stats.taken });
+    if (!m.won) {
+      run.over = true;
+      run.won = false;
+      return run;
+    }
+    if (run.leg + 1 >= run.legs) {
+      run.over = true;
+      run.won = true;
+      return run;
+    }
+    // the haven mends half of what was lost
+    const mx = maxHull(run);
+    run.hull = Math.min(mx, m.hull + Math.ceil((mx - m.hull) / 2));
+    run.offer = offer(run);
+    return run;
+  }
+
+  /** Three different cards the build can still take; a cast rank for the pilot's own element is likelier. */
+  function offer(run) {
+    const b = run.build;
+    const el = TO.Mission.PILOTS[run.pilot].el;
+    const open = Object.keys(CARDS).filter((k) => CARDS[k].max(b));
+    const out = [];
+    while (out.length < 3 && open.length) {
+      const w = open.map((k) => (CARDS[k].el === el ? 3 : 1));
+      let r = draw(run, 'offer') * w.reduce((a, x) => a + x, 0);
+      let i = 0;
+      while (r > w[i]) r -= w[i++];
+      out.push(open.splice(Math.min(i, open.length - 1), 1)[0]);
+    }
+    return out;
+  }
+
+  function choose(run, i) {
+    const k = run.offer && run.offer[i];
+    if (!k) return run;
+    CARDS[k].apply(run.build, run);
+    run.hull = Math.min(maxHull(run), run.hull);
+    run.taken.push(k);
+    run.offer = null;
+    run.leg++;
+    return run;
+  }
+
+  TO.Run = { make, missionOpts, finish, choose, offer, maxHull, CARDS, LEGS, EN };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -5026,6 +5306,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (hit(4)) out.act = 'T';
         if (hit(5)) out.act = 'boost';
         if (hit(8)) out.act = 'right';
+        if ([0, 1, 2, 3, 4, 5, 8].some((k) => b[k])) out.padAct = true;
         if (hit(9)) out.pause = true;
         // menus
         const ay = Math.abs(gp.axes[1]) > 0.6 ? Math.sign(gp.axes[1]) : 0;
@@ -5851,6 +6132,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       root.innerHTML = '';
     };
 
+    const hasRun = () => {
+      try {
+        const r = JSON.parse(localStorage.getItem('overland_run') || 'null');
+        return r && !r.over;
+      } catch (e) {
+        return false;
+      }
+    };
     function controlsTable() {
       return `<table class="controls"><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr>${CONTROLS.map((r) => `<tr><td>${r[0]}</td><td><kbd>${r[1]}</kbd></td><td><kbd>${r[2]}</kbd></td></tr>`).join('')}</table>`;
     }
@@ -5869,7 +6158,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           <div class="logo"><div class="logo-main">TUMULT</div><div class="logo-sub">OVERLAND</div></div>
           <p class="tagline">The land is alive. The beat is a drum. Every sixth second, what the foes have marked comes down.</p>
           <div class="title-btns">
-            <button class="btn big" data-go="pilots">Drive</button>
+            ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ''}
+            <button class="btn ${hasRun() ? '' : 'big'}" data-go="pilots">Drive</button>
             <button class="btn" data-go="controls">Controls</button>
             <button class="btn" data-go="sound">Sound</button>
           </div>
@@ -5914,7 +6204,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           </div>
           <div class="pick-btns">
             <button class="btn" data-go="title">Back</button>
-            <button class="btn big" data-go="start">Set out</button>
+            <button class="btn" data-go="start">Single run</button>
+            <button class="btn big" data-go="expedition">Expedition · ${TO.Run.LEGS.length} legs</button>
           </div>
         </div>`,
         'pick'
@@ -5925,7 +6216,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const P = TO.Mission.PILOTS[m.pilot];
       show(
         `<div class="brief">
-          <div class="brief-head">${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}</div>
+          <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
           <h2>Light ${m.posts.length} signal posts before nightfall</h2>
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
@@ -5934,7 +6225,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             <li><b>Dice.</b> Four roll each beat: AP for Boost, element dice for casts. ${P.name}'s element die favours ${I().icon(P.el, 14)} ${TO.Mission.CASTS[P.el].name}.</li>
           </ol>
           <div class="brief-casts">${['M', 'C', 'S', 'T']
-            .map((e) => `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${['M', 'C', 'S', 'T'].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(1)}</div></div>`)
+            .map((e) => `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${['M', 'C', 'S', 'T'].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(m.ranks[e])}</div></div>`)
             .join('')}</div>
           <button class="btn big" data-go="go">Drive <span class="kbd-hint">(any key)</span></button>
         </div>`,
@@ -5988,6 +6279,57 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       );
     }
 
+    /** Between legs: the haven. The hull is half mended; choose one of three cards. */
+    function haven(run, m) {
+      const mx = TO.Run.maxHull(run);
+      const b = run.build;
+      const next = TO.Run.LEGS[run.leg + 1];
+      const card = (k, i) => {
+        const C = TO.Run.CARDS[k];
+        const ic = C.el === 'E' ? TO.Mission.PILOTS[run.pilot].el : C.el;
+        return `<button class="card el-${ic}" data-go="choose" data-arg="${i}">
+          <div class="card-icon">${I().icon(ic, 34)}</div>
+          <div class="card-name">${C.name}</div>
+          <div class="card-text">${C.text(b)}</div>
+          <div class="card-key">${['1', '2', '3'][i]}</div>
+        </button>`;
+      };
+      show(
+        `<div class="haven">
+          <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
+          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks</div>
+          <h2>The haven</h2>
+          <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em>half of the damage mended</em></div>
+          <div class="haven-build">${['M', 'C', 'S', 'T'].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${'I'.repeat(b.ranks[e])}</span>`).join('')}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ''}</span></div>
+          <p class="haven-lead">Choose one, then on to <b>${next.name}</b>${next.boss ? ' — where the Tumult waits' : ''}.</p>
+          <div class="cards">${run.offer.map(card).join('')}</div>
+        </div>`,
+        'haven'
+      );
+    }
+
+    /** The expedition is over: how far it went. */
+    function runEnd(run) {
+      const legs = TO.Run.LEGS;
+      show(
+        `<div class="end ${run.won ? 'won' : 'lost'}">
+          <div class="end-head">${run.won ? 'THE TUMULT IS CROSSED' : 'THE EXPEDITION ENDS'}</div>
+          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? 'crossed every country.' : `fell in ${legs[run.results.length - 1].name}.`}</div>
+          <div class="legs">${legs.map((L, i) => {
+            const r = run.results[i];
+            return `<div class="leg ${r ? (r.won ? 'won' : 'lost') : ''}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : 'fell here') : ''}</em></div>`;
+          }).join('')}</div>
+          <div class="end-stats"><div><b>${run.taken.length}</b><span>cards taken</span></div><div><b>${run.results.reduce((a, r) => a + r.kills, 0)}</b><span>foes felled</span></div><div><b>${run.results.reduce((a, r) => a + r.tricks, 0)}</b><span>tricks</span></div></div>
+          <div class="end-btns">
+            <button class="btn" data-go="title">Title</button>
+            <button class="btn" data-go="pilots">Pilots</button>
+            <button class="btn big" data-go="expedition">New expedition</button>
+          </div>
+        </div>`,
+        'end'
+      );
+    }
+
     function go(what, arg) {
       if (what === 'pilots') pilots();
       else if (what === 'title') title();
@@ -6016,9 +6358,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         opts.tier = Math.min(3, opts.tier + 1);
         save();
         H.start(opts);
-      } else if (what === 'go') H.go();
+      } else if (what === 'expedition') {
+        opts.seed = 1 + Math.floor(Math.random() * 999);
+        save();
+        H.expedition(opts);
+      } else if (what === 'continue') H.continueRun();
+      else if (what === 'choose') H.choose(+arg);
+      else if (what === 'go') H.go();
       else if (what === 'resume') H.resume();
-      else if (what === 'restart') H.start(opts);
+      else if (what === 'restart') H.restart();
       else if (what === 'quit') H.quit();
     }
 
@@ -6055,6 +6403,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         btns[i].focus();
         H.audio.ui('hover');
       }
+      const pick = { M: 1, C: 2, S: 3 }[inp.act];
+      if (pick && root.classList.contains('haven') && !inp.padAct) {
+        const b = root.querySelector(`[data-go="choose"][data-arg="${pick - 1}"]`);
+        if (b) return b.click();
+      }
       if (inp.ok) {
         const b = i >= 0 ? btns[i] : btns.find((x) => x.classList.contains('big')) || btns[0];
         b.click();
@@ -6065,7 +6418,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
 
-    return { title, pilots, brief, pause, end, hide, pad, opts: () => opts, records, saveRecord: (k, v) => {
+    return { title, pilots, brief, pause, end, haven, runEnd, hide, pad, opts: () => opts, records, saveRecord: (k, v) => {
       const r = records();
       const better = !r[k] || v < r[k];
       if (better) r[k] = v;
@@ -6122,19 +6475,67 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let acc = 0;
     let count = 0;
     let endT = 0;
+    let briefT = 0;
     let lastInput = { throttle: 0, steer: 0 };
     const focus = { meter: 1, on: false, shown: false };
     let slow = 1;
     const auto = /autopilot/.test(location.hash);
 
+    let run = null; // the expedition, when on one
+    const saveRun = () => {
+      try {
+        localStorage.setItem('overland_run', JSON.stringify(run));
+      } catch (e) {
+        /* fine */
+      }
+    };
+    const startLeg = () => {
+      briefT = 0;
+      newMission(TO.Run.missionOpts(run));
+      state = 'brief';
+      hud.show(true);
+      menu.brief(m);
+      audio.music('drive');
+    };
+    let lastOpts = null;
     const menu = TO.Menu.make(document.getElementById('menu'), {
       audio,
       start(o) {
+        run = null;
+        briefT = 0;
+        lastOpts = Object.assign({}, o);
         newMission(o);
         state = 'brief';
         hud.show(true);
         menu.brief(m);
         audio.music('drive');
+      },
+      expedition(o) {
+        run = TO.Run.make({ pilot: o.pilot, seed: o.seed });
+        saveRun();
+        startLeg();
+      },
+      continueRun() {
+        try {
+          run = JSON.parse(localStorage.getItem('overland_run'));
+        } catch (e) {
+          run = null;
+        }
+        if (!run) return menu.title();
+        if (run.offer) {
+          state = 'haven';
+          menu.haven(run, { why: 'Back at the haven.', stats: { kills: 0, tricks: 0 } });
+        } else startLeg();
+      },
+      choose(i) {
+        if (!run || !run.offer) return;
+        TO.Run.choose(run, i);
+        saveRun();
+        startLeg();
+      },
+      restart() {
+        if (run) startLeg();
+        else this.start(lastOpts || menu.opts());
       },
       go() {
         menu.hide();
@@ -6153,7 +6554,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     });
 
     function newMission(o) {
-      m = TO.Mission.make({ seed: o.seed, tier: o.tier, pilot: o.pilot });
+      m = TO.Mission.make(o);
       bot = null;
       acc = 0;
       focus.meter = 1;
@@ -6211,7 +6612,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         view.frame(m, events, dt, 'orbit');
         audio.update(m, null, dt, false);
       } else if (state === 'brief') {
-        if (inp.any && !inp.pause) menu.hide(), (state = 'count'), (count = 3.2), hud.banner('3', '', 'big'), audio.sfx('lets-go', 0.7);
+        briefT += dt;
+        if (inp.any && !inp.pause && briefT > 0.7) menu.hide(), (state = 'count'), (count = 3.2), hud.banner('3', '', 'big'), audio.sfx('lets-go', 0.7);
         view.frame(m, [], dt, 'chase');
         hud.update(m, [], dt, focus);
       } else if (state === 'count') {
@@ -6264,7 +6666,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (m.over) {
             state = 'end';
             endT = 0;
-            if (m.won) m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
+            if (m.won && !run) m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
+            if (run) {
+              TO.Run.finish(run, m);
+              saveRun();
+            }
             hud.banner(m.won ? 'THE WAY IS OPEN' : 'DOWN', m.why, m.won ? 'big good' : 'big bad');
           }
           // first-time hints as things happen
@@ -6288,7 +6694,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         endT += dt;
         if (endT > 2.2 && !menu._endShown) {
           menu._endShown = true;
-          menu.end(m, m.record);
+          if (run && run.over) menu.runEnd(run);
+          else if (run) (menu.haven(run, m), hud.show(false));
+          else menu.end(m, m.record);
         }
         view.frame(m, events, dt * 0.5, endT > 2.2 ? 'orbit' : 'chase');
         hud.update(m, [], dt, focus);

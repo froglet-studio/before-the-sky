@@ -24,6 +24,8 @@
   const PLAIN = ['A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'M', 'C', 'S', 'T', 'O'];
   const ELS = ['M', 'C', 'S', 'T'];
   const elDie = (el) => [el, el, el, el].concat(ELS.filter((e) => e !== el), ['O']);
+  const OMNI_DIE = ['M', 'M', 'C', 'C', 'S', 'S', 'T', 'T', 'O', 'O', 'A', 'A']; // the ethereal d12: two of every symbol
+  const BUILD = { ranks: { M: 1, C: 1, S: 1, T: 1 }, dice: { el: 1, omni: 0 }, gun: { dmg: 1, heat: 1 }, hull: 0, hops: 1, ram: 1, boost: 1, scrap: 0, reach: 0 };
 
   const TIERS = {
     1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger'] },
@@ -83,6 +85,9 @@
     const tier = TIERS[o.tier] ? o.tier : 1;
     const pilot = PILOTS[o.pilot] ? o.pilot : 'rosh';
     const P = PILOTS[pilot];
+    const build = JSON.parse(JSON.stringify(Object.assign({}, BUILD, o.build || {})));
+    if (o.ranks) Object.assign(build.ranks, o.ranks);
+    const maxHull = P.hull + build.hull;
     const land = TO.Land.make(seed);
     const m = {
       seed,
@@ -94,8 +99,13 @@
       land,
       beat: { n: 0, t: 0, planted: false },
       clock: TIERS[tier].clock,
-      hull: P.hull,
-      maxHull: P.hull,
+      hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
+      maxHull,
+      build,
+      hopsPerBeat: build.hops,
+      leg: o.leg == null ? null : o.leg,
+      legName: o.legName || null,
+      boss: !!o.boss,
       pool: 15,
       held: [],
       foes: [],
@@ -107,7 +117,7 @@
       won: false,
       why: '',
       stats: { rams: 0, kills: 0, taken: 0, casts: 0, dodged: 0, air: 0, tricks: 0, hops: 0, slams: 0, shots: 0 },
-      ranks: Object.assign({ M: 1, C: 1, S: 1, T: 1 }, o.ranks || {}),
+      ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
       shells: [], // mortar shells in flight: { id, x, z, t, at }
       rifts: [], // Fold rifts: { id, x, z, r, dmg }
@@ -200,7 +210,10 @@
     const take = Math.min(4, m.pool);
     const got = [];
     for (let i = 0; i < take; i++) {
-      const faces = i === 3 ? elDie(PILOTS[m.pilot].el) : PLAIN;
+      // the last dice of the four are the special ones: element d8s, then Omni d12s
+      const dz = m.build.dice;
+      const k = 3 - i;
+      const faces = k < dz.el ? elDie(PILOTS[m.pilot].el) : k < dz.el + dz.omni ? OMNI_DIE : PLAIN;
       got.push(faces[Math.floor(draw(m, 'dice') * faces.length)]);
     }
     m.pool -= take;
@@ -322,7 +335,7 @@
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
       if (p.lit) continue;
-      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R) {
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R + m.build.reach) {
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
         emit(m, { t: 'post', id: p.id, x: p.x, z: p.z });
@@ -348,6 +361,7 @@
     if (f.hp <= 0) {
       f.alive = false;
       m.stats.kills++;
+      if (m.build.scrap && f.type !== 'nest') m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
       emit(m, { t: 'die', id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
     }
@@ -388,7 +402,7 @@
     if (a === 'boost') {
       if (c.boost > 0) return no('Already boosting.');
       if (!spend(m, 'A')) return no('Boost needs 1 AP.');
-      c.boost = 2.5;
+      c.boost = 2.5 * m.build.boost;
       emit(m, { t: 'boost' });
       return true;
     }
@@ -546,7 +560,7 @@
         continue;
       }
       // damage grows with the closing speed; a boost hits harder
-      let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
+      let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1) * m.build.ram));
       if (m.charged > 0) n += 3;
       if (f.still) n *= 2;
       m.stats.rams++;
@@ -604,7 +618,7 @@
     for (const s of m.shells) s.t += dt;
     for (const s of m.shells.filter((s) => s.t >= G.flight)) {
       emit(m, { t: 'shell', x: s.x, z: s.z, r: G.splashR });
-      for (const f of m.foes) if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR) hurtFoe(m, f, G.dmg * (f.still ? 2 : 1), 'gun');
+      for (const f of m.foes) if (f.alive && Math.hypot(f.x - s.x, f.z - s.z) < G.splashR) hurtFoe(m, f, G.dmg * (f.still ? 2 : 1) * m.build.gun.dmg, 'gun');
     }
     m.shells = m.shells.filter((s) => s.t < G.flight);
     if (g.over || g.cd > 0) return;
@@ -630,9 +644,9 @@
     }
     if (!best) return;
     g.cd = G.every;
-    g.heat += G.heat;
+    g.heat += G.heat * m.build.gun.heat;
     m.stats.shots++;
-    const mul = (f) => (f.still ? 2 : 1);
+    const mul = (f) => (f.still ? 2 : 1) * m.build.gun.dmg;
     const from = [c.p[0], c.p[1] + 0.9, c.p[2]];
     if (G.kind === 'mortar') {
       m.shells.push({ id: ++m.uid, x: best.x + best.vx * G.flight, z: best.z + best.vz * G.flight, t: 0, fx: from[0], fy: from[1], fz: from[2] });

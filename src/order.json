@@ -1,7 +1,30 @@
 {
-  "vendor": ["vendor/three.min.js"],
-  "sim": ["src/sim/core.js", "src/sim/terrain.js", "src/sim/craft.js", "src/sim/world.js", "src/sim/bot.js"],
-  "view": ["src/view/land.js", "src/view/models.js", "src/view/fx.js", "src/view/view.js"],
-  "ui": ["src/ui/icons.js", "src/ui/input.js", "src/ui/audio.js", "src/ui/hud.js", "src/ui/menu.js", "src/ui/main.js"],
-  "css": ["src/ui/style.css"]
+  "vendor": [
+    "vendor/three.min.js"
+  ],
+  "sim": [
+    "src/sim/core.js",
+    "src/sim/terrain.js",
+    "src/sim/craft.js",
+    "src/sim/world.js",
+    "src/sim/run.js",
+    "src/sim/bot.js"
+  ],
+  "view": [
+    "src/view/land.js",
+    "src/view/models.js",
+    "src/view/fx.js",
+    "src/view/view.js"
+  ],
+  "ui": [
+    "src/ui/icons.js",
+    "src/ui/input.js",
+    "src/ui/audio.js",
+    "src/ui/hud.js",
+    "src/ui/menu.js",
+    "src/ui/main.js"
+  ],
+  "css": [
+    "src/ui/style.css"
+  ]
 }

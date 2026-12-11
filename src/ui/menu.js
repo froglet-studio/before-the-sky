@@ -63,6 +63,14 @@
       root.innerHTML = '';
     };
 
+    const hasRun = () => {
+      try {
+        const r = JSON.parse(localStorage.getItem('overland_run') || 'null');
+        return r && !r.over;
+      } catch (e) {
+        return false;
+      }
+    };
     function controlsTable() {
       return `<table class="controls"><tr><th></th><th>Keyboard</th><th>Gamepad</th></tr>${CONTROLS.map((r) => `<tr><td>${r[0]}</td><td><kbd>${r[1]}</kbd></td><td><kbd>${r[2]}</kbd></td></tr>`).join('')}</table>`;
     }
@@ -81,7 +89,8 @@
           <div class="logo"><div class="logo-main">TUMULT</div><div class="logo-sub">OVERLAND</div></div>
           <p class="tagline">The land is alive. The beat is a drum. Every sixth second, what the foes have marked comes down.</p>
           <div class="title-btns">
-            <button class="btn big" data-go="pilots">Drive</button>
+            ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ''}
+            <button class="btn ${hasRun() ? '' : 'big'}" data-go="pilots">Drive</button>
             <button class="btn" data-go="controls">Controls</button>
             <button class="btn" data-go="sound">Sound</button>
           </div>
@@ -126,7 +135,8 @@
           </div>
           <div class="pick-btns">
             <button class="btn" data-go="title">Back</button>
-            <button class="btn big" data-go="start">Set out</button>
+            <button class="btn" data-go="start">Single run</button>
+            <button class="btn big" data-go="expedition">Expedition · ${TO.Run.LEGS.length} legs</button>
           </div>
         </div>`,
         'pick'
@@ -137,7 +147,7 @@
       const P = TO.Mission.PILOTS[m.pilot];
       show(
         `<div class="brief">
-          <div class="brief-head">${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}</div>
+          <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
           <h2>Light ${m.posts.length} signal posts before nightfall</h2>
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
@@ -146,7 +156,7 @@
             <li><b>Dice.</b> Four roll each beat: AP for Boost, element dice for casts. ${P.name}'s element die favours ${I().icon(P.el, 14)} ${TO.Mission.CASTS[P.el].name}.</li>
           </ol>
           <div class="brief-casts">${['M', 'C', 'S', 'T']
-            .map((e) => `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${['M', 'C', 'S', 'T'].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(1)}</div></div>`)
+            .map((e) => `<div class="bc"><div class="bc-h">${I().icon(e, 18)} <b>${['M', 'C', 'S', 'T'].indexOf(e) + 1} · ${TO.Mission.CASTS[e].name}</b></div><div>${TO.Mission.CASTS[e].text(m.ranks[e])}</div></div>`)
             .join('')}</div>
           <button class="btn big" data-go="go">Drive <span class="kbd-hint">(any key)</span></button>
         </div>`,
@@ -200,6 +210,57 @@
       );
     }
 
+    /** Between legs: the haven. The hull is half mended; choose one of three cards. */
+    function haven(run, m) {
+      const mx = TO.Run.maxHull(run);
+      const b = run.build;
+      const next = TO.Run.LEGS[run.leg + 1];
+      const card = (k, i) => {
+        const C = TO.Run.CARDS[k];
+        const ic = C.el === 'E' ? TO.Mission.PILOTS[run.pilot].el : C.el;
+        return `<button class="card el-${ic}" data-go="choose" data-arg="${i}">
+          <div class="card-icon">${I().icon(ic, 34)}</div>
+          <div class="card-name">${C.name}</div>
+          <div class="card-text">${C.text(b)}</div>
+          <div class="card-key">${['1', '2', '3'][i]}</div>
+        </button>`;
+      };
+      show(
+        `<div class="haven">
+          <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
+          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks</div>
+          <h2>The haven</h2>
+          <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em>half of the damage mended</em></div>
+          <div class="haven-build">${['M', 'C', 'S', 'T'].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${'I'.repeat(b.ranks[e])}</span>`).join('')}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ''}</span></div>
+          <p class="haven-lead">Choose one, then on to <b>${next.name}</b>${next.boss ? ' — where the Tumult waits' : ''}.</p>
+          <div class="cards">${run.offer.map(card).join('')}</div>
+        </div>`,
+        'haven'
+      );
+    }
+
+    /** The expedition is over: how far it went. */
+    function runEnd(run) {
+      const legs = TO.Run.LEGS;
+      show(
+        `<div class="end ${run.won ? 'won' : 'lost'}">
+          <div class="end-head">${run.won ? 'THE TUMULT IS CROSSED' : 'THE EXPEDITION ENDS'}</div>
+          <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? 'crossed every country.' : `fell in ${legs[run.results.length - 1].name}.`}</div>
+          <div class="legs">${legs.map((L, i) => {
+            const r = run.results[i];
+            return `<div class="leg ${r ? (r.won ? 'won' : 'lost') : ''}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : 'fell here') : ''}</em></div>`;
+          }).join('')}</div>
+          <div class="end-stats"><div><b>${run.taken.length}</b><span>cards taken</span></div><div><b>${run.results.reduce((a, r) => a + r.kills, 0)}</b><span>foes felled</span></div><div><b>${run.results.reduce((a, r) => a + r.tricks, 0)}</b><span>tricks</span></div></div>
+          <div class="end-btns">
+            <button class="btn" data-go="title">Title</button>
+            <button class="btn" data-go="pilots">Pilots</button>
+            <button class="btn big" data-go="expedition">New expedition</button>
+          </div>
+        </div>`,
+        'end'
+      );
+    }
+
     function go(what, arg) {
       if (what === 'pilots') pilots();
       else if (what === 'title') title();
@@ -228,9 +289,15 @@
         opts.tier = Math.min(3, opts.tier + 1);
         save();
         H.start(opts);
-      } else if (what === 'go') H.go();
+      } else if (what === 'expedition') {
+        opts.seed = 1 + Math.floor(Math.random() * 999);
+        save();
+        H.expedition(opts);
+      } else if (what === 'continue') H.continueRun();
+      else if (what === 'choose') H.choose(+arg);
+      else if (what === 'go') H.go();
       else if (what === 'resume') H.resume();
-      else if (what === 'restart') H.start(opts);
+      else if (what === 'restart') H.restart();
       else if (what === 'quit') H.quit();
     }
 
@@ -267,6 +334,11 @@
         btns[i].focus();
         H.audio.ui('hover');
       }
+      const pick = { M: 1, C: 2, S: 3 }[inp.act];
+      if (pick && root.classList.contains('haven') && !inp.padAct) {
+        const b = root.querySelector(`[data-go="choose"][data-arg="${pick - 1}"]`);
+        if (b) return b.click();
+      }
       if (inp.ok) {
         const b = i >= 0 ? btns[i] : btns.find((x) => x.classList.contains('big')) || btns[0];
         b.click();
@@ -277,7 +349,7 @@
       }
     }
 
-    return { title, pilots, brief, pause, end, hide, pad, opts: () => opts, records, saveRecord: (k, v) => {
+    return { title, pilots, brief, pause, end, haven, runEnd, hide, pad, opts: () => opts, records, saveRecord: (k, v) => {
       const r = records();
       const better = !r[k] || v < r[k];
       if (better) r[k] = v;

@@ -85,3 +85,9 @@ Never almost-real.
 - Any landing after 1.2 s of air is a small Slam.
 - The extra player power made tier 3 trivial (90–100%), so tier 3's clock went 27 → 22 beats with 3 guards a post and up to 16 foes; tier 2's clock 26 → 24.
 - What died: a fire button. With throttle, steer, hop, boost and four casts already on the pad, a manual trigger made the controller worse; auto-fire with heat keeps the decision (when to spend heat, when to vent with a trick) without a button.
+
+## Round 4 (Dec 11): the expedition
+
+- Five legs across rising country (tiers 1, 2, 2, 3, 3; the last is the boss leg). Hull carries over; the haven between legs mends half of the damage and offers three cards, one to take. The run is plain data in `src/sim/run.js`, saved to localStorage after every choice so an expedition can be continued.
+- Cards are general improvements, in Tumult's spirit: cast ranks (I–III), Awaken (a plain d20 in the roll becomes another element d8) and Omni Core (a plain d20 becomes an ethereal d12, two of every symbol), gun damage and cooling, plating, ram spikes, two hops a beat, afterburner, scrap magnet, beacon tuning. Cards of the pilot's own element are three times likelier.
+- Autopilot taking the first card each time (8 seeds): expedition won 50–100% depending on pilot, before the boss leg existed.

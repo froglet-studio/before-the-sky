@@ -38,19 +38,67 @@
     let acc = 0;
     let count = 0;
     let endT = 0;
+    let briefT = 0;
     let lastInput = { throttle: 0, steer: 0 };
     const focus = { meter: 1, on: false, shown: false };
     let slow = 1;
     const auto = /autopilot/.test(location.hash);
 
+    let run = null; // the expedition, when on one
+    const saveRun = () => {
+      try {
+        localStorage.setItem('overland_run', JSON.stringify(run));
+      } catch (e) {
+        /* fine */
+      }
+    };
+    const startLeg = () => {
+      briefT = 0;
+      newMission(TO.Run.missionOpts(run));
+      state = 'brief';
+      hud.show(true);
+      menu.brief(m);
+      audio.music('drive');
+    };
+    let lastOpts = null;
     const menu = TO.Menu.make(document.getElementById('menu'), {
       audio,
       start(o) {
+        run = null;
+        briefT = 0;
+        lastOpts = Object.assign({}, o);
         newMission(o);
         state = 'brief';
         hud.show(true);
         menu.brief(m);
         audio.music('drive');
+      },
+      expedition(o) {
+        run = TO.Run.make({ pilot: o.pilot, seed: o.seed });
+        saveRun();
+        startLeg();
+      },
+      continueRun() {
+        try {
+          run = JSON.parse(localStorage.getItem('overland_run'));
+        } catch (e) {
+          run = null;
+        }
+        if (!run) return menu.title();
+        if (run.offer) {
+          state = 'haven';
+          menu.haven(run, { why: 'Back at the haven.', stats: { kills: 0, tricks: 0 } });
+        } else startLeg();
+      },
+      choose(i) {
+        if (!run || !run.offer) return;
+        TO.Run.choose(run, i);
+        saveRun();
+        startLeg();
+      },
+      restart() {
+        if (run) startLeg();
+        else this.start(lastOpts || menu.opts());
       },
       go() {
         menu.hide();
@@ -69,7 +117,7 @@
     });
 
     function newMission(o) {
-      m = TO.Mission.make({ seed: o.seed, tier: o.tier, pilot: o.pilot });
+      m = TO.Mission.make(o);
       bot = null;
       acc = 0;
       focus.meter = 1;
@@ -127,7 +175,8 @@
         view.frame(m, events, dt, 'orbit');
         audio.update(m, null, dt, false);
       } else if (state === 'brief') {
-        if (inp.any && !inp.pause) menu.hide(), (state = 'count'), (count = 3.2), hud.banner('3', '', 'big'), audio.sfx('lets-go', 0.7);
+        briefT += dt;
+        if (inp.any && !inp.pause && briefT > 0.7) menu.hide(), (state = 'count'), (count = 3.2), hud.banner('3', '', 'big'), audio.sfx('lets-go', 0.7);
         view.frame(m, [], dt, 'chase');
         hud.update(m, [], dt, focus);
       } else if (state === 'count') {
@@ -180,7 +229,11 @@
           if (m.over) {
             state = 'end';
             endT = 0;
-            if (m.won) m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
+            if (m.won && !run) m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
+            if (run) {
+              TO.Run.finish(run, m);
+              saveRun();
+            }
             hud.banner(m.won ? 'THE WAY IS OPEN' : 'DOWN', m.why, m.won ? 'big good' : 'big bad');
           }
           // first-time hints as things happen
@@ -204,7 +257,9 @@
         endT += dt;
         if (endT > 2.2 && !menu._endShown) {
           menu._endShown = true;
-          menu.end(m, m.record);
+          if (run && run.over) menu.runEnd(run);
+          else if (run) (menu.haven(run, m), hud.show(false));
+          else menu.end(m, m.record);
         }
         view.frame(m, events, dt * 0.5, endT > 2.2 ? 'orbit' : 'chase');
         hud.update(m, [], dt, focus);

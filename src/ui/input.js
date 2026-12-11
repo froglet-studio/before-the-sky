@@ -145,6 +145,7 @@
         if (hit(4)) out.act = 'T';
         if (hit(5)) out.act = 'boost';
         if (hit(8)) out.act = 'right';
+        if ([0, 1, 2, 3, 4, 5, 8].some((k) => b[k])) out.padAct = true;
         if (hit(9)) out.pause = true;
         // menus
         const ay = Math.abs(gp.axes[1]) > 0.6 ? Math.sign(gp.axes[1]) : 0;

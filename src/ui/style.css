@@ -1255,3 +1255,137 @@ body.touch .hud-hint {
 .buff.el-C { color: var(--C); }
 .buff.el-S { color: var(--S); }
 .buff.el-T { color: var(--T); }
+
+/* round 4: the haven and the expedition */
+.haven {
+  max-width: 980px;
+  margin: auto;
+  text-align: center;
+  padding: 24px 16px;
+}
+.haven h2 {
+  margin: 10px 0 6px;
+}
+.haven-hull {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin: 8px auto;
+  max-width: 520px;
+}
+.haven-hull .hull-bar {
+  flex: 1;
+}
+.haven-hull em {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.haven-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: center;
+  font-size: 13px;
+  opacity: 0.85;
+  margin: 6px 0 12px;
+}
+.haven-build span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.haven-lead {
+  margin: 6px 0 14px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.card {
+  position: relative;
+  text-align: left;
+  border-radius: 16px;
+  padding: 18px 16px 16px;
+  background: linear-gradient(160deg, rgba(40, 30, 64, 0.95), rgba(18, 14, 30, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  --cc: #e8e2f5;
+}
+.card.el-M { --cc: var(--M); }
+.card.el-C { --cc: var(--C); }
+.card.el-S { --cc: var(--S); }
+.card.el-T { --cc: var(--T); }
+.card.el-O { --cc: #ffffff; }
+.card:hover,
+.card:focus {
+  transform: translateY(-4px);
+  border-color: var(--cc);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--cc) 40%, transparent);
+  outline: none;
+}
+.card-icon {
+  color: var(--cc);
+  margin-bottom: 8px;
+}
+.card-name {
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  color: var(--cc);
+  margin-bottom: 6px;
+}
+.card-text {
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+.card-key {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+.legs {
+  display: grid;
+  gap: 6px;
+  max-width: 520px;
+  margin: 14px auto;
+}
+.leg {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  text-align: left;
+  opacity: 0.55;
+}
+.leg.won {
+  opacity: 1;
+  border-left: 3px solid #7be58b;
+}
+.leg.lost {
+  opacity: 1;
+  border-left: 3px solid #ff6a5a;
+}
+.leg em {
+  font-size: 12px;
+  opacity: 0.75;
+  font-style: normal;
+}
+@media (max-width: 720px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.menu.haven {
+  background: radial-gradient(ellipse at center, rgba(14, 10, 26, 0.72), rgba(8, 6, 16, 0.9));
+}
