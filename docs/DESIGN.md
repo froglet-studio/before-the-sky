@@ -428,3 +428,7 @@ A fourth boss, and the vehicular one: a war rig the size of a house (95 hull, sh
 Autopilot at tier 3, 12 seeds: Rosh 92%, Ekora 92%, Nedira 33–67%, Echo 17% (Echo also manages only 25% against the Coil; the light skimmer's narrow lance struggles with bosses that move, which is a known weakness rather than a Warlord problem). All bars hold, expedition 56–75% per pilot.
 
 Died: a plough front on the Warlord too (with anchors already dividing its damage it took too long to fall); a broadside on both sides of it (unreadable from the cockpit).
+
+## Round 48: the big rigs read as iron, not plastic
+
+The Juggernaut and the Warlord used the foes' shiny shell, and their big flat plates caught the sky as pale grey, so the fourth boss looked less menacing than a biter. They now use a soot-dark, rough iron with glowing seams along the hull, and the Warlord's banners hang side-on in its own ember colour so they read from behind. The view only; the sim is unchanged.

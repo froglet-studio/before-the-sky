@@ -911,7 +911,16 @@
     // a Juggernaut: a wide, tall armoured rig on six wheels behind a great plough blade (the Warlord is one
     // twice the size, with a gun tower and banners)
     if (type === "juggernaut" || type === "warlord") {
+      // big flat plates catch the sky as grey under a metal finish: soot-dark iron instead
+      shell.metalness = 0.12;
+      shell.roughness = 0.75;
+      shell.color.set("#0f0b11");
       const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 5.2), shell);
+      for (const s of [-1, 1]) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 4.6), vein);
+        strip.position.set(s * 1.72, 2.1, 0);
+        body.add(strip);
+      }
       hull.position.y = 1.7;
       body.add(hull);
       const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 1.8), shell);
@@ -959,9 +968,12 @@
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 4), shell);
           pole.position.set(s * 1.5, 4.6, -2.4);
           body.add(pole);
-          const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), glow);
+          const flag = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.2, 0.8),
+            std({ color: "#3a0c08", emissive: col, emissiveIntensity: 0.9, side: THREE.DoubleSide }),
+          );
           flag.position.set(s * 1.5 + 0.6 * s, 5.6, -2.4);
-          flag.material = glow;
+          flag.rotation.y = Math.PI / 2;
           body.add(flag);
         }
         for (let k = 0; k < 6; k++) {
