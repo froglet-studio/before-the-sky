@@ -723,6 +723,14 @@
         hintT = 6.5;
       }
       vig = Math.max(0, vig - dt * 1.6);
+      // low hull: the edges beat red with the drum
+      if (m.hull / m.maxHull < 0.25 && !m.over)
+        vig = Math.max(
+          vig,
+          0.25 +
+            0.2 *
+              Math.max(0, Math.cos((m.beat.t / TO.Mission.BEAT) * Math.PI * 4)),
+        );
       stepNums(dt);
       // the first elite in sight
       if (!seenHints.elite && m.tick % 30 === 0) {

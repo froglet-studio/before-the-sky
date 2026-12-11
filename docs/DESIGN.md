@@ -199,3 +199,11 @@ The four vehicles drove differently but every one hopped the same. The hop butto
 - The autopilot no longer presses the button in the air, so the hauler does not stomp itself into a mark.
 
 What died: a dash with a moment of immunity. The sim settles marks by position at the drum, so immunity would be a hidden exception to "be out of the mark".
+
+## Round 16: weight
+
+These changes are view only; the sim is untouched, so the bars cannot move.
+
+- **Hit-stop:** a brute, shellback or nest falling holds the world for 70 ms, a boss for 250 ms; a slam that catches three or more for 60 ms; an Overdrive for 100 ms. The sim does not step during it, so it is the same game, paused for a breath.
+- **Field-of-view punch:** a pad kicks the camera's field of view out by 10°, a turbo by 7–13° by tier, a dash by 6°, then it eases back.
+- **Low hull:** under a quarter, the screen's red edges beat twice a beat with the drum.

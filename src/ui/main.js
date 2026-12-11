@@ -46,6 +46,7 @@
     let lastInput = { throttle: 0, steer: 0 };
     const focus = { meter: 1, on: false, shown: false };
     let slow = 1;
+    let hitStop = 0; // seconds the sim holds still after a heavy blow, so it lands
     const auto = /autopilot/.test(location.hash);
 
     let run = null; // the expedition, when on one
@@ -313,7 +314,8 @@
           );
           focus.shown = focus.on || focus.meter < 1;
           slow += ((focus.on ? 0.33 : 1) - slow) * Math.min(1, dt * 10);
-          acc += dt * slow;
+          if (hitStop > 0) hitStop -= dt;
+          else acc += dt * slow;
           const n = Math.min(12, Math.floor(acc / DT));
           acc -= n * DT;
           let act = inp.act;
@@ -348,6 +350,17 @@
             TO.Mission.act(m, act);
             events = events.concat(m.events);
             m.events = [];
+          }
+          // a heavy kill, a big slam or a shatter holds the world for a few frames
+          for (const e of events) {
+            if (e.t === "die" && /brute|shellback|nest|maw|crown/.test(e.kind))
+              hitStop = Math.max(
+                hitStop,
+                /maw|crown/.test(e.kind) ? 0.25 : 0.07,
+              );
+            else if (e.t === "slam" && e.n >= 3)
+              hitStop = Math.max(hitStop, 0.06);
+            else if (e.t === "od") hitStop = Math.max(hitStop, 0.1);
           }
           if (m.over) {
             state = "end";

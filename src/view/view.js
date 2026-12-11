@@ -173,6 +173,7 @@
     const camLook = new THREE.Vector3(256, 20, 256);
     let orbitA = 0;
     let fov = 62;
+    let fovKick = 0; // a punch of field of view on a pad, a turbo or a dash, easing back
     let lastP = null;
     let dustAcc = 0;
     let shotSide = 1;
@@ -428,6 +429,7 @@
             break;
           }
           case "pad": {
+            fovKick += 10;
             const pm = padsM[e.id];
             if (pm) pm.flash = 1;
             fx.ring(e.x, groundY(e.x, e.z) + 0.3, e.z, {
@@ -481,6 +483,7 @@
           case "mark":
             break;
           case "dash": {
+            fovKick += 6;
             // a streak of afterimages along the dash
             for (let k = 0; k < 4; k++)
               fx.glow(
@@ -919,6 +922,7 @@
             break;
           }
           case "turbo": {
+            fovKick += 4 + 3 * (e.tier || 1);
             const col = ["#ffffff", "#5ee6ff", "#ff8a3d", "#d07cff"][e.tier];
             const back = TO.Q.rot(c.q, [0, 0.2, -2.4]);
             fx.glow(c.p[0] + back[0], c.p[1] + back[1], c.p[2] + back[2], {
@@ -1315,6 +1319,8 @@
       const wantFov =
         60 + TO.clamp(speed / 40, 0, 1) * 12 + (c.boost > 0 ? 8 : 0);
       fov += (wantFov - fov) * (1 - Math.exp(-dt * 3));
+      fovKick *= Math.exp(-dt * 4);
+      fov = Math.min(95, fov + fovKick * dt * 8);
     }
     function cameraOrbit(m, dt) {
       // the title's flyover: a slow circle about the craft, high and wide
