@@ -11,7 +11,7 @@
   const TO = g.TO;
   const THREE = g.THREE;
   const MAX_ZONES = 32;
-  const MAX_POSTS = 8;
+  const MAX_POSTS = 10;
 
   // a little deterministic noise for the view's own variety
   const hash = (x, y) => {
@@ -478,7 +478,7 @@
     const sky = buildSky(sun);
     scene.add(ground, skirt, water, sky);
     land.dirty = null;
-    const KIND = { biter: 1, stinger: 2, brute: 3 };
+    const KIND = { biter: 1, leaper: 1, stinger: 2, furrow: 2, brute: 3, shellback: 3, maw: 3 };
     let flash = 0;
     return {
       ground,
@@ -513,10 +513,12 @@
         uniforms.uZoneN.value = n;
         const beat = m.beat.t / TO.Mission.BEAT;
         uniforms.uFill.value = m.beat.planted ? TO.clamp((beat - TO.Mission.PLANT) / (1 - TO.Mission.PLANT), 0, 1) : 0;
-        m.posts.forEach((p, i) => {
-          if (i < MAX_POSTS) uniforms.uPosts.value[i].set(p.x, p.z, TO.Mission.POST_R, p.lit ? 1 : 0);
-        });
-        uniforms.uPostN.value = Math.min(MAX_POSTS, m.posts.length);
+        let pn = 0;
+        for (const p of m.posts) {
+          if (pn >= MAX_POSTS || (p.kind !== 'post' && p.kind !== 'cache') || (p.kind === 'cache' && p.lit)) continue;
+          uniforms.uPosts.value[pn++].set(p.x, p.z, p.kind === 'cache' ? 6 : TO.Mission.POST_R + m.build.reach, p.lit ? 1 : 0);
+        }
+        uniforms.uPostN.value = pn;
       },
     };
   }

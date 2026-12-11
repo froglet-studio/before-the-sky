@@ -36,5 +36,24 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
   say(t1 >= 0.8, `${pilot} tier 1 winnable: ${Math.round(t1 * 100)}% (floor 80%, stretch 95%)${t1 >= 0.95 ? ' stretch met' : ''}`);
   say(t3 >= 0.3 && t3 <= 0.85, `${pilot} tier 3 not trivial: ${Math.round(t3 * 100)}% (floor 30–85%, stretch 50–70%)${t3 >= 0.5 && t3 <= 0.7 ? ' stretch met' : ''}`);
 }
+// the expedition: five legs (posts, salvage, hunt, posts, the Maw) with the autopilot taking the first card each haven
+const EXP = Math.max(4, Math.round(SEEDS / 2));
+for (const pilot of Object.keys(TO.Mission.PILOTS)) {
+  let won = 0;
+  for (let s = 1; s <= EXP; s++) {
+    const r = TO.Run.make({ pilot, seed: s });
+    while (!r.over) {
+      const m = TO.Mission.make(TO.Run.missionOpts(r));
+      const bot = TO.Bot.make();
+      let n = 0;
+      while (!m.over && n++ < 120 * 60 * 4) TO.Mission.step(m, TO.Bot.input(bot, m, DT), DT);
+      TO.Run.finish(r, m);
+      if (!r.over) TO.Run.choose(r, 0);
+    }
+    if (r.won) won++;
+  }
+  const w = won / EXP;
+  say(w >= 0.2 && w <= 0.85, `${pilot} expedition: ${Math.round(w * 100)}% won (floor 20–85%, stretch 35–65%)${w >= 0.35 && w <= 0.65 ? ' stretch met' : ''}`);
+}
 console.log(fails ? `${fails} game bars failed` : 'all game bars passed');
 process.exit(fails ? 1 : 0);

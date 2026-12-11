@@ -105,8 +105,8 @@
       L = TO.LandView.make(scene, land, sunDir);
       craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, TO.Mission.PILOTS[m.pilot].vehicle);
       scene.add(craftM);
-      m.posts.forEach(() => {
-        const p = TO.Models.post();
+      m.posts.forEach((goal) => {
+        const p = goal.kind === 'post' ? TO.Models.post() : goal.kind === 'cache' ? TO.Models.cache() : Object.assign(new THREE.Group(), { sync() {} });
         scene.add(p);
         postsM.push(p);
       });
@@ -152,7 +152,12 @@
           }
           case 'die': {
             const col = TO.Models.FOE_GLOW[e.kind] || '#ff7a24';
-            const big = e.kind === 'brute' || e.kind === 'nest';
+            const big = e.kind === 'brute' || e.kind === 'nest' || e.kind === 'shellback' || e.kind === 'maw';
+            if (e.kind === 'maw') {
+              fx.ring(e.x, e.y, e.z, { colour: '#ffd23a', r0: 2, r1: 70, life: 1.4 });
+              fx.glow(e.x, e.y + 8, e.z, { n: 300, speed: 30, colour: '#ffe27a', size: 1.2, life: 1.6, up: 1 });
+              shake = 1.4;
+            }
             fx.glow(e.x, e.y + 1, e.z, { n: big ? 140 : 70, speed: big ? 18 : 12, colour: col, size: big ? 0.9 : 0.6, life: 0.9, up: 0.9 });
             fx.glow(e.x, e.y + 1, e.z, { n: 30, speed: 6, colour: '#ffffff', size: 1.4, life: 0.25 });
             fx.dust(e.x, e.y + 0.5, e.z, { n: big ? 40 : 18, speed: big ? 7 : 4, colour: '#2a2230', size: big ? 4.5 : 3, life: 2.2, up: 0.8 });
@@ -162,7 +167,13 @@
           }
           case 'post': {
             const p = m.posts.find((x) => x.id === e.id) || m.posts.find((x) => x.lit);
-            if (p) {
+            if (p && e.kind === 'cache') {
+              const y = groundY(p.x, p.z);
+              fx.ring(p.x, y, p.z, { colour: '#ffc65a', r0: 1, r1: 12, life: 0.5 });
+              fx.glow(p.x, y + 1.5, p.z, { n: 60, speed: 9, colour: '#ffd27a', size: 0.6, life: 0.6, up: 1 });
+            } else if (p && (e.kind === 'boss' || e.kind === 'nest')) {
+              /* the fall is drawn by its 'die' */
+            } else if (p) {
               const y = groundY(p.x, p.z);
               fx.ring(p.x, y, p.z, { colour: '#ffc65a', r0: 2, r1: 40, life: 1.2 });
               fx.glow(p.x, y + 10, p.z, { n: 160, speed: 16, colour: '#ffd27a', size: 0.8, life: 1.3, up: 1 });

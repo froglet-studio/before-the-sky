@@ -15,7 +15,7 @@ require('fs').mkdirSync(out, { recursive: true });
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push('uncaught: ' + e.message));
-  await page.addInitScript((o) => localStorage.setItem('overland_opts', JSON.stringify(o)), { tier: 1, pilot, seed: 4 });
+  await page.addInitScript((o) => localStorage.setItem('overland_opts', JSON.stringify(o)), { tier: process.env.KIND ? 3 : 1, pilot, seed: 4, kind: process.env.KIND });
   await page.goto('http://localhost:5183/');
   await page.waitForTimeout(2500);
   await page.click('[data-go="pilots"]');
@@ -23,6 +23,26 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(500);
   await page.click('[data-go="go"]');
   await page.waitForTimeout(4500);
+  if (process.env.KIND) {
+    // look at the mission's goal: the craft 45 m from the first goal (the Maw for a boss), facing it
+    await page.evaluate(() => {
+      const m = window.TO_GAME.m;
+      const g = m.posts.find((p) => p.kind === 'boss') || m.posts[0];
+      const c = m.craft;
+      const x = g.x - 45;
+      c.p = [x, m.land.h(x, g.z) + 1.5, g.z];
+      c.v = [0, 0, 0];
+      c.q = [0, Math.sin(Math.PI / 4), 0, Math.cos(Math.PI / 4)];
+    });
+    for (let i = 0; i < 4; i++) {
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: path.join(out, `goal-${i}.png`) });
+    }
+    console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no console errors');
+    await browser.close();
+    srv.kill();
+    return;
+  }
   // a ring of foes ahead, and every die we need
   await page.evaluate(() => {
     const m = window.TO_GAME.m;

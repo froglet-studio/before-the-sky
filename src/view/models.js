@@ -11,7 +11,7 @@
   const TO = g.TO;
   const THREE = g.THREE;
   const EL = { M: '#e0533d', C: '#f2c14e', S: '#5ec8d8', T: '#b07cf0', O: '#eef3f8' };
-  const FOE_GLOW = { biter: '#ff7a24', stinger: '#ff3ddc', brute: '#ff2a3a', nest: '#c8ff3a' };
+  const FOE_GLOW = { biter: '#ff7a24', stinger: '#ff3ddc', brute: '#ff2a3a', nest: '#c8ff3a', leaper: '#7dff6a', shellback: '#ff9a3a', maw: '#ffd23a' };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const shadow = (obj) => {
@@ -308,7 +308,7 @@
     const glow = std({ color: '#ffffff', emissive: col, emissiveIntensity: 3 });
     const vein = std({ color: '#2a1020', emissive: col, emissiveIntensity: 1.1, roughness: 0.5 });
     const legs = [];
-    if (type === 'biter') {
+    if (type === 'biter' || type === 'leaper') {
       const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 1), shell);
       b.scale.set(1.0, 0.55, 1.35);
       b.position.y = 0.8;
@@ -364,7 +364,7 @@
         legs.push({ wing: w, s });
       }
       eyes(body, glow, 2, 0.5, 0.25, 1.15, 0.12);
-    } else if (type === 'brute') {
+    } else if (type === 'brute' || type === 'shellback' || type === 'maw') {
       const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), shell);
       b.scale.set(1.25, 1.0, 1.15);
       b.position.y = 2.0;
@@ -391,6 +391,45 @@
         legs.push({ arm, s });
       }
       eyes(body, glow, 2, 0.6, 2.05, 2.35, 0.13);
+      if (type === 'shellback') {
+        // a low, ribbed dome of armour over the back
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: '#3a2b22', metalness: 0.6, roughness: 0.3 }));
+        dome.scale.set(1.05, 0.75, 1.2);
+        dome.position.y = 1.7;
+        body.add(dome);
+        for (let i = 0; i < 4; i++) {
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(2.0 - i * 0.35, 0.07, 6, 24, Math.PI), glow);
+          rib.position.y = 1.75;
+          rib.rotation.y = Math.PI / 2;
+          rib.scale.set(1, 0.75 + i * 0.05, 1.2);
+          body.add(rib);
+        }
+      }
+      if (type === 'maw') {
+        // the boss: a brute grown huge, with a burning crown and a jaw that glows from within
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.3, 2.2, 5), glow);
+          sp.position.set(Math.cos(a) * 1.2, 3.9, Math.sin(a) * 1.0);
+          sp.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+          body.add(sp);
+        }
+        // an open maw: a burning ring of teeth about a dark throat
+        const jaw = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 8, 20), glow);
+        jaw.position.set(0, 1.45, 2.35);
+        body.add(jaw);
+        const throat = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ color: '#120008' }));
+        throat.position.set(0, 1.45, 2.34);
+        body.add(throat);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 4), glow);
+          tooth.position.set(Math.cos(a) * 0.45, 1.45 + Math.sin(a) * 0.45, 2.4);
+          tooth.rotation.z = a + Math.PI / 2;
+          body.add(tooth);
+        }
+        body.scale.setScalar(2.6);
+      }
     } else {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
@@ -421,10 +460,10 @@
     }
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(type === 'brute' ? 3.4 : type === 'nest' ? 3.6 : 2.0, 0),
+      new THREE.IcosahedronGeometry(type === 'maw' ? 9 : type === 'brute' || type === 'shellback' ? 3.4 : type === 'nest' ? 3.6 : 2.0, 0),
       new THREE.MeshBasicMaterial({ color: EL.T, wireframe: true, transparent: true, opacity: 0.8 })
     );
-    held.position.y = type === 'brute' ? 2 : 1;
+    held.position.y = type === 'maw' ? 5 : type === 'brute' || type === 'shellback' ? 2 : 1;
     held.visible = false;
     G.add(held);
     // a thin health bar that faces the camera
@@ -435,7 +474,8 @@
     barFg.position.z = 0.01;
     const bar = new THREE.Group();
     bar.add(barBg, barFg);
-    bar.position.y = type === 'brute' ? 4.6 : type === 'nest' ? 4.8 : type === 'stinger' ? 3.2 : 2.3;
+    bar.position.y = type === 'maw' ? 11.5 : type === 'brute' || type === 'shellback' ? 4.6 : type === 'nest' ? 4.8 : type === 'stinger' ? 3.2 : 2.3;
+    if (type === 'maw') bar.scale.set(4, 2, 1);
     bar.visible = false;
     G.add(bar);
     shadow(body);
@@ -455,7 +495,7 @@
       G.rotation.y = f.yaw;
       held.visible = !!f.still;
       if (f.still) held.rotation.y += dt * 0.6;
-      const flash = Math.max(0, 1 - (t - (f.hitView || -9)) * 6);
+      const flash = Math.max(0, 1 - (t - (f.hitView || -9)) * 6) * (type === 'maw' ? 0.18 : 0.6);
       shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
         if (L.leg) L.leg.rotation.x = Math.sin(phase * 2 + L.k * 2.1 + (L.s > 0 ? Math.PI : 0)) * 0.5 * Math.min(1, speed / 3);
@@ -467,7 +507,8 @@
           L.core.scale.set(s, s, s);
         }
       });
-      if (type === 'biter') body.position.y = Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
+      if (type === 'leaper') body.scale.set(0.8, 0.8, 1.1);
+    if (type === 'biter' || type === 'leaper') body.position.y = Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
       if (cam) {
         const d = cam.position.distanceTo(G.position);
         const s = TO.clamp(d / 30, 0.6, 7);
@@ -547,6 +588,35 @@
     return G;
   }
 
+  /** A cache of salvage: a crate under a turning ring of light; gone once taken. */
+  function cache() {
+    const G = new THREE.Group();
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.6), std({ color: '#6b5a44', metalness: 0.5, roughness: 0.45 }));
+    crate.position.y = 0.8;
+    crate.castShadow = true;
+    G.add(crate);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.18, 1.7), std({ color: '#ffffff', emissive: '#ffc65a', emissiveIntensity: 2.5 }));
+    band.position.y = 0.9;
+    G.add(band);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.06, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 2.4;
+    G.add(ring);
+    const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffc65a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    beacon.position.y = 3;
+    G.add(beacon);
+    G.sync = (p, t, dt, y) => {
+      G.visible = !p.lit;
+      G.position.set(p.x, y, p.z);
+      crate.rotation.y += dt * 0.8;
+      band.rotation.y = crate.rotation.y;
+      ring.position.y = 2.4 + Math.sin(t * 2 + p.id) * 0.4;
+      ring.rotation.z += dt * 1.5;
+      beacon.scale.setScalar(5 + Math.sin(t * 3 + p.id) * 0.8);
+    };
+    return G;
+  }
+
   /** A Fold rift: three rings of light turning on different axes about a dark heart. */
   function rift() {
     const g = new THREE.Group();
@@ -581,5 +651,5 @@
     return g;
   }
 
-  TO.Models = { craft, foe, post, rift, shell, EL, FOE_GLOW };
+  TO.Models = { craft, foe, post, cache, rift, shell, EL, FOE_GLOW };
 })(typeof window !== 'undefined' ? window : globalThis);

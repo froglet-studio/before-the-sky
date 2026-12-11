@@ -25,8 +25,10 @@
     b.cool = Math.max(0, b.cool - dt);
     if (c.flipped && Math.hypot(c.v[0], c.v[2]) < 3) return Object.assign(out, { act: 'right' });
 
-    const unlit = m.posts.filter((p) => !p.lit);
+    let unlit = m.posts.filter((p) => !p.lit);
     if (!unlit.length) return out;
+    // the boss last: its anchors first
+    if (unlit.some((p) => p.kind !== 'boss')) unlit = unlit.filter((p) => p.kind !== 'boss');
     // the post: the nearest, counting a turn as distance
     const cost = (p) => {
       const d = Math.hypot(p.x - c.p[0], p.z - c.p[2]);
@@ -37,7 +39,17 @@
     let tx = post.x;
     let tz = post.z;
     const dPost = Math.hypot(post.x - c.p[0], post.z - c.p[2]);
-    const near = dPost < M.POST_R + 4;
+    // a big foe is rammed from a run-up: too close, drive off to the side and come again
+    if (post.foe && post.kind === 'boss') {
+      if (dPost < 13 && !b.runup) b.runup = 2.6;
+      if (b.runup > 0) {
+        b.runup = Math.max(0, b.runup - dt);
+        tx = c.p[0] + (c.p[0] - post.x) * 3 + (post.z - c.p[2]) * 0.8;
+        tz = c.p[2] + (c.p[2] - post.z) * 3 - (post.x - c.p[0]) * 0.8;
+      }
+    }
+    const waits = post.kind === 'post'; // a post is lit at the downbeat; anything else is driven into
+    const near = waits && dPost < M.POST_R + 4;
 
     // a planted mark it stands in: find the nearest spot clear of every mark (inside the post's circle if near)
     const inMark = (x, z) => m.zones.some((zn) => Math.hypot(x - zn.x, z - zn.z) < zn.r + 2.5);
@@ -66,7 +78,7 @@
     const dist = Math.hypot(dx, dz);
     // steer around heavy foes (brutes, nests) that lie ahead: ramming them hurts the craft too
     for (const f of m.foes) {
-      if (!f.alive || (f.type !== 'brute' && f.type !== 'nest')) continue;
+      if (!f.alive || (f.type !== 'brute' && f.type !== 'nest' && f.type !== 'maw' && f.type !== 'shellback') || f.id === post.foe) continue;
       const fx = f.x - c.p[0];
       const fz = f.z - c.p[2];
       const fd = Math.hypot(fx, fz);
@@ -89,7 +101,7 @@
       // brake to arrive: slow for the turn, and for the stop if the downbeat is close
       const turnSlow = Math.abs(err) > 0.9 ? 0.25 : 1;
       out.throttle = speed > 30 * turnSlow + 6 ? -0.6 : 1;
-      if (dist < 30 && speed > 18 && !marked) out.throttle = -1;
+      if (waits && dist < 30 && speed > 18 && !marked) out.throttle = -1;
       if (Math.abs(err) > 1.4 && speed > 12) out.handbrake = true;
     }
 

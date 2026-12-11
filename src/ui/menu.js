@@ -148,7 +148,8 @@
       show(
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
-          <h2>Light ${m.posts.length} signal posts before nightfall</h2>
+          <h2>${m.kind === 'posts' ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === 'hunt' ? `Break ${m.posts.length} nests before nightfall` : m.kind === 'salvage' ? `Gather ${m.posts.length} caches before nightfall` : 'Bring down the Maw'}</h2>
+          ${m.kind !== 'posts' ? `<p class="brief-goal">${m.kind === 'hunt' ? 'Nests breed foes every few beats. Ram them, shoot them, slam them.' : m.kind === 'salvage' ? 'Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter.' : 'Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood.'}</p>` : ''}
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
             <li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>

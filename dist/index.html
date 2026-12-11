@@ -1397,6 +1397,47 @@ body.touch .hud-hint {
   background: radial-gradient(ellipse at center, rgba(14, 10, 26, 0.72), rgba(8, 6, 16, 0.9));
 }
 
+/* round 5: the boss bar */
+.boss-bar {
+  display: none;
+  position: absolute;
+  top: 132px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 70vw);
+  text-align: center;
+}
+.boss-name {
+  font-family: 'Cinzel', serif;
+  font-size: 18px;
+  color: #ffd23a;
+  text-shadow: 0 0 12px rgba(255, 180, 40, 0.6);
+  margin-bottom: 4px;
+}
+.boss-name span {
+  font-family: inherit;
+  font-size: 12px;
+  color: #e8e2f5;
+  text-shadow: none;
+  opacity: 0.85;
+}
+.boss-hp {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 210, 58, 0.5);
+  overflow: hidden;
+}
+.boss-hp i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #8a8aa0 0 10px, #b5b5c8 10px 20px);
+  transition: width 0.2s;
+}
+.boss-bar.open .boss-hp i {
+  background: linear-gradient(90deg, #ff6a2a, #ffd23a);
+}
+
 </style>
   </head>
   <body>
@@ -2182,9 +2223,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const BUILD = { ranks: { M: 1, C: 1, S: 1, T: 1 }, dice: { el: 1, omni: 0 }, gun: { dmg: 1, heat: 1 }, hull: 0, hops: 1, ram: 1, boost: 1, scrap: 0, reach: 0 };
 
   const TIERS = {
-    1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger'] },
-    2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'stinger', 'brute'] },
-    3: { posts: 6, clock: 22, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'biter', 'stinger', 'stinger', 'brute'] },
+    1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger', 'leaper'] },
+    2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'leaper', 'brute', 'shellback'] },
+    3: { posts: 6, clock: 22, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'leaper', 'stinger', 'stinger', 'brute', 'shellback'] },
   };
 
   const FOES = {
@@ -2192,6 +2233,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     stinger: { hp: 6, speed: 11, r: 1.3, reach: 70, zone: 7, dmg: 4, name: 'Stinger', keep: 42 },
     brute: { hp: 16, speed: 8, r: 2.4, reach: 30, zone: 12, dmg: 5, name: 'Brute' },
     nest: { hp: 18, speed: 0, r: 3.2, reach: 0, zone: 0, dmg: 0, name: 'Nest' },
+    // marks far down the road ahead of the craft: driving straight on is what it punishes
+    leaper: { hp: 4, speed: 18, r: 1.1, reach: 45, zone: 4.5, dmg: 3, name: 'Leaper', lead: 2.0 },
+    // armoured: guns barely scratch it, so it wants a ram, a slam or a cast
+    shellback: { hp: 14, speed: 7, r: 2.0, reach: 28, zone: 7, dmg: 4, name: 'Shellback', armour: 0.35 },
+    // the boss: shielded by every unlit anchor post; stomps and furrows, and calls its brood
+    maw: { hp: 80, speed: 6.5, r: 6, reach: 95, zone: 13, dmg: 5, name: 'The Maw', heavy: true, leash: 45 },
+  };
+
+  /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
+     'post' lights when the craft is inside its ring at a downbeat; 'cache' is taken by driving through it;
+     'nest' and 'boss' are foes, done when they fall. */
+  const KINDS = {
+    posts: { goal: 'Light every signal post before nightfall.', label: 'Signal posts', won: 'Every signal post is lit. The way across is open.' },
+    hunt: { goal: 'Break every nest before nightfall.', label: 'Nests', won: 'Every nest is broken. The hills are quiet.' },
+    salvage: { goal: 'Gather every cache of salvage before nightfall.', label: 'Salvage', won: 'Every cache is aboard.' },
+    boss: { goal: 'Light the anchors to break its shield, then bring down the Maw.', label: 'The Maw', won: 'The Maw is down. The Tumult is crossed.' },
   };
 
   /* The four casts. Each costs one etherion of its element; Omni pays for any. A cast's rank (1–3) grows on
@@ -2252,11 +2309,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       rngs: { place: seed * 31 + 7, dice: seed * 17 + 3, foes: seed * 13 + 11 },
       land,
       beat: { n: 0, t: 0, planted: false },
-      clock: TIERS[tier].clock,
+      clock: TIERS[tier].clock - (o.kind === 'salvage' ? 3 : 0) + (o.kind === 'boss' ? 6 : 0),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
       maxHull,
       build,
       hopsPerBeat: build.hops,
+      kind: KINDS[o.kind] ? o.kind : 'posts',
       leg: o.leg == null ? null : o.leg,
       legName: o.legName || null,
       boss: !!o.boss,
@@ -2283,11 +2341,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       flipT: 0,
       focus: false,
     };
-    placePosts(m);
+    const T = TIERS[tier];
+    if (m.kind === 'posts') placePosts(m, T.posts, 'post', 110);
+    else if (m.kind === 'salvage') placePosts(m, T.posts + 3, 'cache', 75);
+    else placePosts(m, m.kind === 'boss' ? 3 : T.nests + 1, 'mark', 100); // where the nests or the anchors stand
     const start = startPoint(m);
     const yaw = Math.atan2(m.posts[0].x - start[0], m.posts[0].z - start[1]);
     m.craft = TO.Craft.make(TO.Craft.VEHICLES[P.vehicle] || {}, [start[0], land.h(start[0], start[1]) + 1.6, start[1]], yaw);
-    placeFoes(m);
+    if (m.kind === 'hunt') {
+      // each goal is a nest; there are no other nests
+      m.posts.forEach((p) => {
+        const n = addFoe(m, 'nest', p.x, p.z);
+        n.spawn = p.id % T.every;
+        Object.assign(p, { kind: 'nest', foe: n.id });
+      });
+      placeFoes(m, { guards: 1, nests: 0 });
+    } else if (m.kind === 'boss') {
+      m.posts.forEach((p) => (p.kind = 'post'));
+      const cx = m.posts.reduce((a, p) => a + p.x, 0) / m.posts.length;
+      const cz = m.posts.reduce((a, p) => a + p.z, 0) / m.posts.length;
+      const maw = addFoe(m, 'maw', cx, cz);
+      maw.home = [cx, cz];
+      m.posts.push({ id: m.posts.length, kind: 'boss', foe: maw.id, x: cx, z: cz, lit: false });
+      placeFoes(m, { guards: 1, nests: 2 });
+    } else placeFoes(m);
     beatBegin(m);
     return m;
   }
@@ -2295,18 +2372,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const rand = (m, k) => draw(m, k || 'place');
   const dry = (m, x, z) => m.land.h(x, z) > m.land.water + 1.2;
 
-  function placePosts(m) {
-    const T = TIERS[m.tier];
+  function placePosts(m, count, kind, spacing) {
     let tries = 0;
-    while (m.posts.length < T.posts && tries++ < 4000) {
+    while (m.posts.length < count && tries++ < 4000) {
       const x = 70 + rand(m) * 372;
       const z = 70 + rand(m) * 372;
       if (!dry(m, x, z)) continue;
-      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 110)) continue;
+      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < spacing - tries * 0.01)) continue;
       // a post stands on fairly level ground
       const n = m.land.normal(x, z);
       if (n[1] < 0.9) continue;
-      m.posts.push({ id: m.posts.length, x, z, lit: false });
+      m.posts.push({ id: m.posts.length, kind, x, z, lit: false });
     }
   }
   /** The start: the dry, level spot farthest from the middle of the posts, so the run crosses the country. */
@@ -2334,10 +2410,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.foes.push(f);
     return f;
   }
-  function placeFoes(m) {
-    const T = TIERS[m.tier];
-    // guards at each post, and nests between them
+  function placeFoes(m, o) {
+    const T = Object.assign({}, TIERS[m.tier], o || {});
+    // guards at each goal, and nests between them
     m.posts.forEach((p, i) => {
+      if (p.kind === 'boss') return;
       for (let k = 0; k < T.guards; k++) {
         const a = rand(m, 'foes') * Math.PI * 2;
         addFoe(m, T.kinds[(i + k) % T.kinds.length], p.x + Math.cos(a) * 22, p.z + Math.sin(a) * 22);
@@ -2411,6 +2488,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const T = TIERS[m.tier];
     const alive = m.foes.filter((f) => f.alive && f.type !== 'nest').length;
     m.foes.forEach((n) => {
+      if (n.alive && n.type === 'maw' && m.beat.n % 3 === 0 && alive < T.cap) {
+        for (let k = 0; k < 2; k++) {
+          const a = draw(m, 'foes') * Math.PI * 2;
+          addFoe(m, k ? 'leaper' : 'biter', n.x + Math.cos(a) * 9, n.z + Math.sin(a) * 9);
+        }
+        emit(m, { t: 'spawn', x: n.x, z: n.z, boss: true });
+      }
       if (!n.alive || n.type !== 'nest') return;
       n.spawn = (n.spawn + 1) % T.every;
       if (n.spawn || alive >= T.cap) return;
@@ -2428,12 +2512,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const dist = Math.hypot(c.p[0] - f.x, c.p[2] - f.z);
     if (f.still || !d.zone || dist > d.reach) return;
     if (f.type === 'brute') return addZone(m, f, f.x, f.z, true);
-    const lead = f.type === 'stinger' ? 1.2 : 0.6;
+    if (f.type === 'maw') {
+      if (m.beat.n % 3 === 0) {
+        // a furrow: a line of marks from the Maw through where the craft is going
+        const tx = c.p[0] + c.v[0] * 0.8 - f.x;
+        const tz = c.p[2] + c.v[2] * 0.8 - f.z;
+        const l = Math.hypot(tx, tz) || 1;
+        for (let k = 0; k < 8; k++) {
+          const d = 10 + k * 9.5;
+          addZone(m, f, f.x + (tx / l) * d, f.z + (tz / l) * d, false, 5, 5, 'furrow');
+        }
+        return;
+      }
+      return addZone(m, f, c.p[0] + c.v[0] * 0.8, c.p[2] + c.v[2] * 0.8, false);
+    }
+    const lead = d.lead || (f.type === 'stinger' ? 1.2 : 0.6);
     addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, false);
   }
-  function addZone(m, f, x, z, follows) {
+  function addZone(m, f, x, z, follows, r, dmg, kind) {
     const d = FOES[f.type];
-    const zn = { id: ++m.uid, by: f.id, kind: f.type, x, z, r: d.zone, dmg: d.dmg, follows: !!follows, planted: false };
+    const zn = { id: ++m.uid, by: f.id, kind: kind || f.type, x, z, r: r || d.zone, dmg: dmg || d.dmg, follows: !!follows, planted: false };
     m.zones.push(zn);
     f.plan = zn.id;
     emit(m, { t: 'mark', id: zn.id, kind: f.type });
@@ -2456,7 +2554,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (zn.kind === 'stinger') {
         TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: 4.5, h: 1.6, dur: 0.25 });
       }
-      if (zn.kind === 'brute') {
+      if (zn.kind === 'maw' || zn.kind === 'furrow') TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: zn.r * 0.45, h: zn.kind === 'maw' ? 2.2 : 1.2, dur: 0.25 });
+      if (zn.kind === 'brute' || zn.kind === 'maw') {
         TO.Land.cast(m.land, { kind: 'bump', x: zn.x, z: zn.z, r: 5, h: 1.8, dur: 0.3 });
         if (inside && !airborne) {
           const dx = c.p[0] - zn.x;
@@ -2488,16 +2587,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     });
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
-      if (p.lit) continue;
+      if (p.lit || p.kind !== 'post') continue;
       if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R + m.build.reach) {
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
         emit(m, { t: 'post', id: p.id, x: p.x, z: p.z });
       }
     }
-    if (m.posts.every((p) => p.lit)) return end(m, true, 'Every signal post is lit. The way across is open.');
+    if (m.posts.every((p) => p.lit)) return end(m, true, KINDS[m.kind].won);
     m.clock--;
-    if (m.clock <= 0) end(m, false, 'Night fell before the posts were lit.');
+    if (m.clock <= 0) end(m, false, m.kind === 'boss' ? 'Night fell with the Maw still standing.' : m.kind === 'hunt' ? 'Night fell before the nests were broken.' : m.kind === 'salvage' ? 'Night fell before the salvage was gathered.' : 'Night fell before the posts were lit.');
   }
 
   function hurtCraft(m, n, by) {
@@ -2509,6 +2608,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   function hurtFoe(m, f, n, how) {
     if (!f.alive) return;
+    const d = FOES[f.type];
+    if (d.armour && how === 'gun') n *= d.armour;
+    if (f.type === 'maw') n /= 1 + m.posts.filter((p) => p.kind === 'post' && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
     f.hit = m.t;
     emit(m, { t: 'hit', id: f.id, n, how, x: f.x, y: f.y, z: f.z });
@@ -2602,7 +2704,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       c.p[2] += Math.cos(yaw) * d;
       c.p[1] = Math.max(c.p[1], m.land.h(c.p[0], c.p[2]) + 1.2);
       m.foes.forEach((f) => {
-        if (!f.alive || f.type === 'nest') return;
+        if (!f.alive || f.type === 'nest' || f.type === 'maw') return;
         const dx = f.x - c.p[0];
         const dz = f.z - c.p[2];
         const dd = Math.hypot(dx, dz);
@@ -2657,8 +2759,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         } else if (dist < d.keep + 6) want = 2;
       }
       if (dist > 150) want *= 0.35; // far from the craft a foe idles near its post
+      if (d.leash && f.home) {
+        // the Maw keeps to its ground: it follows the craft only so far from home
+        const hx = f.home[0] - f.x;
+        const hz = f.home[1] - f.z;
+        const hd = Math.hypot(hx, hz);
+        if (hd > d.leash) {
+          tx = hx / hd;
+          tz = hz / hd;
+        }
+      }
       // a Fold rift drags foes near it toward its heart
-      for (const r of m.rifts) {
+      for (const r of f.type === 'maw' ? [] : m.rifts) {
         const rx = r.x - f.x;
         const rz = r.z - f.z;
         const rd = Math.hypot(rx, rz);
@@ -2729,17 +2841,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       // the craft loses some speed into the foe; a heavy one stops it harder
-      const heavy = f.type === 'brute' || f.type === 'nest';
+      const heavy = f.type === 'brute' || f.type === 'nest' || f.type === 'maw' || f.type === 'shellback';
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);
-      if (f.alive && f.type !== 'nest') {
+      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
         f.vx += nx * closing * 0.8;
         f.vz += nz * closing * 0.8;
         f.x += nx * 2;
         f.z += nz * 2;
       }
-      if (heavy && f.alive && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
+      if (heavy && f.alive && f.type !== 'maw' && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
     }
   }
 
@@ -2755,6 +2867,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
     return best;
+  }
+
+  /* ── goals that are not posts: caches taken by touch, nests and the boss done when they fall ── */
+  function goals(m) {
+    const c = m.craft;
+    for (const p of m.posts) {
+      if (p.lit) continue;
+      if (p.kind === 'cache') {
+        if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < 6 + m.build.reach * 0.5) {
+          p.lit = true;
+          m.hull = Math.min(m.maxHull, m.hull + 1);
+          mint(m, 'A', 'salvage');
+          emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: 'cache' });
+        }
+      } else if (p.foe) {
+        const f = m.foes.find((x) => x.id === p.foe);
+        if (f) {
+          p.x = f.x;
+          p.z = f.z;
+        }
+        if (!f || !f.alive) {
+          p.lit = true;
+          emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: p.kind });
+        }
+      }
+    }
+    if (m.kind !== 'posts' && m.kind !== 'boss' && m.posts.every((p) => p.lit)) end(m, true, KINDS[m.kind].won);
+    if (m.kind === 'boss' && m.posts.every((p) => p.lit)) end(m, true, KINDS.boss.won);
   }
 
   /* ── the gun: fires by itself at the best foe in its cone ── */
@@ -2851,7 +2991,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (d > r) continue;
       n++;
       hurtFoe(m, f, dmg * (f.still ? 2 : 1), 'slam');
-      if (f.alive && f.type !== 'nest') {
+      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
         f.vx += (dx / (d || 1)) * 14;
         f.vz += (dz / (d || 1)) * 14;
       }
@@ -2923,6 +3063,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     stepFoes(m, dt);
     collide(m);
     gun(m, dt);
+    goals(m);
+    if (m.over) return m;
     m.charged = Math.max(0, m.charged - dt);
     if (m.slam > 0 && m.craft.air === 0 && !m.trick) m.slam = Math.max(0, m.slam - dt);
     // the beat
@@ -2961,7 +3103,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, KINDS, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -2982,11 +3124,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   /* The legs. Each crosses a new country; the last is the Tumult itself. */
   const LEGS = [
-    { tier: 1, name: 'The Shallows' },
-    { tier: 2, name: 'Brute Country' },
-    { tier: 2, name: 'The Nesting Hills' },
-    { tier: 3, name: 'The Long Dark' },
-    { tier: 3, name: 'The Heart of the Tumult', boss: true },
+    { tier: 1, kind: 'posts', name: 'The Shallows' },
+    { tier: 2, kind: 'salvage', name: 'The Scrapfields' },
+    { tier: 2, kind: 'hunt', name: 'The Nesting Hills' },
+    { tier: 3, kind: 'posts', name: 'The Long Dark' },
+    { tier: 3, kind: 'boss', name: 'The Heart of the Tumult', boss: true },
   ];
 
   const baseBuild = () => ({
@@ -3044,7 +3186,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function missionOpts(run) {
     const L = LEGS[run.leg];
-    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, pilot: run.pilot, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
+    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, kind: L.kind, pilot: run.pilot, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
   }
 
   function finish(run, m) {
@@ -3125,8 +3267,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     b.cool = Math.max(0, b.cool - dt);
     if (c.flipped && Math.hypot(c.v[0], c.v[2]) < 3) return Object.assign(out, { act: 'right' });
 
-    const unlit = m.posts.filter((p) => !p.lit);
+    let unlit = m.posts.filter((p) => !p.lit);
     if (!unlit.length) return out;
+    // the boss last: its anchors first
+    if (unlit.some((p) => p.kind !== 'boss')) unlit = unlit.filter((p) => p.kind !== 'boss');
     // the post: the nearest, counting a turn as distance
     const cost = (p) => {
       const d = Math.hypot(p.x - c.p[0], p.z - c.p[2]);
@@ -3137,7 +3281,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let tx = post.x;
     let tz = post.z;
     const dPost = Math.hypot(post.x - c.p[0], post.z - c.p[2]);
-    const near = dPost < M.POST_R + 4;
+    // a big foe is rammed from a run-up: too close, drive off to the side and come again
+    if (post.foe && post.kind === 'boss') {
+      if (dPost < 13 && !b.runup) b.runup = 2.6;
+      if (b.runup > 0) {
+        b.runup = Math.max(0, b.runup - dt);
+        tx = c.p[0] + (c.p[0] - post.x) * 3 + (post.z - c.p[2]) * 0.8;
+        tz = c.p[2] + (c.p[2] - post.z) * 3 - (post.x - c.p[0]) * 0.8;
+      }
+    }
+    const waits = post.kind === 'post'; // a post is lit at the downbeat; anything else is driven into
+    const near = waits && dPost < M.POST_R + 4;
 
     // a planted mark it stands in: find the nearest spot clear of every mark (inside the post's circle if near)
     const inMark = (x, z) => m.zones.some((zn) => Math.hypot(x - zn.x, z - zn.z) < zn.r + 2.5);
@@ -3166,7 +3320,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const dist = Math.hypot(dx, dz);
     // steer around heavy foes (brutes, nests) that lie ahead: ramming them hurts the craft too
     for (const f of m.foes) {
-      if (!f.alive || (f.type !== 'brute' && f.type !== 'nest')) continue;
+      if (!f.alive || (f.type !== 'brute' && f.type !== 'nest' && f.type !== 'maw' && f.type !== 'shellback') || f.id === post.foe) continue;
       const fx = f.x - c.p[0];
       const fz = f.z - c.p[2];
       const fd = Math.hypot(fx, fz);
@@ -3189,7 +3343,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // brake to arrive: slow for the turn, and for the stop if the downbeat is close
       const turnSlow = Math.abs(err) > 0.9 ? 0.25 : 1;
       out.throttle = speed > 30 * turnSlow + 6 ? -0.6 : 1;
-      if (dist < 30 && speed > 18 && !marked) out.throttle = -1;
+      if (waits && dist < 30 && speed > 18 && !marked) out.throttle = -1;
       if (Math.abs(err) > 1.4 && speed > 12) out.handbrake = true;
     }
 
@@ -3250,7 +3404,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const TO = g.TO;
   const THREE = g.THREE;
   const MAX_ZONES = 32;
-  const MAX_POSTS = 8;
+  const MAX_POSTS = 10;
 
   // a little deterministic noise for the view's own variety
   const hash = (x, y) => {
@@ -3717,7 +3871,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const sky = buildSky(sun);
     scene.add(ground, skirt, water, sky);
     land.dirty = null;
-    const KIND = { biter: 1, stinger: 2, brute: 3 };
+    const KIND = { biter: 1, leaper: 1, stinger: 2, furrow: 2, brute: 3, shellback: 3, maw: 3 };
     let flash = 0;
     return {
       ground,
@@ -3752,10 +3906,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         uniforms.uZoneN.value = n;
         const beat = m.beat.t / TO.Mission.BEAT;
         uniforms.uFill.value = m.beat.planted ? TO.clamp((beat - TO.Mission.PLANT) / (1 - TO.Mission.PLANT), 0, 1) : 0;
-        m.posts.forEach((p, i) => {
-          if (i < MAX_POSTS) uniforms.uPosts.value[i].set(p.x, p.z, TO.Mission.POST_R, p.lit ? 1 : 0);
-        });
-        uniforms.uPostN.value = Math.min(MAX_POSTS, m.posts.length);
+        let pn = 0;
+        for (const p of m.posts) {
+          if (pn >= MAX_POSTS || (p.kind !== 'post' && p.kind !== 'cache') || (p.kind === 'cache' && p.lit)) continue;
+          uniforms.uPosts.value[pn++].set(p.x, p.z, p.kind === 'cache' ? 6 : TO.Mission.POST_R + m.build.reach, p.lit ? 1 : 0);
+        }
+        uniforms.uPostN.value = pn;
       },
     };
   }
@@ -3778,7 +3934,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const TO = g.TO;
   const THREE = g.THREE;
   const EL = { M: '#e0533d', C: '#f2c14e', S: '#5ec8d8', T: '#b07cf0', O: '#eef3f8' };
-  const FOE_GLOW = { biter: '#ff7a24', stinger: '#ff3ddc', brute: '#ff2a3a', nest: '#c8ff3a' };
+  const FOE_GLOW = { biter: '#ff7a24', stinger: '#ff3ddc', brute: '#ff2a3a', nest: '#c8ff3a', leaper: '#7dff6a', shellback: '#ff9a3a', maw: '#ffd23a' };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const shadow = (obj) => {
@@ -4075,7 +4231,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const glow = std({ color: '#ffffff', emissive: col, emissiveIntensity: 3 });
     const vein = std({ color: '#2a1020', emissive: col, emissiveIntensity: 1.1, roughness: 0.5 });
     const legs = [];
-    if (type === 'biter') {
+    if (type === 'biter' || type === 'leaper') {
       const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 1), shell);
       b.scale.set(1.0, 0.55, 1.35);
       b.position.y = 0.8;
@@ -4131,7 +4287,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         legs.push({ wing: w, s });
       }
       eyes(body, glow, 2, 0.5, 0.25, 1.15, 0.12);
-    } else if (type === 'brute') {
+    } else if (type === 'brute' || type === 'shellback' || type === 'maw') {
       const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), shell);
       b.scale.set(1.25, 1.0, 1.15);
       b.position.y = 2.0;
@@ -4158,6 +4314,45 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         legs.push({ arm, s });
       }
       eyes(body, glow, 2, 0.6, 2.05, 2.35, 0.13);
+      if (type === 'shellback') {
+        // a low, ribbed dome of armour over the back
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: '#3a2b22', metalness: 0.6, roughness: 0.3 }));
+        dome.scale.set(1.05, 0.75, 1.2);
+        dome.position.y = 1.7;
+        body.add(dome);
+        for (let i = 0; i < 4; i++) {
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(2.0 - i * 0.35, 0.07, 6, 24, Math.PI), glow);
+          rib.position.y = 1.75;
+          rib.rotation.y = Math.PI / 2;
+          rib.scale.set(1, 0.75 + i * 0.05, 1.2);
+          body.add(rib);
+        }
+      }
+      if (type === 'maw') {
+        // the boss: a brute grown huge, with a burning crown and a jaw that glows from within
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.3, 2.2, 5), glow);
+          sp.position.set(Math.cos(a) * 1.2, 3.9, Math.sin(a) * 1.0);
+          sp.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+          body.add(sp);
+        }
+        // an open maw: a burning ring of teeth about a dark throat
+        const jaw = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 8, 20), glow);
+        jaw.position.set(0, 1.45, 2.35);
+        body.add(jaw);
+        const throat = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ color: '#120008' }));
+        throat.position.set(0, 1.45, 2.34);
+        body.add(throat);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 4), glow);
+          tooth.position.set(Math.cos(a) * 0.45, 1.45 + Math.sin(a) * 0.45, 2.4);
+          tooth.rotation.z = a + Math.PI / 2;
+          body.add(tooth);
+        }
+        body.scale.setScalar(2.6);
+      }
     } else {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
@@ -4188,10 +4383,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(type === 'brute' ? 3.4 : type === 'nest' ? 3.6 : 2.0, 0),
+      new THREE.IcosahedronGeometry(type === 'maw' ? 9 : type === 'brute' || type === 'shellback' ? 3.4 : type === 'nest' ? 3.6 : 2.0, 0),
       new THREE.MeshBasicMaterial({ color: EL.T, wireframe: true, transparent: true, opacity: 0.8 })
     );
-    held.position.y = type === 'brute' ? 2 : 1;
+    held.position.y = type === 'maw' ? 5 : type === 'brute' || type === 'shellback' ? 2 : 1;
     held.visible = false;
     G.add(held);
     // a thin health bar that faces the camera
@@ -4202,7 +4397,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     barFg.position.z = 0.01;
     const bar = new THREE.Group();
     bar.add(barBg, barFg);
-    bar.position.y = type === 'brute' ? 4.6 : type === 'nest' ? 4.8 : type === 'stinger' ? 3.2 : 2.3;
+    bar.position.y = type === 'maw' ? 11.5 : type === 'brute' || type === 'shellback' ? 4.6 : type === 'nest' ? 4.8 : type === 'stinger' ? 3.2 : 2.3;
+    if (type === 'maw') bar.scale.set(4, 2, 1);
     bar.visible = false;
     G.add(bar);
     shadow(body);
@@ -4222,7 +4418,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       G.rotation.y = f.yaw;
       held.visible = !!f.still;
       if (f.still) held.rotation.y += dt * 0.6;
-      const flash = Math.max(0, 1 - (t - (f.hitView || -9)) * 6);
+      const flash = Math.max(0, 1 - (t - (f.hitView || -9)) * 6) * (type === 'maw' ? 0.18 : 0.6);
       shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
         if (L.leg) L.leg.rotation.x = Math.sin(phase * 2 + L.k * 2.1 + (L.s > 0 ? Math.PI : 0)) * 0.5 * Math.min(1, speed / 3);
@@ -4234,7 +4430,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           L.core.scale.set(s, s, s);
         }
       });
-      if (type === 'biter') body.position.y = Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
+      if (type === 'leaper') body.scale.set(0.8, 0.8, 1.1);
+    if (type === 'biter' || type === 'leaper') body.position.y = Math.abs(Math.sin(phase * 2)) * 0.12 * Math.min(1, speed / 3);
       if (cam) {
         const d = cam.position.distanceTo(G.position);
         const s = TO.clamp(d / 30, 0.6, 7);
@@ -4314,6 +4511,35 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return G;
   }
 
+  /** A cache of salvage: a crate under a turning ring of light; gone once taken. */
+  function cache() {
+    const G = new THREE.Group();
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.6), std({ color: '#6b5a44', metalness: 0.5, roughness: 0.45 }));
+    crate.position.y = 0.8;
+    crate.castShadow = true;
+    G.add(crate);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.18, 1.7), std({ color: '#ffffff', emissive: '#ffc65a', emissiveIntensity: 2.5 }));
+    band.position.y = 0.9;
+    G.add(band);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.06, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 2.4;
+    G.add(ring);
+    const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: '#ffc65a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    beacon.position.y = 3;
+    G.add(beacon);
+    G.sync = (p, t, dt, y) => {
+      G.visible = !p.lit;
+      G.position.set(p.x, y, p.z);
+      crate.rotation.y += dt * 0.8;
+      band.rotation.y = crate.rotation.y;
+      ring.position.y = 2.4 + Math.sin(t * 2 + p.id) * 0.4;
+      ring.rotation.z += dt * 1.5;
+      beacon.scale.setScalar(5 + Math.sin(t * 3 + p.id) * 0.8);
+    };
+    return G;
+  }
+
   /** A Fold rift: three rings of light turning on different axes about a dark heart. */
   function rift() {
     const g = new THREE.Group();
@@ -4348,7 +4574,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return g;
   }
 
-  TO.Models = { craft, foe, post, rift, shell, EL, FOE_GLOW };
+  TO.Models = { craft, foe, post, cache, rift, shell, EL, FOE_GLOW };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -4739,8 +4965,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       L = TO.LandView.make(scene, land, sunDir);
       craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, TO.Mission.PILOTS[m.pilot].vehicle);
       scene.add(craftM);
-      m.posts.forEach(() => {
-        const p = TO.Models.post();
+      m.posts.forEach((goal) => {
+        const p = goal.kind === 'post' ? TO.Models.post() : goal.kind === 'cache' ? TO.Models.cache() : Object.assign(new THREE.Group(), { sync() {} });
         scene.add(p);
         postsM.push(p);
       });
@@ -4786,7 +5012,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case 'die': {
             const col = TO.Models.FOE_GLOW[e.kind] || '#ff7a24';
-            const big = e.kind === 'brute' || e.kind === 'nest';
+            const big = e.kind === 'brute' || e.kind === 'nest' || e.kind === 'shellback' || e.kind === 'maw';
+            if (e.kind === 'maw') {
+              fx.ring(e.x, e.y, e.z, { colour: '#ffd23a', r0: 2, r1: 70, life: 1.4 });
+              fx.glow(e.x, e.y + 8, e.z, { n: 300, speed: 30, colour: '#ffe27a', size: 1.2, life: 1.6, up: 1 });
+              shake = 1.4;
+            }
             fx.glow(e.x, e.y + 1, e.z, { n: big ? 140 : 70, speed: big ? 18 : 12, colour: col, size: big ? 0.9 : 0.6, life: 0.9, up: 0.9 });
             fx.glow(e.x, e.y + 1, e.z, { n: 30, speed: 6, colour: '#ffffff', size: 1.4, life: 0.25 });
             fx.dust(e.x, e.y + 0.5, e.z, { n: big ? 40 : 18, speed: big ? 7 : 4, colour: '#2a2230', size: big ? 4.5 : 3, life: 2.2, up: 0.8 });
@@ -4796,7 +5027,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           case 'post': {
             const p = m.posts.find((x) => x.id === e.id) || m.posts.find((x) => x.lit);
-            if (p) {
+            if (p && e.kind === 'cache') {
+              const y = groundY(p.x, p.z);
+              fx.ring(p.x, y, p.z, { colour: '#ffc65a', r0: 1, r1: 12, life: 0.5 });
+              fx.glow(p.x, y + 1.5, p.z, { n: 60, speed: 9, colour: '#ffd27a', size: 0.6, life: 0.6, up: 1 });
+            } else if (p && (e.kind === 'boss' || e.kind === 'nest')) {
+              /* the fall is drawn by its 'die' */
+            } else if (p) {
               const y = groundY(p.x, p.z);
               fx.ring(p.x, y, p.z, { colour: '#ffc65a', r0: 2, r1: 40, life: 1.2 });
               fx.glow(p.x, y + 10, p.z, { n: 160, speed: 16, colour: '#ffd27a', size: 0.8, life: 1.3, up: 1 });
@@ -5708,6 +5945,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         </div>
         <canvas class="hud-mini" id="hMini" width="180" height="180"></canvas>
       </div>
+      <div class="boss-bar" id="hBoss"><div class="boss-name">The Maw <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
       <div class="hud-markers" id="hMarkers"></div>
       <div class="hud-banner" id="hBanner"><div class="b-main"></div><div class="b-sub"></div></div>
       <div class="hud-hint" id="hHint"></div>
@@ -5733,6 +5971,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const $ = (id) => root.querySelector('#' + id);
     const el = {
       gunName: $('hGunName'),
+      boss: $('hBoss'),
+      bossFill: $('hBossFill'),
+      shield: $('hShield'),
       heat: $('hHeat'),
       buffs: $('hBuffs'),
       posts: $('hPosts'),
@@ -5867,7 +6108,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const e of evs) {
         if (e.t === 'post') {
           const left = m.posts.filter((p) => !p.lit).length;
-          banner('POST LIT', left ? `${left} to go · hull +4` : 'every post burns', 'good');
+          if (e.kind === 'cache') banner('SALVAGE', left ? `${left} to go · +1 AP` : 'all aboard', 'good');
+          else if (e.kind === 'boss') banner('THE MAW FALLS', '', 'big good');
+          else if (e.kind !== 'nest') banner(m.kind === 'boss' ? 'ANCHOR LIT' : 'POST LIT', m.kind === 'boss' ? (left > 1 ? `the Maw's shield weakens · ${left - 1} to go` : 'the shield is down — bring it down') : left ? `${left} to go · hull +4` : 'every post burns', 'good');
         } else if (e.t === 'hurt') vig = Math.min(1, vig + 0.5 + e.n * 0.06);
         else if (e.t === 'dodge') banner('AIRBORNE', 'the mark passed under you', 'good');
         else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
@@ -5906,8 +6149,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         x.fill();
       }
       for (const p of m.posts) {
+        if (p.lit && (p.kind === 'cache' || p.kind === 'nest' || p.kind === 'boss')) continue;
         x.beginPath();
-        x.arc(p.x * k, p.z * k, 5, 0, Math.PI * 2);
+        x.arc(p.x * k, p.z * k, p.kind === 'boss' ? 8 : p.kind === 'cache' ? 3.5 : 5, 0, Math.PI * 2);
         x.fillStyle = p.lit ? '#ffc65a' : '#0b2a33';
         x.strokeStyle = p.lit ? '#fff3cc' : '#5ee6ff';
         x.lineWidth = 2;
@@ -5959,7 +6203,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (ps !== lastPosts) {
         lastPosts = ps;
         const lit = m.posts.filter((p) => p.lit).length;
-        el.posts.innerHTML = `<div class="posts-lbl">Signal posts</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
+        el.posts.innerHTML = `<div class="posts-lbl">${m.kind === 'boss' ? 'Anchors · The Maw' : TO.Mission.KINDS[m.kind].label}</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
       }
       // hull
       if (m.hull !== hullShown) {
@@ -5977,6 +6221,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const c = m.craft;
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
+      const maw = m.kind === 'boss' && m.foes.find((f) => f.type === 'maw');
+      el.boss.style.display = maw ? 'block' : 'none';
+      if (maw) {
+        el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
+        const sh = m.posts.filter((p) => p.kind === 'post' && !p.lit).length;
+        el.shield.textContent = sh ? `· shielded ×${sh + 1} — light the anchors` : '· shield down';
+        el.boss.classList.toggle('open', !sh);
+      }
       const g = m.gun;
       el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
       el.heat.classList.toggle('over', g.over > 0);
@@ -6217,7 +6469,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       show(
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
-          <h2>Light ${m.posts.length} signal posts before nightfall</h2>
+          <h2>${m.kind === 'posts' ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === 'hunt' ? `Break ${m.posts.length} nests before nightfall` : m.kind === 'salvage' ? `Gather ${m.posts.length} caches before nightfall` : 'Bring down the Maw'}</h2>
+          ${m.kind !== 'posts' ? `<p class="brief-goal">${m.kind === 'hunt' ? 'Nests breed foes every few beats. Ram them, shoot them, slam them.' : m.kind === 'salvage' ? 'Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter.' : 'Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood.'}</p>` : ''}
           <ol class="rules">
             <li><b>The beat.</b> Every 6 seconds the drum falls. You have ${m.clock} beats.</li>
             <li><b>Posts</b> light when you are inside their ring <i>at the downbeat</i>. Each heals your hull.</li>

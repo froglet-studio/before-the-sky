@@ -14,11 +14,11 @@
 
   /* The legs. Each crosses a new country; the last is the Tumult itself. */
   const LEGS = [
-    { tier: 1, name: 'The Shallows' },
-    { tier: 2, name: 'Brute Country' },
-    { tier: 2, name: 'The Nesting Hills' },
-    { tier: 3, name: 'The Long Dark' },
-    { tier: 3, name: 'The Heart of the Tumult', boss: true },
+    { tier: 1, kind: 'posts', name: 'The Shallows' },
+    { tier: 2, kind: 'salvage', name: 'The Scrapfields' },
+    { tier: 2, kind: 'hunt', name: 'The Nesting Hills' },
+    { tier: 3, kind: 'posts', name: 'The Long Dark' },
+    { tier: 3, kind: 'boss', name: 'The Heart of the Tumult', boss: true },
   ];
 
   const baseBuild = () => ({
@@ -76,7 +76,7 @@
 
   function missionOpts(run) {
     const L = LEGS[run.leg];
-    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, pilot: run.pilot, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
+    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, kind: L.kind, pilot: run.pilot, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
   }
 
   function finish(run, m) {

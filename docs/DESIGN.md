@@ -91,3 +91,11 @@ Never almost-real.
 - Five legs across rising country (tiers 1, 2, 2, 3, 3; the last is the boss leg). Hull carries over; the haven between legs mends half of the damage and offers three cards, one to take. The run is plain data in `src/sim/run.js`, saved to localStorage after every choice so an expedition can be continued.
 - Cards are general improvements, in Tumult's spirit: cast ranks (I–III), Awaken (a plain d20 in the roll becomes another element d8) and Omni Core (a plain d20 becomes an ethereal d12, two of every symbol), gun damage and cooling, plating, ram spikes, two hops a beat, afterburner, scrap magnet, beacon tuning. Cards of the pilot's own element are three times likelier.
 - Autopilot taking the first card each time (8 seeds): expedition won 50–100% depending on pilot, before the boss leg existed.
+
+## Round 5 (Dec 11): mission kinds, new foes, the Maw
+
+- Every mission keeps one list of goals (`m.posts`), each with a kind: `post` (lit at a downbeat), `cache` (taken by driving through), `nest` and `boss` (done when the foe falls). The expedition's legs now run posts → salvage → nest hunt → posts → the Maw.
+- Leaper: marks two seconds down the road ahead, so driving straight on is what it punishes. Shellback: armoured against guns (×0.35), so it wants a ram, a slam or a cast. Neither names a counter; several verbs beat each.
+- The Maw: 80 hp, leashed to its ground, stomps (a 13 m mark) and every third beat furrows a line of eight marks; calls two of its brood every third beat. Three anchor posts shield it: damage is divided by one plus the unlit anchors.
+- Bars: a fresh tier 3 build beats the Maw 25–50% of the time; the expedition bar (autopilot, first card every haven) is 20–85% won, and stands at 40–70%.
+- What died: a Maw that chased the craft across the map (it blocked the anchors and made the fight a chase: 0–12% won); a Maw at 150 hp (1 in 8); ramming the Maw costing hull (the bot ground itself down against it).

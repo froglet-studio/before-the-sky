@@ -28,9 +28,9 @@
   const BUILD = { ranks: { M: 1, C: 1, S: 1, T: 1 }, dice: { el: 1, omni: 0 }, gun: { dmg: 1, heat: 1 }, hull: 0, hops: 1, ram: 1, boost: 1, scrap: 0, reach: 0 };
 
   const TIERS = {
-    1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger'] },
-    2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'stinger', 'brute'] },
-    3: { posts: 6, clock: 22, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'biter', 'stinger', 'stinger', 'brute'] },
+    1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger', 'leaper'] },
+    2: { posts: 5, clock: 24, guards: 2, nests: 3, cap: 11, every: 2, kinds: ['biter', 'stinger', 'leaper', 'brute', 'shellback'] },
+    3: { posts: 6, clock: 22, guards: 3, nests: 4, cap: 16, every: 2, kinds: ['biter', 'leaper', 'stinger', 'stinger', 'brute', 'shellback'] },
   };
 
   const FOES = {
@@ -38,6 +38,22 @@
     stinger: { hp: 6, speed: 11, r: 1.3, reach: 70, zone: 7, dmg: 4, name: 'Stinger', keep: 42 },
     brute: { hp: 16, speed: 8, r: 2.4, reach: 30, zone: 12, dmg: 5, name: 'Brute' },
     nest: { hp: 18, speed: 0, r: 3.2, reach: 0, zone: 0, dmg: 0, name: 'Nest' },
+    // marks far down the road ahead of the craft: driving straight on is what it punishes
+    leaper: { hp: 4, speed: 18, r: 1.1, reach: 45, zone: 4.5, dmg: 3, name: 'Leaper', lead: 2.0 },
+    // armoured: guns barely scratch it, so it wants a ram, a slam or a cast
+    shellback: { hp: 14, speed: 7, r: 2.0, reach: 28, zone: 7, dmg: 4, name: 'Shellback', armour: 0.35 },
+    // the boss: shielded by every unlit anchor post; stomps and furrows, and calls its brood
+    maw: { hp: 80, speed: 6.5, r: 6, reach: 95, zone: 13, dmg: 5, name: 'The Maw', heavy: true, leash: 45 },
+  };
+
+  /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
+     'post' lights when the craft is inside its ring at a downbeat; 'cache' is taken by driving through it;
+     'nest' and 'boss' are foes, done when they fall. */
+  const KINDS = {
+    posts: { goal: 'Light every signal post before nightfall.', label: 'Signal posts', won: 'Every signal post is lit. The way across is open.' },
+    hunt: { goal: 'Break every nest before nightfall.', label: 'Nests', won: 'Every nest is broken. The hills are quiet.' },
+    salvage: { goal: 'Gather every cache of salvage before nightfall.', label: 'Salvage', won: 'Every cache is aboard.' },
+    boss: { goal: 'Light the anchors to break its shield, then bring down the Maw.', label: 'The Maw', won: 'The Maw is down. The Tumult is crossed.' },
   };
 
   /* The four casts. Each costs one etherion of its element; Omni pays for any. A cast's rank (1–3) grows on
@@ -98,11 +114,12 @@
       rngs: { place: seed * 31 + 7, dice: seed * 17 + 3, foes: seed * 13 + 11 },
       land,
       beat: { n: 0, t: 0, planted: false },
-      clock: TIERS[tier].clock,
+      clock: TIERS[tier].clock - (o.kind === 'salvage' ? 3 : 0) + (o.kind === 'boss' ? 6 : 0),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
       maxHull,
       build,
       hopsPerBeat: build.hops,
+      kind: KINDS[o.kind] ? o.kind : 'posts',
       leg: o.leg == null ? null : o.leg,
       legName: o.legName || null,
       boss: !!o.boss,
@@ -129,11 +146,30 @@
       flipT: 0,
       focus: false,
     };
-    placePosts(m);
+    const T = TIERS[tier];
+    if (m.kind === 'posts') placePosts(m, T.posts, 'post', 110);
+    else if (m.kind === 'salvage') placePosts(m, T.posts + 3, 'cache', 75);
+    else placePosts(m, m.kind === 'boss' ? 3 : T.nests + 1, 'mark', 100); // where the nests or the anchors stand
     const start = startPoint(m);
     const yaw = Math.atan2(m.posts[0].x - start[0], m.posts[0].z - start[1]);
     m.craft = TO.Craft.make(TO.Craft.VEHICLES[P.vehicle] || {}, [start[0], land.h(start[0], start[1]) + 1.6, start[1]], yaw);
-    placeFoes(m);
+    if (m.kind === 'hunt') {
+      // each goal is a nest; there are no other nests
+      m.posts.forEach((p) => {
+        const n = addFoe(m, 'nest', p.x, p.z);
+        n.spawn = p.id % T.every;
+        Object.assign(p, { kind: 'nest', foe: n.id });
+      });
+      placeFoes(m, { guards: 1, nests: 0 });
+    } else if (m.kind === 'boss') {
+      m.posts.forEach((p) => (p.kind = 'post'));
+      const cx = m.posts.reduce((a, p) => a + p.x, 0) / m.posts.length;
+      const cz = m.posts.reduce((a, p) => a + p.z, 0) / m.posts.length;
+      const maw = addFoe(m, 'maw', cx, cz);
+      maw.home = [cx, cz];
+      m.posts.push({ id: m.posts.length, kind: 'boss', foe: maw.id, x: cx, z: cz, lit: false });
+      placeFoes(m, { guards: 1, nests: 2 });
+    } else placeFoes(m);
     beatBegin(m);
     return m;
   }
@@ -141,18 +177,17 @@
   const rand = (m, k) => draw(m, k || 'place');
   const dry = (m, x, z) => m.land.h(x, z) > m.land.water + 1.2;
 
-  function placePosts(m) {
-    const T = TIERS[m.tier];
+  function placePosts(m, count, kind, spacing) {
     let tries = 0;
-    while (m.posts.length < T.posts && tries++ < 4000) {
+    while (m.posts.length < count && tries++ < 4000) {
       const x = 70 + rand(m) * 372;
       const z = 70 + rand(m) * 372;
       if (!dry(m, x, z)) continue;
-      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 110)) continue;
+      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < spacing - tries * 0.01)) continue;
       // a post stands on fairly level ground
       const n = m.land.normal(x, z);
       if (n[1] < 0.9) continue;
-      m.posts.push({ id: m.posts.length, x, z, lit: false });
+      m.posts.push({ id: m.posts.length, kind, x, z, lit: false });
     }
   }
   /** The start: the dry, level spot farthest from the middle of the posts, so the run crosses the country. */
@@ -180,10 +215,11 @@
     m.foes.push(f);
     return f;
   }
-  function placeFoes(m) {
-    const T = TIERS[m.tier];
-    // guards at each post, and nests between them
+  function placeFoes(m, o) {
+    const T = Object.assign({}, TIERS[m.tier], o || {});
+    // guards at each goal, and nests between them
     m.posts.forEach((p, i) => {
+      if (p.kind === 'boss') return;
       for (let k = 0; k < T.guards; k++) {
         const a = rand(m, 'foes') * Math.PI * 2;
         addFoe(m, T.kinds[(i + k) % T.kinds.length], p.x + Math.cos(a) * 22, p.z + Math.sin(a) * 22);
@@ -257,6 +293,13 @@
     const T = TIERS[m.tier];
     const alive = m.foes.filter((f) => f.alive && f.type !== 'nest').length;
     m.foes.forEach((n) => {
+      if (n.alive && n.type === 'maw' && m.beat.n % 3 === 0 && alive < T.cap) {
+        for (let k = 0; k < 2; k++) {
+          const a = draw(m, 'foes') * Math.PI * 2;
+          addFoe(m, k ? 'leaper' : 'biter', n.x + Math.cos(a) * 9, n.z + Math.sin(a) * 9);
+        }
+        emit(m, { t: 'spawn', x: n.x, z: n.z, boss: true });
+      }
       if (!n.alive || n.type !== 'nest') return;
       n.spawn = (n.spawn + 1) % T.every;
       if (n.spawn || alive >= T.cap) return;
@@ -274,12 +317,26 @@
     const dist = Math.hypot(c.p[0] - f.x, c.p[2] - f.z);
     if (f.still || !d.zone || dist > d.reach) return;
     if (f.type === 'brute') return addZone(m, f, f.x, f.z, true);
-    const lead = f.type === 'stinger' ? 1.2 : 0.6;
+    if (f.type === 'maw') {
+      if (m.beat.n % 3 === 0) {
+        // a furrow: a line of marks from the Maw through where the craft is going
+        const tx = c.p[0] + c.v[0] * 0.8 - f.x;
+        const tz = c.p[2] + c.v[2] * 0.8 - f.z;
+        const l = Math.hypot(tx, tz) || 1;
+        for (let k = 0; k < 8; k++) {
+          const d = 10 + k * 9.5;
+          addZone(m, f, f.x + (tx / l) * d, f.z + (tz / l) * d, false, 5, 5, 'furrow');
+        }
+        return;
+      }
+      return addZone(m, f, c.p[0] + c.v[0] * 0.8, c.p[2] + c.v[2] * 0.8, false);
+    }
+    const lead = d.lead || (f.type === 'stinger' ? 1.2 : 0.6);
     addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, false);
   }
-  function addZone(m, f, x, z, follows) {
+  function addZone(m, f, x, z, follows, r, dmg, kind) {
     const d = FOES[f.type];
-    const zn = { id: ++m.uid, by: f.id, kind: f.type, x, z, r: d.zone, dmg: d.dmg, follows: !!follows, planted: false };
+    const zn = { id: ++m.uid, by: f.id, kind: kind || f.type, x, z, r: r || d.zone, dmg: dmg || d.dmg, follows: !!follows, planted: false };
     m.zones.push(zn);
     f.plan = zn.id;
     emit(m, { t: 'mark', id: zn.id, kind: f.type });
@@ -302,7 +359,8 @@
       if (zn.kind === 'stinger') {
         TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: 4.5, h: 1.6, dur: 0.25 });
       }
-      if (zn.kind === 'brute') {
+      if (zn.kind === 'maw' || zn.kind === 'furrow') TO.Land.cast(m.land, { kind: 'crater', x: zn.x, z: zn.z, r: zn.r * 0.45, h: zn.kind === 'maw' ? 2.2 : 1.2, dur: 0.25 });
+      if (zn.kind === 'brute' || zn.kind === 'maw') {
         TO.Land.cast(m.land, { kind: 'bump', x: zn.x, z: zn.z, r: 5, h: 1.8, dur: 0.3 });
         if (inside && !airborne) {
           const dx = c.p[0] - zn.x;
@@ -334,16 +392,16 @@
     });
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
-      if (p.lit) continue;
+      if (p.lit || p.kind !== 'post') continue;
       if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R + m.build.reach) {
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
         emit(m, { t: 'post', id: p.id, x: p.x, z: p.z });
       }
     }
-    if (m.posts.every((p) => p.lit)) return end(m, true, 'Every signal post is lit. The way across is open.');
+    if (m.posts.every((p) => p.lit)) return end(m, true, KINDS[m.kind].won);
     m.clock--;
-    if (m.clock <= 0) end(m, false, 'Night fell before the posts were lit.');
+    if (m.clock <= 0) end(m, false, m.kind === 'boss' ? 'Night fell with the Maw still standing.' : m.kind === 'hunt' ? 'Night fell before the nests were broken.' : m.kind === 'salvage' ? 'Night fell before the salvage was gathered.' : 'Night fell before the posts were lit.');
   }
 
   function hurtCraft(m, n, by) {
@@ -355,6 +413,9 @@
   }
   function hurtFoe(m, f, n, how) {
     if (!f.alive) return;
+    const d = FOES[f.type];
+    if (d.armour && how === 'gun') n *= d.armour;
+    if (f.type === 'maw') n /= 1 + m.posts.filter((p) => p.kind === 'post' && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
     f.hit = m.t;
     emit(m, { t: 'hit', id: f.id, n, how, x: f.x, y: f.y, z: f.z });
@@ -448,7 +509,7 @@
       c.p[2] += Math.cos(yaw) * d;
       c.p[1] = Math.max(c.p[1], m.land.h(c.p[0], c.p[2]) + 1.2);
       m.foes.forEach((f) => {
-        if (!f.alive || f.type === 'nest') return;
+        if (!f.alive || f.type === 'nest' || f.type === 'maw') return;
         const dx = f.x - c.p[0];
         const dz = f.z - c.p[2];
         const dd = Math.hypot(dx, dz);
@@ -503,8 +564,18 @@
         } else if (dist < d.keep + 6) want = 2;
       }
       if (dist > 150) want *= 0.35; // far from the craft a foe idles near its post
+      if (d.leash && f.home) {
+        // the Maw keeps to its ground: it follows the craft only so far from home
+        const hx = f.home[0] - f.x;
+        const hz = f.home[1] - f.z;
+        const hd = Math.hypot(hx, hz);
+        if (hd > d.leash) {
+          tx = hx / hd;
+          tz = hz / hd;
+        }
+      }
       // a Fold rift drags foes near it toward its heart
-      for (const r of m.rifts) {
+      for (const r of f.type === 'maw' ? [] : m.rifts) {
         const rx = r.x - f.x;
         const rz = r.z - f.z;
         const rd = Math.hypot(rx, rz);
@@ -575,17 +646,17 @@
         }
       }
       // the craft loses some speed into the foe; a heavy one stops it harder
-      const heavy = f.type === 'brute' || f.type === 'nest';
+      const heavy = f.type === 'brute' || f.type === 'nest' || f.type === 'maw' || f.type === 'shellback';
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);
-      if (f.alive && f.type !== 'nest') {
+      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
         f.vx += nx * closing * 0.8;
         f.vz += nz * closing * 0.8;
         f.x += nx * 2;
         f.z += nz * 2;
       }
-      if (heavy && f.alive && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
+      if (heavy && f.alive && f.type !== 'maw' && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
     }
   }
 
@@ -601,6 +672,34 @@
       }
     }
     return best;
+  }
+
+  /* ── goals that are not posts: caches taken by touch, nests and the boss done when they fall ── */
+  function goals(m) {
+    const c = m.craft;
+    for (const p of m.posts) {
+      if (p.lit) continue;
+      if (p.kind === 'cache') {
+        if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < 6 + m.build.reach * 0.5) {
+          p.lit = true;
+          m.hull = Math.min(m.maxHull, m.hull + 1);
+          mint(m, 'A', 'salvage');
+          emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: 'cache' });
+        }
+      } else if (p.foe) {
+        const f = m.foes.find((x) => x.id === p.foe);
+        if (f) {
+          p.x = f.x;
+          p.z = f.z;
+        }
+        if (!f || !f.alive) {
+          p.lit = true;
+          emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: p.kind });
+        }
+      }
+    }
+    if (m.kind !== 'posts' && m.kind !== 'boss' && m.posts.every((p) => p.lit)) end(m, true, KINDS[m.kind].won);
+    if (m.kind === 'boss' && m.posts.every((p) => p.lit)) end(m, true, KINDS.boss.won);
   }
 
   /* ── the gun: fires by itself at the best foe in its cone ── */
@@ -697,7 +796,7 @@
       if (d > r) continue;
       n++;
       hurtFoe(m, f, dmg * (f.still ? 2 : 1), 'slam');
-      if (f.alive && f.type !== 'nest') {
+      if (f.alive && f.type !== 'nest' && f.type !== 'maw') {
         f.vx += (dx / (d || 1)) * 14;
         f.vz += (dz / (d || 1)) * 14;
       }
@@ -769,6 +868,8 @@
     stepFoes(m, dt);
     collide(m);
     gun(m, dt);
+    goals(m);
+    if (m.over) return m;
     m.charged = Math.max(0, m.charged - dt);
     if (m.slam > 0 && m.craft.air === 0 && !m.trick) m.slam = Math.max(0, m.slam - dt);
     // the beat
@@ -807,5 +908,5 @@
     return m;
   }
 
-  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
+  TO.Mission = { make, step, act, can, spend, mint, addFoe, BEAT, PLANT, HZ, POST_R, FOES, KINDS, CASTS, GUNS, OVERHEAT, PILOTS, TIERS, ELS };
 })(typeof window !== 'undefined' ? window : globalThis);

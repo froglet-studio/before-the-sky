@@ -35,6 +35,7 @@
         </div>
         <canvas class="hud-mini" id="hMini" width="180" height="180"></canvas>
       </div>
+      <div class="boss-bar" id="hBoss"><div class="boss-name">The Maw <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
       <div class="hud-markers" id="hMarkers"></div>
       <div class="hud-banner" id="hBanner"><div class="b-main"></div><div class="b-sub"></div></div>
       <div class="hud-hint" id="hHint"></div>
@@ -60,6 +61,9 @@
     const $ = (id) => root.querySelector('#' + id);
     const el = {
       gunName: $('hGunName'),
+      boss: $('hBoss'),
+      bossFill: $('hBossFill'),
+      shield: $('hShield'),
       heat: $('hHeat'),
       buffs: $('hBuffs'),
       posts: $('hPosts'),
@@ -194,7 +198,9 @@
       for (const e of evs) {
         if (e.t === 'post') {
           const left = m.posts.filter((p) => !p.lit).length;
-          banner('POST LIT', left ? `${left} to go · hull +4` : 'every post burns', 'good');
+          if (e.kind === 'cache') banner('SALVAGE', left ? `${left} to go · +1 AP` : 'all aboard', 'good');
+          else if (e.kind === 'boss') banner('THE MAW FALLS', '', 'big good');
+          else if (e.kind !== 'nest') banner(m.kind === 'boss' ? 'ANCHOR LIT' : 'POST LIT', m.kind === 'boss' ? (left > 1 ? `the Maw's shield weakens · ${left - 1} to go` : 'the shield is down — bring it down') : left ? `${left} to go · hull +4` : 'every post burns', 'good');
         } else if (e.t === 'hurt') vig = Math.min(1, vig + 0.5 + e.n * 0.06);
         else if (e.t === 'dodge') banner('AIRBORNE', 'the mark passed under you', 'good');
         else if (e.t === 'trick') banner(e.names.length ? e.names.join(' + ').toUpperCase() : 'BIG AIR', `${e.air.toFixed(1)} s in the air · dice minted`, 'good trick');
@@ -233,8 +239,9 @@
         x.fill();
       }
       for (const p of m.posts) {
+        if (p.lit && (p.kind === 'cache' || p.kind === 'nest' || p.kind === 'boss')) continue;
         x.beginPath();
-        x.arc(p.x * k, p.z * k, 5, 0, Math.PI * 2);
+        x.arc(p.x * k, p.z * k, p.kind === 'boss' ? 8 : p.kind === 'cache' ? 3.5 : 5, 0, Math.PI * 2);
         x.fillStyle = p.lit ? '#ffc65a' : '#0b2a33';
         x.strokeStyle = p.lit ? '#fff3cc' : '#5ee6ff';
         x.lineWidth = 2;
@@ -286,7 +293,7 @@
       if (ps !== lastPosts) {
         lastPosts = ps;
         const lit = m.posts.filter((p) => p.lit).length;
-        el.posts.innerHTML = `<div class="posts-lbl">Signal posts</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
+        el.posts.innerHTML = `<div class="posts-lbl">${m.kind === 'boss' ? 'Anchors · The Maw' : TO.Mission.KINDS[m.kind].label}</div><div class="posts-pips">${m.posts.map((p) => `<i class="${p.lit ? 'lit' : ''}"></i>`).join('')}</div><div class="posts-n">${lit} / ${m.posts.length}</div>`;
       }
       // hull
       if (m.hull !== hullShown) {
@@ -304,6 +311,14 @@
       const c = m.craft;
       el.speed.textContent = Math.round(Math.hypot(c.v[0], c.v[2]) * 3.6);
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : '';
+      const maw = m.kind === 'boss' && m.foes.find((f) => f.type === 'maw');
+      el.boss.style.display = maw ? 'block' : 'none';
+      if (maw) {
+        el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
+        const sh = m.posts.filter((p) => p.kind === 'post' && !p.lit).length;
+        el.shield.textContent = sh ? `· shielded ×${sh + 1} — light the anchors` : '· shield down';
+        el.boss.classList.toggle('open', !sh);
+      }
       const g = m.gun;
       el.heat.firstChild.style.width = `${Math.round(g.heat * 100)}%`;
       el.heat.classList.toggle('over', g.over > 0);
