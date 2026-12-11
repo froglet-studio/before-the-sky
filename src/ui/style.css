@@ -1586,6 +1586,50 @@ body.touch .hud-hint {
   font-size: 22px;
   color: #b9f2ff;
 }
+.num.shard {
+  font-size: 18px;
+  color: #9ff6e8;
+  font-family: "Cinzel", serif;
+}
+.hud-shards {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(152px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "Cinzel", serif;
+  font-size: 16px;
+  color: #9ff6e8;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.hud-shards i {
+  width: 10px;
+  height: 10px;
+  background: #5fe0d0;
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px #5fe0d0;
+}
+.hud-shards.pop span {
+  animation: shardpop 0.35s ease-out;
+}
+@keyframes shardpop {
+  0% {
+    transform: scale(1.5);
+    color: #fff;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (max-width: 720px) {
+  .hud-shards {
+    transform: translateX(72px);
+    top: 40px;
+    font-size: 13px;
+  }
+}
 .num.feat {
   font-size: 20px;
   color: #ffd23a;
@@ -1818,4 +1862,117 @@ body.touch .hud-hint {
   to {
     transform: rotate(3deg);
   }
+}
+
+/* round 11: the road and the shop at the haven */
+.haven-hull em.haven-shards {
+  opacity: 1;
+  font-size: 14px;
+  font-style: normal;
+  color: #9ff6e8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.haven-shards i,
+.shop-item em i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #5fe0d0;
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px #5fe0d0;
+}
+.haven-mid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 14px;
+  text-align: left;
+  margin: 4px 0 8px;
+}
+@media (max-width: 720px) {
+  .haven-mid {
+    grid-template-columns: 1fr;
+  }
+}
+.road,
+.shop {
+  background: rgba(12, 10, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.road-title {
+  font-family: "Cinzel", serif;
+  font-size: 15px;
+  color: #ffe9b0;
+  margin-bottom: 4px;
+}
+.road p {
+  font-size: 13px;
+  opacity: 0.85;
+  margin: 0 0 8px;
+}
+.road-opts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.road-opt,
+.shop-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  flex: 1 1 140px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.road-opt b,
+.shop-item b {
+  font-size: 13px;
+}
+.road-opt span,
+.shop-item span {
+  opacity: 0.8;
+  font-weight: 400;
+}
+.road-opt[disabled],
+.shop-item[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+.road-done {
+  font-size: 13px;
+  color: #9ff6e8;
+}
+.shop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.shop-item {
+  flex-direction: row;
+  align-items: center;
+  flex: none;
+}
+.shop-item span {
+  flex: 1;
+}
+.shop-item em {
+  font-style: normal;
+  color: #9ff6e8;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.road-opt span,
+.shop-item span {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.shop-item b {
+  min-width: 96px;
 }

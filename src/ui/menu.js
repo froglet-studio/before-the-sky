@@ -249,7 +249,7 @@
       );
     }
 
-    /** Between legs: the haven. The hull is half mended; choose one of three cards. */
+    /** Between legs: the haven. A third of the damage is mended; a choice on the road, a shop for shards, and the cards. */
     function haven(run, m) {
       const mx = TO.Run.maxHull(run);
       const b = run.build;
@@ -264,14 +264,46 @@
           <div class="card-key">${["1", "2", "3"][i]}</div>
         </button>`;
       };
+      const E = run.event && TO.Run.EVENTS[run.event.k];
+      const road = E
+        ? `<div class="road">
+            <div class="road-title">${E.title}</div>
+            <p>${E.text}</p>
+            ${
+              run.event.done
+                ? `<div class="road-done">${E.opts[run.event.pick].label}: ${E.opts[run.event.pick].text}</div>`
+                : `<div class="road-opts">${E.opts
+                    .map((o, i) => {
+                      const ok = !o.can || o.can(run);
+                      return `<button class="btn road-opt" data-go="event" data-arg="${i}" ${ok ? "" : "disabled"}><b>${o.label}</b><span>${o.text}</span></button>`;
+                    })
+                    .join("")}</div>`
+            }
+          </div>`
+        : "";
+      const shop = Object.keys(TO.Run.SHOP)
+        .map((k) => {
+          const S = TO.Run.SHOP[k];
+          const c = S.cost(run);
+          const ok = S.can(run) && run.shards >= c;
+          return `<button class="btn shop-item" data-go="buy" data-arg="${k}" ${ok ? "" : "disabled"}><b>${S.name}</b><span>${S.text(run)}</span><em><i></i>${c}</em></button>`;
+        })
+        .join("");
+      const chooseText =
+        run.picks > 1
+          ? "Choose two"
+          : run.taken.length && run.offer.length < 3
+            ? "Choose one more"
+            : "Choose one";
       show(
         `<div class="haven">
           <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
           <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ""}</div>
           <h2>The haven</h2>
-          <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em>half of the damage mended</em></div>
+          <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em class="haven-shards"><i></i>${run.shards} shards</em></div>
           <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
-          <p class="haven-lead">Choose one, then on to <b>${next.name}</b>${next.boss ? `, where ${run.seed % 2 ? "the Maw" : "the Stormcrown"} waits` : ""}.</p>
+          <div class="haven-mid">${road}<div class="shop"><div class="road-title">Spend shards</div>${shop}</div></div>
+          <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${run.seed % 2 ? "the Maw" : "the Stormcrown"} waits` : ""}.</p>
           <div class="cards">${run.offer.map(card).join("")}</div>
         </div>`,
         "haven",
@@ -354,6 +386,8 @@
         H.expedition(opts);
       } else if (what === "continue") H.continueRun();
       else if (what === "choose") H.choose(+arg);
+      else if (what === "event") H.event(+arg);
+      else if (what === "buy") H.buy(arg);
       else if (what === "go") H.go();
       else if (what === "resume") H.resume();
       else if (what === "restart") H.restart();

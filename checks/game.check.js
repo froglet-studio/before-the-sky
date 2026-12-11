@@ -53,7 +53,16 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
     `${pilot} tier 3 not trivial: ${Math.round(t3 * 100)}% (floor 30–85%, stretch 50–70%)${t3 >= 0.5 && t3 <= 0.7 ? " stretch met" : ""}`,
   );
 }
-// the expedition: five legs (posts, salvage, hunt, posts, the Maw) with the autopilot taking the first card each haven
+// the expedition: five legs (posts, salvage, hunt, posts, a boss). At each haven the autopilot takes the event's
+// first side if it can, mends while under 60% hull, buys a second card when it can, and takes the first card(s).
+function haven(r) {
+  if (!TO.Run.resolve(r, 0)) TO.Run.resolve(r, 1);
+  while (r.hull < 0.6 * TO.Run.maxHull(r) && TO.Run.buy(r, "mend"));
+  TO.Run.buy(r, "second");
+  while (r.offer) TO.Run.choose(r, 0);
+}
+let shards = 0,
+  havens = 0;
 const EXP = Math.max(4, Math.round(SEEDS * 0.8));
 for (const pilot of Object.keys(TO.Mission.PILOTS)) {
   let won = 0;
@@ -66,7 +75,13 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
       while (!m.over && n++ < 120 * 60 * 4)
         TO.Mission.step(m, TO.Bot.input(bot, m, DT), DT);
       TO.Run.finish(r, m);
-      if (!r.over) TO.Run.choose(r, 0);
+      if (!r.over) {
+        shards += r.shards;
+        havens++;
+        // the run stays plain data through a haven
+        if (JSON.stringify(JSON.parse(JSON.stringify(r))) !== JSON.stringify(r)) say(false, "run is not plain data");
+        haven(r);
+      }
     }
     if (r.won) won++;
   }
@@ -76,5 +91,6 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
     `${pilot} expedition: ${Math.round(w * 100)}% won (floor 20–85%, stretch 35–65%)${w >= 0.35 && w <= 0.65 ? " stretch met" : ""}`,
   );
 }
+say(havens > 0 && shards / havens >= 10 && shards / havens <= 60, `shards at a haven: ${(shards / Math.max(1, havens)).toFixed(1)} on average (floor 10–60: enough to buy something, not everything)`);
 console.log(fails ? `${fails} game bars failed` : "all game bars passed");
 process.exit(fails ? 1 : 0);

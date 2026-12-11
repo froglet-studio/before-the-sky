@@ -49,6 +49,8 @@ require("fs").mkdirSync(out, { recursive: true });
     m.craft.p = [p.x, m.land.h(p.x, p.z) + 1.5, p.z];
     m.craft.v = [0, 0, 0];
     m.beat.t = 5.9;
+    m.shards = 48;
+    m.hull -= 10;
   });
   await page.waitForFunction(
     () => document.querySelector(".menu.haven"),
@@ -57,6 +59,16 @@ require("fs").mkdirSync(out, { recursive: true });
   );
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(out, "haven.png") });
+  await page.click('[data-go="event"]:not([disabled])');
+  await page.waitForTimeout(300);
+  for (const k of ["mend", "second"]) {
+    const b = await page.$(`[data-go="buy"][data-arg="${k}"]:not([disabled])`);
+    if (b) await b.click();
+    await page.waitForTimeout(200);
+  }
+  await page.screenshot({ path: path.join(out, "haven-2.png") });
+  await page.keyboard.press("1");
+  await page.waitForTimeout(400);
   await page.keyboard.press("2");
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(out, "brief-2.png") });

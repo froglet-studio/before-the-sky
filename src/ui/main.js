@@ -65,6 +65,7 @@
       audio.music("drive");
     };
     let lastOpts = null;
+    let havenOf = null; // what the haven says about the leg just run
     const menu = TO.Menu.make(document.getElementById("menu"), {
       audio,
       input,
@@ -92,16 +93,32 @@
         if (!run) return menu.title();
         if (run.offer) {
           state = "haven";
-          menu.haven(run, {
+          havenOf = {
             why: "Back at the haven.",
             stats: { kills: 0, tricks: 0 },
-          });
+          };
+          menu.haven(run, havenOf);
         } else startLeg();
+      },
+      event(i) {
+        if (!run || !run.offer || !TO.Run.resolve(run, i))
+          return audio.sfx("switch", 0.5, 0.7);
+        audio.sfx("goal", 0.6);
+        saveRun();
+        menu.haven(run, havenOf);
+      },
+      buy(k) {
+        if (!run || !run.offer || !TO.Run.buy(run, k))
+          return audio.sfx("switch", 0.5, 0.7);
+        audio.sfx("crystal", 0.6, 1.1);
+        saveRun();
+        menu.haven(run, havenOf);
       },
       choose(i) {
         if (!run || !run.offer) return;
         TO.Run.choose(run, i);
         saveRun();
+        if (run.offer) return menu.haven(run, havenOf);
         startLeg();
       },
       restart() {
@@ -361,8 +378,15 @@
         if (endT > 2.2 && !menu._endShown) {
           menu._endShown = true;
           if (run && run.over) menu.runEnd(run);
-          else if (run) (menu.haven(run, m), hud.show(false));
-          else menu.end(m, m.record);
+          else if (run) {
+            havenOf = {
+              why: m.why,
+              stats: { kills: m.stats.kills, tricks: m.stats.tricks },
+              score: m.score,
+            };
+            menu.haven(run, havenOf);
+            hud.show(false);
+          } else menu.end(m, m.record);
         }
         view.frame(m, events, dt * 0.5, endT > 2.2 ? "orbit" : "chase");
         hud.update(m, [], dt, focus);

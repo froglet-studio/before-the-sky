@@ -210,7 +210,12 @@
       legs: LEGS.length,
       hull: TO.Mission.PILOTS[pilot].hull,
       build: baseBuild(),
-      rngs: { offer: seed * 7 + 5 },
+      rngs: { offer: seed * 7 + 5, event: seed * 23 + 9 },
+      shards: 0,
+      picks: 1, // cards still to take at this haven
+      rerolls: 0, // rerolls bought at this haven (each costs more)
+      event: null, // { k, done } the haven's happening
+      next: {}, // what an event leaves for the next leg: { od, clock }
       offer: null,
       taken: [],
       results: [],
@@ -234,6 +239,8 @@
       boss: !!L.boss,
       leg: run.leg,
       legName: L.name,
+      odStart: run.next.od || 0,
+      clockBonus: run.next.clock || 0,
     };
   }
 
@@ -247,7 +254,10 @@
       taken: m.stats.taken,
       score: m.score,
       combo: m.combo.best,
+      shards: m.shards,
     });
+    run.shards += m.shards;
+    run.next = {};
     if (!m.won) {
       run.over = true;
       run.won = false;
@@ -258,11 +268,154 @@
       run.won = true;
       return run;
     }
-    // the haven mends half of what was lost
+    // the haven mends a third of what was lost; shards buy more
     const mx = maxHull(run);
-    run.hull = Math.min(mx, m.hull + Math.ceil((mx - m.hull) / 2));
+    run.hull = Math.min(mx, m.hull + Math.ceil((mx - m.hull) / 3));
     run.offer = offer(run);
+    run.picks = 1;
+    run.rerolls = 0;
+    run.mended = 0;
+    const ek = Object.keys(EVENTS);
+    run.event = {
+      k: ek[Math.floor(draw(run, "event") * ek.length) % ek.length],
+      done: false,
+    };
     return run;
+  }
+
+  /* ── the haven's shop: shards buy hull, a fresh draw, or a second card ── */
+  const SHOP = {
+    mend: {
+      name: "Mend",
+      cost: () => 10,
+      can: (run) => run.hull < maxHull(run),
+      text: () => "Mend 8 hull.",
+      apply: (run) => (run.hull = Math.min(maxHull(run), run.hull + 8)),
+    },
+    reroll: {
+      name: "Redraw",
+      cost: (run) => 8 + 4 * run.rerolls,
+      can: (run) => run.offer && run.offer.length > 0,
+      text: () => "Three new cards.",
+      apply: (run) => {
+        run.rerolls++;
+        run.offer = offer(run);
+      },
+    },
+    second: {
+      name: "Second card",
+      cost: () => 40,
+      can: (run) => run.picks === 1 && run.offer && run.offer.length > 1,
+      text: () => "Take two cards from this haven.",
+      apply: (run) => (run.picks = 2),
+    },
+  };
+  function buy(run, k) {
+    const S = SHOP[k];
+    if (!S || !run.offer || !S.can(run) || run.shards < S.cost(run))
+      return false;
+    run.shards -= S.cost(run);
+    S.apply(run);
+    return true;
+  }
+
+  /* ── haven events: a choice on the road, each side with a price ── */
+  const EVENTS = {
+    wreck: {
+      title: "A wreck in the dunes",
+      text: "A hauler lies on its side, engine still warm. Nobody aboard.",
+      opts: [
+        {
+          label: "Strip it",
+          text: "+10 shards.",
+          apply: (run) => (run.shards += 10),
+        },
+        {
+          label: "Take its plating",
+          text: "Mend 6 hull.",
+          apply: (run) => (run.hull = Math.min(maxHull(run), run.hull + 6)),
+        },
+      ],
+    },
+    shrine: {
+      title: "A humming shrine",
+      text: "Old stones by the road, and the ground bare around them. They want something bright.",
+      opts: [
+        {
+          label: "Leave 12 shards",
+          text: "Your own cast gains a rank. If it is already at III, the next leg starts with Overdrive full.",
+          can: (run) => run.shards >= 12,
+          apply: (run) => {
+            run.shards -= 12;
+            const el = TO.Mission.PILOTS[run.pilot].el;
+            if (run.build.ranks[el] < 3) run.build.ranks[el]++;
+            else run.next.od = 1;
+          },
+        },
+        { label: "Walk on", text: "Nothing happens.", apply: () => {} },
+      ],
+    },
+    brood: {
+      title: "Fresh tracks",
+      text: "A brood has dug in down a gully, close to the road. They have been feeding well.",
+      opts: [
+        {
+          label: "Clear them out",
+          text: "Lose 5 hull, gain 20 shards.",
+          can: (run) => run.hull > 5,
+          apply: (run) => ((run.hull -= 5), (run.shards += 20)),
+        },
+        { label: "Let them be", text: "Nothing happens.", apply: () => {} },
+      ],
+    },
+    storm: {
+      title: "A storm front",
+      text: "Lightning walks the far ridge. The next country will be loud.",
+      opts: [
+        {
+          label: "Ride the front",
+          text: "Lose 3 hull; the next leg starts with Overdrive full.",
+          can: (run) => run.hull > 3,
+          apply: (run) => ((run.hull -= 3), (run.next.od = 1)),
+        },
+        {
+          label: "Wait it out",
+          text: "The next leg has 2 more beats before nightfall.",
+          apply: (run) => (run.next.clock = 2),
+        },
+      ],
+    },
+    trader: {
+      title: "A trader's rig",
+      text: "Lights low, engine idling. The trader wants shards and has no time to talk.",
+      opts: [
+        {
+          label: "Trade 15 shards",
+          text: "Six more hull for the rest of the expedition, mended now.",
+          can: (run) => run.shards >= 15 && run.build.hull < 18,
+          apply: (run) => (
+            (run.shards -= 15),
+            (run.build.hull += 6),
+            (run.hull += 6)
+          ),
+        },
+        {
+          label: "Sell 3 hull of parts",
+          text: "+8 shards.",
+          can: (run) => run.hull > 3,
+          apply: (run) => ((run.hull -= 3), (run.shards += 8)),
+        },
+      ],
+    },
+  };
+  function resolve(run, i) {
+    const e = run.event && !run.event.done && EVENTS[run.event.k];
+    const o = e && e.opts[i];
+    if (!o || (o.can && !o.can(run))) return false;
+    o.apply(run);
+    run.event.done = true;
+    run.event.pick = i;
+    return true;
   }
 
   /** Three different cards the build can still take; a cast rank for the pilot's own element is likelier. */
@@ -287,7 +440,11 @@
     CARDS[k].apply(run.build, run);
     run.hull = Math.min(maxHull(run), run.hull);
     run.taken.push(k);
+    run.picks--;
+    run.offer.splice(i, 1);
+    if (run.picks > 0 && run.offer.length) return run;
     run.offer = null;
+    run.event = null;
     run.leg++;
     return run;
   }
@@ -301,6 +458,10 @@
     maxHull,
     CARDS,
     LEGS,
+    SHOP,
+    EVENTS,
+    buy,
+    resolve,
     EN,
   };
 })(typeof window !== "undefined" ? window : globalThis);

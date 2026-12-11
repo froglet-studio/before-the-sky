@@ -136,3 +136,16 @@ A second boss, so the last leg is not always the same fight. The expedition pick
 - The boss bar moved to the bottom of the screen; at the top it sat on the beat clock. The shield now reads "shielded by 2 anchors" instead of a divisor.
 
 What died: a flyer that never lands. Guns could still hit it but rams and Upheaval could not, so the vehicle fantasy went away in the one fight that should be loudest.
+
+## Round 11: shards, the road and the shop
+
+The haven was one choice of three cards. Now each haven has three decisions, and what you did in the leg pays into them.
+
+- **Shards** drop from felled foes (1 small, 3 big or a nest), caches (3) and lit posts (2). They show under the score and float up where they drop.
+- **The shop:** Mend 8 hull (10), Redraw the cards (8, then 12, 16…), Second card from this haven (40).
+- **The road:** one happening per haven, drawn from five: a wreck, a humming shrine, fresh tracks, a storm front, a trader. Each has two sides, both with a price or a gift; none is a trap. Two of them change the next leg (start with Overdrive full, or two more beats).
+- The haven now mends a third of the damage, not half, since shards can buy more.
+- Bar added: shards at a haven average 10–60 (enough to buy something, not everything). It reads 49 with the autopilot, which spends only on mending under 60% hull and on second cards.
+- Expedition with the autopilot buying: Rosh 81%, Nedira 81%, Echo 75%, Ekora 69% (all inside the floor).
+
+What died: second card at 14 and then 30 shards. The autopilot bought one at every haven and Rosh won 88%, over the floor's top.

@@ -370,7 +370,8 @@
       clock:
         TIERS[tier].clock -
         (o.kind === "salvage" ? 1 : 0) +
-        (o.kind === "boss" ? 6 : 0),
+        (o.kind === "boss" ? 6 : 0) +
+        (o.clockBonus || 0),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
       maxHull,
       build,
@@ -408,6 +409,7 @@
       rifts: [], // Fold rifts: { id, x, z, r, dmg }
       charged: 0, // seconds of Arc charge left
       score: 0,
+      shards: 0, // the haven's currency: felled foes, caches and lit posts drop them
       od: 0, // Overdrive, 0..1: feats fill it; full, it unleashes the pilot's element
       tempest: 0, // seconds of the Charge overdrive left
       tempestT: 0,
@@ -462,6 +464,7 @@
       });
       placeFoes(m, { guards: 1, nests: 2 });
     } else placeFoes(m);
+    if (o.odStart) m.od = Math.min(1, o.odStart);
     beatBegin(m);
     return m;
   }
@@ -572,6 +575,20 @@
     crown: 3000,
   };
   const isBoss = (f) => !!FOES[f.type].boss;
+  /* shards: what a felled foe or a goal leaves behind, spent at the haven */
+  const SHARDS = {
+    biter: 1,
+    leaper: 1,
+    stinger: 1,
+    brute: 3,
+    shellback: 3,
+    nest: 3,
+  };
+  function shard(m, n, x, z) {
+    if (!n) return;
+    m.shards += n;
+    emit(m, { t: "shard", n, x, z });
+  }
   function feat(m, pts, links, what) {
     const k = m.combo;
     const before = k.n;
@@ -847,6 +864,7 @@
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
         feat(m, 500, 1, "post");
+        shard(m, 2, p.x, p.z);
         emit(m, { t: "post", id: p.id, x: p.x, z: p.z });
       }
     }
@@ -893,6 +911,7 @@
       f.alive = false;
       m.stats.kills++;
       feat(m, POINTS[f.type] || 100, 1, how);
+      shard(m, SHARDS[f.type] || 0, f.x, f.z);
       if (m.build.scrap && f.type !== "nest")
         m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
@@ -1298,6 +1317,7 @@
           p.lit = true;
           m.hull = Math.min(m.maxHull, m.hull + 1);
           feat(m, 200, 1, "cache");
+          shard(m, 3, p.x, p.z);
           mint(m, "A", "salvage");
           emit(m, { t: "post", id: p.id, x: p.x, z: p.z, kind: "cache" });
         }

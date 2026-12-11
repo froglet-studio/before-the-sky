@@ -54,6 +54,7 @@
       <div class="hud-nums" id="hNums"></div>
       <div class="hud-combo" id="hCombo"><b></b><span>combo</span><i></i></div>
       <div class="hud-score" id="hScore">0</div>
+      <div class="hud-shards" id="hShards" title="Shards: spend them at the haven"><i></i><span>0</span></div>
       <div class="hud-banner" id="hBanner"><div class="b-main"></div><div class="b-sub"></div></div>
       <div class="hud-hint" id="hHint"></div>
       <div class="hud-bottom">
@@ -85,6 +86,7 @@
       nums: $("hNums"),
       combo: $("hCombo"),
       score: $("hScore"),
+      shards: $("hShards"),
       boss: $("hBoss"),
       bossFill: $("hBossFill"),
       shield: $("hShield"),
@@ -360,6 +362,8 @@
             `+${e.pts}`,
             "feat",
           );
+        if (e.t === "shard")
+          num({ x: e.x, z: e.z, n: e.n }, `+${e.n} ◆`, "shard");
         if (e.t === "combo")
           banner(`COMBO ×${e.n}`, "an Omni die minted", "good trick");
         if (e.t === "post") {
@@ -671,6 +675,13 @@
         el.combo.firstChild.textContent = `×${k.n}`;
         el.combo.lastChild.style.width = `${(k.t / 3.5) * 100}%`;
         el.combo.classList.toggle("hot", k.n >= 5);
+      }
+      if (el.shards._v !== m.shards) {
+        el.shards._v = m.shards;
+        el.shards.lastChild.textContent = m.shards;
+        el.shards.classList.remove("pop");
+        void el.shards.offsetWidth;
+        el.shards.classList.add("pop");
       }
       if (el.score._v !== m.score) {
         el.score._v = m.score;

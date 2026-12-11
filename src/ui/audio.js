@@ -305,6 +305,9 @@
           case "post":
             sfx("goal", 0.9);
             break;
+          case "shard":
+            sfx("crystal", 0.25, 1.5);
+            break;
           case "win":
             sfx("score", 1);
             break;
