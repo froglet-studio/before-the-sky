@@ -300,6 +300,8 @@
             ${s.juggles ? `<div><b>${s.juggles}</b><span>juggles</span></div>` : ""}
             ${s.relics ? `<div><b>${s.relics}</b><span>weapon crates</span></div>` : ""}
             ${s.pods ? `<div><b>${s.pods}</b><span>ember pods burst</span></div>` : ""}
+            ${s.skykills ? `<div><b>${s.skykills}</b><span>sky kills</span></div>` : ""}
+            ${s.drafts ? `<div><b>${s.drafts}</b><span>slipstream slingshots</span></div>` : ""}
             ${(() => {
               const r = m.foes.filter((f) => (f.type === "marauder" || f.type === "juggernaut") && !f.alive).length;
               return r ? `<div><b>${r}</b><span>rigs wrecked</span></div>` : "";

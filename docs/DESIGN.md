@@ -450,3 +450,7 @@ Ramps, hops, rings and air casts all put the craft in the air, but felling a foe
 ## Round 52: Echo's hull 20 → 23
 
 Echo still lost most tier 3 boss fights by being wrecked, not by running out of time: the Needle Lance's focus did its job on damage, but a hull of 20 left no room for one mistake against a boss's pattern. Hull 23 puts Echo just above Rosh (22) and well below Ekora (28) and Nedira (30), so the skimmer still feels fragile, and moved the autopilot's tier 3 boss record for Echo from 15 of 40 to 20 of 40 (Maw 50%, Stormcrown 40%, Coil 50%, Warlord 60%).
+
+## Round 53: the end screen counts the new tricks
+
+Sky kills and slipstream slingshots now show among the end-of-mission numbers when you made any. The view only. Final full check after round 52: every physics and game bar passed (54 bars).
