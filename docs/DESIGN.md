@@ -330,3 +330,7 @@ Holding a direction in a menu now repeats (after 0.42 s, then every 0.11 s), so 
 A sixth mission kind, picked on the pilot screen: Survival. There is no nightfall; a wave comes every fourth beat from a ring 55–80 m about the craft, with 2 more foes each wave (up to 16 alive), each tougher by 12% a wave, and new kinds joining as the waves climb (stingers from wave 3, lancers 4, brutes 5, shellbacks 6, burrowers 7). Every fourth wave brings an elite, and from wave 10 every wave brings one. Four mend caches give 4 hull and come back eight beats after they are taken. The HUD's drum shows the wave, the end screen leads with it, and the best wave per pilot is kept. A new goal, Unbroken, asks for wave 15.
 
 A new bar: the autopilot's median wave per pilot must fall between 4 and 30. First try, with 6% a wave and no late elites, Ekora outlasted the 15-minute cap twice (wave 38). After: Rosh 15, Nedira 13, Echo 8, Ekora 16. Every other bar passes.
+
+## Round 32: sound that follows the play
+
+Each link of a combo (from the second on, guns aside) now plays a note a step higher on a pentatonic scale, an octave every five links, louder on every eighth link when the combo mints an Omni die, so a long chain audibly climbs. Under a quarter hull a low double heartbeat thumps once a second. A survival wave lands with the big drum, and a returning mend cache chimes. All synthesised in the page, so the offline build needs no new files. I have not heard these; they are built to the same envelope as the existing ticks and drums and need a listen.

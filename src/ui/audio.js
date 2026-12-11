@@ -200,6 +200,54 @@
       o.stop(t + 0.65);
     }
 
+    // a note per combo link, climbing a pentatonic scale, so a chain sounds like it is going somewhere
+    const PENTA = [0, 2, 4, 7, 9];
+    let lastNote = 0;
+    function note(n, loud) {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      if (t - lastNote < 0.05) return;
+      lastNote = t;
+      const k = Math.min(n, 24) - 1;
+      const semi = 12 * Math.floor(k / 5) + PENTA[k % 5];
+      const o = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      const gn = ctx.createGain();
+      o.type = "triangle";
+      o2.type = "sine";
+      o.frequency.value = 392 * Math.pow(2, semi / 12);
+      o2.frequency.value = o.frequency.value * 2;
+      gn.gain.setValueAtTime(0, t);
+      gn.gain.linearRampToValueAtTime(loud ? 0.12 : 0.07, t + 0.01);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(gn);
+      o2.connect(gn);
+      gn.connect(sfxBus);
+      o.start(t);
+      o2.start(t);
+      o.stop(t + 0.4);
+      o2.stop(t + 0.4);
+    }
+    // a low double thump when the hull is nearly gone
+    let nextBeat = 0;
+    function heart(m) {
+      if (!ctx || !m || m.over || m.hull / m.maxHull > 0.25) return;
+      const t = ctx.currentTime;
+      if (t < nextBeat) return;
+      nextBeat = t + 0.9;
+      [0, 0.18].forEach((d, i) => {
+        const o = ctx.createOscillator();
+        const gn = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(i ? 52 : 60, t + d);
+        gn.gain.setValueAtTime(i ? 0.25 : 0.35, t + d);
+        gn.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2);
+        o.connect(gn).connect(sfxBus);
+        o.start(t + d);
+        o.stop(t + d + 0.25);
+      });
+    }
+
     function music(name) {
       if (name === musicName) return;
       musicName = name;
@@ -297,8 +345,19 @@
       const q = Math.floor((m.beat.t / TO.Mission.BEAT) * 4);
       if (q !== lastQuarter && q > 0) tick(q === 3);
       lastQuarter = q;
+      heart(m);
       for (const e of evs) {
         switch (e.t) {
+          case "feat":
+            if (e.what !== "gun" && e.n >= 2) note(e.n, e.n % 8 === 0);
+            break;
+          case "wave":
+            drum(true);
+            sfx("switch", 0.6, 0.5);
+            break;
+          case "mendBack":
+            sfx("crystal", 0.35, 1.8);
+            break;
           case "downbeat":
             drum(m.zones.length > 0);
             break;
