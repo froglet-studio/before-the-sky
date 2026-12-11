@@ -250,6 +250,12 @@
       label: "Waystones",
       won: "The convoy is through. The way is open.",
     },
+    survive: {
+      go: "hold out",
+      goal: "Hold out against wave after wave. Mend caches come back every eight beats.",
+      label: "Mends",
+      won: "",
+    },
     boss: {
       go: "light the anchors",
       goal: "Light the anchors to break its shield, then bring it down.",
@@ -560,6 +566,7 @@
     if (m.kind === "posts") placePosts(m, T.posts, "post", 110);
     else if (m.kind === "salvage") placePosts(m, T.posts + 3, "cache", 75);
     else if (m.kind === "convoy") placePosts(m, T.posts, "way", 100);
+    else if (m.kind === "survive") placePosts(m, 4, "cache", 90);
     else placePosts(m, m.kind === "boss" ? 3 : T.nests + 1, "mark", 100); // where the nests or the anchors stand
     const start = startPoint(m);
     if (m.kind === "convoy") {
@@ -628,6 +635,9 @@
         lit: false,
       });
       placeFoes(m, { guards: 1, nests: 2 });
+    } else if (m.kind === "survive") {
+      m.wave = 0;
+      m.clock = 9999;
     } else placeFoes(m);
     // heat: a harder expedition. Every foe is tougher, and more of them are elites
     const heat = Math.max(0, Math.min(5, o.heat || 0));
@@ -973,6 +983,7 @@
     m.hops = m.hopsPerBeat || 1;
     m.mint = m.mint.filter((x) => x.until >= m.beat.n);
     roll(m);
+    if (m.kind === "survive") survive(m);
     // nests breed
     const T = TIERS[m.tier];
     const alive = m.foes.filter((f) => f.alive && f.type !== "nest").length;
@@ -997,6 +1008,45 @@
       addFoe(m, kind, n.x + Math.cos(a) * 6, n.z + Math.sin(a) * 6);
       emit(m, { t: "spawn", x: n.x, z: n.z });
     });
+  }
+
+  /* Survival: a wave every fourth beat, each larger and wider in kind than the last, from a ring about the
+     craft; every fourth wave brings an elite. Mend caches come back eight beats after they are taken. */
+  const WAVE_KINDS = [
+    [1, "biter"],
+    [1, "leaper"],
+    [3, "stinger"],
+    [4, "lancer"],
+    [5, "brute"],
+    [6, "shellback"],
+    [7, "burrower"],
+  ];
+  function survive(m) {
+    for (const p of m.posts)
+      if (p.lit && p.back && m.beat.n >= p.back) {
+        p.lit = false;
+        p.back = 0;
+        emit(m, { t: "mendBack", id: p.id, x: p.x, z: p.z });
+      }
+    if (m.beat.n % 4 !== 1) return;
+    m.wave++;
+    const c = m.craft;
+    const pool = WAVE_KINDS.filter((k) => k[0] <= m.wave).map((k) => k[1]);
+    const alive = m.foes.filter((f) => f.alive).length;
+    const n = Math.min(2 + m.wave, Math.max(0, 16 - alive));
+    const made = [];
+    for (let i = 0; i < n; i++) {
+      const a = draw(m, "foes") * Math.PI * 2;
+      const r = 55 + draw(m, "foes") * 25;
+      const x = clamp(c.p[0] + Math.cos(a) * r, 40, 472);
+      const z = clamp(c.p[2] + Math.sin(a) * r, 40, 472);
+      const f = addFoe(m, pool[Math.floor(draw(m, "foes") * pool.length)], x, z);
+      f.hp = f.maxHp = Math.round(f.maxHp * (1 + 0.12 * m.wave) * 10) / 10;
+      made.push(f);
+    }
+    if (m.wave % 4 === 0 && made.length) makeElite(m, made[0]);
+    if (m.wave >= 10 && made.length > 1) makeElite(m, made[1]);
+    emit(m, { t: "wave", n: m.wave, foes: made.length });
   }
 
   function plan(m, f) {
@@ -1335,8 +1385,9 @@
         emit(m, { t: "post", id: p.id, x: p.x, z: p.z });
       }
     }
-    if (m.posts.every((p) => p.lit)) return end(m, true, KINDS[m.kind].won);
-    m.clock--;
+    if (m.kind !== "survive" && m.posts.every((p) => p.lit))
+      return end(m, true, KINDS[m.kind].won);
+    if (m.kind !== "survive") m.clock--;
     if (m.clock <= 0)
       end(
         m,
@@ -1365,7 +1416,14 @@
       y: m.craft.p[1],
       z: m.craft.p[2],
     });
-    if (m.hull <= 0) end(m, false, "The craft is wrecked.");
+    if (m.hull <= 0)
+      end(
+        m,
+        false,
+        m.kind === "survive"
+          ? `Wrecked on wave ${m.wave}.`
+          : "The craft is wrecked.",
+      );
   }
   /* A thrown foe flies for a moment: it cannot steer, and every hit on it lands half again as hard.
      The first hit in the air is a Juggle feat. */
@@ -2105,7 +2163,8 @@
       if (p.kind === "cache") {
         if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < 6 + m.build.reach * 0.5) {
           p.lit = true;
-          m.hull = Math.min(m.maxHull, m.hull + 1);
+          m.hull = Math.min(m.maxHull, m.hull + (m.kind === "survive" ? 4 : 1));
+          if (m.kind === "survive") p.back = m.beat.n + 8;
           feat(m, 200, 1, "cache");
           shard(m, 3, p.x, p.z);
           mint(m, "A", "salvage");
@@ -2123,7 +2182,12 @@
         }
       }
     }
-    if (m.kind !== "posts" && m.kind !== "boss" && m.posts.every((p) => p.lit))
+    if (
+      m.kind !== "posts" &&
+      m.kind !== "boss" &&
+      m.kind !== "survive" &&
+      m.posts.every((p) => p.lit)
+    )
       end(m, true, KINDS[m.kind].won);
     if (m.kind === "boss" && m.posts.every((p) => p.lit))
       end(m, true, KINDS.boss.won);

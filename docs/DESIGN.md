@@ -324,3 +324,9 @@ What died: goals that pay in power (extra hull, a cheaper shop). They would make
 ## Round 30: controller pass
 
 Holding a direction in a menu now repeats (after 0.42 s, then every 0.11 s), so the field guide and goals scroll without a press per line. LB and RB flip the field guide's tabs, and on the pilot screen flip between pilots. New first-time hints for the Kitewing's glide and for crystal spires name the pad button when a pad is in use. The pretend-gamepad check still drives the menus and every face button with no errors.
+
+## Round 31: Survival
+
+A sixth mission kind, picked on the pilot screen: Survival. There is no nightfall; a wave comes every fourth beat from a ring 55–80 m about the craft, with 2 more foes each wave (up to 16 alive), each tougher by 12% a wave, and new kinds joining as the waves climb (stingers from wave 3, lancers 4, brutes 5, shellbacks 6, burrowers 7). Every fourth wave brings an elite, and from wave 10 every wave brings one. Four mend caches give 4 hull and come back eight beats after they are taken. The HUD's drum shows the wave, the end screen leads with it, and the best wave per pilot is kept. A new goal, Unbroken, asks for wave 15.
+
+A new bar: the autopilot's median wave per pilot must fall between 4 and 30. First try, with 6% a wave and no late elites, Ekora outlasted the 15-minute cap twice (wave 38). After: Rosh 15, Nedira 13, Echo 8, Ekora 16. Every other bar passes.

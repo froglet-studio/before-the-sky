@@ -51,6 +51,7 @@
         /* fine */
       }
     };
+    const bestWave = (p) => ((records().waves || {})[p] || 0);
     const records = () => {
       try {
         return JSON.parse(localStorage.getItem("overland_records") || "{}");
@@ -172,7 +173,7 @@
             })
             .join("")}</div>
           <div class="pick-row">
-            <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss" }[k]}</button>`).join("")}</div>
+            <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss", "survive"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss", survive: "Survival" }[k]}</button>`).join("")}</div>
             <div class="kinds allies"><span>Squadmate</span>${["", ...Object.keys(P).filter((k) => k !== opts.pilot)].map((k) => `<button class="kindb ${(opts.ally || "") === k ? "on" : ""}" data-go="ally" data-arg="${k}">${k ? P[k].name : "None"}</button>`).join("")}</div>
             <div class="kinds allies"><span>Paint</span>${TO.Goals.paints().map((p) => `<button class="kindb ${(opts.paint || "") === p.id ? "on" : ""}" data-go="paint" data-arg="${p.id}"><i class="swatch" style="background:${p.id || "linear-gradient(135deg,#ffd34d,#5fe8ff)"}"></i>${p.name}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
@@ -206,8 +207,8 @@
       show(
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
-          <h2>${m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
-          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
+          <h2>${m.kind === "survive" ? "Hold out as long as you can" : m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
+          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "survive" ? `A wave comes every fourth beat, larger and stranger each time; every fourth wave brings an elite. Four mend caches give 4 hull and come back eight beats after you take one. There is no nightfall: the score is how long you last.${bestWave(m.pilot) ? ` Your best with this pilot: wave ${bestWave(m.pilot)}.` : ""}` : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
           ${(() => {
             const el = m.foes.filter((f) => f.elite);
             return el.length || m.heat
@@ -251,7 +252,24 @@
 
     function end(m, rec) {
       const s = m.stats;
-      const head = m.won
+      let waveRec = false;
+      if (m.kind === "survive") {
+        const r = records();
+        r.waves = r.waves || {};
+        if ((m.wave || 0) > (r.waves[m.pilot] || 0)) {
+          r.waves[m.pilot] = m.wave;
+          waveRec = true;
+          try {
+            localStorage.setItem("overland_records", JSON.stringify(r));
+          } catch (e) {
+            /* fine */
+          }
+        }
+        rec = waveRec;
+      }
+      const head = m.kind === "survive"
+        ? `WAVE ${m.wave}`
+        : m.won
         ? "THE WAY IS OPEN"
         : /wreck/.test(m.why)
           ? "WRECKED"

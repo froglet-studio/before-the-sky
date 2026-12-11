@@ -177,5 +177,22 @@ say(
     say(w >= 0.25 && w <= 0.85, `Rosh in the ${TO.Craft.VEHICLES[v].name}, tier 3: ${Math.round(w * 100)}% won (floor 25–85%)`);
   }
 }
+// survival lasts a while but never forever: the median wave per pilot is 4 to 30
+{
+  const DT = 1 / TO.Mission.HZ;
+  for (const pilot of Object.keys(TO.Mission.PILOTS)) {
+    const waves = [];
+    for (let s = 1; s <= 5; s++) {
+      const m = TO.Mission.make({ seed: s, tier: 2, pilot, kind: "survive" });
+      const bot = TO.Bot.make();
+      let n = 0;
+      while (!m.over && n++ < 120 * 900) TO.Mission.step(m, TO.Bot.input(bot, m, DT), DT);
+      waves.push(m.over ? m.wave : 99);
+    }
+    waves.sort((a, b) => a - b);
+    const med = waves[2];
+    say(med >= 4 && med <= 30, `${pilot} survival: median wave ${med} (${waves.join(" ")}; floor 4–30)`);
+  }
+}
 console.log(fails ? `${fails} game bars failed` : "all game bars passed");
 process.exit(fails ? 1 : 0);

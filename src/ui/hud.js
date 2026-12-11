@@ -44,7 +44,7 @@
             <line x1="60" y1="4" x2="60" y2="18" class="beat-plant" id="hPlantTick"/>
           </svg>
           <div class="beat-num" id="hClock">26</div>
-          <div class="beat-lbl">beats to nightfall</div>
+          <div class="beat-lbl" id="hClockLbl">beats to nightfall</div>
           <div class="focus-bar" id="hFocus"><i></i></div>
         </div>
         <canvas class="hud-mini" id="hMini" width="180" height="180"></canvas>
@@ -474,6 +474,8 @@
           );
         else if (e.t === "smash")
           hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
+        else if (e.t === "wave")
+          banner(`WAVE ${e.n}`, `${e.foes} foes`, e.n % 4 === 0 ? "warn" : "");
         else if (e.t === "juggle")
           hint(
             "juggle",
@@ -646,8 +648,15 @@
       el.arc.setAttribute("stroke-dasharray", `${(b * 100).toFixed(1)} 100`);
       el.beat.classList.toggle("planted", m.beat.planted);
       el.beat.classList.toggle("danger", m.beat.planted && m.zones.length > 0);
-      el.clock.textContent = m.clock;
-      el.beat.classList.toggle("late", m.clock <= 5);
+      if (m.kind === "survive") {
+        el.clock.textContent = m.wave;
+        if (!el.clockLbl) el.clockLbl = $("hClockLbl");
+        el.clockLbl.textContent = "wave";
+      } else {
+        el.clock.textContent = m.clock;
+        if (el.clockLbl) el.clockLbl.textContent = "beats to nightfall";
+        el.beat.classList.toggle("late", m.clock <= 5);
+      }
       // posts
       const ps = m.posts.map((p) => (p.lit ? 1 : 0)).join("");
       if (ps !== lastPosts) {

@@ -3437,6 +3437,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       label: "Waystones",
       won: "The convoy is through. The way is open.",
     },
+    survive: {
+      go: "hold out",
+      goal: "Hold out against wave after wave. Mend caches come back every eight beats.",
+      label: "Mends",
+      won: "",
+    },
     boss: {
       go: "light the anchors",
       goal: "Light the anchors to break its shield, then bring it down.",
@@ -3747,6 +3753,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (m.kind === "posts") placePosts(m, T.posts, "post", 110);
     else if (m.kind === "salvage") placePosts(m, T.posts + 3, "cache", 75);
     else if (m.kind === "convoy") placePosts(m, T.posts, "way", 100);
+    else if (m.kind === "survive") placePosts(m, 4, "cache", 90);
     else placePosts(m, m.kind === "boss" ? 3 : T.nests + 1, "mark", 100); // where the nests or the anchors stand
     const start = startPoint(m);
     if (m.kind === "convoy") {
@@ -3815,6 +3822,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         lit: false,
       });
       placeFoes(m, { guards: 1, nests: 2 });
+    } else if (m.kind === "survive") {
+      m.wave = 0;
+      m.clock = 9999;
     } else placeFoes(m);
     // heat: a harder expedition. Every foe is tougher, and more of them are elites
     const heat = Math.max(0, Math.min(5, o.heat || 0));
@@ -4160,6 +4170,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.hops = m.hopsPerBeat || 1;
     m.mint = m.mint.filter((x) => x.until >= m.beat.n);
     roll(m);
+    if (m.kind === "survive") survive(m);
     // nests breed
     const T = TIERS[m.tier];
     const alive = m.foes.filter((f) => f.alive && f.type !== "nest").length;
@@ -4184,6 +4195,45 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       addFoe(m, kind, n.x + Math.cos(a) * 6, n.z + Math.sin(a) * 6);
       emit(m, { t: "spawn", x: n.x, z: n.z });
     });
+  }
+
+  /* Survival: a wave every fourth beat, each larger and wider in kind than the last, from a ring about the
+     craft; every fourth wave brings an elite. Mend caches come back eight beats after they are taken. */
+  const WAVE_KINDS = [
+    [1, "biter"],
+    [1, "leaper"],
+    [3, "stinger"],
+    [4, "lancer"],
+    [5, "brute"],
+    [6, "shellback"],
+    [7, "burrower"],
+  ];
+  function survive(m) {
+    for (const p of m.posts)
+      if (p.lit && p.back && m.beat.n >= p.back) {
+        p.lit = false;
+        p.back = 0;
+        emit(m, { t: "mendBack", id: p.id, x: p.x, z: p.z });
+      }
+    if (m.beat.n % 4 !== 1) return;
+    m.wave++;
+    const c = m.craft;
+    const pool = WAVE_KINDS.filter((k) => k[0] <= m.wave).map((k) => k[1]);
+    const alive = m.foes.filter((f) => f.alive).length;
+    const n = Math.min(2 + m.wave, Math.max(0, 16 - alive));
+    const made = [];
+    for (let i = 0; i < n; i++) {
+      const a = draw(m, "foes") * Math.PI * 2;
+      const r = 55 + draw(m, "foes") * 25;
+      const x = clamp(c.p[0] + Math.cos(a) * r, 40, 472);
+      const z = clamp(c.p[2] + Math.sin(a) * r, 40, 472);
+      const f = addFoe(m, pool[Math.floor(draw(m, "foes") * pool.length)], x, z);
+      f.hp = f.maxHp = Math.round(f.maxHp * (1 + 0.12 * m.wave) * 10) / 10;
+      made.push(f);
+    }
+    if (m.wave % 4 === 0 && made.length) makeElite(m, made[0]);
+    if (m.wave >= 10 && made.length > 1) makeElite(m, made[1]);
+    emit(m, { t: "wave", n: m.wave, foes: made.length });
   }
 
   function plan(m, f) {
@@ -4522,8 +4572,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         emit(m, { t: "post", id: p.id, x: p.x, z: p.z });
       }
     }
-    if (m.posts.every((p) => p.lit)) return end(m, true, KINDS[m.kind].won);
-    m.clock--;
+    if (m.kind !== "survive" && m.posts.every((p) => p.lit))
+      return end(m, true, KINDS[m.kind].won);
+    if (m.kind !== "survive") m.clock--;
     if (m.clock <= 0)
       end(
         m,
@@ -4552,7 +4603,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       y: m.craft.p[1],
       z: m.craft.p[2],
     });
-    if (m.hull <= 0) end(m, false, "The craft is wrecked.");
+    if (m.hull <= 0)
+      end(
+        m,
+        false,
+        m.kind === "survive"
+          ? `Wrecked on wave ${m.wave}.`
+          : "The craft is wrecked.",
+      );
   }
   /* A thrown foe flies for a moment: it cannot steer, and every hit on it lands half again as hard.
      The first hit in the air is a Juggle feat. */
@@ -5292,7 +5350,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (p.kind === "cache") {
         if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < 6 + m.build.reach * 0.5) {
           p.lit = true;
-          m.hull = Math.min(m.maxHull, m.hull + 1);
+          m.hull = Math.min(m.maxHull, m.hull + (m.kind === "survive" ? 4 : 1));
+          if (m.kind === "survive") p.back = m.beat.n + 8;
           feat(m, 200, 1, "cache");
           shard(m, 3, p.x, p.z);
           mint(m, "A", "salvage");
@@ -5310,7 +5369,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
     }
-    if (m.kind !== "posts" && m.kind !== "boss" && m.posts.every((p) => p.lit))
+    if (
+      m.kind !== "posts" &&
+      m.kind !== "boss" &&
+      m.kind !== "survive" &&
+      m.posts.every((p) => p.lit)
+    )
       end(m, true, KINDS[m.kind].won);
     if (m.kind === "boss" && m.posts.every((p) => p.lit))
       end(m, true, KINDS.boss.won);
@@ -11274,7 +11338,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             <line x1="60" y1="4" x2="60" y2="18" class="beat-plant" id="hPlantTick"/>
           </svg>
           <div class="beat-num" id="hClock">26</div>
-          <div class="beat-lbl">beats to nightfall</div>
+          <div class="beat-lbl" id="hClockLbl">beats to nightfall</div>
           <div class="focus-bar" id="hFocus"><i></i></div>
         </div>
         <canvas class="hud-mini" id="hMini" width="180" height="180"></canvas>
@@ -11704,6 +11768,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           );
         else if (e.t === "smash")
           hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
+        else if (e.t === "wave")
+          banner(`WAVE ${e.n}`, `${e.foes} foes`, e.n % 4 === 0 ? "warn" : "");
         else if (e.t === "juggle")
           hint(
             "juggle",
@@ -11876,8 +11942,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       el.arc.setAttribute("stroke-dasharray", `${(b * 100).toFixed(1)} 100`);
       el.beat.classList.toggle("planted", m.beat.planted);
       el.beat.classList.toggle("danger", m.beat.planted && m.zones.length > 0);
-      el.clock.textContent = m.clock;
-      el.beat.classList.toggle("late", m.clock <= 5);
+      if (m.kind === "survive") {
+        el.clock.textContent = m.wave;
+        if (!el.clockLbl) el.clockLbl = $("hClockLbl");
+        el.clockLbl.textContent = "wave";
+      } else {
+        el.clock.textContent = m.clock;
+        if (el.clockLbl) el.clockLbl.textContent = "beats to nightfall";
+        el.beat.classList.toggle("late", m.clock <= 5);
+      }
       // posts
       const ps = m.posts.map((p) => (p.lit ? 1 : 0)).join("");
       if (ps !== lastPosts) {
@@ -12231,6 +12304,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },
     { id: "wreck", name: "Wrecking crew", text: "Fell 25 foes in one mission.", test: (m) => m.stats.kills >= 25 },
+    { id: "waves", name: "Unbroken", text: "Hold out to wave 15 in Survival.", test: (m) => m.kind === "survive" && m.wave >= 15 },
     { id: "convoy", name: "Safe passage", text: "Bring a convoy home.", test: (m) => m.won && m.kind === "convoy" },
     { id: "clean", name: "Untouched", text: "Win at Tumult (tier 3) losing 3 hull or less.", test: (m) => m.won && m.tier === 3 && m.stats.taken <= 3 },
     { id: "maw", name: "The Maw falls", text: "Bring down the Maw.", test: (m) => m.won && bossOf(m) === "maw" },
@@ -12362,6 +12436,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         /* fine */
       }
     };
+    const bestWave = (p) => ((records().waves || {})[p] || 0);
     const records = () => {
       try {
         return JSON.parse(localStorage.getItem("overland_records") || "{}");
@@ -12483,7 +12558,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             })
             .join("")}</div>
           <div class="pick-row">
-            <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss" }[k]}</button>`).join("")}</div>
+            <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss", "survive"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss", survive: "Survival" }[k]}</button>`).join("")}</div>
             <div class="kinds allies"><span>Squadmate</span>${["", ...Object.keys(P).filter((k) => k !== opts.pilot)].map((k) => `<button class="kindb ${(opts.ally || "") === k ? "on" : ""}" data-go="ally" data-arg="${k}">${k ? P[k].name : "None"}</button>`).join("")}</div>
             <div class="kinds allies"><span>Paint</span>${TO.Goals.paints().map((p) => `<button class="kindb ${(opts.paint || "") === p.id ? "on" : ""}" data-go="paint" data-arg="${p.id}"><i class="swatch" style="background:${p.id || "linear-gradient(135deg,#ffd34d,#5fe8ff)"}"></i>${p.name}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
@@ -12517,8 +12592,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       show(
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
-          <h2>${m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
-          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
+          <h2>${m.kind === "survive" ? "Hold out as long as you can" : m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
+          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "survive" ? `A wave comes every fourth beat, larger and stranger each time; every fourth wave brings an elite. Four mend caches give 4 hull and come back eight beats after you take one. There is no nightfall: the score is how long you last.${bestWave(m.pilot) ? ` Your best with this pilot: wave ${bestWave(m.pilot)}.` : ""}` : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
           ${(() => {
             const el = m.foes.filter((f) => f.elite);
             return el.length || m.heat
@@ -12562,7 +12637,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     function end(m, rec) {
       const s = m.stats;
-      const head = m.won
+      let waveRec = false;
+      if (m.kind === "survive") {
+        const r = records();
+        r.waves = r.waves || {};
+        if ((m.wave || 0) > (r.waves[m.pilot] || 0)) {
+          r.waves[m.pilot] = m.wave;
+          waveRec = true;
+          try {
+            localStorage.setItem("overland_records", JSON.stringify(r));
+          } catch (e) {
+            /* fine */
+          }
+        }
+        rec = waveRec;
+      }
+      const head = m.kind === "survive"
+        ? `WAVE ${m.wave}`
+        : m.won
         ? "THE WAY IS OPEN"
         : /wreck/.test(m.why)
           ? "WRECKED"

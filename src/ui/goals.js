@@ -18,6 +18,7 @@
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },
     { id: "wreck", name: "Wrecking crew", text: "Fell 25 foes in one mission.", test: (m) => m.stats.kills >= 25 },
+    { id: "waves", name: "Unbroken", text: "Hold out to wave 15 in Survival.", test: (m) => m.kind === "survive" && m.wave >= 15 },
     { id: "convoy", name: "Safe passage", text: "Bring a convoy home.", test: (m) => m.won && m.kind === "convoy" },
     { id: "clean", name: "Untouched", text: "Win at Tumult (tier 3) losing 3 hull or less.", test: (m) => m.won && m.tier === 3 && m.stats.taken <= 3 },
     { id: "maw", name: "The Maw falls", text: "Bring down the Maw.", test: (m) => m.won && bossOf(m) === "maw" },
