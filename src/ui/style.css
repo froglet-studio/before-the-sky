@@ -213,7 +213,7 @@ h2 {
   width: min(1100px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 .pilots {
   display: grid;
@@ -242,14 +242,14 @@ h2 {
   box-shadow: 0 0 0 2px var(--gold), 0 10px 40px rgba(255, 198, 90, 0.25);
 }
 .pilot-scene {
-  height: 120px;
+  height: 92px;
   background: var(--scene) center / cover;
   mask-image: linear-gradient(180deg, #000 55%, transparent);
   -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
 }
 .pilot-face {
   position: absolute;
-  top: 70px;
+  top: 44px;
   left: 14px;
   width: 72px;
   height: 72px;
@@ -1595,4 +1595,59 @@ body.touch .hud-hint {
 @keyframes odpulse {
   from { filter: brightness(1); }
   to { filter: brightness(1.8); }
+}
+
+/* round 8: any pilot in any vehicle */
+.vehicles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.veh {
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(20, 16, 34, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: relative;
+}
+.veh b {
+  font-family: 'Cinzel', serif;
+  font-size: 15px;
+}
+.veh span,
+.veh em {
+  font-size: 11.5px;
+  line-height: 1.35;
+  opacity: 0.8;
+  font-style: normal;
+}
+.veh em {
+  color: #ffe9a8;
+}
+.veh i {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 10px;
+  opacity: 0.5;
+  font-style: normal;
+}
+.veh.on,
+.veh:hover,
+.veh:focus {
+  border-color: var(--cy, #5ee6ff);
+  box-shadow: 0 0 16px rgba(94, 230, 255, 0.25);
+  outline: none;
+}
+@media (max-width: 720px) {
+  .vehicles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

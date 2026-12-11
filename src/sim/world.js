@@ -25,7 +25,7 @@
   const ELS = ['M', 'C', 'S', 'T'];
   const elDie = (el) => [el, el, el, el].concat(ELS.filter((e) => e !== el), ['O']);
   const OMNI_DIE = ['M', 'M', 'C', 'C', 'S', 'S', 'T', 'T', 'O', 'O', 'A', 'A']; // the ethereal d12: two of every symbol
-  const BUILD = { ranks: { M: 1, C: 1, S: 1, T: 1 }, dice: { el: 1, omni: 0 }, gun: { dmg: 1, heat: 1 }, hull: 0, hops: 1, ram: 1, boost: 1, scrap: 0, reach: 0 };
+  const BUILD = { ranks: { M: 1, C: 1, S: 1, T: 1 }, dice: { el: 1, omni: 0 }, gun: { dmg: 1, heat: 1 }, hull: 0, hops: 1, ram: 1, boost: 1, scrap: 0, reach: 0, turboRam: 0, staticTyres: 0, odRate: 1, hangTime: 0, afterimage: 0, deepStill: 0 };
 
   const TIERS = {
     1: { posts: 4, clock: 26, guards: 1, nests: 2, cap: 6, every: 3, kinds: ['biter', 'biter', 'stinger', 'leaper'] },
@@ -91,14 +91,14 @@
   const GUNS = {
     buggy: { name: 'Twin Bolters', every: 0.16, dmg: 1, range: 55, cone: 0.42, heat: 0.075, kind: 'bolt', text: 'Fast twin bolts at whatever is ahead.' },
     hauler: { name: 'Scattercannon', every: 0.8, dmg: 3, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast: 3 to the foe it hits, 2 to those beside it.' },
-    skimmer: { name: 'Needle Lance', every: 0.28, dmg: 1, range: 80, cone: 0.2, heat: 0.08, kind: 'lance', pierce: true, text: 'A long, narrow beam that runs through every foe in line.' },
-    strider: { name: 'Tide Mortar', every: 1.1, dmg: 4, splashR: 6, range: 70, cone: 0.75, heat: 0.22, kind: 'mortar', flight: 0.8, text: 'Lobs a shell that bursts where the foe stands: 4 to all within 6 m.' },
+    skimmer: { name: 'Needle Lance', every: 0.28, dmg: 1.5, range: 80, cone: 0.2, heat: 0.08, kind: 'lance', pierce: true, text: 'A long, narrow beam that runs through every foe in line.' },
+    strider: { name: 'Tide Mortar', every: 0.95, dmg: 4, splashR: 6, range: 70, cone: 0.75, heat: 0.22, kind: 'mortar', flight: 0.8, text: 'Lobs a shell that bursts where the foe stands: 4 to all within 6 m.' },
   };
 
   const PILOTS = {
-    rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 26, art: 'BANDIT', vehicle: 'buggy', line: 'Rams first and asks the lightning later.' },
+    rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 24, art: 'BANDIT', vehicle: 'buggy', line: 'Rams first and asks the lightning later.' },
     nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 30, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
-    echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 20, art: 'ECHO', vehicle: 'skimmer', line: 'Folds through space; lighter and quicker than anyone.' },
+    echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 22, art: 'ECHO', vehicle: 'skimmer', line: 'Folds through space; lighter and quicker than anyone.' },
     ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 28, art: 'FLUME', vehicle: 'strider', line: 'Holds the swarm still, and flies off every hill.' },
   };
 
@@ -122,12 +122,13 @@
       rngs: { place: seed * 31 + 7, dice: seed * 17 + 3, foes: seed * 13 + 11 },
       land,
       beat: { n: 0, t: 0, planted: false },
-      clock: TIERS[tier].clock - (o.kind === 'salvage' ? 3 : 0) + (o.kind === 'boss' ? 6 : 0),
+      clock: TIERS[tier].clock - (o.kind === 'salvage' ? 1 : 0) + (o.kind === 'boss' ? 6 : 0),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
       maxHull,
       build,
       hopsPerBeat: build.hops,
       kind: KINDS[o.kind] ? o.kind : 'posts',
+      vehicle: TO.Craft.VEHICLES[o.vehicle] ? o.vehicle : P.vehicle,
       leg: o.leg == null ? null : o.leg,
       legName: o.legName || null,
       boss: !!o.boss,
@@ -166,7 +167,7 @@
     else placePosts(m, m.kind === 'boss' ? 3 : T.nests + 1, 'mark', 100); // where the nests or the anchors stand
     const start = startPoint(m);
     const yaw = Math.atan2(m.posts[0].x - start[0], m.posts[0].z - start[1]);
-    m.craft = TO.Craft.make(TO.Craft.VEHICLES[P.vehicle] || {}, [start[0], land.h(start[0], start[1]) + 1.6, start[1]], yaw);
+    m.craft = TO.Craft.make(TO.Craft.VEHICLES[m.vehicle] || {}, [start[0], land.h(start[0], start[1]) + 1.6, start[1]], yaw);
     if (m.kind === 'hunt') {
       // each goal is a nest; there are no other nests
       m.posts.forEach((p) => {
@@ -267,7 +268,7 @@
     const mult = 1 + Math.floor(k.n / 5) * 0.5;
     const got = Math.round(pts * mult);
     m.score += got;
-    m.od = Math.min(1, m.od + pts / 4000);
+    m.od = Math.min(1, m.od + (pts / 4000) * m.build.odRate);
     emit(m, { t: 'feat', pts: got, what, n: k.n, mult });
     if (Math.floor(k.n / 8) > Math.floor(before / 8)) {
       mint(m, 'O', `combo ×${k.n}`);
@@ -430,7 +431,7 @@
     m.rifts = [];
     m.foes.forEach((f) => {
       f.plan = null;
-      if (f.still) f.still = 0;
+      if (f.still) f.still--;
     });
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
@@ -599,13 +600,14 @@
           hurtFoe(m, f, 2, 'fold');
         }
       });
+      if (m.build.afterimage) m.rifts.push({ id: ++m.uid, x: c.p[0], z: c.p[2], dmg: 2 + 2 * m.ranks.S });
       emit(m, { t: 'fold', from, to: c.p.slice() });
     }
     if (a === 'T') {
       let n = 0;
       m.foes.forEach((f) => {
         if (!f.alive || f.type === 'nest' || Math.hypot(f.x - c.p[0], f.z - c.p[2]) > 35 + 5 * m.ranks.T) return;
-        f.still = 1;
+        f.still = 1 + m.build.deepStill;
         n++;
         m.zones = m.zones.filter((z) => z.by !== f.id);
       });
@@ -713,6 +715,7 @@
       // damage grows with the closing speed; a boost hits harder
       let n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1) * m.build.ram));
       if (m.charged > 0) n += 3;
+      if (c.boost > 0) n += m.build.turboRam;
       if (f.still) n *= 2;
       m.stats.rams++;
       emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing, shatter: !!f.still, charged: m.charged > 0 });
@@ -785,7 +788,7 @@
 
   /* ── the gun: fires by itself at the best foe in its cone ── */
   function gun(m, dt) {
-    const G = GUNS[PILOTS[m.pilot].vehicle];
+    const G = GUNS[m.vehicle];
     const g = m.gun;
     const c = m.craft;
     g.cd = Math.max(0, g.cd - dt);
@@ -878,6 +881,14 @@
         c.boost = Math.max(c.boost, [0, 0.7, 1.3, 2.0][tier]);
         emit(m, { t: 'turbo', tier });
         if (tier >= 2) feat(m, 100 * tier, 1, 'drift');
+        if (tier >= 2 && m.build.staticTyres) {
+          // the slide's charge leaps to the nearest foes
+          const near = m.foes.filter((f) => f.alive && Math.hypot(f.x - c.p[0], f.z - c.p[2]) < 30).sort((a, z) => Math.hypot(a.x - c.p[0], a.z - c.p[2]) - Math.hypot(z.x - c.p[0], z.z - c.p[2]));
+          near.slice(0, tier).forEach((f) => {
+            emit(m, { t: 'arc', fromXYZ: [c.p[0], c.p[1] + 1, c.p[2]], id: f.id, x: f.x, y: f.y, z: f.z });
+            hurtFoe(m, f, 4, 'arc');
+          });
+        }
       }
     } else if (!ground || along < 6) m.drift = Math.max(0, m.drift - dt * 2);
   }
@@ -885,7 +896,7 @@
   /* ── the Slam: a landing after real air shakes the ground; after an Upheaval it is far stronger ── */
   function slam(m, air) {
     const c = m.craft;
-    const armed = m.slam > 0;
+    const armed = m.slam > 0 || (m.build.hangTime && air >= 1.0);
     if (air < (armed ? 0.5 : 1.2)) return;
     const r = armed ? 8 + 2 * m.ranks.M : 6;
     const dmg = armed ? 3 + 2 * m.ranks.M : 2;

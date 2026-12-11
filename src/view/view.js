@@ -49,6 +49,39 @@
     const camFill = new THREE.DirectionalLight('#ffe6d0', 0.9);
     scene.add(camFill, camFill.target);
 
+    // headlights, for the night legs
+    const head = new THREE.SpotLight('#fff1d8', 0, 90, 0.55, 0.5, 1.2);
+    scene.add(head, head.target);
+    let baseExposure = 1.05;
+
+    /* Each leg of an expedition has its own sky: dusk, a hazy noon, a green dawn, night, and a burning storm. */
+    const MOODS = [
+      { zen: '#1a1238', mid: '#6a4b8c', hor: '#f2a37c', fog: '#d7977f', near: 160, far: 900, sun: '#ffd9b0', sunI: 2.6, sky: '#b9a6ff', gnd: '#6b4a3a', hemiI: 0.9, head: 0, exp: 1.05 },
+      { zen: '#2b4f8a', mid: '#7fa4c9', hor: '#ecd9b8', fog: '#cdbfa6', near: 170, far: 950, sun: '#fff1d6', sunI: 3.0, sky: '#c8d8ff', gnd: '#7a6a50', hemiI: 1.0, head: 0, exp: 1.0 },
+      { zen: '#10241f', mid: '#3f6a52', hor: '#d8e29a', fog: '#a9b98a', near: 140, far: 820, sun: '#f4ffd0', sunI: 2.4, sky: '#b8e6c2', gnd: '#4a5a3a', hemiI: 0.95, head: 0, exp: 1.05 },
+      { zen: '#03040b', mid: '#0e1636', hor: '#2c3d6e', fog: '#1a2240', near: 110, far: 620, sun: '#9fb4ff', sunI: 0.9, sky: '#6070b0', gnd: '#20202c', hemiI: 0.6, head: 60, exp: 1.25 },
+      { zen: '#1a0508', mid: '#5a1420', hor: '#ff6a3a', fog: '#7a2a28', near: 130, far: 760, sun: '#ffb08a', sunI: 2.1, sky: '#ff9a8a', gnd: '#3a1a1a', hemiI: 0.85, head: 18, exp: 1.1 },
+    ];
+    function mood(i) {
+      const M = MOODS[i] || MOODS[0];
+      scene.fog.color.set(M.fog);
+      scene.fog.near = M.near;
+      scene.fog.far = M.far;
+      sun.color.set(M.sun);
+      sun.intensity = M.sunI;
+      hemi.color.set(M.sky);
+      hemi.groundColor.set(M.gnd);
+      hemi.intensity = M.hemiI;
+      head.intensity = M.head;
+      baseExposure = M.exp;
+      if (L) {
+        const u = L.sky.material.uniforms;
+        u.uZen.value.set(M.zen);
+        u.uMid.value.set(M.mid);
+        u.uHor.value.set(M.hor);
+      }
+    }
+
     const fx = TO.Fx.make(scene);
     let land = null;
     let L = null;
@@ -103,7 +136,8 @@
       mission = m;
       land = m.land;
       L = TO.LandView.make(scene, land, sunDir);
-      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, TO.Mission.PILOTS[m.pilot].vehicle);
+      mood(m.leg != null ? m.leg : { 1: 0, 2: 1, 3: 4 }[m.tier] || 0);
+      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, m.vehicle);
       scene.add(craftM);
       m.posts.forEach((goal) => {
         const p = goal.kind === 'post' ? TO.Models.post() : goal.kind === 'cache' ? TO.Models.cache() : Object.assign(new THREE.Group(), { sync() {} });
@@ -253,7 +287,7 @@
             stillFlash = 0.5;
             break;
           case 'shot': {
-            const G = TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle];
+            const G = TO.Mission.GUNS[m.vehicle];
             const to = [e.x, e.y + 1.1, e.z];
             const col = TO.Models.EL[TO.Mission.PILOTS[m.pilot].el];
             if (e.kind === 'bolt') {
@@ -377,7 +411,7 @@
         }
       });
       // mortar shells: a glowing lob from the craft to where it falls
-      const G = TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle];
+      const G = TO.Mission.GUNS[m.vehicle];
       const sseen = new Set();
       for (const s of m.shells) {
         sseen.add(s.id);
@@ -514,7 +548,7 @@
       else cameraChase(m, dt);
       shake = Math.max(0, shake - dt * 2.2);
       stillFlash = Math.max(0, stillFlash - dt);
-      renderer.toneMappingExposure = 1.05 + stillFlash * 0.8;
+      renderer.toneMappingExposure = baseExposure + stillFlash * 0.8;
       const s = shake * shake;
       camera.position.set(camPos.x + (Math.random() - 0.5) * s * 0.9, camPos.y + (Math.random() - 0.5) * s * 0.9, camPos.z + (Math.random() - 0.5) * s * 0.9);
       camera.lookAt(camLook);
@@ -524,6 +558,12 @@
       const c = m.craft;
       sun.position.set(c.p[0] + sunDir.x * 200, c.p[1] + sunDir.y * 200, c.p[2] + sunDir.z * 200);
       sun.target.position.set(c.p[0], c.p[1], c.p[2]);
+      if (head.intensity) {
+        const hf = TO.Q.rot(c.q, [0, 0.6, 2.2]);
+        const ht = TO.Q.rot(c.q, [0, -2, 30]);
+        head.position.set(c.p[0] + hf[0], c.p[1] + hf[1], c.p[2] + hf[2]);
+        head.target.position.set(c.p[0] + ht[0], c.p[1] + ht[1], c.p[2] + ht[2]);
+      }
       camFill.position.copy(camera.position);
       camFill.target.position.set(c.p[0], c.p[1], c.p[2]);
       L.update(m, t, dt);

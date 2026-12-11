@@ -15,7 +15,7 @@ require('fs').mkdirSync(out, { recursive: true });
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push('uncaught: ' + e.message));
-  await page.addInitScript((o) => localStorage.setItem('overland_opts', JSON.stringify(o)), { tier: process.env.KIND ? 3 : 1, pilot, seed: 4, kind: process.env.KIND });
+  await page.addInitScript((o) => localStorage.setItem('overland_opts', JSON.stringify(o)), { tier: process.env.KIND ? 3 : 1, pilot, seed: 4, kind: process.env.KIND, leg: process.env.LEG ? +process.env.LEG : undefined });
   await page.goto('http://localhost:5183/');
   await page.waitForTimeout(2500);
   await page.click('[data-go="pilots"]');

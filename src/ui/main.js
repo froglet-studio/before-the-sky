@@ -74,7 +74,7 @@
         audio.music('drive');
       },
       expedition(o) {
-        run = TO.Run.make({ pilot: o.pilot, seed: o.seed });
+        run = TO.Run.make({ pilot: o.pilot, seed: o.seed, vehicle: o.vehicle });
         saveRun();
         startLeg();
       },
@@ -127,7 +127,7 @@
     }
     function demo() {
       const pilots = Object.keys(TO.Mission.PILOTS);
-      m = TO.Mission.make({ seed: 1 + Math.floor(Math.random() * 999), tier: 2, pilot: pilots[Math.floor(Math.random() * pilots.length)] });
+      m = TO.Mission.make({ seed: 1 + Math.floor(Math.random() * 999), tier: 2, pilot: pilots[Math.floor(Math.random() * pilots.length)], leg: Math.floor(Math.random() * 5) });
       bot = TO.Bot.make();
       view.setMission(m);
       hud.setMission(m);

@@ -115,8 +115,7 @@
             <div class="pilot-name">${p.name}</div>
             <div class="pilot-title">${p.title}</div>
             <div class="pilot-stats"><span>${I().icon(p.el, 16)} ${I().NAME[p.el]}</span><span>Hull ${p.hull}</span></div>
-            <div class="pilot-veh">${TO.Craft.VEHICLES[p.vehicle].name}</div>
-            <div class="pilot-line">${TO.Craft.VEHICLES[p.vehicle].text}</div>
+            <div class="pilot-line">${p.line}</div>
             <div class="pilot-cast">Element die favours <b>${C.name}</b></div>
             ${best ? `<div class="pilot-best">Best: lit in ${best} beats</div>` : ''}
           </div>
@@ -126,6 +125,14 @@
         `<div class="pick-wrap">
           <h2>Choose your pilot</h2>
           <div class="pilots">${Object.keys(P).map(card).join('')}</div>
+          <div class="vehicles">${Object.keys(TO.Craft.VEHICLES)
+            .map((k) => {
+              const V = TO.Craft.VEHICLES[k];
+              const on = (opts.vehicle || P[opts.pilot].vehicle) === k;
+              const own = Object.keys(P).find((pk) => P[pk].vehicle === k);
+              return `<button class="veh ${on ? 'on' : ''}" data-go="veh" data-arg="${k}"><b>${V.name}</b><span>${V.text}</span><em>${TO.Mission.GUNS[k].name} · ${TO.Mission.GUNS[k].text}</em>${own ? `<i>${P[own].name}'s own</i>` : ''}</button>`;
+            })
+            .join('')}</div>
           <div class="pick-row">
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? 'on' : ''}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join('')}</div>
             <div class="country">
@@ -272,8 +279,13 @@
       else if (what === 'sound') {
         show(`<div class="pause"><h2>Sound</h2>${sound()}<button class="btn" data-go="title">Back</button></div>`, 'pause');
         bindSliders();
+      } else if (what === 'veh') {
+        opts.vehicle = arg;
+        save();
+        pilots();
       } else if (what === 'pick') {
         opts.pilot = arg;
+        opts.vehicle = null; // a pilot comes with their own vehicle until another is chosen
         save();
         pilots();
       } else if (what === 'tier') {

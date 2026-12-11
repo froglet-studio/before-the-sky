@@ -113,3 +113,10 @@ Never almost-real.
 - Close call: being outside a set mark but within 4.5 m of its edge at the downbeat is a feat (150, once a downbeat).
 - Overdrive: feats fill a meter (score / 4000); full, R3 or F unleashes the pilot's element: Cataclysm (M, a 28 m ring of 8 and a shove), Tempest (C, 5 s of strikes, 3 each), Sunder (S, three rifts down the road, 10 each at the downbeat), Stasis (T, every foe within 90 m held). R3 was the focus button; focus keeps the left stick click.
 - Cost: Rosh's Tempest at 6 s × 4 damage took his expedition to 90%; 5 s × 3 brings it to 80%. Tier 3's clock went 22 → 21 and the Maw 80 → 95 hp to hold tier 3 inside its bar.
+
+## Round 8 (Dec 11): synergy cards, any vehicle, a sky for each leg
+
+- Six synergy cards that tie two systems together: Turbo Rams (boosting rams +3), Static Tyres (an orange or violet drift release arcs to the nearest foes), Overcharger (Overdrive fills 50% faster), Hang Time (any landing after a second of air is a full Slam), Afterimage (Fold rifts at both ends), Deep Still (Still holds through two downbeats).
+- Any pilot can take any vehicle: the pilot brings element, hull and Overdrive; the vehicle brings handling and gun. Each pilot starts in their own.
+- Each leg has its own light: dusk, a hazy noon, a green dawn, night with headlights, and a burning storm for the Maw.
+- Balance after the cards (16 seeds an expedition): Rosh 81%, Echo 75%, Nedira 69%, Ekora 44%. Rosh's hull 26 → 24, Echo's 20 → 22, the Needle Lance 1 → 1.5, the Tide Mortar fires every 0.95 s (was 1.1), the Tidestrider's power 130 → 145 kW (top speed still within 2% of its target), and salvage gets one beat less than the tier's clock instead of three.

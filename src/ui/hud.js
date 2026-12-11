@@ -156,7 +156,7 @@
       const P = TO.Mission.PILOTS[m.pilot];
       el.face.src = `assets/pilots/${P.art}.jpg`;
       el.name.innerHTML = `${P.name} <span class="el-chip">${I().icon(P.el, 14)}</span>`;
-      el.gunName.textContent = TO.Mission.GUNS[P.vehicle].name;
+      el.gunName.textContent = TO.Mission.GUNS[m.vehicle].name;
       el.od.querySelector('.od-name').textContent = TO.Mission.OVERDRIVES[P.el].name;
       el.od.className = 'od-row el-' + P.el;
       miniBase = buildMini(m.land);
@@ -220,7 +220,7 @@
       let n = e.id && nums.find((x) => x.id === e.id && x.age < 0.3 && x.cls === cls);
       if (n) {
         n.v += e.n;
-        n.el.textContent = Number.isInteger(n.v) ? n.v : n.v.toFixed(1);
+        n.el.textContent = n.v >= 1 ? Math.round(n.v) : n.v.toFixed(1);
         n.age = 0;
         return;
       }
@@ -257,7 +257,7 @@
 
     // the first time each thing happens, a line on what it means
     const FIRST = {
-      shot: () => `<b>Your ${TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle].name}</b> fires by itself at foes ahead. It heats as it fires; land a trick to vent it.`,
+      shot: () => `<b>Your ${TO.Mission.GUNS[m.vehicle].name}</b> fires by itself at foes ahead. It heats as it fires; land a trick to vent it.`,
       overheat: () => '<b>Overheated.</b> The gun is locked for two seconds. A clean trick landing vents it at once.',
       slamArmed: () => '<b>Slam armed.</b> Drive off the ramp: where you land, the ground breaks under every foe near you.',
       charged: () => '<b>Charged.</b> For a few seconds every ram hits +3 and sparks on to the next foe.',
@@ -286,7 +286,7 @@
         else if (e.t === 'trick') hint('trick', FIRST.trick());
         else if (e.t === 'feat' && m.combo.n >= 2) hint('combo', FIRST.feat());
         else if (e.t === 'post' && e.kind === 'cache') hint('cache', FIRST.cache());
-        if (e.t === 'hit') num(e, Number.isInteger(e.n) ? String(e.n) : e.n.toFixed(1), e.how === 'gun' ? 'gun' : e.how === 'ram' ? 'ram' : 'cast');
+        if (e.t === 'hit') num(e, e.n >= 1 ? String(Math.round(e.n)) : e.n.toFixed(1), e.how === 'gun' ? 'gun' : e.how === 'ram' ? 'ram' : 'cast');
         if (e.t === 'feat' && e.what !== 'gun' && e.pts >= 150) num({ x: m.craft.p[0], y: m.craft.p[1] - 0.5, z: m.craft.p[2], n: e.pts }, `+${e.pts}`, 'feat');
         if (e.t === 'combo') banner(`COMBO ×${e.n}`, 'an Omni die minted', 'good trick');
         if (e.t === 'post') {

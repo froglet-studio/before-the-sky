@@ -37,7 +37,7 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
   say(t3 >= 0.3 && t3 <= 0.85, `${pilot} tier 3 not trivial: ${Math.round(t3 * 100)}% (floor 30–85%, stretch 50–70%)${t3 >= 0.5 && t3 <= 0.7 ? ' stretch met' : ''}`);
 }
 // the expedition: five legs (posts, salvage, hunt, posts, the Maw) with the autopilot taking the first card each haven
-const EXP = Math.max(4, Math.round(SEEDS / 2));
+const EXP = Math.max(4, Math.round(SEEDS * 0.8));
 for (const pilot of Object.keys(TO.Mission.PILOTS)) {
   let won = 0;
   for (let s = 1; s <= EXP; s++) {

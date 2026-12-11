@@ -31,6 +31,12 @@
     boost: 1,
     scrap: 0, // hull mended per foe felled
     reach: 0, // extra metres of post ring
+    turboRam: 0, // extra ram damage while boosting
+    staticTyres: 0, // a super or ultra drift turbo arcs to nearby foes
+    odRate: 1, // how fast Overdrive fills
+    hangTime: 0, // any landing after 1 s of air is a full Slam
+    afterimage: 0, // Fold leaves a rift at both ends
+    deepStill: 0, // Still holds through two downbeats
   });
 
   const EN = { M: 'Mass', C: 'Charge', S: 'Space', T: 'Time' };
@@ -50,15 +56,23 @@
     coils: { el: 'A', name: 'Spring Coils', max: (b) => b.hops < 2, text: () => 'Two hops a beat instead of one.', apply: (b) => (b.hops = 2) },
     burner: { el: 'A', name: 'Afterburner', max: (b) => b.boost < 1.5, text: () => 'A boost lasts 4 s instead of 2.5.', apply: (b) => (b.boost = 1.6) },
     scrap: { el: 'A', name: 'Scrap Magnet', max: (b) => !b.scrap, text: () => 'Each foe felled mends 1 hull.', apply: (b) => (b.scrap = 1) },
+    turboRams: { el: 'A', name: 'Turbo Rams', max: (b) => !b.turboRam, text: () => 'While you boost, from the button or a drift turbo, rams hit 3 harder.', apply: (b) => (b.turboRam = 3) },
+    staticTyres: { el: 'C', name: 'Static Tyres', max: (b) => !b.staticTyres, text: () => 'Let go of an orange or violet drift and its charge arcs to the 2 or 3 nearest foes, 4 each.', apply: (b) => (b.staticTyres = 1) },
+    overcharger: { el: 'O', name: 'Overcharger', max: (b) => b.odRate < 1.5, text: () => 'Overdrive fills half again as fast.', apply: (b) => (b.odRate = 1.5) },
+    hangTime: { el: 'M', name: 'Hang Time', max: (b) => !b.hangTime, text: () => 'Any landing after a second in the air is a full Slam, ramp or no ramp.', apply: (b) => (b.hangTime = 1) },
+    afterimage: { el: 'S', name: 'Afterimage', max: (b) => !b.afterimage, text: () => 'Fold leaves a rift where you land as well as where you left.', apply: (b) => (b.afterimage = 1) },
+    deepStill: { el: 'T', name: 'Deep Still', max: (b) => !b.deepStill, text: () => 'Still holds foes through two downbeats, not one.', apply: (b) => (b.deepStill = 1) },
     beacon: { el: 'A', name: 'Beacon Tuning', max: (b) => !b.reach, text: () => 'Posts light from 4 m further out.', apply: (b) => (b.reach = 4) },
   };
 
   function make(o) {
     o = o || {};
     const pilot = TO.Mission.PILOTS[o.pilot] ? o.pilot : 'rosh';
+    const vehicle = TO.Craft.VEHICLES[o.vehicle] ? o.vehicle : TO.Mission.PILOTS[pilot].vehicle;
     const seed = o.seed || 1;
     return {
       pilot,
+      vehicle,
       seed,
       leg: 0,
       legs: LEGS.length,
@@ -76,7 +90,7 @@
 
   function missionOpts(run) {
     const L = LEGS[run.leg];
-    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, kind: L.kind, pilot: run.pilot, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
+    return { seed: run.seed * 101 + run.leg * 17 + 3, tier: L.tier, kind: L.kind, pilot: run.pilot, vehicle: run.vehicle, build: run.build, hull: run.hull, boss: !!L.boss, leg: run.leg, legName: L.name };
   }
 
   function finish(run, m) {
