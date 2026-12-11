@@ -17,6 +17,7 @@
     { id: "arsenal", name: "Arsenal", text: "Take 3 weapon crates in one mission.", test: (m) => m.stats.relics >= 3 },
     { id: "pods", name: "Chain reaction", text: "Burst 4 ember pods in one mission.", test: (m) => m.stats.pods >= 4 },
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
+    { id: "jug", name: "Giant killer", text: "Wreck a Juggernaut.", test: (m) => m.foes.some((f) => f.type === "juggernaut" && !f.alive) },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
     { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },

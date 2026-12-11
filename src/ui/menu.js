@@ -300,8 +300,8 @@
             ${s.relics ? `<div><b>${s.relics}</b><span>weapon crates</span></div>` : ""}
             ${s.pods ? `<div><b>${s.pods}</b><span>ember pods burst</span></div>` : ""}
             ${(() => {
-              const r = m.foes.filter((f) => f.type === "marauder" && !f.alive).length;
-              return r ? `<div><b>${r}</b><span>Marauders wrecked</span></div>` : "";
+              const r = m.foes.filter((f) => (f.type === "marauder" || f.type === "juggernaut") && !f.alive).length;
+              return r ? `<div><b>${r}</b><span>rigs wrecked</span></div>` : "";
             })()}
           </div>
           <div class="end-btns">

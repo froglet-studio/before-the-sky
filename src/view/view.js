@@ -527,6 +527,9 @@
             fovKick += 2;
             break;
           }
+          case "glance":
+            fx.glow(e.x, e.y + 1.5, e.z, { n: 18, speed: 10, colour: "#ffe0a0", size: 0.35, life: 0.3 });
+            break;
           case "ring":
             fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
             fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });

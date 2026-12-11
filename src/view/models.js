@@ -30,6 +30,7 @@
     lancer: "#ff4a6a",
     burrower: "#c9a27a",
     marauder: "#ff3a2a",
+    juggernaut: "#ffb020",
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -832,7 +833,7 @@
       G.trail = [];
       body.scale.setScalar(1.8);
       G.segs.forEach((sg) => sg.scale.setScalar(1.8));
-    } else if (type !== "marauder") {
+    } else if (type !== "marauder" && type !== "juggernaut") {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
       const p = geo.attributes.position;
@@ -902,6 +903,45 @@
           const w = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 10), tyre);
           w.rotation.z = Math.PI / 2;
           w.position.set(sx * 1.25, 0.6, sz * 1.3);
+          body.add(w);
+          legs.push({ wheel: w });
+        }
+    }
+    // a Juggernaut: a wide, tall armoured rig on six wheels behind a great plough blade
+    if (type === "juggernaut") {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 5.2), shell);
+      hull.position.y = 1.7;
+      body.add(hull);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 1.8), shell);
+      cab.position.set(0, 3.0, 0.6);
+      body.add(cab);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 0.05), glow);
+      slit.position.set(0, 3.1, 1.52);
+      body.add(slit);
+      // the plough: angled plates in a wedge, edged with light
+      for (const s of [-1, 1]) {
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 0.25), shell);
+        plate.position.set(s * 1.0, 1.3, 3.2);
+        plate.rotation.y = -s * 0.5;
+        plate.rotation.x = -0.25;
+        body.add(plate);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.3), vein);
+        edge.position.set(s * 1.0, 0.45, 3.35);
+        edge.rotation.y = -s * 0.5;
+        body.add(edge);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1.6, 6), shell);
+        stack.position.set(s * 1.2, 3.3, -1.8);
+        body.add(stack);
+        const ember = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 4), glow);
+        ember.position.set(s * 1.2, 4.15, -1.8);
+        body.add(ember);
+      }
+      const tyre = std({ color: "#0c0b10", roughness: 0.9 });
+      for (const sx of [-1, 1])
+        for (const sz of [-1.7, 0, 1.7]) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 12), tyre);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(sx * 1.9, 0.85, sz);
           body.add(w);
           legs.push({ wheel: w });
         }

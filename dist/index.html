@@ -3494,6 +3494,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       car: true,
       keep: 30,
     },
+    // a Juggernaut: a slow, heavy rig with a plough-armoured front. It brawls close and turns slowly; on the drum
+    // it charges a short, wide lane. Hit from the front, guns and rams do a third; from the side or behind, full
+    juggernaut: {
+      hp: 34,
+      speed: 17,
+      r: 2.8,
+      reach: 55,
+      zone: 6,
+      dmg: 6,
+      name: "Juggernaut",
+      car: true,
+      keep: 16,
+      turn: 0.55,
+      front: 0.35,
+    },
     // travels under the ground with its mark on the craft until the plant, then surfaces in it at the drum
     burrower: {
       hp: 8,
@@ -4421,7 +4436,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const z = 60 + draw(m, "rig") * 392;
       if (!dry(m, x, z)) continue;
       if (Math.hypot(x - m.craft.p[0], z - m.craft.p[2]) < 160) continue;
-      const f = addFoe(m, "marauder", x, z);
+      // at tier 3 the last rig placed is a Juggernaut
+      const f = addFoe(m, rigs === 1 && m.tier >= 3 ? "juggernaut" : "marauder", x, z);
       f.home = [x, z];
       f.yaw = draw(m, "rig") * Math.PI * 2;
       rigs--;
@@ -4442,6 +4458,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     lancer: 160,
     burrower: 200,
     marauder: 450,
+    juggernaut: 800,
     nest: 500,
     maw: 3000,
     crown: 3000,
@@ -4467,6 +4484,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   /* shards: what a felled foe or a goal leaves behind, spent at the haven */
   const SHARDS = {
     marauder: 0,
+    juggernaut: 0,
     biter: 1,
     leaper: 1,
     lancer: 1,
@@ -4589,6 +4607,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     [6, "shellback"],
     [7, "burrower"],
     [8, "marauder"],
+    [11, "juggernaut"],
   ];
   function survive(m) {
     for (const p of m.posts)
@@ -4631,12 +4650,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       f.under = 1;
       return addZone(m, f, c.p[0], c.p[2], true);
     }
-    if (f.type === "lancer" || f.type === "marauder") {
+    if (f.type === "lancer" || f.type === "marauder" || f.type === "juggernaut") {
       const rig = f.type === "marauder";
+      const jug = f.type === "juggernaut";
       const tx = c.p[0] + c.v[0] * 0.5 - f.x;
       const tz = c.p[2] + c.v[2] * 0.5 - f.z;
       const l = Math.hypot(tx, tz) || 1;
-      const len = Math.min(rig ? 85 : 70, l + (rig ? 22 : 14));
+      const len = Math.min(rig ? 85 : jug ? 42 : 70, l + (rig ? 22 : jug ? 10 : 14));
       if (rig) f.yaw = Math.atan2(tx, tz);
       for (let k = 1; k * 7 <= len; k++)
         addZone(
@@ -4645,8 +4665,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           f.x + (tx / l) * k * 7,
           f.z + (tz / l) * k * 7,
           false,
-          rig ? 4 : 3.5,
-          4,
+          rig ? 4 : jug ? 6 : 3.5,
+          jug ? 6 : 4,
           "lance",
         );
       return;
@@ -5026,6 +5046,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
     if (d.armour && how === "gun") n *= d.armour;
+    if (d.front && (how === "gun" || how === "ram")) {
+      // the plough: from within 60 degrees of its nose, guns and rams glance off
+      const c = m.craft;
+      const dx = c.p[0] - f.x;
+      const dz = c.p[2] - f.z;
+      const dl = Math.hypot(dx, dz) || 1;
+      if ((dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw)) / dl > 0.5) {
+        n *= d.front;
+        f.glanced = (f.glanced || 0) + 1;
+        if (f.glanced % 6 === 1) emit(m, { t: "glance", id: f.id, x: f.x, y: f.y, z: f.z });
+      }
+    }
     if (f.elite === "warded" && how !== "gun" && how !== "ram") n *= 0.6;
     if (f.under) n *= 0.5; // under the ground it is half shielded
     if (isBoss(f))
@@ -5746,7 +5778,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let turn = want - f.yaw;
     while (turn > Math.PI) turn -= Math.PI * 2;
     while (turn < -Math.PI) turn += Math.PI * 2;
-    f.yaw += clamp(turn, -RIG_TURN * dt, RIG_TURN * dt);
+    const tr = RIG_TURN * (d.turn || 1);
+    f.yaw += clamp(turn, -tr * dt, tr * dt);
     const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
     const top = race
       ? d.speed * 1.5 * f.pace * water
@@ -5837,7 +5870,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         f.type === "brute" ||
         f.type === "nest" ||
         isBoss(f) ||
-        f.type === "shellback";
+        f.type === "shellback" ||
+        f.type === "juggernaut";
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);
@@ -7882,6 +7916,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     lancer: "#ff4a6a",
     burrower: "#c9a27a",
     marauder: "#ff3a2a",
+    juggernaut: "#ffb020",
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -8684,7 +8719,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       G.trail = [];
       body.scale.setScalar(1.8);
       G.segs.forEach((sg) => sg.scale.setScalar(1.8));
-    } else if (type !== "marauder") {
+    } else if (type !== "marauder" && type !== "juggernaut") {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
       const p = geo.attributes.position;
@@ -8754,6 +8789,45 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           const w = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 10), tyre);
           w.rotation.z = Math.PI / 2;
           w.position.set(sx * 1.25, 0.6, sz * 1.3);
+          body.add(w);
+          legs.push({ wheel: w });
+        }
+    }
+    // a Juggernaut: a wide, tall armoured rig on six wheels behind a great plough blade
+    if (type === "juggernaut") {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 5.2), shell);
+      hull.position.y = 1.7;
+      body.add(hull);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 1.8), shell);
+      cab.position.set(0, 3.0, 0.6);
+      body.add(cab);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 0.05), glow);
+      slit.position.set(0, 3.1, 1.52);
+      body.add(slit);
+      // the plough: angled plates in a wedge, edged with light
+      for (const s of [-1, 1]) {
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 0.25), shell);
+        plate.position.set(s * 1.0, 1.3, 3.2);
+        plate.rotation.y = -s * 0.5;
+        plate.rotation.x = -0.25;
+        body.add(plate);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.3), vein);
+        edge.position.set(s * 1.0, 0.45, 3.35);
+        edge.rotation.y = -s * 0.5;
+        body.add(edge);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1.6, 6), shell);
+        stack.position.set(s * 1.2, 3.3, -1.8);
+        body.add(stack);
+        const ember = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 4), glow);
+        ember.position.set(s * 1.2, 4.15, -1.8);
+        body.add(ember);
+      }
+      const tyre = std({ color: "#0c0b10", roughness: 0.9 });
+      for (const sx of [-1, 1])
+        for (const sz of [-1.7, 0, 1.7]) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.7, 12), tyre);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(sx * 1.9, 0.85, sz);
           body.add(w);
           legs.push({ wheel: w });
         }
@@ -10159,6 +10233,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             fovKick += 2;
             break;
           }
+          case "glance":
+            fx.glow(e.x, e.y + 1.5, e.z, { n: 18, speed: 10, colour: "#ffe0a0", size: 0.35, life: 0.3 });
+            break;
           case "ring":
             fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
             fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });
@@ -12879,6 +12956,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             "quake",
             "A <b>quake</b>: every fourth beat a fault line of marks crosses your path and heaves at the drum. Hop it or go round its end.",
           );
+        if (e.t === "mark" && e.kind === "juggernaut")
+          hint(
+            "juggernaut",
+            "A <b>Juggernaut</b>: its plough turns guns and rams from the front. Get to its side or behind it; it turns slowly. On the drum it charges a short, wide lane.",
+          );
+        if (e.t === "glance") hint("glance", "<b>Glancing off.</b> Hit the Juggernaut from the side or behind for full damage.");
         if (e.t === "mark" && e.kind === "marauder")
           hint(
             "marauder",
@@ -13456,6 +13539,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["shellback", "Armoured: guns barely scratch it. Ram it, slam onto it, or hit it with a spell."],
     ["lancer", "Draws a lane of marks ahead of it, then charges down the lane at the downbeat. Cross the lane, never ride it."],
     ["marauder", "An enemy rig: a fast armoured car that circles you at range. On the drum it tears down a long lane of marks through where you are going. It turns wide, so a hard turn or a jump loses it, and it can be rammed. Roams the open land from tier 2."],
+    ["juggernaut", "A slow, heavy rig behind a plough blade. Guns and rams from in front of it do a third; from the side or behind, full. It brawls close, turns slowly, and on the drum charges a short, wide lane. One leads the rigs at tier 3."],
     ["burrower", "Travels underground, where guns cannot reach it and spells do half. It bursts up at the downbeat. Hit it then."],
     ["nest", "Does not move, but breeds biters and leapers. Break it and the hills go quiet."],
   ];
@@ -13564,6 +13648,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "arsenal", name: "Arsenal", text: "Take 3 weapon crates in one mission.", test: (m) => m.stats.relics >= 3 },
     { id: "pods", name: "Chain reaction", text: "Burst 4 ember pods in one mission.", test: (m) => m.stats.pods >= 4 },
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
+    { id: "jug", name: "Giant killer", text: "Wreck a Juggernaut.", test: (m) => m.foes.some((f) => f.type === "juggernaut" && !f.alive) },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
     { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },
@@ -14052,8 +14137,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             ${s.relics ? `<div><b>${s.relics}</b><span>weapon crates</span></div>` : ""}
             ${s.pods ? `<div><b>${s.pods}</b><span>ember pods burst</span></div>` : ""}
             ${(() => {
-              const r = m.foes.filter((f) => f.type === "marauder" && !f.alive).length;
-              return r ? `<div><b>${r}</b><span>Marauders wrecked</span></div>` : "";
+              const r = m.foes.filter((f) => (f.type === "marauder" || f.type === "juggernaut") && !f.alive).length;
+              return r ? `<div><b>${r}</b><span>rigs wrecked</span></div>` : "";
             })()}
           </div>
           <div class="end-btns">

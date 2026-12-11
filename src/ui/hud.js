@@ -408,6 +408,12 @@
             "quake",
             "A <b>quake</b>: every fourth beat a fault line of marks crosses your path and heaves at the drum. Hop it or go round its end.",
           );
+        if (e.t === "mark" && e.kind === "juggernaut")
+          hint(
+            "juggernaut",
+            "A <b>Juggernaut</b>: its plough turns guns and rams from the front. Get to its side or behind it; it turns slowly. On the drum it charges a short, wide lane.",
+          );
+        if (e.t === "glance") hint("glance", "<b>Glancing off.</b> Hit the Juggernaut from the side or behind for full damage.");
         if (e.t === "mark" && e.kind === "marauder")
           hint(
             "marauder",

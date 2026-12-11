@@ -410,3 +410,9 @@ A racing mode, the staple a vehicular game was missing. 7 + tier gates are laid 
 Also this round: the Tidestrider was the weakest vehicle (about 31% for Rosh at tier 3), so the Tide Mortar hits 4.5 (was 4) and its shell flies 0.7 s (was 0.8): about 47% now. A salvage cache gives 2 shards (was 3), since the shard bar kept brushing 60. And a crash from round 40: a pod bursting at the drum could kill a Lancer or Marauder whose lane was being resolved in the same loop, leaving its charge with no lane end. It now charges to the mark being resolved.
 
 Died: rivals as physics cars (see round 39); laps of one short course (the land is big, and a point-to-point course shows more of it).
+
+## Round 45: the Juggernaut
+
+A second enemy rig, built to make the player drive rather than aim. It is slow (17 m/s) and heavy (34 hull, stops a ram like a brute), turns at about half a Marauder's rate, and brawls at 16 m. Its nose carries a plough: guns and rams from within 60 degrees of its front do a third, and sparks say so. From the side or behind they do full damage, so the answer is to circle it, cut inside its turn, use a Fold, or lure it onto a pod; spells and pods ignore the plough. On the drum it charges a short (up to 42 m), wide (6 m) lane for 6. At tier 3 the last rig placed is a Juggernaut (one of the two), and it joins Survival from wave 11.
+
+Died: a Juggernaut that is immune from the front (a hard counter to the gun, against the ability rules); one that rams outside the drum (every blow is telegraphed).

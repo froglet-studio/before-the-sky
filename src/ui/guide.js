@@ -11,6 +11,7 @@
     ["shellback", "Armoured: guns barely scratch it. Ram it, slam onto it, or hit it with a spell."],
     ["lancer", "Draws a lane of marks ahead of it, then charges down the lane at the downbeat. Cross the lane, never ride it."],
     ["marauder", "An enemy rig: a fast armoured car that circles you at range. On the drum it tears down a long lane of marks through where you are going. It turns wide, so a hard turn or a jump loses it, and it can be rammed. Roams the open land from tier 2."],
+    ["juggernaut", "A slow, heavy rig behind a plough blade. Guns and rams from in front of it do a third; from the side or behind, full. It brawls close, turns slowly, and on the drum charges a short, wide lane. One leads the rigs at tier 3."],
     ["burrower", "Travels underground, where guns cannot reach it and spells do half. It bursts up at the downbeat. Hit it then."],
     ["nest", "Does not move, but breeds biters and leapers. Break it and the hills go quiet."],
   ];

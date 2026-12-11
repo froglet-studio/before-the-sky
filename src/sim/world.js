@@ -162,6 +162,21 @@
       car: true,
       keep: 30,
     },
+    // a Juggernaut: a slow, heavy rig with a plough-armoured front. It brawls close and turns slowly; on the drum
+    // it charges a short, wide lane. Hit from the front, guns and rams do a third; from the side or behind, full
+    juggernaut: {
+      hp: 34,
+      speed: 17,
+      r: 2.8,
+      reach: 55,
+      zone: 6,
+      dmg: 6,
+      name: "Juggernaut",
+      car: true,
+      keep: 16,
+      turn: 0.55,
+      front: 0.35,
+    },
     // travels under the ground with its mark on the craft until the plant, then surfaces in it at the drum
     burrower: {
       hp: 8,
@@ -1089,7 +1104,8 @@
       const z = 60 + draw(m, "rig") * 392;
       if (!dry(m, x, z)) continue;
       if (Math.hypot(x - m.craft.p[0], z - m.craft.p[2]) < 160) continue;
-      const f = addFoe(m, "marauder", x, z);
+      // at tier 3 the last rig placed is a Juggernaut
+      const f = addFoe(m, rigs === 1 && m.tier >= 3 ? "juggernaut" : "marauder", x, z);
       f.home = [x, z];
       f.yaw = draw(m, "rig") * Math.PI * 2;
       rigs--;
@@ -1110,6 +1126,7 @@
     lancer: 160,
     burrower: 200,
     marauder: 450,
+    juggernaut: 800,
     nest: 500,
     maw: 3000,
     crown: 3000,
@@ -1135,6 +1152,7 @@
   /* shards: what a felled foe or a goal leaves behind, spent at the haven */
   const SHARDS = {
     marauder: 0,
+    juggernaut: 0,
     biter: 1,
     leaper: 1,
     lancer: 1,
@@ -1257,6 +1275,7 @@
     [6, "shellback"],
     [7, "burrower"],
     [8, "marauder"],
+    [11, "juggernaut"],
   ];
   function survive(m) {
     for (const p of m.posts)
@@ -1299,12 +1318,13 @@
       f.under = 1;
       return addZone(m, f, c.p[0], c.p[2], true);
     }
-    if (f.type === "lancer" || f.type === "marauder") {
+    if (f.type === "lancer" || f.type === "marauder" || f.type === "juggernaut") {
       const rig = f.type === "marauder";
+      const jug = f.type === "juggernaut";
       const tx = c.p[0] + c.v[0] * 0.5 - f.x;
       const tz = c.p[2] + c.v[2] * 0.5 - f.z;
       const l = Math.hypot(tx, tz) || 1;
-      const len = Math.min(rig ? 85 : 70, l + (rig ? 22 : 14));
+      const len = Math.min(rig ? 85 : jug ? 42 : 70, l + (rig ? 22 : jug ? 10 : 14));
       if (rig) f.yaw = Math.atan2(tx, tz);
       for (let k = 1; k * 7 <= len; k++)
         addZone(
@@ -1313,8 +1333,8 @@
           f.x + (tx / l) * k * 7,
           f.z + (tz / l) * k * 7,
           false,
-          rig ? 4 : 3.5,
-          4,
+          rig ? 4 : jug ? 6 : 3.5,
+          jug ? 6 : 4,
           "lance",
         );
       return;
@@ -1694,6 +1714,18 @@
       }
     }
     if (d.armour && how === "gun") n *= d.armour;
+    if (d.front && (how === "gun" || how === "ram")) {
+      // the plough: from within 60 degrees of its nose, guns and rams glance off
+      const c = m.craft;
+      const dx = c.p[0] - f.x;
+      const dz = c.p[2] - f.z;
+      const dl = Math.hypot(dx, dz) || 1;
+      if ((dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw)) / dl > 0.5) {
+        n *= d.front;
+        f.glanced = (f.glanced || 0) + 1;
+        if (f.glanced % 6 === 1) emit(m, { t: "glance", id: f.id, x: f.x, y: f.y, z: f.z });
+      }
+    }
     if (f.elite === "warded" && how !== "gun" && how !== "ram") n *= 0.6;
     if (f.under) n *= 0.5; // under the ground it is half shielded
     if (isBoss(f))
@@ -2414,7 +2446,8 @@
     let turn = want - f.yaw;
     while (turn > Math.PI) turn -= Math.PI * 2;
     while (turn < -Math.PI) turn += Math.PI * 2;
-    f.yaw += clamp(turn, -RIG_TURN * dt, RIG_TURN * dt);
+    const tr = RIG_TURN * (d.turn || 1);
+    f.yaw += clamp(turn, -tr * dt, tr * dt);
     const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
     const top = race
       ? d.speed * 1.5 * f.pace * water
@@ -2505,7 +2538,8 @@
         f.type === "brute" ||
         f.type === "nest" ||
         isBoss(f) ||
-        f.type === "shellback";
+        f.type === "shellback" ||
+        f.type === "juggernaut";
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);
