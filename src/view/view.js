@@ -478,6 +478,13 @@
       const c = m.craft;
       for (const e of events) {
         switch (e.t) {
+          case "aircast": {
+            const col = TO.Models.EL[e.el] || "#ffffff";
+            fx.ring(e.x, e.y - 0.5, e.z, { colour: col, r0: 0.5, r1: 7, life: 0.45 });
+            fx.glow(e.x, e.y, e.z, { n: 30, speed: 9, colour: col, size: 0.6, life: 0.5 });
+            fovKick += 2;
+            break;
+          }
           case "ring":
             fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
             fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });

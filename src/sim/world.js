@@ -597,6 +597,7 @@
         relics: 0,
         pods: 0,
         rings: 0,
+        aircasts: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -1836,6 +1837,30 @@
       return true;
     }
     if (!CASTS[a]) return false;
+    // cast in the air, high off the ground, and it works one rank higher
+    const lofted = c.air > 0.3 && c.p[1] - m.land.h(c.p[0], c.p[2]) > 3 && !c.flipped;
+    if (!lofted) return castNow(m, a);
+    const ranks = m.ranks;
+    m.ranks = Object.assign({}, ranks, { [a]: (ranks[a] || 0) + 1 });
+    let ok = false;
+    try {
+      ok = castNow(m, a);
+    } finally {
+      m.ranks = ranks;
+    }
+    if (ok) {
+      m.stats.aircasts++;
+      feat(m, 120, 1, "aircast");
+      emit(m, { t: "aircast", el: a, x: c.p[0], y: c.p[1], z: c.p[2] });
+    }
+    return ok;
+  }
+  function castNow(m, a) {
+    const c = m.craft;
+    const fwd = TO.Q.rot(c.q, [0, 0, 1]);
+    const yaw = Math.atan2(fwd[0], fwd[2]);
+    const no = (why) => (emit(m, { t: "no", why }), false);
+    void yaw;
     if (!can(m, a))
       return no(
         `${castOf(m, a).name} needs 1 ${{ M: "Mass", C: "Charge", S: "Space", T: "Time" }[a]} or Omni.`,

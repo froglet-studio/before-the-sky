@@ -2432,3 +2432,27 @@ body.touch .hud-hint {
     right: 16px;
   }
 }
+
+/* in the air: spells cast a rank higher */
+.hud-casts.lofted .cast[data-a="M"],
+.hud-casts.lofted .cast[data-a="C"],
+.hud-casts.lofted .cast[data-a="S"],
+.hud-casts.lofted .cast[data-a="T"] {
+  position: relative;
+  box-shadow: 0 0 0 2px #ffe36a, 0 0 14px rgba(255, 227, 106, 0.7);
+}
+.hud-casts.lofted .cast[data-a="M"]::after,
+.hud-casts.lofted .cast[data-a="C"]::after,
+.hud-casts.lofted .cast[data-a="S"]::after,
+.hud-casts.lofted .cast[data-a="T"]::after {
+  content: "+1";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1a1408;
+  background: #ffe36a;
+  border-radius: 8px;
+  padding: 1px 5px;
+}

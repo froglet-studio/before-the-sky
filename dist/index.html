@@ -2440,6 +2440,30 @@ body.touch .hud-hint {
   }
 }
 
+/* in the air: spells cast a rank higher */
+.hud-casts.lofted .cast[data-a="M"],
+.hud-casts.lofted .cast[data-a="C"],
+.hud-casts.lofted .cast[data-a="S"],
+.hud-casts.lofted .cast[data-a="T"] {
+  position: relative;
+  box-shadow: 0 0 0 2px #ffe36a, 0 0 14px rgba(255, 227, 106, 0.7);
+}
+.hud-casts.lofted .cast[data-a="M"]::after,
+.hud-casts.lofted .cast[data-a="C"]::after,
+.hud-casts.lofted .cast[data-a="S"]::after,
+.hud-casts.lofted .cast[data-a="T"]::after {
+  content: "+1";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1a1408;
+  background: #ffe36a;
+  border-radius: 8px;
+  padding: 1px 5px;
+}
+
 </style>
   </head>
   <body>
@@ -3905,6 +3929,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         relics: 0,
         pods: 0,
         rings: 0,
+        aircasts: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -5144,6 +5169,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return true;
     }
     if (!CASTS[a]) return false;
+    // cast in the air, high off the ground, and it works one rank higher
+    const lofted = c.air > 0.3 && c.p[1] - m.land.h(c.p[0], c.p[2]) > 3 && !c.flipped;
+    if (!lofted) return castNow(m, a);
+    const ranks = m.ranks;
+    m.ranks = Object.assign({}, ranks, { [a]: (ranks[a] || 0) + 1 });
+    let ok = false;
+    try {
+      ok = castNow(m, a);
+    } finally {
+      m.ranks = ranks;
+    }
+    if (ok) {
+      m.stats.aircasts++;
+      feat(m, 120, 1, "aircast");
+      emit(m, { t: "aircast", el: a, x: c.p[0], y: c.p[1], z: c.p[2] });
+    }
+    return ok;
+  }
+  function castNow(m, a) {
+    const c = m.craft;
+    const fwd = TO.Q.rot(c.q, [0, 0, 1]);
+    const yaw = Math.atan2(fwd[0], fwd[2]);
+    const no = (why) => (emit(m, { t: "no", why }), false);
+    void yaw;
     if (!can(m, a))
       return no(
         `${castOf(m, a).name} needs 1 ${{ M: "Mass", C: "Charge", S: "Space", T: "Time" }[a]} or Omni.`,
@@ -10002,6 +10051,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const c = m.craft;
       for (const e of events) {
         switch (e.t) {
+          case "aircast": {
+            const col = TO.Models.EL[e.el] || "#ffffff";
+            fx.ring(e.x, e.y - 0.5, e.z, { colour: col, r0: 0.5, r1: 7, life: 0.45 });
+            fx.glow(e.x, e.y, e.z, { n: 30, speed: 9, colour: col, size: 0.6, life: 0.5 });
+            fovKick += 2;
+            break;
+          }
           case "ring":
             fx.glow(e.x, e.y, e.z, { n: 50, speed: 12, colour: "#ffe36a", size: 0.6, life: 0.6 });
             fx.glow(e.x, e.y, e.z, { n: 20, speed: 4, colour: "#ffffff", size: 0.9, life: 0.4 });
@@ -12218,6 +12274,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           case "relicEnd":
             sfx("switch", 0.35, 0.7);
             break;
+          case "aircast":
+            sfx("switch", 0.5, 2.0);
+            break;
           case "ring":
             sfx("switch", 0.55, 1.8);
             sfx("speed-burst", 0.45, 1.3);
@@ -12652,6 +12711,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "aircast") {
+          banner("", "air cast · rank up", "good");
+          hint("aircast", "<b>Air cast.</b> A spell cast high in the air works one rank higher. Ramps, rings and hops are spell boosters.");
+        }
         if (e.t === "relic") {
           const R = TO.Mission.RELICS[e.kind];
           banner(R.name.toUpperCase(), "weapon crate", "good");
@@ -13060,6 +13123,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       )
         ? "R3"
         : "F";
+      // high in the air the spells cast a rank higher: the cast buttons say so
+      const cc = m.craft;
+      el.casts.classList.toggle("lofted", cc.air > 0.3 && cc.p[1] - m.land.h(cc.p[0], cc.p[2]) > 3 && !cc.flipped);
       const g = m.gun;
       const R = m.relic && TO.Mission.RELICS[m.relic.kind];
       const gn = R ? `${R.name} · ${Math.ceil(m.relic.t)}` : TO.Mission.GUNS[m.vehicle].name;
@@ -13285,6 +13351,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["Crystal spires", "Groves of violet crystal. Smash through them at speed for a feat; every fourth one gives a shard. On a boost or in the air you lose no speed."],
     ["Weapon crates", "Armoured boxes under a pillar of light. Drive through one and your gun becomes a heavy weapon for 10 s that gathers no heat: the Storm Rail beam, the Swarm Pod darts or the Quake Mortar, which tosses what it hits. The crate refills in 45 s with the next of the three."],
     ["Sky rings", "Hoops of light hung in the arc past each ramp. Fly through one for 250 points and a burst of boost; hit the ramp fast and straight. A ring rests 3 s after it is used."],
+    ["Air casts", "Any spell cast while you are high in the air, more than 3 m up, works one rank higher than its card. Ramps, rings, hops and Upheaval are spell boosters."],
     ["Ember pods", "Clusters of swollen orange crystal near the goals. Ram one, shoot it, or let a foe's blow land on it, and it bursts for 7 to every foe within 8 m and throws them, setting off any pod beside it. It never hurts you, but its blast burns any shards the foes carried. Your gun picks a pod with two or more foes about it."],
   ];
   const MISSIONS = [
@@ -13371,6 +13438,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "pods", name: "Chain reaction", text: "Burst 4 ember pods in one mission.", test: (m) => m.stats.pods >= 4 },
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
+    { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
     { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },

@@ -483,6 +483,9 @@
           case "relicEnd":
             sfx("switch", 0.35, 0.7);
             break;
+          case "aircast":
+            sfx("switch", 0.5, 2.0);
+            break;
           case "ring":
             sfx("switch", 0.55, 1.8);
             sfx("speed-burst", 0.45, 1.3);

@@ -396,3 +396,9 @@ Died: chains of rings across the open land (they pulled the player away from the
 Garrett plays with a pad, and the right stick did nothing. It now swings the chase camera round the craft, up to nearly the front at full tilt, and tips it up or down; let go and it eases back behind. Checking a Marauder on your flank or the lane behind no longer means turning the car. Moving only the right stick also switches the HUD to pad glyphs.
 
 Died: a free-look camera that stays where it was left (the chase view is what makes the driving readable, so it must come back by itself).
+
+## Round 43: air casts
+
+A spell cast while the craft is more than 3 m up and airborne (and not flipped) works one rank higher than its card, for 120 points; the cast buttons glow gold with a +1 while it holds. This ties the driving to the spells: a ramp, a sky ring, a hop or the player's own Upheaval is also a spell booster, and an expert line through the land reads as a spell rotation. The rank is lent for that one cast only. All bars held with no retune.
+
+Died: air casts that cost no die (free spells would let a good jumper ignore the dice); a separate air version of each spell (eight more spells to learn for one idea that a rank already expresses).

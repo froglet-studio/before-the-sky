@@ -341,6 +341,10 @@
         if (e.t === "turbo" && e.tier >= 2)
           banner("", ["", "", "super turbo", "ultra turbo"][e.tier], "good");
         if (e.t === "close") banner("", "close call", "good");
+        if (e.t === "aircast") {
+          banner("", "air cast · rank up", "good");
+          hint("aircast", "<b>Air cast.</b> A spell cast high in the air works one rank higher. Ramps, rings and hops are spell boosters.");
+        }
         if (e.t === "relic") {
           const R = TO.Mission.RELICS[e.kind];
           banner(R.name.toUpperCase(), "weapon crate", "good");
@@ -749,6 +753,9 @@
       )
         ? "R3"
         : "F";
+      // high in the air the spells cast a rank higher: the cast buttons say so
+      const cc = m.craft;
+      el.casts.classList.toggle("lofted", cc.air > 0.3 && cc.p[1] - m.land.h(cc.p[0], cc.p[2]) > 3 && !cc.flipped);
       const g = m.gun;
       const R = m.relic && TO.Mission.RELICS[m.relic.kind];
       const gn = R ? `${R.name} · ${Math.ceil(m.relic.t)}` : TO.Mission.GUNS[m.vehicle].name;
