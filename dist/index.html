@@ -913,7 +913,7 @@ input[type='range'] {
 }
 .hud-hint {
   position: absolute;
-  bottom: 118px;
+  top: 150px;
   left: 50%;
   transform: translate(-50%, 10px);
   max-width: min(560px, 90vw);
@@ -1204,6 +1204,7 @@ body.touch .hud-hint {
 @keyframes shimmer { from { filter: brightness(1); } to { filter: brightness(1.5); } }
 .btn:focus, .pilot:focus, .tier:focus { outline: 3px solid var(--cy); outline-offset: 2px; }
 .hud-banner.trick .b-main { font-size: 34px; color: #b8ff7a; }
+.pilot-veh { font: 700 15px 'Cinzel', serif; color: var(--cy); margin-top: 4px; }
 
 </style>
   </head>
@@ -1608,6 +1609,100 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     boostForce: 1.5,
   };
 
+  /* The vehicles. Each is the buggy above with its own measures; the physics is the same for all. */
+  const VEHICLES = {
+    buggy: { name: 'Stormrunner', kind: 'buggy', text: 'A light off-road buggy. Quick, grippy, honest.' },
+    hauler: {
+      name: 'Bulwark',
+      kind: 'hauler',
+      text: 'A six-wheeled armoured hauler. Slow to start, impossible to stop. Rams hard and shrugs off brutes.',
+      mass: 2600,
+      inertia: [5200, 6400, 2000],
+      half: [1.25, 0.6, 2.5],
+      wheels: [
+        [1.2, -0.3, 1.7, 1],
+        [-1.2, -0.3, 1.7, 1],
+        [1.2, -0.3, -1.7, 0],
+        [-1.2, -0.3, -1.7, 0],
+      ],
+      rest: 0.6,
+      radius: 0.58,
+      k: 80000,
+      c: 10000,
+      mu: 1.25,
+      power: 170000,
+      force: 23000,
+      brake: 30000,
+      cd: 2.4,
+      steer: 0.48,
+      steerFast: 0.14,
+      ram: 1.7,
+      hop: 7.2,
+      airYaw: 60000,
+      airPitch: 46000,
+    },
+    skimmer: {
+      name: 'Nightwing',
+      kind: 'skimmer',
+      text: 'A hover skimmer. Fastest of all, floats over water, slides like soap. Light in a crash.',
+      mass: 760,
+      inertia: [1000, 1300, 380],
+      half: [0.8, 0.32, 1.9],
+      wheels: [
+        [0.8, -0.2, 1.3, 1],
+        [-0.8, -0.2, 1.3, 1],
+        [0.8, -0.2, -1.3, 0],
+        [-0.8, -0.2, -1.3, 0],
+      ],
+      rest: 0.75,
+      radius: 0.3,
+      k: 21000,
+      c: 2600,
+      mu: 0.95,
+      muSlide: 0.45,
+      slip: 1.7,
+      power: 118000,
+      force: 7600,
+      brake: 8500,
+      cd: 1.05,
+      steer: 0.5,
+      steerFast: 0.2,
+      hover: true,
+      ram: 0.7,
+      hop: 9,
+      airYaw: 20000,
+      airPitch: 16000,
+    },
+    strider: {
+      name: 'Tidestrider',
+      kind: 'strider',
+      text: 'A monster truck on tall springs. Soaks up anything, flies off every bump, paddles fast in water.',
+      mass: 1500,
+      inertia: [2600, 3100, 1100],
+      half: [1.05, 0.5, 2.1],
+      wheels: [
+        [1.3, -0.35, 1.45, 1],
+        [-1.3, -0.35, 1.45, 1],
+        [1.3, -0.35, -1.45, 0],
+        [-1.3, -0.35, -1.45, 0],
+      ],
+      rest: 0.95,
+      radius: 0.82,
+      k: 30000,
+      c: 3300,
+      mu: 1.2,
+      power: 130000,
+      force: 12500,
+      brake: 16000,
+      cd: 1.8,
+      steer: 0.5,
+      paddle: 2.2,
+      hop: 10,
+      airYaw: 40000,
+      airPitch: 32000,
+    },
+  };
+
   function make(spec, pos, yaw) {
     const s = Object.assign({}, SPEC, spec || {});
     return {
@@ -1630,8 +1725,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const pointVel = (c, r) => V.add(c.v, V.cross(c.w, r));
 
   /** Where the ray from `o` along `d` meets the land, as a distance, or null within `max`. */
-  function rayLand(land, o, d, max) {
-    const f = (t) => o[1] + d[1] * t - land.h(o[0] + d[0] * t, o[2] + d[2] * t);
+  function rayLand(land, o, d, max, hf) {
+    const h = hf || land.h;
+    const f = (t) => o[1] + d[1] * t - h(o[0] + d[0] * t, o[2] + d[2] * t);
     if (f(0) < 0) return 0;
     if (f(max) > 0) return null;
     let a = 0;
@@ -1654,6 +1750,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       V.addTo(F, f, 1);
       V.addTo(T, V.cross(r, f), 1);
     };
+    // a hover craft's thrusters push off water as off land
+    const surf = s.hover ? (x, z) => Math.max(land.h(x, z), land.water) : land.h;
+    const normalAt = s.hover ? (x, z) => (land.h(x, z) < land.water ? [0, 1, 0] : land.normal(x, z)) : land.normal;
     const speed = V.dot(c.v, fwd);
     const thr = clamp(input.throttle || 0, -1, 1);
     // steering eases toward the input, and narrows with speed so a fast craft does not spin out
@@ -1674,6 +1773,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (speed > 0.5) brake = s.brake * -thr;
       else if (speed > -s.reverse) drive = -s.force * 0.6 * -thr;
     }
+    // off the throttle: a little engine braking, and the brakes come on as the craft comes to rest
+    if (!thr && !input.handbrake) brake = Math.abs(speed) < 3 ? s.brake : s.brake * 0.1;
     const held = !thr || input.handbrake;
     let touching = 0;
 
@@ -1684,7 +1785,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const mount = V.add(c.p, r);
       const down = V.mul(up, -1);
       const max = s.rest + s.radius;
-      const t = rayLand(land, mount, down, max);
+      const t = rayLand(land, mount, down, max, surf);
       if (t == null) {
         wh.contact = false;
         wh.comp = 0;
@@ -1706,7 +1807,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       push(V.mul(up, load), rc);
 
       // the tyre's frame on the ground
-      const n = land.normal(cp[0], cp[2]);
+      const n = normalAt(cp[0], cp[2]);
       const st = wd[3] ? c.steer : 0;
       const head = Q.rot(c.q, [Math.sin(st), 0, Math.cos(st)]);
       let tf = V.sub(head, V.mul(n, V.dot(head, n)));
@@ -1780,7 +1881,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // air and water
     const sp = V.len(c.v);
     V.addTo(F, c.v, -s.cd * sp);
-    const depth = land.water + 0.3 - c.p[1];
+    const depth = land.water + (s.hover ? -0.4 : 0.3) - c.p[1];
     c.inWater = depth > 0;
     if (depth > 0) {
       F[1] += Math.min(depth / 0.5, 2.5) * s.mass * TO.G; // floats with its canopy clear of the water
@@ -1788,7 +1889,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       V.addTo(T, c.w, -2500);
       // afloat, the wheels paddle: a slow push along the heading and a turn from the rudder
       const flat = V.norm([fwd[0], 0, fwd[2]]);
-      V.addTo(F, flat, thr * s.mass * 3.2 * (boosting ? 1.6 : 1));
+      V.addTo(F, flat, thr * s.mass * 3.2 * (s.paddle || 1) * (boosting ? 1.6 : 1));
       T[1] += -clamp(input.steer || 0, -1, 1) * 5200 * Math.sign(speed || 1) * Math.min(1, Math.abs(speed) / 3 + 0.3);
       // and a floating craft rights itself
       V.addTo(T, V.cross(up, [0, 1, 0]), 9000);
@@ -1855,7 +1956,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return Math.atan2(f[0], f[2]);
   };
 
-  TO.Craft = { make, step, right, energy, yawOf, SPEC, rayLand };
+  TO.Craft = { make, step, right, energy, yawOf, SPEC, VEHICLES, rayLand };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -1909,10 +2010,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   };
 
   const PILOTS = {
-    rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 26, art: 'BANDIT', line: 'Rams first and asks the lightning later.' },
-    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 32, art: 'CITADEL', line: 'Heavier hull, and the land rises when she asks.' },
-    echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 22, art: 'ECHO', line: 'Folds through space; lighter and quicker.', spec: { power: 125000 } },
-    ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 26, art: 'FLUME', line: 'Holds the swarm still while the squad gets clear.' },
+    rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 26, art: 'BANDIT', vehicle: 'buggy', line: 'Rams first and asks the lightning later.' },
+    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 34, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
+    echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 20, art: 'ECHO', vehicle: 'skimmer', line: 'Folds through space; lighter and quicker than anyone.' },
+    ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 28, art: 'FLUME', vehicle: 'strider', line: 'Holds the swarm still, and flies off every hill.' },
   };
 
   /* ── setup ── */
@@ -1955,7 +2056,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     placePosts(m);
     const start = startPoint(m);
     const yaw = Math.atan2(m.posts[0].x - start[0], m.posts[0].z - start[1]);
-    m.craft = TO.Craft.make(P.spec || {}, [start[0], land.h(start[0], start[1]) + 1.2, start[1]], yaw);
+    m.craft = TO.Craft.make(TO.Craft.VEHICLES[P.vehicle] || {}, [start[0], land.h(start[0], start[1]) + 1.6, start[1]], yaw);
     placeFoes(m);
     beatBegin(m);
     return m;
@@ -2206,7 +2307,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       m.hops--;
       m.stats.hops++;
       const up = TO.Q.rot(c.q, [0, 1, 0]);
-      const k = c.inWater ? 6.5 : 8.6;
+      const k = (c.spec.hop || 8.6) * (c.inWater ? 0.75 : 1);
       c.v[0] += up[0] * k;
       c.v[1] += up[1] * k;
       c.v[2] += up[2] * k;
@@ -2360,7 +2461,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         continue;
       }
       // damage grows with the closing speed; a boost hits harder
-      const n = Math.max(1, Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0));
+      const n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
       m.stats.rams++;
       emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing });
       hurtFoe(m, f, n, 'ram');
@@ -2375,7 +2476,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         f.x += nx * 2;
         f.z += nz * 2;
       }
-      if (heavy && f.alive) hurtCraft(m, 1, 'ram');
+      if (heavy && f.alive && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
     }
   }
 
@@ -3146,7 +3247,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 /* ── src/view/models.js ── */
 /* Tumult: Overland — the models: the craft, the foes and the signal posts, built from simple solids.
 
-     TO.Models.craft(el)        a THREE.Group with .wheels[4], .flame, .canopy, .sync(c, dt)
+     TO.Models.craft(el, kind)  a THREE.Group with .wheels, .flames, .sync(c, dt); kind: buggy, hauler, skimmer, strider
      TO.Models.foe(type)        a THREE.Group with .sync(f, t, dt)
      TO.Models.post()           a THREE.Group with .sync(p, t)
 
@@ -3170,153 +3271,251 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return obj;
   };
 
-  /* ── the craft ── */
-  function craft(el) {
+  /* ── the craft: four vehicles, each drawn to its sim measures ── */
+  function craft(el, kind) {
+    kind = kind || 'buggy';
+    const spec = Object.assign({}, TO.Craft.SPEC, TO.Craft.VEHICLES[kind] || {});
     const accent = new THREE.Color(EL[el] || EL.C);
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
     const hull = std({ color: '#2b3040', metalness: 0.65, roughness: 0.32 });
+    const armour = std({ color: '#4a4f5e', metalness: 0.55, roughness: 0.45 });
     const paint = std({ color: accent, metalness: 0.4, roughness: 0.35 });
     const dark = std({ color: '#14161d', metalness: 0.3, roughness: 0.6 });
     const glass = std({ color: '#0b1a24', metalness: 0.9, roughness: 0.08, emissive: accent, emissiveIntensity: 0.35 });
     const glow = std({ color: '#ffffff', emissive: accent, emissiveIntensity: 2.2 });
     const lamp = std({ color: '#ffffff', emissive: '#fff4d8', emissiveIntensity: 3 });
     const tail = std({ color: '#ffffff', emissive: '#ff2a2a', emissiveIntensity: 2 });
-
-    // the side profile (z forward, y up), extruded across the craft's width
-    const sh = new THREE.Shape();
-    sh.moveTo(-2.0, -0.2);
-    sh.lineTo(2.05, -0.2);
-    sh.lineTo(2.1, 0.05);
-    sh.lineTo(1.2, 0.32);
-    sh.lineTo(0.35, 0.42);
-    sh.lineTo(-1.6, 0.46);
-    sh.lineTo(-2.0, 0.3);
-    sh.lineTo(-2.0, -0.2);
-    const ex = new THREE.ExtrudeGeometry(sh, { depth: 1.7, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 });
-    ex.rotateY(-Math.PI / 2);
-    ex.translate(0.85, 0, 0);
-    const chassis = new THREE.Mesh(ex, hull);
-    body.add(chassis);
-    // a painted stripe down the middle
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 3.4), paint);
-    stripe.position.set(0, 0.47, -0.1);
-    stripe.rotation.x = 0.03;
-    body.add(stripe);
-    // the canopy: a faceted glass bubble
-    const can = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), glass);
-    can.scale.set(1.05, 0.75, 1.6);
-    can.position.set(0, 0.42, 0.05);
-    body.add(can);
-    // roll cage
-    const bar = (x0, y0, z0, x1, y1, z1) => {
+    const add = (geo, mat, x, y, z, rx, ry, rz) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x || 0, y || 0, z || 0);
+      m.rotation.set(rx || 0, ry || 0, rz || 0);
+      body.add(m);
+      return m;
+    };
+    const profile = (pts, width, mat, bevel) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(pts[0][0], pts[0][1]);
+      pts.slice(1).forEach((p) => sh.lineTo(p[0], p[1]));
+      const ex = new THREE.ExtrudeGeometry(sh, { depth: width, bevelEnabled: true, bevelSize: bevel || 0.08, bevelThickness: bevel || 0.08, bevelSegments: 2 });
+      ex.rotateY(-Math.PI / 2);
+      ex.translate(width / 2, 0, 0);
+      return add(ex, mat);
+    };
+    const bar = (x0, y0, z0, x1, y1, z1, r, mat) => {
       const a = new THREE.Vector3(x0, y0, z0);
       const b = new THREE.Vector3(x1, y1, z1);
-      const len = a.distanceTo(b);
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len, 6), dark);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r || 0.045, r || 0.045, a.distanceTo(b), 6), mat || dark);
       m.position.copy(a).add(b).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
       body.add(m);
+      return m;
     };
-    bar(-0.7, 0.45, -0.9, -0.55, 1.05, -0.5);
-    bar(0.7, 0.45, -0.9, 0.55, 1.05, -0.5);
-    bar(-0.55, 1.05, -0.5, 0.55, 1.05, -0.5);
-    bar(-0.55, 1.05, -0.5, -0.65, 0.42, 0.9);
-    bar(0.55, 1.05, -0.5, 0.65, 0.42, 0.9);
-    // rear wing
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.45), paint);
-    wing.position.set(0, 1.0, -1.85);
-    body.add(wing);
-    for (const s of [-1, 1]) {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.25), dark);
-      strut.position.set(s * 0.75, 0.72, -1.8);
-      body.add(strut);
-    }
-    // thrusters, glowing at the back
     const flames = [];
-    for (const s of [-1, 1]) {
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.6, 10), dark);
-      pod.rotation.x = Math.PI / 2;
-      pod.position.set(s * 0.55, 0.15, -2.05);
-      body.add(pod);
-      const ring = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), glow);
-      ring.position.set(s * 0.55, 0.15, -2.36);
-      ring.rotation.y = Math.PI;
-      body.add(ring);
+    const thruster = (x, y, z, r, len) => {
+      const pod = add(new THREE.CylinderGeometry(r, r * 1.2, 0.6, 10), dark, x, y, z + 0.2, Math.PI / 2);
+      const ring = add(new THREE.CircleGeometry(r * 0.8, 12), glow, x, y, z - 0.11, 0, Math.PI);
       const fl = new THREE.Mesh(
-        new THREE.ConeGeometry(0.17, 1.6, 10, 1, true),
+        new THREE.ConeGeometry(r * 0.85, len, 10, 1, true),
         new THREE.MeshBasicMaterial({ color: accent.clone().lerp(new THREE.Color('#ffffff'), 0.4), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       fl.rotation.x = -Math.PI / 2;
-      fl.position.set(s * 0.55, 0.15, -3.1);
+      fl.position.set(x, y, z - 0.1 - len / 2);
       fl.visible = false;
       body.add(fl);
       flames.push(fl);
+      return [pod, ring];
+    };
+    const lamps = (x, y, z, w, h) => {
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(w || 0.32, h || 0.09, 0.05), lamp, s * x, y, z);
+    };
+    const tails = (x, y, z) => {
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.35, 0.08, 0.05), tail, s * x, y, z);
+    };
+
+    if (kind === 'hauler') {
+      // an armoured six-wheeler with a ram plough
+      profile([[-2.55, -0.25], [2.2, -0.25], [2.55, 0.15], [2.2, 0.55], [0.9, 0.75], [0.4, 1.2], [-1.0, 1.25], [-1.6, 0.8], [-2.55, 0.75]], 2.3, armour, 0.1);
+      add(new THREE.BoxGeometry(2.0, 0.06, 1.2), paint, 0, 1.3, -0.3);
+      add(new THREE.BoxGeometry(1.4, 0.4, 0.05), glass, 0, 0.98, 0.66, -0.5);
+      // the plough: an angled blade with a glowing edge
+      const blade = add(new THREE.BoxGeometry(2.7, 0.9, 0.18), hull, 0, 0.15, 2.75, -0.35);
+      add(new THREE.BoxGeometry(2.7, 0.08, 0.08), glow, 0, -0.27, 2.86);
+      for (const s of [-1, 1]) bar(s * 0.9, 0.0, 2.2, s * 0.9, 0.2, 2.65, 0.07, hull);
+      // side skirts and rivets of light
+      for (const s of [-1, 1]) {
+        add(new THREE.BoxGeometry(0.1, 0.5, 3.8), armour, s * 1.33, 0.25, 0);
+        for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.04, 0.08, 0.3), glow, s * 1.39, 0.32, -1.2 + i * 0.8);
+      }
+      add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), dark, -0.8, 2.0, -1.2);
+      thruster(0.7, 0.4, -2.65, 0.26, 2);
+      thruster(-0.7, 0.4, -2.65, 0.26, 2);
+      lamps(0.75, 0.62, 2.27, 0.4, 0.12);
+      tails(0.85, 0.55, -2.6);
+      blade.castShadow = true;
+    } else if (kind === 'skimmer') {
+      // a manta-shaped hover skimmer: swept wings, a long canopy, glowing pads where wheels would be
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 2.3);
+      sh.lineTo(0.55, 0.9);
+      sh.lineTo(1.35, -0.6);
+      sh.lineTo(1.2, -1.6);
+      sh.lineTo(0.5, -1.25);
+      sh.lineTo(0, -1.9);
+      sh.lineTo(-0.5, -1.25);
+      sh.lineTo(-1.2, -1.6);
+      sh.lineTo(-1.35, -0.6);
+      sh.lineTo(-0.55, 0.9);
+      sh.lineTo(0, 2.3);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.28, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.12, bevelSegments: 3 });
+      g.rotateX(Math.PI / 2);
+      g.translate(0, 0.25, 0);
+      add(g, hull);
+      // accent stripes along the wings
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.08, 0.04, 1.8), glow, s * 0.9, 0.29, -0.6, 0, s * -0.55);
+      const can = add(new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.27, 0.35);
+      can.scale.set(1, 0.85, 2.3);
+      // tail fins
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.6, 0.7), paint, s * 0.45, 0.6, -1.4, 0, 0, s * 0.25);
+      thruster(0, 0.15, -1.95, 0.22, 2.4);
+      lamps(0.25, 0.2, 2.1, 0.18, 0.06);
+      tails(0.95, 0.18, -1.55);
+    } else if (kind === 'strider') {
+      // a monster truck: a high cab on long struts, a roll bar of lights, a bull bar
+      const lift = 0.55;
+      profile([[-2.1, -0.2 + lift], [2.0, -0.2 + lift], [2.15, 0.2 + lift], [1.1, 0.45 + lift], [0.6, 1.05 + lift], [-0.6, 1.1 + lift], [-0.9, 0.5 + lift], [-2.1, 0.5 + lift]], 1.9, paint, 0.09);
+      add(new THREE.BoxGeometry(1.5, 0.45, 0.05), glass, 0, 1.25 + lift - 0.25, 0.85, -0.55);
+      add(new THREE.BoxGeometry(1.7, 0.45, 0.05), glass, 0, 1.25 + lift - 0.25, -0.1, 0, 0, 0);
+      add(new THREE.BoxGeometry(2.2, 0.18, 4.4), dark, 0, lift - 0.3, 0);
+      // roll bar and lights
+      bar(-0.8, 1.1 + lift, -0.3, -0.8, 1.6 + lift, -0.3, 0.06);
+      bar(0.8, 1.1 + lift, -0.3, 0.8, 1.6 + lift, -0.3, 0.06);
+      bar(-0.8, 1.6 + lift, -0.3, 0.8, 1.6 + lift, -0.3, 0.06);
+      for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.22, 0.16, 0.1), lamp, -0.45 + i * 0.3, 1.6 + lift, -0.22);
+      // bull bar
+      bar(-0.9, 0.0 + lift, 2.25, 0.9, 0.0 + lift, 2.25, 0.07);
+      bar(-0.9, 0.35 + lift, 2.2, 0.9, 0.35 + lift, 2.2, 0.07);
+      thruster(0.5, lift, -2.25, 0.2, 1.8);
+      thruster(-0.5, lift, -2.25, 0.2, 1.8);
+      lamps(0.65, 0.12 + lift, 2.17);
+      tails(0.7, 0.3 + lift, -2.2);
+    } else {
+      // the buggy
+      profile([[-2.0, -0.2], [2.05, -0.2], [2.1, 0.05], [1.2, 0.32], [0.35, 0.42], [-1.6, 0.46], [-2.0, 0.3]], 1.7, hull);
+      add(new THREE.BoxGeometry(0.5, 0.05, 3.4), paint, 0, 0.47, -0.1, 0.03);
+      const can = add(new THREE.SphereGeometry(0.62, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.42, 0.05);
+      can.scale.set(1.05, 0.75, 1.6);
+      bar(-0.7, 0.45, -0.9, -0.55, 1.05, -0.5);
+      bar(0.7, 0.45, -0.9, 0.55, 1.05, -0.5);
+      bar(-0.55, 1.05, -0.5, 0.55, 1.05, -0.5);
+      bar(-0.55, 1.05, -0.5, -0.65, 0.42, 0.9);
+      bar(0.55, 1.05, -0.5, 0.65, 0.42, 0.9);
+      add(new THREE.BoxGeometry(2.1, 0.06, 0.45), paint, 0, 1.0, -1.85);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.06, 0.55, 0.25), dark, s * 0.75, 0.72, -1.8);
+      thruster(0.55, 0.15, -2.25, 0.2, 1.6);
+      thruster(-0.55, 0.15, -2.25, 0.2, 1.6);
+      lamps(0.58, 0.12, 2.1);
+      tails(0.6, 0.32, -2.06);
     }
-    // lamps
-    for (const s of [-1, 1]) {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.05), lamp);
-      l.position.set(s * 0.58, 0.12, 2.1);
-      body.add(l);
-      const t = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.05), tail);
-      t.position.set(s * 0.6, 0.32, -2.06);
-      body.add(t);
-    }
-    // the wheels: tyre, hub, glowing rim line
-    const tyreGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16);
+
+    // wheels (or, on the skimmer, hover pads)
+    const R = spec.radius;
+    const wide = kind === 'strider' ? 0.62 : kind === 'hauler' ? 0.5 : 0.36;
+    const tyreGeo = new THREE.CylinderGeometry(R, R, wide, 18);
     tyreGeo.rotateZ(Math.PI / 2);
     const tyreMat = std({ color: '#191a1f', roughness: 0.9 });
-    const hubGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.38, 6);
+    const hubGeo = new THREE.CylinderGeometry(R * 0.52, R * 0.52, wide + 0.02, 6);
     hubGeo.rotateZ(Math.PI / 2);
-    const rimGeo = new THREE.TorusGeometry(0.3, 0.025, 4, 16);
+    const rimGeo = new THREE.TorusGeometry(R * 0.72, 0.025 + R * 0.02, 4, 18);
     rimGeo.rotateY(Math.PI / 2);
+    const knobGeo = new THREE.BoxGeometry(wide * 1.02, 0.1, 0.16);
     const wheels = [];
-    const spec = TO.Craft.SPEC;
-    spec.wheels.forEach((wd) => {
+    const mkWheel = (wd) => {
       const steerer = new THREE.Group();
       steerer.position.set(wd[0], wd[1], wd[2]);
       const spinner = new THREE.Group();
       steerer.add(spinner);
-      spinner.add(new THREE.Mesh(tyreGeo, tyreMat));
-      spinner.add(new THREE.Mesh(hubGeo, hull));
-      const rim = new THREE.Mesh(rimGeo, glow);
-      rim.position.x = Math.sign(wd[0]) * 0.19;
-      spinner.add(rim);
-      // the suspension arm, from the body to the hub
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.12), dark);
-      arm.position.x = -Math.sign(wd[0]) * 0.25;
-      steerer.add(arm);
+      if (spec.hover) {
+        // a hover pad: a disc and a cone of light toward the ground
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.14, 14), hull);
+        steerer.add(pad);
+        const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 16), glow);
+        glowDisc.rotation.x = Math.PI / 2;
+        glowDisc.position.y = -0.08;
+        steerer.add(glowDisc);
+        const beam = new THREE.Mesh(
+          new THREE.ConeGeometry(0.5, 1.0, 14, 1, true),
+          new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        beam.position.y = -0.55;
+        steerer.add(beam);
+        steerer.userData.beam = beam;
+      } else {
+        spinner.add(new THREE.Mesh(tyreGeo, tyreMat));
+        spinner.add(new THREE.Mesh(hubGeo, hull));
+        const rim = new THREE.Mesh(rimGeo, glow);
+        rim.position.x = Math.sign(wd[0]) * (wide / 2 + 0.01);
+        spinner.add(rim);
+        // tread knobs, so the spin reads
+        const knobs = kind === 'strider' ? 14 : 8;
+        for (let i = 0; i < knobs; i++) {
+          const k = new THREE.Mesh(knobGeo, tyreMat);
+          const a = (i / knobs) * Math.PI * 2;
+          k.position.set(0, Math.cos(a) * R, Math.sin(a) * R);
+          k.rotation.x = -a;
+          spinner.add(k);
+        }
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(wd[0]) * 0.55, 0.07, 0.14), dark);
+        arm.position.x = -Math.sign(wd[0]) * Math.abs(wd[0]) * 0.27;
+        steerer.add(arm);
+      }
       G.add(steerer);
-      wheels.push({ steerer, spinner, wd });
-    });
-    // a pilot's light under the craft, the element's colour, for the ground glow
-    const under = new THREE.PointLight(accent, 6, 9, 2);
+      return { steerer, spinner, wd };
+    };
+    spec.wheels.forEach((wd) => wheels.push(mkWheel(wd)));
+    // the hauler's middle axle follows the other two
+    const extra = kind === 'hauler' ? [mkWheel([1.2, -0.3, 0, 0]), mkWheel([-1.2, -0.3, 0, 0])] : [];
+    const under = new THREE.PointLight(accent, spec.hover ? 14 : 6, spec.hover ? 12 : 9, 2);
     under.position.set(0, -0.2, 0);
     G.add(under);
     shadow(G);
     flames.forEach((f) => (f.castShadow = false));
+    wheels.concat(extra).forEach((w) => w.steerer.userData.beam && (w.steerer.userData.beam.castShadow = false));
 
     const q = new THREE.Quaternion();
+    let t = 0;
     G.flames = flames;
     G.wheels = wheels;
-    G.sync = (c, dt, p, qq) => {
-      G.position.set(p ? p[0] : c.p[0], p ? p[1] : c.p[1], p ? p[2] : c.p[2]);
-      const cq = qq || c.q;
-      q.set(cq[0], cq[1], cq[2], cq[3]);
+    G.sync = (c, dt) => {
+      t += dt;
+      G.position.set(c.p[0], c.p[1], c.p[2]);
+      q.set(c.q[0], c.q[1], c.q[2], c.q[3]);
       G.quaternion.copy(q);
       wheels.forEach((w, i) => {
         const wh = c.wheels[i];
-        // where the sim's ray put the hub: mount minus the spring's extension
         w.steerer.position.y = w.wd[1] - (spec.rest - (wh.comp || 0));
         w.steerer.rotation.y = w.wd[3] ? c.steer : 0;
         w.spinner.rotation.x = wh.spin || 0;
+        const beam = w.steerer.userData.beam;
+        if (beam) {
+          beam.material.opacity = wh.contact ? 0.18 + Math.random() * 0.12 : 0.06;
+          w.steerer.rotation.z = Math.sin(t * 9 + i) * 0.05;
+        }
+      });
+      extra.forEach((w, i) => {
+        const a = c.wheels[i];
+        const b = c.wheels[i + 2];
+        w.steerer.position.y = w.wd[1] - (spec.rest - ((a.comp || 0) + (b.comp || 0)) / 2);
+        w.spinner.rotation.x = ((a.spin || 0) + (b.spin || 0)) / 2;
       });
       const boosting = c.boost > 0;
       flames.forEach((f) => {
         f.visible = boosting;
         if (boosting) f.scale.set(1, 0.8 + Math.random() * 0.5, 1);
       });
+      // a skimmer banks into its turns
+      if (spec.hover) body.rotation.z = -c.steer * 0.5;
     };
     return G;
   }
@@ -3932,7 +4131,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       mission = m;
       land = m.land;
       L = TO.LandView.make(scene, land, sunDir);
-      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el);
+      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, TO.Mission.PILOTS[m.pilot].vehicle);
       scene.add(craftM);
       m.posts.forEach(() => {
         const p = TO.Models.post();
@@ -4112,7 +4311,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const w = c.wheels[Math.floor(Math.random() * 4)];
         if (!w.contact) continue;
         const wi = c.wheels.indexOf(w);
-        const wd = TO.Craft.SPEC.wheels[wi];
+        const wd = c.spec.wheels[wi];
         const wp = TO.Q.rot(c.q, [wd[0], wd[1] - 0.6, wd[2]]);
         const x = c.p[0] + wp[0];
         const z = c.p[2] + wp[2];
@@ -4141,8 +4340,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const hl = Math.hypot(hx, hz) || 1;
       hx /= hl;
       hz /= hl;
-      const dist = 9.5 + speed * 0.09;
-      const height = 3.6 + speed * 0.03;
+      const dist = 7.5 + c.spec.half[2] + speed * 0.09;
+      const height = 2.8 + c.spec.half[2] * 0.4 + c.spec.rest * 0.8 + speed * 0.03;
       const want = new THREE.Vector3(c.p[0] - hx * dist, c.p[1] + height, c.p[2] - hz * dist);
       const floor = groundY(want.x, want.z) + 1.6;
       if (want.y < floor) want.y = floor;
@@ -5213,7 +5412,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             <div class="pilot-name">${p.name}</div>
             <div class="pilot-title">${p.title}</div>
             <div class="pilot-stats"><span>${I().icon(p.el, 16)} ${I().NAME[p.el]}</span><span>Hull ${p.hull}</span></div>
-            <div class="pilot-line">${p.line}</div>
+            <div class="pilot-veh">${TO.Craft.VEHICLES[p.vehicle].name}</div>
+            <div class="pilot-line">${TO.Craft.VEHICLES[p.vehicle].text}</div>
             <div class="pilot-cast">Element die favours <b>${C.name}</b></div>
             ${best ? `<div class="pilot-best">Best: lit in ${best} beats</div>` : ''}
           </div>

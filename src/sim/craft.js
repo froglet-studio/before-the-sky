@@ -52,6 +52,100 @@
     boostForce: 1.5,
   };
 
+  /* The vehicles. Each is the buggy above with its own measures; the physics is the same for all. */
+  const VEHICLES = {
+    buggy: { name: 'Stormrunner', kind: 'buggy', text: 'A light off-road buggy. Quick, grippy, honest.' },
+    hauler: {
+      name: 'Bulwark',
+      kind: 'hauler',
+      text: 'A six-wheeled armoured hauler. Slow to start, impossible to stop. Rams hard and shrugs off brutes.',
+      mass: 2600,
+      inertia: [5200, 6400, 2000],
+      half: [1.25, 0.6, 2.5],
+      wheels: [
+        [1.2, -0.3, 1.7, 1],
+        [-1.2, -0.3, 1.7, 1],
+        [1.2, -0.3, -1.7, 0],
+        [-1.2, -0.3, -1.7, 0],
+      ],
+      rest: 0.6,
+      radius: 0.58,
+      k: 80000,
+      c: 10000,
+      mu: 1.25,
+      power: 170000,
+      force: 23000,
+      brake: 30000,
+      cd: 2.4,
+      steer: 0.48,
+      steerFast: 0.14,
+      ram: 1.7,
+      hop: 7.2,
+      airYaw: 60000,
+      airPitch: 46000,
+    },
+    skimmer: {
+      name: 'Nightwing',
+      kind: 'skimmer',
+      text: 'A hover skimmer. Fastest of all, floats over water, slides like soap. Light in a crash.',
+      mass: 760,
+      inertia: [1000, 1300, 380],
+      half: [0.8, 0.32, 1.9],
+      wheels: [
+        [0.8, -0.2, 1.3, 1],
+        [-0.8, -0.2, 1.3, 1],
+        [0.8, -0.2, -1.3, 0],
+        [-0.8, -0.2, -1.3, 0],
+      ],
+      rest: 0.75,
+      radius: 0.3,
+      k: 21000,
+      c: 2600,
+      mu: 0.95,
+      muSlide: 0.45,
+      slip: 1.7,
+      power: 118000,
+      force: 7600,
+      brake: 8500,
+      cd: 1.05,
+      steer: 0.5,
+      steerFast: 0.2,
+      hover: true,
+      ram: 0.7,
+      hop: 9,
+      airYaw: 20000,
+      airPitch: 16000,
+    },
+    strider: {
+      name: 'Tidestrider',
+      kind: 'strider',
+      text: 'A monster truck on tall springs. Soaks up anything, flies off every bump, paddles fast in water.',
+      mass: 1500,
+      inertia: [2600, 3100, 1100],
+      half: [1.05, 0.5, 2.1],
+      wheels: [
+        [1.3, -0.35, 1.45, 1],
+        [-1.3, -0.35, 1.45, 1],
+        [1.3, -0.35, -1.45, 0],
+        [-1.3, -0.35, -1.45, 0],
+      ],
+      rest: 0.95,
+      radius: 0.82,
+      k: 30000,
+      c: 3300,
+      mu: 1.2,
+      power: 130000,
+      force: 12500,
+      brake: 16000,
+      cd: 1.8,
+      steer: 0.5,
+      paddle: 2.2,
+      hop: 10,
+      airYaw: 40000,
+      airPitch: 32000,
+    },
+  };
+
   function make(spec, pos, yaw) {
     const s = Object.assign({}, SPEC, spec || {});
     return {
@@ -74,8 +168,9 @@
   const pointVel = (c, r) => V.add(c.v, V.cross(c.w, r));
 
   /** Where the ray from `o` along `d` meets the land, as a distance, or null within `max`. */
-  function rayLand(land, o, d, max) {
-    const f = (t) => o[1] + d[1] * t - land.h(o[0] + d[0] * t, o[2] + d[2] * t);
+  function rayLand(land, o, d, max, hf) {
+    const h = hf || land.h;
+    const f = (t) => o[1] + d[1] * t - h(o[0] + d[0] * t, o[2] + d[2] * t);
     if (f(0) < 0) return 0;
     if (f(max) > 0) return null;
     let a = 0;
@@ -98,6 +193,9 @@
       V.addTo(F, f, 1);
       V.addTo(T, V.cross(r, f), 1);
     };
+    // a hover craft's thrusters push off water as off land
+    const surf = s.hover ? (x, z) => Math.max(land.h(x, z), land.water) : land.h;
+    const normalAt = s.hover ? (x, z) => (land.h(x, z) < land.water ? [0, 1, 0] : land.normal(x, z)) : land.normal;
     const speed = V.dot(c.v, fwd);
     const thr = clamp(input.throttle || 0, -1, 1);
     // steering eases toward the input, and narrows with speed so a fast craft does not spin out
@@ -118,6 +216,8 @@
       if (speed > 0.5) brake = s.brake * -thr;
       else if (speed > -s.reverse) drive = -s.force * 0.6 * -thr;
     }
+    // off the throttle: a little engine braking, and the brakes come on as the craft comes to rest
+    if (!thr && !input.handbrake) brake = Math.abs(speed) < 3 ? s.brake : s.brake * 0.1;
     const held = !thr || input.handbrake;
     let touching = 0;
 
@@ -128,7 +228,7 @@
       const mount = V.add(c.p, r);
       const down = V.mul(up, -1);
       const max = s.rest + s.radius;
-      const t = rayLand(land, mount, down, max);
+      const t = rayLand(land, mount, down, max, surf);
       if (t == null) {
         wh.contact = false;
         wh.comp = 0;
@@ -150,7 +250,7 @@
       push(V.mul(up, load), rc);
 
       // the tyre's frame on the ground
-      const n = land.normal(cp[0], cp[2]);
+      const n = normalAt(cp[0], cp[2]);
       const st = wd[3] ? c.steer : 0;
       const head = Q.rot(c.q, [Math.sin(st), 0, Math.cos(st)]);
       let tf = V.sub(head, V.mul(n, V.dot(head, n)));
@@ -224,7 +324,7 @@
     // air and water
     const sp = V.len(c.v);
     V.addTo(F, c.v, -s.cd * sp);
-    const depth = land.water + 0.3 - c.p[1];
+    const depth = land.water + (s.hover ? -0.4 : 0.3) - c.p[1];
     c.inWater = depth > 0;
     if (depth > 0) {
       F[1] += Math.min(depth / 0.5, 2.5) * s.mass * TO.G; // floats with its canopy clear of the water
@@ -232,7 +332,7 @@
       V.addTo(T, c.w, -2500);
       // afloat, the wheels paddle: a slow push along the heading and a turn from the rudder
       const flat = V.norm([fwd[0], 0, fwd[2]]);
-      V.addTo(F, flat, thr * s.mass * 3.2 * (boosting ? 1.6 : 1));
+      V.addTo(F, flat, thr * s.mass * 3.2 * (s.paddle || 1) * (boosting ? 1.6 : 1));
       T[1] += -clamp(input.steer || 0, -1, 1) * 5200 * Math.sign(speed || 1) * Math.min(1, Math.abs(speed) / 3 + 0.3);
       // and a floating craft rights itself
       V.addTo(T, V.cross(up, [0, 1, 0]), 9000);
@@ -299,5 +399,5 @@
     return Math.atan2(f[0], f[2]);
   };
 
-  TO.Craft = { make, step, right, energy, yawOf, SPEC, rayLand };
+  TO.Craft = { make, step, right, energy, yawOf, SPEC, VEHICLES, rayLand };
 })(typeof window !== 'undefined' ? window : globalThis);

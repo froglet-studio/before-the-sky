@@ -105,7 +105,8 @@
             <div class="pilot-name">${p.name}</div>
             <div class="pilot-title">${p.title}</div>
             <div class="pilot-stats"><span>${I().icon(p.el, 16)} ${I().NAME[p.el]}</span><span>Hull ${p.hull}</span></div>
-            <div class="pilot-line">${p.line}</div>
+            <div class="pilot-veh">${TO.Craft.VEHICLES[p.vehicle].name}</div>
+            <div class="pilot-line">${TO.Craft.VEHICLES[p.vehicle].text}</div>
             <div class="pilot-cast">Element die favours <b>${C.name}</b></div>
             ${best ? `<div class="pilot-best">Best: lit in ${best} beats</div>` : ''}
           </div>

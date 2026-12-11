@@ -906,7 +906,7 @@ input[type='range'] {
 }
 .hud-hint {
   position: absolute;
-  bottom: 118px;
+  top: 150px;
   left: 50%;
   transform: translate(-50%, 10px);
   max-width: min(560px, 90vw);
@@ -1197,3 +1197,4 @@ body.touch .hud-hint {
 @keyframes shimmer { from { filter: brightness(1); } to { filter: brightness(1.5); } }
 .btn:focus, .pilot:focus, .tier:focus { outline: 3px solid var(--cy); outline-offset: 2px; }
 .hud-banner.trick .b-main { font-size: 34px; color: #b8ff7a; }
+.pilot-veh { font: 700 15px 'Cinzel', serif; color: var(--cy); margin-top: 4px; }

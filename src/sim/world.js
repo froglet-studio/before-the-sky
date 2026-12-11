@@ -47,10 +47,10 @@
   };
 
   const PILOTS = {
-    rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 26, art: 'BANDIT', line: 'Rams first and asks the lightning later.' },
-    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 32, art: 'CITADEL', line: 'Heavier hull, and the land rises when she asks.' },
-    echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 22, art: 'ECHO', line: 'Folds through space; lighter and quicker.', spec: { power: 125000 } },
-    ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 26, art: 'FLUME', line: 'Holds the swarm still while the squad gets clear.' },
+    rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 26, art: 'BANDIT', vehicle: 'buggy', line: 'Rams first and asks the lightning later.' },
+    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 34, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
+    echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 20, art: 'ECHO', vehicle: 'skimmer', line: 'Folds through space; lighter and quicker than anyone.' },
+    ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 28, art: 'FLUME', vehicle: 'strider', line: 'Holds the swarm still, and flies off every hill.' },
   };
 
   /* ── setup ── */
@@ -93,7 +93,7 @@
     placePosts(m);
     const start = startPoint(m);
     const yaw = Math.atan2(m.posts[0].x - start[0], m.posts[0].z - start[1]);
-    m.craft = TO.Craft.make(P.spec || {}, [start[0], land.h(start[0], start[1]) + 1.2, start[1]], yaw);
+    m.craft = TO.Craft.make(TO.Craft.VEHICLES[P.vehicle] || {}, [start[0], land.h(start[0], start[1]) + 1.6, start[1]], yaw);
     placeFoes(m);
     beatBegin(m);
     return m;
@@ -344,7 +344,7 @@
       m.hops--;
       m.stats.hops++;
       const up = TO.Q.rot(c.q, [0, 1, 0]);
-      const k = c.inWater ? 6.5 : 8.6;
+      const k = (c.spec.hop || 8.6) * (c.inWater ? 0.75 : 1);
       c.v[0] += up[0] * k;
       c.v[1] += up[1] * k;
       c.v[2] += up[2] * k;
@@ -498,7 +498,7 @@
         continue;
       }
       // damage grows with the closing speed; a boost hits harder
-      const n = Math.max(1, Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0));
+      const n = Math.max(1, Math.round((Math.floor((closing - 4) / 3.2) + (c.boost > 0 ? 2 : 0)) * (c.spec.ram || 1)));
       m.stats.rams++;
       emit(m, { t: 'ram', id: f.id, n, x: f.x, y: f.y + d.r * 0.5, z: f.z, speed: closing });
       hurtFoe(m, f, n, 'ram');
@@ -513,7 +513,7 @@
         f.x += nx * 2;
         f.z += nz * 2;
       }
-      if (heavy && f.alive) hurtCraft(m, 1, 'ram');
+      if (heavy && f.alive && (c.spec.ram || 1) < 1.5) hurtCraft(m, 1, 'ram');
     }
   }
 

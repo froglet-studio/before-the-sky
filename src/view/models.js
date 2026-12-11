@@ -1,6 +1,6 @@
 /* Tumult: Overland — the models: the craft, the foes and the signal posts, built from simple solids.
 
-     TO.Models.craft(el)        a THREE.Group with .wheels[4], .flame, .canopy, .sync(c, dt)
+     TO.Models.craft(el, kind)  a THREE.Group with .wheels, .flames, .sync(c, dt); kind: buggy, hauler, skimmer, strider
      TO.Models.foe(type)        a THREE.Group with .sync(f, t, dt)
      TO.Models.post()           a THREE.Group with .sync(p, t)
 
@@ -24,153 +24,251 @@
     return obj;
   };
 
-  /* ── the craft ── */
-  function craft(el) {
+  /* ── the craft: four vehicles, each drawn to its sim measures ── */
+  function craft(el, kind) {
+    kind = kind || 'buggy';
+    const spec = Object.assign({}, TO.Craft.SPEC, TO.Craft.VEHICLES[kind] || {});
     const accent = new THREE.Color(EL[el] || EL.C);
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
     const hull = std({ color: '#2b3040', metalness: 0.65, roughness: 0.32 });
+    const armour = std({ color: '#4a4f5e', metalness: 0.55, roughness: 0.45 });
     const paint = std({ color: accent, metalness: 0.4, roughness: 0.35 });
     const dark = std({ color: '#14161d', metalness: 0.3, roughness: 0.6 });
     const glass = std({ color: '#0b1a24', metalness: 0.9, roughness: 0.08, emissive: accent, emissiveIntensity: 0.35 });
     const glow = std({ color: '#ffffff', emissive: accent, emissiveIntensity: 2.2 });
     const lamp = std({ color: '#ffffff', emissive: '#fff4d8', emissiveIntensity: 3 });
     const tail = std({ color: '#ffffff', emissive: '#ff2a2a', emissiveIntensity: 2 });
-
-    // the side profile (z forward, y up), extruded across the craft's width
-    const sh = new THREE.Shape();
-    sh.moveTo(-2.0, -0.2);
-    sh.lineTo(2.05, -0.2);
-    sh.lineTo(2.1, 0.05);
-    sh.lineTo(1.2, 0.32);
-    sh.lineTo(0.35, 0.42);
-    sh.lineTo(-1.6, 0.46);
-    sh.lineTo(-2.0, 0.3);
-    sh.lineTo(-2.0, -0.2);
-    const ex = new THREE.ExtrudeGeometry(sh, { depth: 1.7, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 });
-    ex.rotateY(-Math.PI / 2);
-    ex.translate(0.85, 0, 0);
-    const chassis = new THREE.Mesh(ex, hull);
-    body.add(chassis);
-    // a painted stripe down the middle
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 3.4), paint);
-    stripe.position.set(0, 0.47, -0.1);
-    stripe.rotation.x = 0.03;
-    body.add(stripe);
-    // the canopy: a faceted glass bubble
-    const can = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), glass);
-    can.scale.set(1.05, 0.75, 1.6);
-    can.position.set(0, 0.42, 0.05);
-    body.add(can);
-    // roll cage
-    const bar = (x0, y0, z0, x1, y1, z1) => {
+    const add = (geo, mat, x, y, z, rx, ry, rz) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x || 0, y || 0, z || 0);
+      m.rotation.set(rx || 0, ry || 0, rz || 0);
+      body.add(m);
+      return m;
+    };
+    const profile = (pts, width, mat, bevel) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(pts[0][0], pts[0][1]);
+      pts.slice(1).forEach((p) => sh.lineTo(p[0], p[1]));
+      const ex = new THREE.ExtrudeGeometry(sh, { depth: width, bevelEnabled: true, bevelSize: bevel || 0.08, bevelThickness: bevel || 0.08, bevelSegments: 2 });
+      ex.rotateY(-Math.PI / 2);
+      ex.translate(width / 2, 0, 0);
+      return add(ex, mat);
+    };
+    const bar = (x0, y0, z0, x1, y1, z1, r, mat) => {
       const a = new THREE.Vector3(x0, y0, z0);
       const b = new THREE.Vector3(x1, y1, z1);
-      const len = a.distanceTo(b);
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len, 6), dark);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r || 0.045, r || 0.045, a.distanceTo(b), 6), mat || dark);
       m.position.copy(a).add(b).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
       body.add(m);
+      return m;
     };
-    bar(-0.7, 0.45, -0.9, -0.55, 1.05, -0.5);
-    bar(0.7, 0.45, -0.9, 0.55, 1.05, -0.5);
-    bar(-0.55, 1.05, -0.5, 0.55, 1.05, -0.5);
-    bar(-0.55, 1.05, -0.5, -0.65, 0.42, 0.9);
-    bar(0.55, 1.05, -0.5, 0.65, 0.42, 0.9);
-    // rear wing
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.45), paint);
-    wing.position.set(0, 1.0, -1.85);
-    body.add(wing);
-    for (const s of [-1, 1]) {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.25), dark);
-      strut.position.set(s * 0.75, 0.72, -1.8);
-      body.add(strut);
-    }
-    // thrusters, glowing at the back
     const flames = [];
-    for (const s of [-1, 1]) {
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.6, 10), dark);
-      pod.rotation.x = Math.PI / 2;
-      pod.position.set(s * 0.55, 0.15, -2.05);
-      body.add(pod);
-      const ring = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), glow);
-      ring.position.set(s * 0.55, 0.15, -2.36);
-      ring.rotation.y = Math.PI;
-      body.add(ring);
+    const thruster = (x, y, z, r, len) => {
+      const pod = add(new THREE.CylinderGeometry(r, r * 1.2, 0.6, 10), dark, x, y, z + 0.2, Math.PI / 2);
+      const ring = add(new THREE.CircleGeometry(r * 0.8, 12), glow, x, y, z - 0.11, 0, Math.PI);
       const fl = new THREE.Mesh(
-        new THREE.ConeGeometry(0.17, 1.6, 10, 1, true),
+        new THREE.ConeGeometry(r * 0.85, len, 10, 1, true),
         new THREE.MeshBasicMaterial({ color: accent.clone().lerp(new THREE.Color('#ffffff'), 0.4), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       fl.rotation.x = -Math.PI / 2;
-      fl.position.set(s * 0.55, 0.15, -3.1);
+      fl.position.set(x, y, z - 0.1 - len / 2);
       fl.visible = false;
       body.add(fl);
       flames.push(fl);
+      return [pod, ring];
+    };
+    const lamps = (x, y, z, w, h) => {
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(w || 0.32, h || 0.09, 0.05), lamp, s * x, y, z);
+    };
+    const tails = (x, y, z) => {
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.35, 0.08, 0.05), tail, s * x, y, z);
+    };
+
+    if (kind === 'hauler') {
+      // an armoured six-wheeler with a ram plough
+      profile([[-2.55, -0.25], [2.2, -0.25], [2.55, 0.15], [2.2, 0.55], [0.9, 0.75], [0.4, 1.2], [-1.0, 1.25], [-1.6, 0.8], [-2.55, 0.75]], 2.3, armour, 0.1);
+      add(new THREE.BoxGeometry(2.0, 0.06, 1.2), paint, 0, 1.3, -0.3);
+      add(new THREE.BoxGeometry(1.4, 0.4, 0.05), glass, 0, 0.98, 0.66, -0.5);
+      // the plough: an angled blade with a glowing edge
+      const blade = add(new THREE.BoxGeometry(2.7, 0.9, 0.18), hull, 0, 0.15, 2.75, -0.35);
+      add(new THREE.BoxGeometry(2.7, 0.08, 0.08), glow, 0, -0.27, 2.86);
+      for (const s of [-1, 1]) bar(s * 0.9, 0.0, 2.2, s * 0.9, 0.2, 2.65, 0.07, hull);
+      // side skirts and rivets of light
+      for (const s of [-1, 1]) {
+        add(new THREE.BoxGeometry(0.1, 0.5, 3.8), armour, s * 1.33, 0.25, 0);
+        for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.04, 0.08, 0.3), glow, s * 1.39, 0.32, -1.2 + i * 0.8);
+      }
+      add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), dark, -0.8, 2.0, -1.2);
+      thruster(0.7, 0.4, -2.65, 0.26, 2);
+      thruster(-0.7, 0.4, -2.65, 0.26, 2);
+      lamps(0.75, 0.62, 2.27, 0.4, 0.12);
+      tails(0.85, 0.55, -2.6);
+      blade.castShadow = true;
+    } else if (kind === 'skimmer') {
+      // a manta-shaped hover skimmer: swept wings, a long canopy, glowing pads where wheels would be
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 2.3);
+      sh.lineTo(0.55, 0.9);
+      sh.lineTo(1.35, -0.6);
+      sh.lineTo(1.2, -1.6);
+      sh.lineTo(0.5, -1.25);
+      sh.lineTo(0, -1.9);
+      sh.lineTo(-0.5, -1.25);
+      sh.lineTo(-1.2, -1.6);
+      sh.lineTo(-1.35, -0.6);
+      sh.lineTo(-0.55, 0.9);
+      sh.lineTo(0, 2.3);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.28, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.12, bevelSegments: 3 });
+      g.rotateX(Math.PI / 2);
+      g.translate(0, 0.25, 0);
+      add(g, hull);
+      // accent stripes along the wings
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.08, 0.04, 1.8), glow, s * 0.9, 0.29, -0.6, 0, s * -0.55);
+      const can = add(new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.27, 0.35);
+      can.scale.set(1, 0.85, 2.3);
+      // tail fins
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.6, 0.7), paint, s * 0.45, 0.6, -1.4, 0, 0, s * 0.25);
+      thruster(0, 0.15, -1.95, 0.22, 2.4);
+      lamps(0.25, 0.2, 2.1, 0.18, 0.06);
+      tails(0.95, 0.18, -1.55);
+    } else if (kind === 'strider') {
+      // a monster truck: a high cab on long struts, a roll bar of lights, a bull bar
+      const lift = 0.55;
+      profile([[-2.1, -0.2 + lift], [2.0, -0.2 + lift], [2.15, 0.2 + lift], [1.1, 0.45 + lift], [0.6, 1.05 + lift], [-0.6, 1.1 + lift], [-0.9, 0.5 + lift], [-2.1, 0.5 + lift]], 1.9, paint, 0.09);
+      add(new THREE.BoxGeometry(1.5, 0.45, 0.05), glass, 0, 1.25 + lift - 0.25, 0.85, -0.55);
+      add(new THREE.BoxGeometry(1.7, 0.45, 0.05), glass, 0, 1.25 + lift - 0.25, -0.1, 0, 0, 0);
+      add(new THREE.BoxGeometry(2.2, 0.18, 4.4), dark, 0, lift - 0.3, 0);
+      // roll bar and lights
+      bar(-0.8, 1.1 + lift, -0.3, -0.8, 1.6 + lift, -0.3, 0.06);
+      bar(0.8, 1.1 + lift, -0.3, 0.8, 1.6 + lift, -0.3, 0.06);
+      bar(-0.8, 1.6 + lift, -0.3, 0.8, 1.6 + lift, -0.3, 0.06);
+      for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.22, 0.16, 0.1), lamp, -0.45 + i * 0.3, 1.6 + lift, -0.22);
+      // bull bar
+      bar(-0.9, 0.0 + lift, 2.25, 0.9, 0.0 + lift, 2.25, 0.07);
+      bar(-0.9, 0.35 + lift, 2.2, 0.9, 0.35 + lift, 2.2, 0.07);
+      thruster(0.5, lift, -2.25, 0.2, 1.8);
+      thruster(-0.5, lift, -2.25, 0.2, 1.8);
+      lamps(0.65, 0.12 + lift, 2.17);
+      tails(0.7, 0.3 + lift, -2.2);
+    } else {
+      // the buggy
+      profile([[-2.0, -0.2], [2.05, -0.2], [2.1, 0.05], [1.2, 0.32], [0.35, 0.42], [-1.6, 0.46], [-2.0, 0.3]], 1.7, hull);
+      add(new THREE.BoxGeometry(0.5, 0.05, 3.4), paint, 0, 0.47, -0.1, 0.03);
+      const can = add(new THREE.SphereGeometry(0.62, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), glass, 0, 0.42, 0.05);
+      can.scale.set(1.05, 0.75, 1.6);
+      bar(-0.7, 0.45, -0.9, -0.55, 1.05, -0.5);
+      bar(0.7, 0.45, -0.9, 0.55, 1.05, -0.5);
+      bar(-0.55, 1.05, -0.5, 0.55, 1.05, -0.5);
+      bar(-0.55, 1.05, -0.5, -0.65, 0.42, 0.9);
+      bar(0.55, 1.05, -0.5, 0.65, 0.42, 0.9);
+      add(new THREE.BoxGeometry(2.1, 0.06, 0.45), paint, 0, 1.0, -1.85);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.06, 0.55, 0.25), dark, s * 0.75, 0.72, -1.8);
+      thruster(0.55, 0.15, -2.25, 0.2, 1.6);
+      thruster(-0.55, 0.15, -2.25, 0.2, 1.6);
+      lamps(0.58, 0.12, 2.1);
+      tails(0.6, 0.32, -2.06);
     }
-    // lamps
-    for (const s of [-1, 1]) {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.05), lamp);
-      l.position.set(s * 0.58, 0.12, 2.1);
-      body.add(l);
-      const t = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.05), tail);
-      t.position.set(s * 0.6, 0.32, -2.06);
-      body.add(t);
-    }
-    // the wheels: tyre, hub, glowing rim line
-    const tyreGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16);
+
+    // wheels (or, on the skimmer, hover pads)
+    const R = spec.radius;
+    const wide = kind === 'strider' ? 0.62 : kind === 'hauler' ? 0.5 : 0.36;
+    const tyreGeo = new THREE.CylinderGeometry(R, R, wide, 18);
     tyreGeo.rotateZ(Math.PI / 2);
     const tyreMat = std({ color: '#191a1f', roughness: 0.9 });
-    const hubGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.38, 6);
+    const hubGeo = new THREE.CylinderGeometry(R * 0.52, R * 0.52, wide + 0.02, 6);
     hubGeo.rotateZ(Math.PI / 2);
-    const rimGeo = new THREE.TorusGeometry(0.3, 0.025, 4, 16);
+    const rimGeo = new THREE.TorusGeometry(R * 0.72, 0.025 + R * 0.02, 4, 18);
     rimGeo.rotateY(Math.PI / 2);
+    const knobGeo = new THREE.BoxGeometry(wide * 1.02, 0.1, 0.16);
     const wheels = [];
-    const spec = TO.Craft.SPEC;
-    spec.wheels.forEach((wd) => {
+    const mkWheel = (wd) => {
       const steerer = new THREE.Group();
       steerer.position.set(wd[0], wd[1], wd[2]);
       const spinner = new THREE.Group();
       steerer.add(spinner);
-      spinner.add(new THREE.Mesh(tyreGeo, tyreMat));
-      spinner.add(new THREE.Mesh(hubGeo, hull));
-      const rim = new THREE.Mesh(rimGeo, glow);
-      rim.position.x = Math.sign(wd[0]) * 0.19;
-      spinner.add(rim);
-      // the suspension arm, from the body to the hub
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.12), dark);
-      arm.position.x = -Math.sign(wd[0]) * 0.25;
-      steerer.add(arm);
+      if (spec.hover) {
+        // a hover pad: a disc and a cone of light toward the ground
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.14, 14), hull);
+        steerer.add(pad);
+        const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 16), glow);
+        glowDisc.rotation.x = Math.PI / 2;
+        glowDisc.position.y = -0.08;
+        steerer.add(glowDisc);
+        const beam = new THREE.Mesh(
+          new THREE.ConeGeometry(0.5, 1.0, 14, 1, true),
+          new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        beam.position.y = -0.55;
+        steerer.add(beam);
+        steerer.userData.beam = beam;
+      } else {
+        spinner.add(new THREE.Mesh(tyreGeo, tyreMat));
+        spinner.add(new THREE.Mesh(hubGeo, hull));
+        const rim = new THREE.Mesh(rimGeo, glow);
+        rim.position.x = Math.sign(wd[0]) * (wide / 2 + 0.01);
+        spinner.add(rim);
+        // tread knobs, so the spin reads
+        const knobs = kind === 'strider' ? 14 : 8;
+        for (let i = 0; i < knobs; i++) {
+          const k = new THREE.Mesh(knobGeo, tyreMat);
+          const a = (i / knobs) * Math.PI * 2;
+          k.position.set(0, Math.cos(a) * R, Math.sin(a) * R);
+          k.rotation.x = -a;
+          spinner.add(k);
+        }
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(wd[0]) * 0.55, 0.07, 0.14), dark);
+        arm.position.x = -Math.sign(wd[0]) * Math.abs(wd[0]) * 0.27;
+        steerer.add(arm);
+      }
       G.add(steerer);
-      wheels.push({ steerer, spinner, wd });
-    });
-    // a pilot's light under the craft, the element's colour, for the ground glow
-    const under = new THREE.PointLight(accent, 6, 9, 2);
+      return { steerer, spinner, wd };
+    };
+    spec.wheels.forEach((wd) => wheels.push(mkWheel(wd)));
+    // the hauler's middle axle follows the other two
+    const extra = kind === 'hauler' ? [mkWheel([1.2, -0.3, 0, 0]), mkWheel([-1.2, -0.3, 0, 0])] : [];
+    const under = new THREE.PointLight(accent, spec.hover ? 14 : 6, spec.hover ? 12 : 9, 2);
     under.position.set(0, -0.2, 0);
     G.add(under);
     shadow(G);
     flames.forEach((f) => (f.castShadow = false));
+    wheels.concat(extra).forEach((w) => w.steerer.userData.beam && (w.steerer.userData.beam.castShadow = false));
 
     const q = new THREE.Quaternion();
+    let t = 0;
     G.flames = flames;
     G.wheels = wheels;
-    G.sync = (c, dt, p, qq) => {
-      G.position.set(p ? p[0] : c.p[0], p ? p[1] : c.p[1], p ? p[2] : c.p[2]);
-      const cq = qq || c.q;
-      q.set(cq[0], cq[1], cq[2], cq[3]);
+    G.sync = (c, dt) => {
+      t += dt;
+      G.position.set(c.p[0], c.p[1], c.p[2]);
+      q.set(c.q[0], c.q[1], c.q[2], c.q[3]);
       G.quaternion.copy(q);
       wheels.forEach((w, i) => {
         const wh = c.wheels[i];
-        // where the sim's ray put the hub: mount minus the spring's extension
         w.steerer.position.y = w.wd[1] - (spec.rest - (wh.comp || 0));
         w.steerer.rotation.y = w.wd[3] ? c.steer : 0;
         w.spinner.rotation.x = wh.spin || 0;
+        const beam = w.steerer.userData.beam;
+        if (beam) {
+          beam.material.opacity = wh.contact ? 0.18 + Math.random() * 0.12 : 0.06;
+          w.steerer.rotation.z = Math.sin(t * 9 + i) * 0.05;
+        }
+      });
+      extra.forEach((w, i) => {
+        const a = c.wheels[i];
+        const b = c.wheels[i + 2];
+        w.steerer.position.y = w.wd[1] - (spec.rest - ((a.comp || 0) + (b.comp || 0)) / 2);
+        w.spinner.rotation.x = ((a.spin || 0) + (b.spin || 0)) / 2;
       });
       const boosting = c.boost > 0;
       flames.forEach((f) => {
         f.visible = boosting;
         if (boosting) f.scale.set(1, 0.8 + Math.random() * 0.5, 1);
       });
+      // a skimmer banks into its turns
+      if (spec.hover) body.rotation.z = -c.steer * 0.5;
     };
     return G;
   }

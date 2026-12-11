@@ -92,7 +92,7 @@
       mission = m;
       land = m.land;
       L = TO.LandView.make(scene, land, sunDir);
-      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el);
+      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, TO.Mission.PILOTS[m.pilot].vehicle);
       scene.add(craftM);
       m.posts.forEach(() => {
         const p = TO.Models.post();
@@ -272,7 +272,7 @@
         const w = c.wheels[Math.floor(Math.random() * 4)];
         if (!w.contact) continue;
         const wi = c.wheels.indexOf(w);
-        const wd = TO.Craft.SPEC.wheels[wi];
+        const wd = c.spec.wheels[wi];
         const wp = TO.Q.rot(c.q, [wd[0], wd[1] - 0.6, wd[2]]);
         const x = c.p[0] + wp[0];
         const z = c.p[2] + wp[2];
@@ -301,8 +301,8 @@
       const hl = Math.hypot(hx, hz) || 1;
       hx /= hl;
       hz /= hl;
-      const dist = 9.5 + speed * 0.09;
-      const height = 3.6 + speed * 0.03;
+      const dist = 7.5 + c.spec.half[2] + speed * 0.09;
+      const height = 2.8 + c.spec.half[2] * 0.4 + c.spec.rest * 0.8 + speed * 0.03;
       const want = new THREE.Vector3(c.p[0] - hx * dist, c.p[1] + height, c.p[2] - hz * dist);
       const floor = groundY(want.x, want.z) + 1.6;
       if (want.y < floor) want.y = floor;
