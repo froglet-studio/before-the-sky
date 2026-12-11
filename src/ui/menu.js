@@ -557,6 +557,23 @@
         );
         if (b) return b.click();
       }
+      if (inp.tab) {
+        // LB / RB: the next tab in the field guide, or the next pilot on the pilot screen
+        const tabs = Array.from(root.querySelectorAll('[data-go="guide"]'));
+        const on = tabs.findIndex((b) => b.classList.contains("on"));
+        if (tabs.length && on >= 0) {
+          tabs[(on + inp.tab + tabs.length) % tabs.length].click();
+          H.audio.ui("hover");
+          return;
+        }
+        const ps = Array.from(root.querySelectorAll('[data-go="pick"]'));
+        const po = ps.findIndex((b) => b.classList.contains("on"));
+        if (ps.length && po >= 0) {
+          ps[(po + inp.tab + ps.length) % ps.length].click();
+          H.audio.ui("hover");
+          return;
+        }
+      }
       if (inp.ok) {
         const b =
           i >= 0

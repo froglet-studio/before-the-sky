@@ -102,6 +102,7 @@
     let navPrev = null;
     let steerS = 0;
     let usingPad = false;
+    let navNext = 0;
     const actOf = {
       Space: "hop",
       KeyE: "C",
@@ -212,8 +213,18 @@
                 : b[15] || ax > 0
                   ? "right"
                   : null;
-        if (navNow && navNow !== navPrev) out.nav = navNow;
+        // a held direction repeats after a beat, so long lists scroll without a press per line
+        const now = performance.now();
+        if (navNow && navNow !== navPrev) {
+          out.nav = navNow;
+          navNext = now + 420;
+        } else if (navNow && now >= navNext) {
+          out.nav = navNow;
+          navNext = now + 110;
+        }
         navPrev = navNow;
+        if (hit(4)) out.tab = -1;
+        if (hit(5)) out.tab = 1;
         if (hit(0)) out.ok = true;
         if (hit(1)) out.back = true;
         if (b.some((x, i) => x && !padPrev[i])) out.any = true;

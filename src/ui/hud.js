@@ -467,6 +467,13 @@
             "bcast el-M",
           );
         else if (e.t === "overheat") banner("", "gun overheated", "warn");
+        else if (e.t === "hop" && m.vehicle === "glider")
+          hint(
+            "glide",
+            `<b>Glide.</b> While you are in the air, press <b>${root.classList.contains("pad") ? "A" : "Space"}</b> again to spread the wings: one glide a jump, and the stick still steers.`,
+          );
+        else if (e.t === "smash")
+          hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
         else if (e.t === "juggle")
           hint(
             "juggle",

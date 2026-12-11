@@ -10547,6 +10547,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let navPrev = null;
     let steerS = 0;
     let usingPad = false;
+    let navNext = 0;
     const actOf = {
       Space: "hop",
       KeyE: "C",
@@ -10657,8 +10658,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 : b[15] || ax > 0
                   ? "right"
                   : null;
-        if (navNow && navNow !== navPrev) out.nav = navNow;
+        // a held direction repeats after a beat, so long lists scroll without a press per line
+        const now = performance.now();
+        if (navNow && navNow !== navPrev) {
+          out.nav = navNow;
+          navNext = now + 420;
+        } else if (navNow && now >= navNext) {
+          out.nav = navNow;
+          navNext = now + 110;
+        }
         navPrev = navNow;
+        if (hit(4)) out.tab = -1;
+        if (hit(5)) out.tab = 1;
         if (hit(0)) out.ok = true;
         if (hit(1)) out.back = true;
         if (b.some((x, i) => x && !padPrev[i])) out.any = true;
@@ -11686,6 +11697,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             "bcast el-M",
           );
         else if (e.t === "overheat") banner("", "gun overheated", "warn");
+        else if (e.t === "hop" && m.vehicle === "glider")
+          hint(
+            "glide",
+            `<b>Glide.</b> While you are in the air, press <b>${root.classList.contains("pad") ? "A" : "Space"}</b> again to spread the wings: one glide a jump, and the stick still steers.`,
+          );
+        else if (e.t === "smash")
+          hint("smash", "<b>Spires smashed.</b> Drive through a whole grove for a chain; every third spire gives a shard.");
         else if (e.t === "juggle")
           hint(
             "juggle",
@@ -12849,6 +12867,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           `[data-go="choose"][data-arg="${pick - 1}"]`,
         );
         if (b) return b.click();
+      }
+      if (inp.tab) {
+        // LB / RB: the next tab in the field guide, or the next pilot on the pilot screen
+        const tabs = Array.from(root.querySelectorAll('[data-go="guide"]'));
+        const on = tabs.findIndex((b) => b.classList.contains("on"));
+        if (tabs.length && on >= 0) {
+          tabs[(on + inp.tab + tabs.length) % tabs.length].click();
+          H.audio.ui("hover");
+          return;
+        }
+        const ps = Array.from(root.querySelectorAll('[data-go="pick"]'));
+        const po = ps.findIndex((b) => b.classList.contains("on"));
+        if (ps.length && po >= 0) {
+          ps[(po + inp.tab + ps.length) % ps.length].click();
+          H.audio.ui("hover");
+          return;
+        }
       }
       if (inp.ok) {
         const b =

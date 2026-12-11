@@ -320,3 +320,7 @@ Thirteen goals give a player something to chase beyond the score: a ×10 combo, 
 The mission keeps four new counts for this (juggles, spires smashed, glide time, pads ridden), all plain numbers. Every bar passes.
 
 What died: goals that pay in power (extra hull, a cheaper shop). They would make the balance bars depend on a player's history, and a returning player's first expedition would be easier than the one the bars measure.
+
+## Round 30: controller pass
+
+Holding a direction in a menu now repeats (after 0.42 s, then every 0.11 s), so the field guide and goals scroll without a press per line. LB and RB flip the field guide's tabs, and on the pilot screen flip between pilots. New first-time hints for the Kitewing's glide and for crystal spires name the pad button when a pad is in use. The pretend-gamepad check still drives the menus and every face button with no errors.
