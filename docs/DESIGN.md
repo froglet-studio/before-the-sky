@@ -420,3 +420,11 @@ Died: a Juggernaut that is immune from the front (a hard counter to the gun, aga
 ## Round 46: pad and quick-play polish
 
 Overdrive was only on R3, a stick click, and the right stick now looks about, so pressing it in nudged the camera. D-pad up now also fires Overdrive, and the HUD shows ↑. The title has a Quick rally button once the first drive is done: straight into a tier 2 rally on a new course with the last pilot, vehicle and paint. The brief no longer says "You have 9999 beats" in modes without nightfall, and in a rally or Survival it explains gates or mend caches instead of posts.
+
+## Round 47: the Warlord
+
+A fourth boss, and the vehicular one: a war rig the size of a house (95 hull, shielded by the anchors like the others). It drives like a Juggernaut, circling at 26 m and turning slowly. Each beat it lays a broadside, a wall of seven marks across the craft's road ahead with one gap, so the answer is to find the gap, jump, or turn; every third beat (every second when furious) it charges a long lane instead. Furious at half hull, it calls two Marauders rather than a brood. Bosses are now picked by seed from four, on the expedition too.
+
+Autopilot at tier 3, 12 seeds: Rosh 92%, Ekora 92%, Nedira 33–67%, Echo 17% (Echo also manages only 25% against the Coil; the light skimmer's narrow lance struggles with bosses that move, which is a known weakness rather than a Warlord problem). All bars hold, expedition 56–75% per pilot.
+
+Died: a plough front on the Warlord too (with anchors already dividing its damage it took too long to fall); a broadside on both sides of it (unreadable from the cockpit).

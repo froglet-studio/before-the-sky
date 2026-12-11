@@ -19,6 +19,7 @@
     ["coil", "Strikes the road you drove a moment ago, and keeps one mark waiting ahead of you. Every fourth drum it dives and bursts up under where you are going, then lies open for a beat."],
     ["maw", "Shielded by every unlit anchor post. Light the anchors, then bring it down while it stomps and calls its brood."],
     ["crown", "Flies above the land and cages you in rings of marks with one gap. Every third drum it dives into a great mark and stays down for a beat: ram it then."],
+    ["warlord", "A war rig the size of a house, shielded by the anchors. It circles at range and turns slowly; it lays a broadside, a wall of marks across your road with one gap, and every third beat charges a long lane. Furious, it calls two Marauders. Its plough front does not glance: it is just big."],
   ];
   const RAGE = "At half hull every boss turns furious: faster, its brood answers at once, and its great strike comes sooner.";
   const LAND = [

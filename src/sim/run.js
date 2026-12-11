@@ -366,7 +366,7 @@
   const maxHull = (run) => TO.Mission.PILOTS[run.pilot].hull + run.build.hull;
 
   /* The road forks before legs 2 to 4: the usual way, or a harder one that pays shards when crossed. */
-  const BOSSES = ["crown", "maw", "coil"];
+  const BOSSES = ["crown", "maw", "coil", "warlord"];
   function legOf(run, i) {
     const L = LEGS[i];
     if (!L) return L;
@@ -386,7 +386,7 @@
       seed: run.seed * 101 + run.leg * 17 + 3,
       tier: L.tier,
       kind: L.kind,
-      bossType: BOSSES[run.seed % 3],
+      bossType: BOSSES[run.seed % BOSSES.length],
       pilot: run.pilot,
       vehicle: run.vehicle,
       build: run.build,

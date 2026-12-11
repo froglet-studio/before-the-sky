@@ -532,6 +532,7 @@
     scene.add(ground, skirt, water, sky);
     land.dirty = null;
     const KIND = {
+      broadside: 2,
       biter: 1,
       leaper: 1,
       stinger: 2,

@@ -250,6 +250,22 @@
       boss: true,
       keep: 20,
     },
+    // the fourth boss: a war rig the size of a house. It drives, circling at range; it lays a broadside, a wall
+    // of marks across the craft's road with one gap, and every third beat it charges down a long lane
+    warlord: {
+      hp: 95,
+      speed: 19,
+      r: 4.5,
+      reach: 110,
+      zone: 4.5,
+      dmg: 5,
+      name: "The Warlord",
+      boss: true,
+      car: true,
+      keep: 26,
+      turn: 0.6,
+      heavy: true,
+    },
   };
 
   /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
@@ -712,7 +728,7 @@
       m.posts.forEach((p) => (p.kind = "post"));
       const cx = m.posts.reduce((a, p) => a + p.x, 0) / m.posts.length;
       const cz = m.posts.reduce((a, p) => a + p.z, 0) / m.posts.length;
-      const bt = o.bossType || ["crown", "maw", "coil"][o.seed % 3];
+      const bt = o.bossType || ["crown", "maw", "coil", "warlord"][o.seed % 4];
       const maw = addFoe(m, FOES[bt] && FOES[bt].boss ? bt : "maw", cx, cz);
       if (maw.type === "coil") m.wake = [];
       maw.home = [cx, cz];
@@ -1131,6 +1147,7 @@
     maw: 3000,
     crown: 3000,
     coil: 3000,
+    warlord: 3000,
   };
   const isBoss = (f) => !!FOES[f.type].boss;
   /* elites: a foe with an affix, tougher and richer. Each affix is a general verb, not a counter to one tool. */
@@ -1337,6 +1354,33 @@
           jug ? 6 : 4,
           "lance",
         );
+      return;
+    }
+    if (f.type === "warlord") {
+      if (m.beat.n % (f.rage ? 2 : 3) === 0) {
+        // the charge: a long lane through where the craft is going; at the drum it tears down it
+        const tx = c.p[0] + c.v[0] * 0.5 - f.x;
+        const tz = c.p[2] + c.v[2] * 0.5 - f.z;
+        const l = Math.hypot(tx, tz) || 1;
+        const len = Math.min(110, l + 25);
+        f.yaw = Math.atan2(tx, tz);
+        for (let k = 1; k * 8 <= len; k++)
+          addZone(m, f, f.x + (tx / l) * k * 8, f.z + (tz / l) * k * 8, false, 4.5, 5, "lance");
+        return;
+      }
+      // the broadside: seven marks in a wall across the craft's road ahead, one of them missing
+      const px = c.p[0] + c.v[0] * 0.8;
+      const pz = c.p[2] + c.v[2] * 0.8;
+      const sp = Math.hypot(c.v[0], c.v[2]);
+      const ux = sp > 2 ? c.v[0] / sp : px - f.x;
+      const uz = sp > 2 ? c.v[2] / sp : pz - f.z;
+      const ul = Math.hypot(ux, uz) || 1;
+      const gap = Math.floor(draw(m, "foes") * 7);
+      for (let k = 0; k < 7; k++) {
+        if (k === gap) continue;
+        const o = (k - 3) * 6.5;
+        addZone(m, f, px - (uz / ul) * o, pz + (ux / ul) * o, false, 4.5, 4, "broadside");
+      }
       return;
     }
     if (f.type === "crown") {
@@ -1735,10 +1779,17 @@
     if (isBoss(f) && !f.rage && f.hp > 0 && f.hp <= f.maxHp / 2) {
       // the second phase: faster, its great strike comes a beat sooner, and its brood answers at once
       f.rage = true;
-      for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * Math.PI * 2;
-        addFoe(m, k ? "leaper" : "biter", f.x + Math.cos(a) * 10, f.z + Math.sin(a) * 10);
-      }
+      if (f.type === "warlord")
+        for (const s of [-1, 1]) {
+          const r = addFoe(m, "marauder", f.x + s * 14, f.z);
+          r.yaw = f.yaw;
+          r.side = s;
+        }
+      else
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2;
+          addFoe(m, k ? "leaper" : "biter", f.x + Math.cos(a) * 10, f.z + Math.sin(a) * 10);
+        }
       emit(m, { t: "rage", id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
     }
     emit(m, { t: "hit", id: f.id, n, how, x: f.x, y: f.y, z: f.z });
@@ -2451,7 +2502,7 @@
     const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
     const top = race
       ? d.speed * 1.5 * f.pace * water
-      : d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
+      : d.speed * (f.elite === "swift" ? 1.5 : 1) * (f.rage ? 1.2 : 1) * water * (dist > 150 ? 0.3 : 1);
     // slows into a hard turn, like anything on wheels
     const sp = top * (1 - 0.45 * Math.min(1, Math.abs(turn) / 1.2));
     const k = Math.min(1, dt * 2);
@@ -2539,7 +2590,8 @@
         f.type === "nest" ||
         isBoss(f) ||
         f.type === "shellback" ||
-        f.type === "juggernaut";
+        f.type === "juggernaut" ||
+        f.type === "warlord";
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);

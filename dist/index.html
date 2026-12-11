@@ -3582,6 +3582,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       boss: true,
       keep: 20,
     },
+    // the fourth boss: a war rig the size of a house. It drives, circling at range; it lays a broadside, a wall
+    // of marks across the craft's road with one gap, and every third beat it charges down a long lane
+    warlord: {
+      hp: 95,
+      speed: 19,
+      r: 4.5,
+      reach: 110,
+      zone: 4.5,
+      dmg: 5,
+      name: "The Warlord",
+      boss: true,
+      car: true,
+      keep: 26,
+      turn: 0.6,
+      heavy: true,
+    },
   };
 
   /* What a mission asks. Every kind uses m.posts as its list of goals, each { kind, x, z, lit }:
@@ -4044,7 +4060,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       m.posts.forEach((p) => (p.kind = "post"));
       const cx = m.posts.reduce((a, p) => a + p.x, 0) / m.posts.length;
       const cz = m.posts.reduce((a, p) => a + p.z, 0) / m.posts.length;
-      const bt = o.bossType || ["crown", "maw", "coil"][o.seed % 3];
+      const bt = o.bossType || ["crown", "maw", "coil", "warlord"][o.seed % 4];
       const maw = addFoe(m, FOES[bt] && FOES[bt].boss ? bt : "maw", cx, cz);
       if (maw.type === "coil") m.wake = [];
       maw.home = [cx, cz];
@@ -4463,6 +4479,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     maw: 3000,
     crown: 3000,
     coil: 3000,
+    warlord: 3000,
   };
   const isBoss = (f) => !!FOES[f.type].boss;
   /* elites: a foe with an affix, tougher and richer. Each affix is a general verb, not a counter to one tool. */
@@ -4669,6 +4686,33 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           jug ? 6 : 4,
           "lance",
         );
+      return;
+    }
+    if (f.type === "warlord") {
+      if (m.beat.n % (f.rage ? 2 : 3) === 0) {
+        // the charge: a long lane through where the craft is going; at the drum it tears down it
+        const tx = c.p[0] + c.v[0] * 0.5 - f.x;
+        const tz = c.p[2] + c.v[2] * 0.5 - f.z;
+        const l = Math.hypot(tx, tz) || 1;
+        const len = Math.min(110, l + 25);
+        f.yaw = Math.atan2(tx, tz);
+        for (let k = 1; k * 8 <= len; k++)
+          addZone(m, f, f.x + (tx / l) * k * 8, f.z + (tz / l) * k * 8, false, 4.5, 5, "lance");
+        return;
+      }
+      // the broadside: seven marks in a wall across the craft's road ahead, one of them missing
+      const px = c.p[0] + c.v[0] * 0.8;
+      const pz = c.p[2] + c.v[2] * 0.8;
+      const sp = Math.hypot(c.v[0], c.v[2]);
+      const ux = sp > 2 ? c.v[0] / sp : px - f.x;
+      const uz = sp > 2 ? c.v[2] / sp : pz - f.z;
+      const ul = Math.hypot(ux, uz) || 1;
+      const gap = Math.floor(draw(m, "foes") * 7);
+      for (let k = 0; k < 7; k++) {
+        if (k === gap) continue;
+        const o = (k - 3) * 6.5;
+        addZone(m, f, px - (uz / ul) * o, pz + (ux / ul) * o, false, 4.5, 4, "broadside");
+      }
       return;
     }
     if (f.type === "crown") {
@@ -5067,10 +5111,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (isBoss(f) && !f.rage && f.hp > 0 && f.hp <= f.maxHp / 2) {
       // the second phase: faster, its great strike comes a beat sooner, and its brood answers at once
       f.rage = true;
-      for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * Math.PI * 2;
-        addFoe(m, k ? "leaper" : "biter", f.x + Math.cos(a) * 10, f.z + Math.sin(a) * 10);
-      }
+      if (f.type === "warlord")
+        for (const s of [-1, 1]) {
+          const r = addFoe(m, "marauder", f.x + s * 14, f.z);
+          r.yaw = f.yaw;
+          r.side = s;
+        }
+      else
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI * 2;
+          addFoe(m, k ? "leaper" : "biter", f.x + Math.cos(a) * 10, f.z + Math.sin(a) * 10);
+        }
       emit(m, { t: "rage", id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
     }
     emit(m, { t: "hit", id: f.id, n, how, x: f.x, y: f.y, z: f.z });
@@ -5783,7 +5834,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
     const top = race
       ? d.speed * 1.5 * f.pace * water
-      : d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
+      : d.speed * (f.elite === "swift" ? 1.5 : 1) * (f.rage ? 1.2 : 1) * water * (dist > 150 ? 0.3 : 1);
     // slows into a hard turn, like anything on wheels
     const sp = top * (1 - 0.45 * Math.min(1, Math.abs(turn) / 1.2));
     const k = Math.min(1, dt * 2);
@@ -5871,7 +5922,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         f.type === "nest" ||
         isBoss(f) ||
         f.type === "shellback" ||
-        f.type === "juggernaut";
+        f.type === "juggernaut" ||
+        f.type === "warlord";
       const keep = f.alive ? (heavy ? 0.25 : 0.6) : heavy ? 0.5 : 0.85;
       c.v[0] -= nx * closing * (1 - keep);
       c.v[2] -= nz * closing * (1 - keep);
@@ -6731,7 +6783,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const maxHull = (run) => TO.Mission.PILOTS[run.pilot].hull + run.build.hull;
 
   /* The road forks before legs 2 to 4: the usual way, or a harder one that pays shards when crossed. */
-  const BOSSES = ["crown", "maw", "coil"];
+  const BOSSES = ["crown", "maw", "coil", "warlord"];
   function legOf(run, i) {
     const L = LEGS[i];
     if (!L) return L;
@@ -6751,7 +6803,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       seed: run.seed * 101 + run.leg * 17 + 3,
       tier: L.tier,
       kind: L.kind,
-      bossType: BOSSES[run.seed % 3],
+      bossType: BOSSES[run.seed % BOSSES.length],
       pilot: run.pilot,
       vehicle: run.vehicle,
       build: run.build,
@@ -7801,6 +7853,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     scene.add(ground, skirt, water, sky);
     land.dirty = null;
     const KIND = {
+      broadside: 2,
       biter: 1,
       leaper: 1,
       stinger: 2,
@@ -7917,6 +7970,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     burrower: "#c9a27a",
     marauder: "#ff3a2a",
     juggernaut: "#ffb020",
+    warlord: "#ff5a1a",
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -8719,7 +8773,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       G.trail = [];
       body.scale.setScalar(1.8);
       G.segs.forEach((sg) => sg.scale.setScalar(1.8));
-    } else if (type !== "marauder" && type !== "juggernaut") {
+    } else if (type !== "marauder" && type !== "juggernaut" && type !== "warlord") {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
       const p = geo.attributes.position;
@@ -8793,8 +8847,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           legs.push({ wheel: w });
         }
     }
-    // a Juggernaut: a wide, tall armoured rig on six wheels behind a great plough blade
-    if (type === "juggernaut") {
+    // a Juggernaut: a wide, tall armoured rig on six wheels behind a great plough blade (the Warlord is one
+    // twice the size, with a gun tower and banners)
+    if (type === "juggernaut" || type === "warlord") {
       const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 5.2), shell);
       hull.position.y = 1.7;
       body.add(hull);
@@ -8831,6 +8886,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           body.add(w);
           legs.push({ wheel: w });
         }
+      if (type === "warlord") {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.4, 8), shell);
+        tower.position.set(0, 4.2, -0.8);
+        body.add(tower);
+        for (const s of [-1, 1]) {
+          const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 2.6, 6), vein);
+          gun.rotation.x = Math.PI / 2;
+          gun.position.set(s * 0.45, 4.4, 0.6);
+          body.add(gun);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 4), shell);
+          pole.position.set(s * 1.5, 4.6, -2.4);
+          body.add(pole);
+          const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), glow);
+          flag.position.set(s * 1.5 + 0.6 * s, 5.6, -2.4);
+          flag.material = glow;
+          body.add(flag);
+        }
+        for (let k = 0; k < 6; k++) {
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.9, 4), shell);
+          spike.rotation.z = Math.PI / 2;
+          spike.position.set(k % 2 ? 1.75 : -1.75, 2.2, -1.8 + Math.floor(k / 2) * 1.6);
+          if (k % 2 === 0) spike.rotation.z = -Math.PI / 2;
+          body.add(spike);
+        }
+        body.scale.setScalar(1.9);
+      }
     }
     // the Lancer: a long glowing lance horn and swept fins, read at a glance
     if (kind === "lancer") {
@@ -8866,7 +8947,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
       new THREE.IcosahedronGeometry(
-        type === "maw" || type === "crown" || type === "coil"
+        type === "maw" || type === "crown" || type === "coil" || type === "warlord"
           ? 9
           : type === "brute" || type === "shellback"
             ? 3.4
@@ -8912,7 +8993,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const bar = new THREE.Group();
     bar.add(barBg, barFg);
     bar.position.y =
-      type === "coil"
+      type === "warlord"
+        ? 11
+        : type === "juggernaut" || type === "marauder"
+        ? (type === "juggernaut" ? 5.5 : 3.6)
+        : type === "coil"
         ? 5
         : type === "maw"
         ? 11.5
@@ -8925,7 +9010,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               : type === "stinger"
                 ? 3.2
                 : 2.3;
-    if (type === "maw" || type === "crown" || type === "coil") bar.scale.set(4, 2, 1);
+    if (type === "maw" || type === "crown" || type === "coil" || type === "warlord") bar.scale.set(4, 2, 1);
     bar.visible = false;
     G.add(bar);
     shadow(body);
@@ -8996,7 +9081,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (f.still) held.rotation.y += dt * 0.6;
       const flash =
         Math.max(0, 1 - (t - (f.hitView || -9)) * 6) *
-        (type === "maw" || type === "crown" || type === "coil" ? 0.18 : 0.6);
+        (type === "maw" || type === "crown" || type === "coil" || type === "warlord" ? 0.18 : 0.6);
       if (f.rage) shell.emissive.setRGB(flash + 0.1 + 0.06 * Math.sin(t * 8), flash * 0.5, flash * 0.4);
       else shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
@@ -13547,6 +13632,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["coil", "Strikes the road you drove a moment ago, and keeps one mark waiting ahead of you. Every fourth drum it dives and bursts up under where you are going, then lies open for a beat."],
     ["maw", "Shielded by every unlit anchor post. Light the anchors, then bring it down while it stomps and calls its brood."],
     ["crown", "Flies above the land and cages you in rings of marks with one gap. Every third drum it dives into a great mark and stays down for a beat: ram it then."],
+    ["warlord", "A war rig the size of a house, shielded by the anchors. It circles at range and turns slowly; it lays a broadside, a wall of marks across your road with one gap, and every third beat charges a long lane. Furious, it calls two Marauders. Its plough front does not glance: it is just big."],
   ];
   const RAGE = "At half hull every boss turns furious: faster, its brood answers at once, and its great strike comes sooner.";
   const LAND = [
@@ -13649,6 +13735,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "pods", name: "Chain reaction", text: "Burst 4 ember pods in one mission.", test: (m) => m.stats.pods >= 4 },
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
     { id: "jug", name: "Giant killer", text: "Wreck a Juggernaut.", test: (m) => m.foes.some((f) => f.type === "juggernaut" && !f.alive) },
+    { id: "warlord", name: "Warbreaker", text: "Bring down the Warlord.", test: (m) => m.won && bossOf(m) === "warlord" },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
     { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },
@@ -14049,7 +14136,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
           <h2>${m.kind === "rally" ? `Race three Marauders through ${m.posts.length} gates` : m.kind === "survive" ? "Hold out as long as you can" : m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
-          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "rally" ? "Drive through the gates in order; only the next one counts, and the arrow points to it. Three rival rigs race the same gates and strafe anyone near them on the drum. Wreck one and it is out of the race, but each is built tough. Cross the last gate first. There is no nightfall." : m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "survive" ? `A wave comes every fourth beat, larger and stranger each time; every fourth wave brings an elite. Four mend caches give 4 hull and come back eight beats after you take one. There is no nightfall: the score is how long you last.${bestWave(m.pilot) ? ` Your best with this pilot: wave ${bestWave(m.pilot)}.` : ""}` : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
+          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "rally" ? "Drive through the gates in order; only the next one counts, and the arrow points to it. Three rival rigs race the same gates and strafe anyone near them on the drum. Wreck one and it is out of the race, but each is built tough. Cross the last gate first. There is no nightfall." : m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "survive" ? `A wave comes every fourth beat, larger and stranger each time; every fourth wave brings an elite. Four mend caches give 4 hull and come back eight beats after you take one. There is no nightfall: the score is how long you last.${bestWave(m.pilot) ? ` Your best with this pilot: wave ${bestWave(m.pilot)}.` : ""}` : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "warlord" ? "Three anchor posts shield the Warlord: every unlit anchor divides the damage it takes. It is a war rig that circles at range and turns slowly. It lays a broadside, a wall of marks across your road with one gap; every third beat it charges down a long lane. Furious, it calls two Marauders. Get alongside it, not in front." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
           ${(() => {
             const el = m.foes.filter((f) => f.elite);
             return el.length || m.heat
@@ -14217,7 +14304,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${(b.variant && b.variant[e] ? TO.Mission.VARIANTS : TO.Mission.CASTS)[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
           ${fork}
           <div class="haven-mid">${road}<div class="shop"><div class="road-title">Spend shards</div>${shop}</div></div>
-          <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${TO.Mission.FOES[TO.Run.BOSSES[run.seed % 3]].name} waits` : ""}.</p>
+          <p class="haven-lead">${chooseText}, then on to <b>${next.name}</b>${next.boss ? `, where ${TO.Mission.FOES[TO.Run.BOSSES[run.seed % TO.Run.BOSSES.length]].name} waits` : ""}.</p>
           <div class="cards">${run.offer.map(card).join("")}</div>
         </div>`,
         "haven",

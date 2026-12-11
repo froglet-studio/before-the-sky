@@ -31,6 +31,7 @@
     burrower: "#c9a27a",
     marauder: "#ff3a2a",
     juggernaut: "#ffb020",
+    warlord: "#ff5a1a",
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -833,7 +834,7 @@
       G.trail = [];
       body.scale.setScalar(1.8);
       G.segs.forEach((sg) => sg.scale.setScalar(1.8));
-    } else if (type !== "marauder" && type !== "juggernaut") {
+    } else if (type !== "marauder" && type !== "juggernaut" && type !== "warlord") {
       // nest: a spiked mound that breathes
       const geo = new THREE.IcosahedronGeometry(2.6, 2);
       const p = geo.attributes.position;
@@ -907,8 +908,9 @@
           legs.push({ wheel: w });
         }
     }
-    // a Juggernaut: a wide, tall armoured rig on six wheels behind a great plough blade
-    if (type === "juggernaut") {
+    // a Juggernaut: a wide, tall armoured rig on six wheels behind a great plough blade (the Warlord is one
+    // twice the size, with a gun tower and banners)
+    if (type === "juggernaut" || type === "warlord") {
       const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 5.2), shell);
       hull.position.y = 1.7;
       body.add(hull);
@@ -945,6 +947,32 @@
           body.add(w);
           legs.push({ wheel: w });
         }
+      if (type === "warlord") {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.4, 8), shell);
+        tower.position.set(0, 4.2, -0.8);
+        body.add(tower);
+        for (const s of [-1, 1]) {
+          const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 2.6, 6), vein);
+          gun.rotation.x = Math.PI / 2;
+          gun.position.set(s * 0.45, 4.4, 0.6);
+          body.add(gun);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 4), shell);
+          pole.position.set(s * 1.5, 4.6, -2.4);
+          body.add(pole);
+          const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), glow);
+          flag.position.set(s * 1.5 + 0.6 * s, 5.6, -2.4);
+          flag.material = glow;
+          body.add(flag);
+        }
+        for (let k = 0; k < 6; k++) {
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.9, 4), shell);
+          spike.rotation.z = Math.PI / 2;
+          spike.position.set(k % 2 ? 1.75 : -1.75, 2.2, -1.8 + Math.floor(k / 2) * 1.6);
+          if (k % 2 === 0) spike.rotation.z = -Math.PI / 2;
+          body.add(spike);
+        }
+        body.scale.setScalar(1.9);
+      }
     }
     // the Lancer: a long glowing lance horn and swept fins, read at a glance
     if (kind === "lancer") {
@@ -980,7 +1008,7 @@
     // held by Still: a violet crystal shell
     const held = new THREE.Mesh(
       new THREE.IcosahedronGeometry(
-        type === "maw" || type === "crown" || type === "coil"
+        type === "maw" || type === "crown" || type === "coil" || type === "warlord"
           ? 9
           : type === "brute" || type === "shellback"
             ? 3.4
@@ -1026,7 +1054,11 @@
     const bar = new THREE.Group();
     bar.add(barBg, barFg);
     bar.position.y =
-      type === "coil"
+      type === "warlord"
+        ? 11
+        : type === "juggernaut" || type === "marauder"
+        ? (type === "juggernaut" ? 5.5 : 3.6)
+        : type === "coil"
         ? 5
         : type === "maw"
         ? 11.5
@@ -1039,7 +1071,7 @@
               : type === "stinger"
                 ? 3.2
                 : 2.3;
-    if (type === "maw" || type === "crown" || type === "coil") bar.scale.set(4, 2, 1);
+    if (type === "maw" || type === "crown" || type === "coil" || type === "warlord") bar.scale.set(4, 2, 1);
     bar.visible = false;
     G.add(bar);
     shadow(body);
@@ -1110,7 +1142,7 @@
       if (f.still) held.rotation.y += dt * 0.6;
       const flash =
         Math.max(0, 1 - (t - (f.hitView || -9)) * 6) *
-        (type === "maw" || type === "crown" || type === "coil" ? 0.18 : 0.6);
+        (type === "maw" || type === "crown" || type === "coil" || type === "warlord" ? 0.18 : 0.6);
       if (f.rage) shell.emissive.setRGB(flash + 0.1 + 0.06 * Math.sin(t * 8), flash * 0.5, flash * 0.4);
       else shell.emissive.setRGB(flash, flash, flash);
       legs.forEach((L) => {
