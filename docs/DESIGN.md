@@ -239,3 +239,12 @@ A reason to keep flying the same pilot. Mastery is kept per pilot across expedit
 | 5 | 100 | Your first haven offers a second card for free. |
 
 The pilot screen shows each pilot's level with a bar toward the next; hovering it names the next level's head start. The end screen shows the mastery gained and any new level. Every bar is still measured at level 1, so mastery only makes a run easier than the numbers say.
+
+## Round 20: the Lancer and the Burrower
+
+Two foes whose marks have new shapes, so reading the ground stays fresh.
+
+- **Lancer** (tier 2 and 3; hp 6): it marks a lane of 3.5 m marks every 7 m from where it stands, through where the craft is going and 14 m past it. At the drum it charges to the end of the lane. To dodge it, cross the lane, not run along it.
+- **Burrower** (tier 3; hp 8): it tunnels after the craft with its mark following the craft until the marks set. At the drum it surfaces in its mark and stays up through the next beat, still and open to a ram. While it is under, guns cannot find it and everything else does half damage. Its back and a dirt trail show where it is.
+- Each has a first-time hint, its own colour (a red-pink lancer, a sandy burrower), score (160 and 200) and shards (1 and 2).
+- Every bar is unchanged in range; convoy tier 3 with them: Rosh 4/4, others 3/4.

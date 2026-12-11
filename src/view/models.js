@@ -26,6 +26,8 @@
     shellback: "#ff9a3a",
     maw: "#ffd23a",
     crown: "#7af0ff",
+    lancer: "#ff4a6a",
+    burrower: "#c9a27a",
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -548,11 +550,13 @@
       G.add(e);
     }
   }
-  function foe(type) {
+  function foe(kind) {
+    // a lancer is built on the leaper, a burrower on the biter; each keeps its own colour
+    const type = { lancer: "leaper", burrower: "biter" }[kind] || kind;
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
-    const col = new THREE.Color(FOE_GLOW[type] || "#ff7a24");
+    const col = new THREE.Color(FOE_GLOW[kind] || "#ff7a24");
     const shell = std({
       color: "#17121e",
       metalness: 0.35,

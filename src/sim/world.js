@@ -86,7 +86,7 @@
       nests: 3,
       cap: 11,
       every: 2,
-      kinds: ["biter", "stinger", "leaper", "brute", "shellback"],
+      kinds: ["biter", "stinger", "leaper", "brute", "shellback", "lancer"],
     },
     3: {
       posts: 6,
@@ -95,7 +95,15 @@
       nests: 4,
       cap: 16,
       every: 2,
-      kinds: ["biter", "leaper", "stinger", "stinger", "brute", "shellback"],
+      kinds: [
+        "biter",
+        "leaper",
+        "stinger",
+        "burrower",
+        "brute",
+        "shellback",
+        "lancer",
+      ],
     },
   };
 
@@ -129,6 +137,26 @@
       name: "Brute",
     },
     nest: { hp: 18, speed: 0, r: 3.2, reach: 0, zone: 0, dmg: 0, name: "Nest" },
+    // a lane of marks from where it stands through the craft; at the drum it charges down the lane
+    lancer: {
+      hp: 6,
+      speed: 9,
+      r: 1.3,
+      reach: 60,
+      zone: 3.5,
+      dmg: 4,
+      name: "Lancer",
+    },
+    // travels under the ground with its mark on the craft until the plant, then surfaces in it at the drum
+    burrower: {
+      hp: 8,
+      speed: 13,
+      r: 1.4,
+      reach: 40,
+      zone: 5,
+      dmg: 4,
+      name: "Burrower",
+    },
     // marks far down the road ahead of the craft: driving straight on is what it punishes
     leaper: {
       hp: 4,
@@ -737,6 +765,8 @@
     stinger: 150,
     brute: 300,
     shellback: 350,
+    lancer: 160,
+    burrower: 200,
     nest: 500,
     maw: 3000,
     crown: 3000,
@@ -762,6 +792,8 @@
   const SHARDS = {
     biter: 1,
     leaper: 1,
+    lancer: 1,
+    burrower: 2,
     stinger: 1,
     brute: 3,
     shellback: 3,
@@ -877,6 +909,28 @@
     const dv = v ? Math.hypot(v.x - f.x, v.z - f.z) : Infinity;
     if (f.still || !d.zone || Math.min(dist, dv) > d.reach) return;
     if (f.type === "brute") return addZone(m, f, f.x, f.z, true);
+    if (f.type === "burrower") {
+      f.under = 1;
+      return addZone(m, f, c.p[0], c.p[2], true);
+    }
+    if (f.type === "lancer") {
+      const tx = c.p[0] + c.v[0] * 0.5 - f.x;
+      const tz = c.p[2] + c.v[2] * 0.5 - f.z;
+      const l = Math.hypot(tx, tz) || 1;
+      const len = Math.min(70, l + 14);
+      for (let k = 1; k * 7 <= len; k++)
+        addZone(
+          m,
+          f,
+          f.x + (tx / l) * k * 7,
+          f.z + (tz / l) * k * 7,
+          false,
+          3.5,
+          4,
+          "lance",
+        );
+      return;
+    }
     if (f.type === "crown") {
       const px = c.p[0] + c.v[0] * 0.7;
       const pz = c.p[2] + c.v[2] * 0.7;
@@ -997,6 +1051,19 @@
           dur: 0.25,
         });
       }
+      if (zn.kind === "lance" && !f._lanced) {
+        // charge to the end of its lane
+        const last = m.zones.filter((z) => z.by === f.id).pop();
+        f.x = last.x;
+        f.z = last.z;
+        f._lanced = 1;
+      }
+      if (zn.kind === "burrower") {
+        f.x = zn.x;
+        f.z = zn.z;
+        f.under = 0;
+        f.surf = 2; // stays up through this beat and the next: the window to hit it
+      }
       if (zn.kind === "dive") {
         f.x = zn.x;
         f.z = zn.z;
@@ -1058,6 +1125,7 @@
       hurtCraft(m, zn.dmg, zn.kind);
     }
     m.zones = [];
+    m.foes.forEach((f) => (f._lanced = 0));
     m._close = false;
     for (const r of m.rifts) {
       emit(m, { t: "burst", x: r.x, z: r.z, r: 8 });
@@ -1070,6 +1138,7 @@
       f.plan = null;
       if (f.still) f.still--;
       if (f.grounded) f.grounded--;
+      if (f.surf) f.surf--;
     });
     // posts: lit by a craft beside them now
     for (const p of m.posts) {
@@ -1119,6 +1188,7 @@
     const d = FOES[f.type];
     if (d.armour && how === "gun") n *= d.armour;
     if (f.elite === "warded" && how !== "gun" && how !== "ram") n *= 0.6;
+    if (f.under) n *= 0.5; // under the ground it is half shielded
     if (isBoss(f))
       n /= 1 + m.posts.filter((p) => p.kind === "post" && !p.lit).length; // each unlit anchor shields it
     f.hp -= n;
@@ -1529,7 +1599,7 @@
       }
       if (f.elite === "mending" && m.t - f.hit > 2 && f.hp < f.maxHp)
         f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.08 * dt);
-      if (!d.speed || f.still || f.grounded) {
+      if (!d.speed || f.still || f.grounded || f.surf) {
         f.vx *= 0.8;
         f.vz *= 0.8;
         continue;
@@ -1752,7 +1822,7 @@
       const dx = f.x - c.p[0];
       const dz = f.z - c.p[2];
       const d = Math.hypot(dx, dz);
-      if (d > G.range || d < 1) continue;
+      if (d > G.range || d < 1 || f.under) continue;
       const a = Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1));
       if (a > G.cone) continue;
       const s = d + a * 40;

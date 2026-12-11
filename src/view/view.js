@@ -1196,6 +1196,19 @@
           foesM.set(f.id, fm);
         }
         fm.sync(f, t, dt, camera);
+        if (f.under) {
+          // a burrower travels below: only its back shows, and it throws up dirt
+          fm.position.y -= 1.5;
+          if (Math.random() < dt * 14)
+            fx.dust(f.x, groundY(f.x, f.z) + 0.2, f.z, {
+              n: 2,
+              speed: 2,
+              colour: "#9c7c5a",
+              size: 1.6,
+              life: 0.7,
+              up: 0.3,
+            });
+        }
         const grow = Math.min(1, (t - fm.born) * 2.5);
         fm.scale.setScalar((0.2 + grow * 0.8) * (f.elite ? 1.3 : 1));
         if (fm.eliteRing) fm.eliteRing.rotation.z = t * 1.5;

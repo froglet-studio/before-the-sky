@@ -380,6 +380,16 @@
             "Foes mark where the <b>convoy</b> will be at the downbeat. Fell or hold the foe before the drum and its mark is gone.",
           );
         }
+        if (e.t === "mark" && e.kind === "lancer")
+          hint(
+            "lancer",
+            "A <b>Lancer</b> marks a lane through you and charges down it at the drum. Cross the lane, do not run along it.",
+          );
+        if (e.t === "mark" && e.kind === "burrower")
+          hint(
+            "burrower",
+            "A <b>Burrower</b> tunnels after you with its mark on you until the marks set. Then move: it surfaces there and stays up for a beat, open to a ram.",
+          );
         if (e.t === "shard")
           num({ x: e.x, z: e.z, n: e.n }, `+${e.n} ◆`, "shard");
         if (e.t === "combo")

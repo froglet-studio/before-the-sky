@@ -28,6 +28,7 @@ require("fs").mkdirSync(out, { recursive: true });
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push("uncaught: " + e.message));
   await page.addInitScript((d) => (window.__dist = d), process.env.DIST || 45);
+  await page.addInitScript((d) => (window.__newfoes = d), !!process.env.NEWFOES);
   await page.addInitScript(
     (o) => localStorage.setItem("overland_opts", JSON.stringify(o)),
     {
@@ -80,7 +81,7 @@ require("fs").mkdirSync(out, { recursive: true });
       const s = (i % 2 ? 1 : -1) * (2 + i);
       const ef = TO.Mission.addFoe(
         m,
-        i === 3 ? "brute" : "biter",
+        window.__newfoes ? (i % 2 ? "lancer" : "burrower") : i === 3 ? "brute" : "biter",
         c.p[0] + f[0] * d + f[2] * s,
         c.p[2] + f[2] * d - f[0] * s,
       );
