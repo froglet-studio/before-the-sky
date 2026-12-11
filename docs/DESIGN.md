@@ -171,3 +171,17 @@ The vehicles are best in the air, and the land only made ramps when you cast Uph
 - Tier 3 clock 21 → 20: the lanes let Ekora's single tier 3 win 90%, over the floor. At 20 every pilot's tier 3 is 60–75%.
 
 What died: pads on goal rings. A pad that flung you through a post ring made lighting it harder, not more fun.
+
+## Round 14: the convoy
+
+A mission about someone else: not every problem is a fight you win for yourself.
+
+- **The convoy** is a hauler barge with a lantern mast. It rolls toward the next waystone at 9 m/s while the craft is within 60 m, and waits when you leave it. It skims water. Waystones are met in order; each mends the craft 3 and pays a post's score and shards.
+- **Foes read its road.** A foe nearer the convoy than the craft, or one in three of the rest, marks where the convoy will be at the downbeat, exactly. You save it by felling or holding that foe before the drum, which clears its mark. A first-time hint says so when the convoy is first hit.
+- HUD: the boss bar becomes the convoy's hull in green, with its waystone count and "waiting for you"; the minimap shows it and a dashed line to its next waystone; the edge arrow points at it when you are out of reach.
+- Convoy hull 24 / 28 / 40 by tier; its clock has 6 more beats. The expedition's leg 4 (The Long Dark) is now a tier 3 convoy.
+- Single runs now pick any mission kind: signal posts, salvage, nest hunt, convoy or boss.
+- The autopilot rides ahead of the convoy and goes first for a foe whose mark is on the convoy's road.
+- Bar added: convoy tier 2, 40–95%. Rebalance: Rosh hull 24 → 22 and Twin Bolters range 55 → 48; Nedira's Scattercannon range 34 → 40. Expedition: Rosh 75%, Nedira 56%, Echo 38%, Ekora 50%; heat 3 22% vs 55%.
+
+What died: a convoy hit by marks aimed at its current spot with the craft's short lead. At 9 m/s it was 38 m away by the drum and almost never hit, so it was a sightseeing tour. Also the convoy as leg 3 at tier 2: with leg 4 as a tier 3 hunt, Rosh won 88%.

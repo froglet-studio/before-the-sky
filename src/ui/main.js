@@ -279,12 +279,21 @@
             (TO.Mission.KINDS[m.kind] || {}).go || "light the posts",
             "big",
           );
-          hud.hint(
-            "drive",
-            input.usingPad()
-              ? '<b>RT</b> drive · <b>A</b> hop · <b>RB</b> boost · <b>X Y B LB</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.'
-              : '<b>W</b> drive · <b>Space</b> hop · <b>Shift</b> boost · <b>1–4</b> casts. Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.',
-          );
+          const keys = input.usingPad()
+            ? "<b>RT</b> drive · <b>A</b> hop · <b>RB</b> boost · <b>X Y B LB</b> casts."
+            : "<b>W</b> drive · <b>Space</b> hop · <b>Shift</b> boost · <b>1–4</b> casts.";
+          const aim = {
+            posts:
+              'Head for the <b class="cy">cyan ring</b> and be inside it when the drum falls.',
+            salvage: "Drive through every glowing cache.",
+            hunt: "Find the nests and break them.",
+            convoy:
+              "Stay near the <b>convoy</b>: it rolls only while you are close.",
+            boss: 'Light the anchors in their <b class="cy">cyan rings</b> at the drum, then bring the boss down.',
+          }[m.kind];
+          // the keys once; after that, what each new kind of mission asks, the first time it comes up
+          if (!hud.hint("drive", `${keys} ${aim || ""}`) && aim)
+            hud.hint("aim-" + m.kind, aim);
         }
         view.frame(m, [], dt, "chase");
         hud.update(m, [], dt, focus);

@@ -165,6 +165,7 @@
     let foesM = new Map();
     let postsM = [];
     let padsM = [];
+    let convoyM = null;
     let mission = null;
     let t = 0;
     let shake = 0;
@@ -204,6 +205,8 @@
       postsM = [];
       padsM.forEach((o) => scene.remove(o));
       padsM = [];
+      if (convoyM) scene.remove(convoyM);
+      convoyM = null;
       riftsM.forEach((o) => scene.remove(o));
       shellsM.forEach((o) => scene.remove(o));
       riftsM = new Map();
@@ -220,7 +223,7 @@
       scene.add(craftM);
       m.posts.forEach((goal) => {
         const p =
-          goal.kind === "post"
+          goal.kind === "post" || goal.kind === "way"
             ? TO.Models.post()
             : goal.kind === "cache"
               ? TO.Models.cache()
@@ -228,6 +231,27 @@
         scene.add(p);
         postsM.push(p);
       });
+      // the convoy: a hauler barge with a lantern mast, so it can be found across the country
+      if (m.convoy) {
+        convoyM = new THREE.Group();
+        const body = TO.Models.craft("O", "hauler");
+        body.scale.setScalar(1.5);
+        convoyM.add(body);
+        const mast = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.12, 5, 6),
+          new THREE.MeshStandardMaterial({ color: 0x3a3440 }),
+        );
+        mast.position.y = 4;
+        convoyM.add(mast);
+        const lamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 12, 8),
+          new THREE.MeshBasicMaterial({ color: 0xb6ff8a }),
+        );
+        lamp.position.y = 6.7;
+        convoyM.add(lamp);
+        convoyM.lamp = lamp;
+        scene.add(convoyM);
+      }
       // boost pads: three glowing chevrons laid on the ground along the pad's arrow
       const chevGeo = (() => {
         const sh = new THREE.Shape();
@@ -1133,6 +1157,18 @@
       m.posts.forEach(
         (p, i) => postsM[i] && postsM[i].sync(p, t, dt, groundY(p.x, p.z)),
       );
+      if (convoyM && m.convoy) {
+        const v = m.convoy;
+        convoyM.position.set(v.x, v.y + 0.9 + Math.sin(t * 2) * 0.15, v.z);
+        convoyM.rotation.y = v.yaw;
+        const hurt = Math.max(0, 1 - (m.t - v.hit) * 2);
+        convoyM.lamp.material.color.setRGB(
+          0.71 + hurt * 0.29,
+          1 - hurt * 0.6,
+          0.54 - hurt * 0.3,
+        );
+        convoyM.lamp.scale.setScalar(1 + 0.25 * Math.sin(t * 4) + hurt);
+      }
       // the pads run a wave along their chevrons, and flare white when ridden
       padsM.forEach((pm) => {
         pm.flash = Math.max(0, pm.flash - dt * 2);

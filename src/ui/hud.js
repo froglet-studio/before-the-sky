@@ -362,6 +362,13 @@
             `+${e.pts}`,
             "feat",
           );
+        if (e.t === "convoyHit") {
+          num({ x: e.x, y: e.y, z: e.z, n: e.n }, `-${e.n}`, "convoy");
+          hint(
+            "convoy",
+            "Foes mark where the <b>convoy</b> will be at the downbeat. Fell or hold the foe before the drum and its mark is gone.",
+          );
+        }
         if (e.t === "shard")
           num({ x: e.x, z: e.z, n: e.n }, `+${e.n} ◆`, "shard");
         if (e.t === "combo")
@@ -379,6 +386,12 @@
               `${(m.foes.find((f) => f.id === m.posts.find((p) => p.kind === "boss").foe) || { type: "maw" }).type === "crown" ? "THE STORMCROWN" : "THE MAW"} FALLS`,
               "",
               "big good",
+            );
+          else if (e.kind === "way")
+            banner(
+              "WAYSTONE",
+              left ? `${left} to go · hull +3` : "the convoy is through",
+              "good",
             );
           else if (e.kind !== "nest")
             banner(
@@ -472,6 +485,28 @@
         x.fill();
         x.stroke();
       }
+      if (m.convoy) {
+        // the convoy, and the road to its next waystone
+        const v = m.convoy;
+        const w = m.posts[v.next];
+        if (w) {
+          x.setLineDash([3, 3]);
+          x.strokeStyle = "rgba(157,255,176,0.7)";
+          x.lineWidth = 1.5;
+          x.beginPath();
+          x.moveTo(v.x * k, v.z * k);
+          x.lineTo(w.x * k, w.z * k);
+          x.stroke();
+          x.setLineDash([]);
+        }
+        x.beginPath();
+        x.arc(v.x * k, v.z * k, 5, 0, Math.PI * 2);
+        x.fillStyle = "#9dffb0";
+        x.strokeStyle = "#0b2a1a";
+        x.lineWidth = 2;
+        x.fill();
+        x.stroke();
+      }
       for (const f of m.foes) {
         if (!f.alive) continue;
         x.fillStyle = TO.Models.FOE_GLOW[f.type];
@@ -540,8 +575,19 @@
       el.air.textContent = c.air > 0.4 ? `AIR ${c.air.toFixed(1)}s` : "";
       const maw =
         m.kind === "boss" && m.foes.find((f) => TO.Mission.FOES[f.type].boss);
-      el.boss.style.display = maw ? "block" : "none";
-      if (maw) {
+      const cv = m.convoy;
+      el.boss.style.display = maw || cv ? "block" : "none";
+      el.boss.classList.toggle("convoy", !!cv);
+      if (cv) {
+        el.bossFill.style.width = `${Math.max(0, (100 * cv.hp) / cv.maxHp)}%`;
+        el.bossName.textContent = "The convoy";
+        const far = Math.hypot(c.p[0] - cv.x, c.p[2] - cv.z) > 60;
+        el.shield.textContent = far
+          ? "· waiting for you"
+          : `· ${cv.next} of ${m.posts.length} waystones${m.t - cv.hit < 0.6 ? " · hit!" : ""}`;
+        el.boss.classList.toggle("open", true);
+        el.boss.classList.toggle("hurt", m.t - cv.hit < 0.6);
+      } else if (maw) {
         el.bossFill.style.width = `${Math.max(0, (100 * maw.hp) / maw.maxHp)}%`;
         el.bossName.textContent =
           TO.Mission.FOES[maw.type].name + (maw.grounded ? " · grounded" : "");
@@ -632,6 +678,14 @@
         mk.style.transform = `translate(${s.x}px, ${s.y}px)`;
         mk.lastChild.textContent = p.lit ? "" : `${Math.round(d)} m`;
       });
+      if (m.convoy) {
+        // with a convoy the arrow points at it while you are out of its reach, else at its next waystone
+        const v = m.convoy;
+        const dv = Math.hypot(v.x - c.p[0], v.z - c.p[2]);
+        const w = m.posts[v.next];
+        if (dv > 60 || !w) ((nearest = { x: v.x, z: v.z }), (nd = dv));
+        else ((nearest = w), (nd = Math.hypot(w.x - c.p[0], w.z - c.p[2])));
+      }
       if (nearest) {
         const y = m.land.h(nearest.x, nearest.z) + 13;
         const s = view.project(nearest.x, y, nearest.z);

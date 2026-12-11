@@ -2021,3 +2021,43 @@ body.touch .hud-hint {
   color: #ffd0b0;
   display: inline-block;
 }
+
+/* round 13: the convoy */
+.boss-bar.convoy .boss-name b {
+  color: #9dffb0;
+  text-shadow: 0 0 12px rgba(120, 255, 160, 0.5);
+}
+.boss-bar.convoy .boss-hp {
+  border-color: rgba(157, 255, 176, 0.5);
+}
+.boss-bar.convoy.open .boss-hp i {
+  background: linear-gradient(90deg, #3fd47a, #b6ff8a);
+}
+.boss-bar.convoy.hurt .boss-hp {
+  box-shadow: 0 0 14px rgba(255, 80, 60, 0.8);
+}
+.num.convoy {
+  font-size: 22px;
+  color: #ff6a5a;
+}
+.kinds {
+  flex-basis: 100%;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.kindb {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(12, 10, 24, 0.55);
+  color: #e8e2f5;
+  font-size: 13px;
+  cursor: pointer;
+}
+.kindb.on {
+  border-color: #5ee6ff;
+  background: rgba(94, 230, 255, 0.18);
+  color: #fff;
+}

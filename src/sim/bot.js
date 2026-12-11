@@ -39,9 +39,58 @@
       );
       return d + turn * 25;
     };
-    const post = unlit.slice().sort((a, z) => cost(a) - cost(z))[0];
+    const post = m.convoy
+      ? m.posts[m.convoy.next] || unlit[0]
+      : unlit.slice().sort((a, z) => cost(a) - cost(z))[0];
     let tx = post.x;
     let tz = post.z;
+    if (m.convoy) {
+      // ride a little ahead of the convoy, on its way to the waystone, and sweep the foes in front of it
+      const v = m.convoy;
+      const lx = post.x - v.x;
+      const lz = post.z - v.z;
+      const l = Math.hypot(lx, lz) || 1;
+      // first a foe whose mark lies on the convoy's road (felling it clears the mark), else the nearest to it
+      const onRoad = (f) =>
+        m.zones.some(
+          (zn) =>
+            zn.by === f.id &&
+            Math.hypot(zn.x - v.x, zn.z - v.z) < 50 &&
+            Math.hypot(zn.x - c.p[0], zn.z - c.p[2]) > zn.r + 3,
+        );
+      const foe =
+        m.foes
+          .filter(
+            (f) =>
+              f.alive &&
+              f.type !== "nest" &&
+              Math.hypot(f.x - v.x, f.z - v.z) < 55 &&
+              onRoad(f),
+          )
+          .sort(
+            (a, z) =>
+              Math.hypot(a.x - c.p[0], a.z - c.p[2]) -
+              Math.hypot(z.x - c.p[0], z.z - c.p[2]),
+          )[0] ||
+        m.foes
+          .filter(
+            (f) =>
+              f.alive &&
+              f.type !== "nest" &&
+              Math.hypot(f.x - v.x, f.z - v.z) < 30,
+          )
+          .sort(
+            (a, z) =>
+              Math.hypot(a.x - v.x, a.z - v.z) -
+              Math.hypot(z.x - v.x, z.z - v.z),
+          )[0];
+      tx = foe ? foe.x : v.x + (lx / l) * 16;
+      tz = foe ? foe.z : v.z + (lz / l) * 16;
+      if (Math.hypot(tx - v.x, tz - v.z) > 55) {
+        tx = v.x + (lx / l) * 16;
+        tz = v.z + (lz / l) * 16;
+      }
+    }
     const dPost = Math.hypot(post.x - c.p[0], post.z - c.p[2]);
     // a big foe is rammed from a run-up: too close, drive off to the side and come again
     if (post.foe && post.kind === "boss") {

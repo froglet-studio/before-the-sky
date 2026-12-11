@@ -31,7 +31,7 @@ require("fs").mkdirSync(out, { recursive: true });
   await page.addInitScript(
     (o) => localStorage.setItem("overland_opts", JSON.stringify(o)),
     {
-      tier: process.env.KIND ? 3 : 1,
+      tier: process.env.KIND ? +(process.env.TIER || 3) : 1,
       pilot,
       seed: 4,
       kind: process.env.KIND,
@@ -48,15 +48,17 @@ require("fs").mkdirSync(out, { recursive: true });
   await page.waitForTimeout(4500);
   if (process.env.KIND) {
     // look at the mission's goal: the craft 45 m from the first goal (the Maw for a boss), facing it
-    await page.evaluate(() => {
-      const m = window.TO_GAME.m;
-      const g = m.posts.find((p) => p.kind === "boss") || m.posts[0];
-      const c = m.craft;
-      const x = g.x - +(window.__dist || 45);
-      c.p = [x, m.land.h(x, g.z) + 1.5, g.z];
-      c.v = [0, 0, 0];
-      c.q = [0, Math.sin(Math.PI / 4), 0, Math.cos(Math.PI / 4)];
-    });
+    if (!process.env.STAY)
+      await page.evaluate(() => {
+        const m = window.TO_GAME.m;
+        const g = m.posts.find((p) => p.kind === "boss") || m.posts[0];
+        const c = m.craft;
+        const x = g.x - +(window.__dist || 45);
+        c.p = [x, m.land.h(x, g.z) + 1.5, g.z];
+        c.v = [0, 0, 0];
+        c.q = [0, Math.sin(Math.PI / 4), 0, Math.cos(Math.PI / 4)];
+      });
+    if (process.env.STAY) await page.keyboard.down("w");
     for (let i = 0; i < 4; i++) {
       await page.waitForTimeout(+(process.env.WAIT || 1500));
       await page.screenshot({ path: path.join(out, `goal-${i}.png`) });

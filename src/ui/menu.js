@@ -155,6 +155,7 @@
             })
             .join("")}</div>
           <div class="pick-row">
+            <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss" }[k]}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
             <div class="country">
               <div class="country-lbl">Country</div>
@@ -186,7 +187,7 @@
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
           <h2>${m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
-          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
+          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
           ${(() => {
             const el = m.foes.filter((f) => f.elite);
             return el.length || m.heat
@@ -394,6 +395,10 @@
         pilots();
       } else if (what === "tier") {
         opts.tier = +arg;
+        save();
+        pilots();
+      } else if (what === "kind") {
+        opts.kind = arg;
         save();
         pilots();
       } else if (what === "heat") {

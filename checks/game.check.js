@@ -108,6 +108,30 @@ for (const pilot of Object.keys(TO.Mission.PILOTS)) {
     `heat 3 expedition: ${Math.round(hot * 100)}% won vs ${Math.round(base * 100)}% at heat 0 (floor: 10% or more, and 15 points under heat 0)`,
   );
 }
+// the convoy at tier 2: the autopilot rides with it and fells foes whose marks lie on its road
+{
+  let won = 0;
+  const N = Math.max(2, Math.round(SEEDS / 2));
+  for (const pilot of Object.keys(TO.Mission.PILOTS))
+    for (let s = 1; s <= N; s++) {
+      const m = TO.Mission.make({
+        seed: s * 7 + 1,
+        tier: 2,
+        pilot,
+        kind: "convoy",
+      });
+      const bot = TO.Bot.make();
+      let n = 0;
+      while (!m.over && n++ < 120 * 60 * 4)
+        TO.Mission.step(m, TO.Bot.input(bot, m, DT), DT);
+      if (m.won) won++;
+    }
+  const w = won / (4 * N);
+  say(
+    w >= 0.4 && w <= 0.95,
+    `convoy tier 2: ${Math.round(w * 100)}% won (floor 40–95%)`,
+  );
+}
 say(
   havens > 0 && shards / havens >= 10 && shards / havens <= 60,
   `shards at a haven: ${(shards / Math.max(1, havens)).toFixed(1)} on average (floor 10–60: enough to buy something, not everything)`,

@@ -202,6 +202,12 @@
       label: "Salvage",
       won: "Every cache is aboard.",
     },
+    convoy: {
+      go: "guard the convoy",
+      goal: "Bring the convoy past every waystone before nightfall.",
+      label: "Waystones",
+      won: "The convoy is through. The way is open.",
+    },
     boss: {
       go: "light the anchors",
       goal: "Light the anchors to break its shield, then bring it down.",
@@ -263,7 +269,7 @@
       name: "Twin Bolters",
       every: 0.16,
       dmg: 1,
-      range: 55,
+      range: 48,
       cone: 0.42,
       heat: 0.075,
       kind: "bolt",
@@ -275,7 +281,7 @@
       dmg: 3,
       splash: 2,
       splashR: 6,
-      range: 34,
+      range: 40,
       cone: 0.6,
       heat: 0.2,
       kind: "scatter",
@@ -311,7 +317,7 @@
       name: "Rosh",
       title: "the Brawler-in-the-Cloud",
       el: "C",
-      hull: 24,
+      hull: 22,
       art: "BANDIT",
       vehicle: "buggy",
       line: "Rams first and asks the lightning later.",
@@ -377,6 +383,7 @@
         TIERS[tier].clock -
         (o.kind === "salvage" ? 1 : 0) +
         (o.kind === "boss" ? 6 : 0) +
+        (o.kind === "convoy" ? 6 : 0) +
         (o.clockBonus || 0) -
         Math.floor((o.heat || 0) / 2),
       hull: o.hull ? Math.min(maxHull, o.hull) : maxHull,
@@ -432,14 +439,50 @@
     const T = TIERS[tier];
     if (m.kind === "posts") placePosts(m, T.posts, "post", 110);
     else if (m.kind === "salvage") placePosts(m, T.posts + 3, "cache", 75);
+    else if (m.kind === "convoy") placePosts(m, T.posts, "way", 100);
     else placePosts(m, m.kind === "boss" ? 3 : T.nests + 1, "mark", 100); // where the nests or the anchors stand
     const start = startPoint(m);
+    if (m.kind === "convoy") {
+      // the waystones in the order the convoy meets them: each the nearest of those left
+      let at = start;
+      const left = m.posts.slice();
+      m.posts = [];
+      while (left.length) {
+        left.sort(
+          (a, b) =>
+            Math.hypot(a.x - at[0], a.z - at[1]) -
+            Math.hypot(b.x - at[0], b.z - at[1]),
+        );
+        const p = left.shift();
+        p.id = m.posts.length;
+        m.posts.push(p);
+        at = [p.x, p.z];
+      }
+    }
     const yaw = Math.atan2(m.posts[0].x - start[0], m.posts[0].z - start[1]);
     m.craft = TO.Craft.make(
       TO.Craft.VEHICLES[m.vehicle] || {},
       [start[0], land.h(start[0], start[1]) + 1.6, start[1]],
       yaw,
     );
+    if (m.kind === "convoy") {
+      // the convoy: a slow barge that skims land and water alike, and moves only while the craft is near
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      const hp = { 1: 24, 2: 28, 3: 44 }[tier];
+      m.convoy = {
+        x: start[0] + fx * 12,
+        z: start[1] + fz * 12,
+        y: 0,
+        yaw,
+        v: 0,
+        hp,
+        maxHp: hp,
+        next: 0,
+        hit: 0,
+      };
+      m.convoy.y = Math.max(land.h(m.convoy.x, m.convoy.z), land.water + 0.3);
+    }
     if (m.kind === "hunt") {
       // each goal is a nest; there are no other nests
       m.posts.forEach((p) => {
@@ -781,7 +824,9 @@
     const d = FOES[f.type];
     const c = m.craft;
     const dist = Math.hypot(c.p[0] - f.x, c.p[2] - f.z);
-    if (f.still || !d.zone || dist > d.reach) return;
+    const v = m.convoy;
+    const dv = v ? Math.hypot(v.x - f.x, v.z - f.z) : Infinity;
+    if (f.still || !d.zone || Math.min(dist, dv) > d.reach) return;
     if (f.type === "brute") return addZone(m, f, f.x, f.z, true);
     if (f.type === "crown") {
       const px = c.p[0] + c.v[0] * 0.7;
@@ -834,6 +879,25 @@
       return addZone(m, f, c.p[0] + c.v[0] * 0.8, c.p[2] + c.v[2] * 0.8, false);
     }
     const lead = d.lead || (f.type === "stinger" ? 1.2 : 0.6);
+    // with a convoy: a foe nearer the convoy than the craft, or one in three of the rest, goes for the convoy
+    if (
+      v &&
+      dv < d.reach &&
+      (dv < dist || dist > d.reach || draw(m, "foes") < 0.33)
+    ) {
+      // the convoy keeps its road, so a foe can read where it will be at the downbeat; kill or hold it first
+      const t = BEAT - m.beat.t;
+      const way = m.posts[v.next] || v;
+      const go = Math.min(v.v * t, Math.hypot(way.x - v.x, way.z - v.z));
+      const a = Math.atan2(way.x - v.x, way.z - v.z);
+      return addZone(
+        m,
+        f,
+        v.x + Math.sin(a) * go,
+        v.z + Math.cos(a) * go,
+        false,
+      );
+    }
     addZone(m, f, c.p[0] + c.v[0] * lead, c.p[2] + c.v[2] * lead, false);
   }
   function addZone(m, f, x, z, follows, r, dmg, kind) {
@@ -925,6 +989,16 @@
         }
       }
       emit(m, { t: "land", kind: zn.kind, x: zn.x, z: zn.z, r: zn.r });
+      const v = m.convoy;
+      if (v && Math.hypot(v.x - zn.x, v.z - zn.z) < zn.r + 2) {
+        v.hp -= zn.dmg;
+        v.hit = m.t;
+        emit(m, { t: "convoyHit", n: zn.dmg, x: v.x, y: v.y + 2, z: v.z });
+        if (v.hp <= 0) {
+          v.hp = 0;
+          end(m, false, "The convoy was lost.");
+        }
+      }
       if (!inside) continue;
       if (airborne) {
         m.stats.dodged++;
@@ -971,7 +1045,9 @@
             ? "Night fell before the nests were broken."
             : m.kind === "salvage"
               ? "Night fell before the salvage was gathered."
-              : "Night fell before the posts were lit.",
+              : m.kind === "convoy"
+                ? "Night fell with the convoy still on the road."
+                : "Night fell before the posts were lit.",
       );
   }
 
@@ -1228,6 +1304,36 @@
   }
 
   /* ── foes ── */
+  /* the convoy rolls on toward its next waystone while the craft is within CONVOY_NEAR of it */
+  const CONVOY_NEAR = 60;
+  const CONVOY_SPEED = 9;
+  function stepConvoy(m, dt) {
+    const v = m.convoy;
+    if (!v || m.over) return;
+    const c = m.craft;
+    const way = m.posts[v.next];
+    if (!way) return;
+    const near = Math.hypot(c.p[0] - v.x, c.p[2] - v.z) < CONVOY_NEAR;
+    const want = near ? CONVOY_SPEED : 0;
+    v.v += clamp(want - v.v, -6 * dt, 3 * dt);
+    const dx = way.x - v.x;
+    const dz = way.z - v.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const turn = TO.wrapAngle(Math.atan2(dx, dz) - v.yaw);
+    v.yaw += clamp(turn, -1.2 * dt, 1.2 * dt);
+    v.x += Math.sin(v.yaw) * v.v * dt;
+    v.z += Math.cos(v.yaw) * v.v * dt;
+    v.y = Math.max(m.land.h(v.x, v.z), m.land.water + 0.3);
+    if (d < 9) {
+      way.lit = true;
+      v.next++;
+      m.hull = Math.min(m.maxHull, m.hull + 3);
+      feat(m, 500, 1, "post");
+      shard(m, 2, way.x, way.z);
+      emit(m, { t: "post", id: way.id, x: way.x, z: way.z, kind: "way" });
+      if (v.next >= m.posts.length) end(m, true, KINDS.convoy.won);
+    }
+  }
   function stepPads(m) {
     const c = m.craft;
     for (const p of m.pads) {
@@ -1711,6 +1817,7 @@
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
     stepPads(m);
+    stepConvoy(m, dt);
     if (m.craft.air > 0) m.stats.air += dt;
     // a craft left on its roof rights itself after a moment
     const cs = m.craft;
