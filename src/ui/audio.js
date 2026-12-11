@@ -366,6 +366,9 @@
           case "strike":
             sfx("laser", 0.35, 0.6 + Math.random() * 0.3);
             break;
+          case "pad":
+            sfx("speed-burst", 0.5, 1.15);
+            break;
           case "turbo":
             sfx("speed-burst", 0.4 + e.tier * 0.15, 0.9 + e.tier * 0.1);
             break;

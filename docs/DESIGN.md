@@ -160,3 +160,14 @@ The expedition needed a reason to go again after a win, and fights needed foes w
 - Echo's hull 22 → 20: the new elites drew the foe stream differently and Echo's expedition rose to 88%; at 20 it is 75%.
 
 What died: a Volatile affix that left a mark where the elite fell. Marks belong to a living foe in the sim (a dead foe's marks are cleared), and a mark that outlives its foe would have been a special case.
+
+## Round 13: launch lanes
+
+The vehicles are best in the air, and the land only made ramps when you cast Upheaval. Now every country has places to play.
+
+- **Six launch lanes:** a boost pad, then a permanent ramp 16 m on, laid along a dry, fairly level run of 30 m. **Six loose pads** elsewhere. They sit 30 m or more from any goal and 40 m from each other.
+- **A pad** gives 1.1 s of boost and a 6 m/s shove along its arrow, scores 100 and counts as a combo link, then rests 1.5 s. Three cyan chevrons run a wave along it and flare white when ridden; it has its own sound and rumble.
+- They are placed on their own random stream, so a country's posts and foes stay the same as before.
+- Tier 3 clock 21 → 20: the lanes let Ekora's single tier 3 win 90%, over the floor. At 20 every pilot's tier 3 is 60–75%.
+
+What died: pads on goal rings. A pad that flung you through a post ring made lighting it harder, not more fun.

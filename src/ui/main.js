@@ -207,6 +207,7 @@
           input.rumble(e.armed ? 1 : 0.6, 0.5, e.armed ? 320 : 180, true);
         else if (e.t === "od") input.rumble(1, 1, 600, true);
         else if (e.t === "turbo") input.rumble(0.2, 0.6, 120 + e.tier * 80);
+        else if (e.t === "pad") input.rumble(0.15, 0.5, 140);
         else if (e.t === "shot" && e.kind !== "bolt")
           input.rumble(e.kind === "scatter" ? 0.4 : 0.15, 0.3, 70);
         else if (e.t === "shot") input.rumble(0, 0.12, 30);

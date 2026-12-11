@@ -164,6 +164,7 @@
     let craftM = null;
     let foesM = new Map();
     let postsM = [];
+    let padsM = [];
     let mission = null;
     let t = 0;
     let shake = 0;
@@ -201,6 +202,8 @@
       postsM.forEach((o) => scene.remove(o));
       foesM = new Map();
       postsM = [];
+      padsM.forEach((o) => scene.remove(o));
+      padsM = [];
       riftsM.forEach((o) => scene.remove(o));
       shellsM.forEach((o) => scene.remove(o));
       riftsM = new Map();
@@ -224,6 +227,50 @@
               : Object.assign(new THREE.Group(), { sync() {} });
         scene.add(p);
         postsM.push(p);
+      });
+      // boost pads: three glowing chevrons laid on the ground along the pad's arrow
+      const chevGeo = (() => {
+        const sh = new THREE.Shape();
+        sh.moveTo(-1.6, -0.6);
+        sh.lineTo(0, 0.6);
+        sh.lineTo(1.6, -0.6);
+        sh.lineTo(1.6, 0.1);
+        sh.lineTo(0, 1.3);
+        sh.lineTo(-1.6, 0.1);
+        sh.closePath();
+        const g = new THREE.ShapeGeometry(sh);
+        g.rotateX(-Math.PI / 2);
+        g.rotateY(Math.PI); // the point leads along +z
+        return g;
+      })();
+      (m.pads || []).forEach((pd) => {
+        const grp = new THREE.Group();
+        const mats = [];
+        for (let k = 0; k < 3; k++) {
+          const mat = new THREE.MeshBasicMaterial({
+            color: 0x5fe8ff,
+            transparent: true,
+            opacity: 0.8,
+            depthWrite: false,
+          });
+          const ch = new THREE.Mesh(chevGeo, mat);
+          ch.position.z = (k - 1) * 1.8;
+          ch.renderOrder = 2;
+          grp.add(ch);
+          mats.push(mat);
+        }
+        const y = groundY(pd.x, pd.z) + 0.15;
+        grp.position.set(pd.x, y, pd.z);
+        const n = land.normal(pd.x, pd.z);
+        grp.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          new THREE.Vector3(n[0], n[1], n[2]),
+        );
+        grp.rotateY(pd.yaw);
+        grp.mats = mats;
+        grp.flash = 0;
+        scene.add(grp);
+        padsM.push(grp);
       });
       const c = m.craft;
       const fwd = TO.Q.rot(c.q, [0, 0, 1]);
@@ -354,6 +401,17 @@
               life: 0.6,
             });
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
+            break;
+          }
+          case "pad": {
+            const pm = padsM[e.id];
+            if (pm) pm.flash = 1;
+            fx.ring(e.x, groundY(e.x, e.z) + 0.3, e.z, {
+              colour: "#5fe8ff",
+              r0: 1,
+              r1: 7,
+              life: 0.35,
+            });
             break;
           }
           case "post": {
@@ -1075,6 +1133,15 @@
       m.posts.forEach(
         (p, i) => postsM[i] && postsM[i].sync(p, t, dt, groundY(p.x, p.z)),
       );
+      // the pads run a wave along their chevrons, and flare white when ridden
+      padsM.forEach((pm) => {
+        pm.flash = Math.max(0, pm.flash - dt * 2);
+        pm.mats.forEach((mat, k) => {
+          const w = 0.45 + 0.45 * Math.max(0, Math.sin(t * 6 - k * 1.2));
+          mat.opacity = Math.min(1, w + pm.flash);
+          mat.color.setRGB(0.37 + pm.flash * 0.63, 0.91 + pm.flash * 0.09, 1);
+        });
+      });
       const c = m.craft;
       craftM.sync(c, dt);
       // dust from the wheels: on dry ground, more when sliding or fast

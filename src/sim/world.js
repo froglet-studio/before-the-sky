@@ -89,7 +89,7 @@
     },
     3: {
       posts: 6,
-      clock: 21,
+      clock: 20,
       guards: 3,
       nests: 4,
       cap: 16,
@@ -364,7 +364,13 @@
       pilot,
       t: 0,
       tick: 0,
-      rngs: { place: seed * 31 + 7, dice: seed * 17 + 3, foes: seed * 13 + 11 },
+      rngs: {
+        place: seed * 31 + 7,
+        dice: seed * 17 + 3,
+        foes: seed * 13 + 11,
+        stunt: seed * 41 + 13,
+      },
+      pads: [], // boost pads: { id, x, z, yaw, cd }
       land,
       beat: { n: 0, t: 0, planted: false },
       clock:
@@ -482,6 +488,7 @@
       const i = Math.floor(rand(m, "foes") * guards.length) % guards.length;
       makeElite(m, guards.splice(i, 1)[0]);
     }
+    placeStunts(m);
     if (o.odStart) m.od = Math.min(1, o.odStart);
     beatBegin(m);
     return m;
@@ -507,6 +514,56 @@
       if (n[1] < 0.9) continue;
       m.posts.push({ id: m.posts.length, kind, x, z, lit: false });
     }
+  }
+  /** Launch lanes and loose pads: a boost pad and, on some, a ramp a little further on. They are on their own
+      random stream, so the posts and foes of a country do not change with them. */
+  function placeStunts(m) {
+    const c = m.craft;
+    let lanes = 0;
+    let pads = 0;
+    let tries = 0;
+    while ((lanes < 6 || pads < 6) && tries++ < 800) {
+      const x = 40 + draw(m, "stunt") * 432;
+      const z = 40 + draw(m, "stunt") * 432;
+      const yaw = draw(m, "stunt") * Math.PI * 2;
+      const lane = lanes < 6;
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      // the whole run of the lane is dry and fairly level
+      let ok = true;
+      for (let k = 0; k <= (lane ? 30 : 6) && ok; k += 3) {
+        const px = x + fx * k;
+        const pz = z + fz * k;
+        if (
+          !dry(m, px, pz) ||
+          m.land.normal(px, pz)[1] < 0.9 ||
+          px < 20 ||
+          pz < 20 ||
+          px > 492 ||
+          pz > 492
+        )
+          ok = false;
+      }
+      if (!ok) continue;
+      if (m.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 30)) continue;
+      if (Math.hypot(c.p[0] - x, c.p[2] - z) < 14) continue;
+      if (m.pads.some((p) => Math.hypot(p.x - x, p.z - z) < 40)) continue;
+      m.pads.push({ id: m.pads.length, x, z, yaw, cd: 0 });
+      if (lane) {
+        TO.Land.cast(m.land, {
+          kind: "ramp",
+          x: x + fx * 16,
+          z: z + fz * 16,
+          yaw,
+          r: 4.2,
+          h: 3.4,
+          len: 12,
+          dur: 0.001,
+        });
+        lanes++;
+      } else pads++;
+    }
+    TO.Land.step(m.land, 0.01);
   }
   /** The start: the dry, level spot farthest from the middle of the posts, so the run crosses the country. */
   function startPoint(m) {
@@ -1171,6 +1228,23 @@
   }
 
   /* ── foes ── */
+  function stepPads(m) {
+    const c = m.craft;
+    for (const p of m.pads) {
+      if (m.t < p.cd) continue;
+      if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) > 3.6) continue;
+      if (c.p[1] - m.land.h(c.p[0], c.p[2]) > 3) continue;
+      p.cd = m.t + 1.5;
+      c.boost = Math.max(c.boost, 1.1);
+      const fx = Math.sin(p.yaw);
+      const fz = Math.cos(p.yaw);
+      // a shove along the pad's arrow, more if you already ride its way
+      c.v[0] += fx * 6;
+      c.v[2] += fz * 6;
+      feat(m, 100, 1, "pad");
+      emit(m, { t: "pad", id: p.id, x: p.x, z: p.z });
+    }
+  }
   function stepFoes(m, dt) {
     const c = m.craft;
     for (const f of m.foes) {
@@ -1636,6 +1710,7 @@
     TO.Craft.step(m.craft, m.land, input, dt);
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
+    stepPads(m);
     if (m.craft.air > 0) m.stats.air += dt;
     // a craft left on its roof rights itself after a moment
     const cs = m.craft;
