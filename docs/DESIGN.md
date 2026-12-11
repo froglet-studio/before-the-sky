@@ -220,3 +220,9 @@ These changes are view only; the sim is untouched, so the bars cannot move.
 - Bar added: each second spell, cast beside a foe, does what its card says.
 
 What died: a Rewind that also rewound foes and marks. It would need a copy of the whole mission every quarter second, and making the craft go back while the world goes on reads more clearly.
+
+## Round 18: music that swells, the daily, and a pilot screen that fits
+
+- **Music:** it runs through a low-pass filter. It is muffled at the haven, in menus and on quiet roads, and opens fully when four or more foes are within 50 m, near a boss, in the last five beats, or during an Overdrive. It opens fast and closes slowly.
+- **Daily expedition:** one seed per UTC day, the same for everyone, at heat 0. The end screen keeps today's best score.
+- **Pilot screen:** on screens up to 860 px tall it drops the flavour lines and shrinks the portraits. The start buttons stick to the bottom, so they are always in reach. Before this, at 1280×720 the start buttons were off the bottom of the screen.

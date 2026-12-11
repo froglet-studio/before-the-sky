@@ -50,6 +50,7 @@
     let master;
     let sfxBus;
     let musicBus;
+    let musicLP = null;
     let engineBus;
     const buffers = {};
     let eng = null;
@@ -87,7 +88,13 @@
       engineBus.connect(master);
       musicBus = ctx.createGain();
       musicBus.gain.value = vol.music;
-      musicBus.connect(master);
+      // the music runs through a low-pass that opens with the fight: muffled at the haven and on quiet roads,
+      // full when foes close in, a boss is near, or night is a few beats off
+      musicLP = ctx.createBiquadFilter();
+      musicLP.type = "lowpass";
+      musicLP.frequency.value = 1400;
+      musicLP.Q.value = 0.7;
+      musicBus.connect(musicLP).connect(master);
       SFX.forEach((n) =>
         fetch(`assets/sfx/${n}.mp3`)
           .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
@@ -221,6 +228,25 @@
     function update(m, input, dt, live) {
       if (!ctx || !eng) return;
       const t = ctx.currentTime;
+      if (musicLP) {
+        let heat = 0;
+        if (m && live) {
+          const c0 = m.craft;
+          const near = m.foes.filter(
+            (f) =>
+              f.alive &&
+              f.type !== "nest" &&
+              Math.hypot(f.x - c0.p[0], f.z - c0.p[2]) < 50,
+          ).length;
+          heat = Math.min(1, near / 4);
+          if (m.kind === "boss") heat = Math.max(heat, 0.8);
+          if (m.clock <= 5) heat = 1;
+          if (m.od >= 1 || m.tempest > 0) heat = 1;
+          heat = Math.max(heat, 0.35);
+        }
+        const hz = 700 * Math.pow(26, heat); // 700 Hz muffled … ~18 kHz open
+        musicLP.frequency.setTargetAtTime(hz, t, heat > 0.6 ? 0.15 : 0.8);
+      }
       if (!m || !live) {
         eng.eg.gain.setTargetAtTime(0, t, 0.1);
         eng.sg.gain.setTargetAtTime(0, t, 0.1);

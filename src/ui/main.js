@@ -87,6 +87,7 @@
           vehicle: o.vehicle,
           heat: o.heat || 0,
         });
+        if (o.daily) run.daily = o.daily;
         saveRun();
         startLeg();
       },

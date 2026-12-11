@@ -2061,3 +2061,52 @@ body.touch .hud-hint {
   background: rgba(94, 230, 255, 0.18);
   color: #fff;
 }
+
+/* round 19: the pick screen's buttons stay in reach however tall the screen grows */
+.menu.show {
+  align-items: safe center;
+}
+.pick-wrap .pick-btns {
+  position: sticky;
+  bottom: -24px;
+  padding: 14px 0 18px;
+  margin-top: 8px;
+  background: linear-gradient(rgba(10, 8, 20, 0), rgba(10, 8, 20, 0.92) 35%);
+  z-index: 3;
+}
+@media (max-height: 860px) and (min-width: 721px) {
+  .pick-wrap h2 {
+    margin: 0 0 8px;
+  }
+  .pilot {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .pilot-scene {
+    height: 64px;
+  }
+  .country-n {
+    font-size: 18px;
+  }
+  .pilot-face {
+    top: 22px;
+    width: 58px;
+    height: 58px;
+  }
+  .pilot-body {
+    padding: 22px 12px 10px;
+    gap: 2px;
+  }
+  .pilot-line,
+  .pilot-cast {
+    display: none;
+  }
+  .veh > span {
+    display: none;
+  }
+  .tier {
+    padding: 6px 12px;
+  }
+}

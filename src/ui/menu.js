@@ -118,6 +118,9 @@
       );
     }
 
+    // the daily expedition: one seed per UTC day, the same for everyone
+    const today = () => new Date().toISOString().slice(0, 10);
+    const dailySeed = (d) => 1 + (Number(d.replace(/-/g, "")) % 997);
     const HEAT_TEXT = (h) =>
       h
         ? `Foes ${h * 10}% tougher, ${h} more elite${h > 1 ? "s" : ""} each leg${h >= 2 ? `, ${Math.floor(h / 2)} beat${h >= 4 ? "s" : ""} less daylight` : ""}.`
@@ -171,6 +174,7 @@
           <div class="pick-btns">
             <button class="btn" data-go="title">Back</button>
             <button class="btn" data-go="start">Single run</button>
+            <button class="btn" data-go="daily" title="Everyone gets the same countries today">Daily · ${today()}</button>
             <button class="btn big" data-go="expedition">Expedition · ${TO.Run.LEGS.length} legs</button>
           </div>
         </div>`,
@@ -330,11 +334,24 @@
     function runEnd(run) {
       const legs = TO.Run.LEGS;
       let unlocked = "";
+      const total = run.results.reduce((a, r) => a + (r.score || 0), 0);
+      if (run.daily) {
+        const r = records();
+        r.daily = r.daily || {};
+        const best = r.daily[run.daily] || 0;
+        if (total > best) r.daily[run.daily] = total;
+        try {
+          localStorage.setItem("overland_records", JSON.stringify(r));
+        } catch (e) {
+          /* fine */
+        }
+        unlocked += `<div class="heat-unlock">Daily ${run.daily}: ${total > best ? "a new best for today" : `today's best is ${best.toLocaleString()}`}</div>`;
+      }
       if (run.won) {
         const r = records();
         if ((r.heat || 0) < Math.min(5, (run.heat || 0) + 1)) {
           r.heat = Math.min(5, (run.heat || 0) + 1);
-          unlocked = `<div class="heat-unlock">Heat ${r.heat} unlocked: ${HEAT_TEXT(r.heat)}</div>`;
+          unlocked += `<div class="heat-unlock">Heat ${r.heat} unlocked: ${HEAT_TEXT(r.heat)}</div>`;
           try {
             localStorage.setItem("overland_records", JSON.stringify(r));
           } catch (e) {
@@ -418,6 +435,14 @@
         opts.tier = Math.min(3, opts.tier + 1);
         save();
         H.start(opts);
+      } else if (what === "daily") {
+        H.expedition(
+          Object.assign({}, opts, {
+            seed: dailySeed(today()),
+            daily: today(),
+            heat: 0,
+          }),
+        );
       } else if (what === "expedition") {
         opts.seed = 1 + Math.floor(Math.random() * 999);
         save();
