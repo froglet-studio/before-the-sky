@@ -271,6 +271,12 @@
       label: "Mends",
       won: "",
     },
+    rally: {
+      go: "race!",
+      goal: "Race the Marauders through every gate, in order. Cross the last gate first.",
+      label: "Gates",
+      won: "First across the line.",
+    },
     boss: {
       go: "light the anchors",
       goal: "Light the anchors to break its shield, then bring it down.",
@@ -391,14 +397,14 @@
     strider: {
       name: "Tide Mortar",
       every: 0.95,
-      dmg: 4,
+      dmg: 4.5,
       splashR: 6,
       range: 70,
       cone: 0.75,
       heat: 0.22,
       kind: "mortar",
-      flight: 0.8,
-      text: "Lobs a shell that bursts where the foe stands: 4 to all within 6 m.",
+      flight: 0.7,
+      text: "Lobs a shell that bursts where the foe stands: 4.5 to all within 6 m.",
     },
     glider: {
       name: "Seeker Darts",
@@ -635,10 +641,11 @@
     else if (m.kind === "salvage") placePosts(m, T.posts + 3, "cache", 75);
     else if (m.kind === "convoy") placePosts(m, T.posts, "way", 100);
     else if (m.kind === "survive") placePosts(m, 4, "cache", 90);
+    else if (m.kind === "rally") placePosts(m, 7 + tier, "gate", 70);
     else placePosts(m, m.kind === "boss" ? 3 : T.nests + 1, "mark", 100); // where the nests or the anchors stand
     const start = startPoint(m);
-    if (m.kind === "convoy") {
-      // the waystones in the order the convoy meets them: each the nearest of those left
+    if (m.kind === "convoy" || m.kind === "rally") {
+      // the waystones (or gates) in the order they are met: each the nearest of those left
       let at = start;
       const left = m.posts.slice();
       m.posts = [];
@@ -706,6 +713,25 @@
     } else if (m.kind === "survive") {
       m.wave = 0;
       m.clock = 9999;
+    } else if (m.kind === "rally") {
+      // three rival rigs on the grid beside the craft; they race the gates, and strafe whoever is near
+      m.clock = 9999;
+      m.rally = { next: 0 };
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      const pace = { 1: 0.48, 2: 0.64, 3: 0.78 }[tier] || 0.64;
+      [-7, 7, -14].forEach((side, k) => {
+        const x = start[0] + fz * side - fx * (k === 2 ? 8 : 2);
+        const z = start[1] - fx * side - fz * (k === 2 ? 8 : 2);
+        const f = addFoe(m, "marauder", x, z);
+        f.race = 0;
+        f.pace = pace + k * 0.03;
+        f.hp = f.maxHp = 40; // a racing rig is built tougher: wrecking one costs time
+        f.yaw = yaw;
+        f.side = side > 0 ? 1 : -1;
+        f.home = [x, z];
+      });
+      placeFoes(m, { guards: 1, nests: 1, rigs: 0 });
     } else placeFoes(m);
     // heat: a harder expedition. Every foe is tougher, and more of them are elites
     const heat = Math.max(0, Math.min(5, o.heat || 0));
@@ -1505,7 +1531,8 @@
       }
       if (zn.kind === "lance" && !f._lanced) {
         // charge to the end of its lane
-        const last = m.zones.filter((z) => z.by === f.id).pop();
+        // (a pod burst earlier in this loop can have cleared its zones from m.zones: then it charges to this one)
+        const last = m.zones.filter((z) => z.by === f.id).pop() || zn;
         emit(m, { t: "charge", id: f.id, kind: f.type, from: [f.x, f.z], to: [last.x, last.z] });
         f.x = last.x;
         f.z = last.z;
@@ -2200,6 +2227,21 @@
   }
   /* a sky ring: pass through its disc (radius RING_R) in the air for a feat and a burst of boost */
   const RING_R = 3.8;
+  /* the rally: the next gate counts when the craft passes within GATE_R of it */
+  const GATE_R = 9;
+  function stepRally(m) {
+    if (!m.rally || m.over) return;
+    const g = m.posts[m.rally.next];
+    if (!g) return;
+    const c = m.craft;
+    if (Math.hypot(c.p[0] - g.x, c.p[2] - g.z) > GATE_R) return;
+    g.lit = true;
+    m.rally.next++;
+    feat(m, 300, 1, "gate");
+    shard(m, 1, g.x, g.z);
+    emit(m, { t: "post", id: g.id, x: g.x, z: g.z, kind: "gate" });
+    if (m.rally.next >= m.posts.length) end(m, true, KINDS.rally.won);
+  }
   function stepRings(m, prev) {
     const c = m.craft;
     for (const r of m.rings) {
@@ -2352,7 +2394,19 @@
     const side = f.side || (f.side = f.id % 2 ? 1 : -1);
     let gx = c.p[0] - (dz / dist) * d.keep * side - (dx / dist) * (dist < d.keep ? d.keep : 0);
     let gz = c.p[2] + (dx / dist) * d.keep * side - (dz / dist) * (dist < d.keep ? d.keep : 0);
-    if (dist > 150) {
+    let race = false;
+    if (f.race != null && f.race < m.posts.length) {
+      // a rival: drive the gates in order, wide of the middle on its own side
+      race = true;
+      const g = m.posts[f.race];
+      gx = g.x;
+      gz = g.z;
+      if (Math.hypot(g.x - f.x, g.z - f.z) < 9) {
+        f.race++;
+        emit(m, { t: "rivalGate", id: f.id, n: f.race });
+        if (f.race >= m.posts.length) return end(m, false, "A Marauder crossed the last gate first.");
+      }
+    } else if (dist > 150) {
       gx = f.home ? f.home[0] : f.x;
       gz = f.home ? f.home[1] : f.z;
     }
@@ -2362,7 +2416,9 @@
     while (turn < -Math.PI) turn += Math.PI * 2;
     f.yaw += clamp(turn, -RIG_TURN * dt, RIG_TURN * dt);
     const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
-    const top = d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
+    const top = race
+      ? d.speed * 1.5 * f.pace * water
+      : d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
     // slows into a hard turn, like anything on wheels
     const sp = top * (1 - 0.45 * Math.min(1, Math.abs(turn) / 1.2));
     const k = Math.min(1, dt * 2);
@@ -2489,7 +2545,7 @@
           m.hull = Math.min(m.maxHull, m.hull + (m.kind === "survive" ? 4 : 1));
           if (m.kind === "survive") p.back = m.beat.n + 8;
           feat(m, 200, 1, "cache");
-          shard(m, 3, p.x, p.z);
+          shard(m, 2, p.x, p.z);
           mint(m, "A", "salvage");
           emit(m, { t: "post", id: p.id, x: p.x, z: p.z, kind: "cache" });
         }
@@ -2802,6 +2858,7 @@
     const prevP = m.craft.p.slice();
     TO.Craft.step(m.craft, m.land, input, dt);
     stepRings(m, prevP);
+    stepRally(m);
     if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);

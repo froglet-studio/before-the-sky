@@ -39,6 +39,8 @@
     ["Salvage", "Pick up the salvage scattered across the land."],
     ["Nest hunt", "Break every nest. Their guards wake when you come near."],
     ["Convoy", "Ride beside the convoy from waypoint to waypoint. It only moves while you are close, and foes mark its road too."],
+    ["Rally", "Race three Marauder rigs through the gates in order; only the next gate counts. They strafe anyone near them on the drum and are built tough. Cross the last gate first. No nightfall."],
+    ["Survival", "Hold out against waves that grow each fourth beat. Mend caches come back eight beats after you take one. The score is the wave you reach."],
     ["Boss", "Light the anchors, then break the boss that holds the land."],
   ];
 

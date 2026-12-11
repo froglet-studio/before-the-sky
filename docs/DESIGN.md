@@ -402,3 +402,11 @@ Died: a free-look camera that stays where it was left (the chase view is what ma
 A spell cast while the craft is more than 3 m up and airborne (and not flipped) works one rank higher than its card, for 120 points; the cast buttons glow gold with a +1 while it holds. This ties the driving to the spells: a ramp, a sky ring, a hop or the player's own Upheaval is also a spell booster, and an expert line through the land reads as a spell rotation. The rank is lent for that one cast only. All bars held with no retune.
 
 Died: air casts that cost no die (free spells would let a good jumper ignore the dice); a separate air version of each spell (eight more spells to learn for one idea that a rank already expresses).
+
+## Round 44: Rally
+
+A racing mode, the staple a vehicular game was missing. 7 + tier gates are laid out as a course, each the nearest of those left, and only the next one counts (within 9 m: a great hoop between two pylons, numbered, the next one blazing). Three rival Marauders start on the grid beside the craft and drive the gates in order at 0.48 / 0.64 / 0.78 of 1.5 × their roaming speed by tier, each a little quicker than the last. They are racing rigs with 40 hull, so wrecking one is possible but costs time, and they still strafe a lane on the drum at anyone near them. The dial shows your place and the gate you are on; the arrow and markers show only the next gate and the one after. The first across the last gate wins; there is no nightfall. The autopilot wins 88% at tier 1 and 48% at tier 3 across the four pilots (new bars: tier 1 at least 80%, tier 3 25–85%).
+
+Also this round: the Tidestrider was the weakest vehicle (about 31% for Rosh at tier 3), so the Tide Mortar hits 4.5 (was 4) and its shell flies 0.7 s (was 0.8): about 47% now. A salvage cache gives 2 shards (was 3), since the shard bar kept brushing 60. And a crash from round 40: a pod bursting at the drum could kill a Lancer or Marauder whose lane was being resolved in the same loop, leaving its charge with no lane end. It now charges to the mark being resolved.
+
+Died: rivals as physics cars (see round 39); laps of one short course (the land is big, and a point-to-point course shows more of it).

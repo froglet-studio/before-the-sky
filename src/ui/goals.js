@@ -19,6 +19,7 @@
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
+    { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },
     { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },

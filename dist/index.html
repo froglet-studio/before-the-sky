@@ -3603,6 +3603,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       label: "Mends",
       won: "",
     },
+    rally: {
+      go: "race!",
+      goal: "Race the Marauders through every gate, in order. Cross the last gate first.",
+      label: "Gates",
+      won: "First across the line.",
+    },
     boss: {
       go: "light the anchors",
       goal: "Light the anchors to break its shield, then bring it down.",
@@ -3723,14 +3729,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     strider: {
       name: "Tide Mortar",
       every: 0.95,
-      dmg: 4,
+      dmg: 4.5,
       splashR: 6,
       range: 70,
       cone: 0.75,
       heat: 0.22,
       kind: "mortar",
-      flight: 0.8,
-      text: "Lobs a shell that bursts where the foe stands: 4 to all within 6 m.",
+      flight: 0.7,
+      text: "Lobs a shell that bursts where the foe stands: 4.5 to all within 6 m.",
     },
     glider: {
       name: "Seeker Darts",
@@ -3967,10 +3973,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     else if (m.kind === "salvage") placePosts(m, T.posts + 3, "cache", 75);
     else if (m.kind === "convoy") placePosts(m, T.posts, "way", 100);
     else if (m.kind === "survive") placePosts(m, 4, "cache", 90);
+    else if (m.kind === "rally") placePosts(m, 7 + tier, "gate", 70);
     else placePosts(m, m.kind === "boss" ? 3 : T.nests + 1, "mark", 100); // where the nests or the anchors stand
     const start = startPoint(m);
-    if (m.kind === "convoy") {
-      // the waystones in the order the convoy meets them: each the nearest of those left
+    if (m.kind === "convoy" || m.kind === "rally") {
+      // the waystones (or gates) in the order they are met: each the nearest of those left
       let at = start;
       const left = m.posts.slice();
       m.posts = [];
@@ -4038,6 +4045,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     } else if (m.kind === "survive") {
       m.wave = 0;
       m.clock = 9999;
+    } else if (m.kind === "rally") {
+      // three rival rigs on the grid beside the craft; they race the gates, and strafe whoever is near
+      m.clock = 9999;
+      m.rally = { next: 0 };
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      const pace = { 1: 0.48, 2: 0.64, 3: 0.78 }[tier] || 0.64;
+      [-7, 7, -14].forEach((side, k) => {
+        const x = start[0] + fz * side - fx * (k === 2 ? 8 : 2);
+        const z = start[1] - fx * side - fz * (k === 2 ? 8 : 2);
+        const f = addFoe(m, "marauder", x, z);
+        f.race = 0;
+        f.pace = pace + k * 0.03;
+        f.hp = f.maxHp = 40; // a racing rig is built tougher: wrecking one costs time
+        f.yaw = yaw;
+        f.side = side > 0 ? 1 : -1;
+        f.home = [x, z];
+      });
+      placeFoes(m, { guards: 1, nests: 1, rigs: 0 });
     } else placeFoes(m);
     // heat: a harder expedition. Every foe is tougher, and more of them are elites
     const heat = Math.max(0, Math.min(5, o.heat || 0));
@@ -4837,7 +4863,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (zn.kind === "lance" && !f._lanced) {
         // charge to the end of its lane
-        const last = m.zones.filter((z) => z.by === f.id).pop();
+        // (a pod burst earlier in this loop can have cleared its zones from m.zones: then it charges to this one)
+        const last = m.zones.filter((z) => z.by === f.id).pop() || zn;
         emit(m, { t: "charge", id: f.id, kind: f.type, from: [f.x, f.z], to: [last.x, last.z] });
         f.x = last.x;
         f.z = last.z;
@@ -5532,6 +5559,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   /* a sky ring: pass through its disc (radius RING_R) in the air for a feat and a burst of boost */
   const RING_R = 3.8;
+  /* the rally: the next gate counts when the craft passes within GATE_R of it */
+  const GATE_R = 9;
+  function stepRally(m) {
+    if (!m.rally || m.over) return;
+    const g = m.posts[m.rally.next];
+    if (!g) return;
+    const c = m.craft;
+    if (Math.hypot(c.p[0] - g.x, c.p[2] - g.z) > GATE_R) return;
+    g.lit = true;
+    m.rally.next++;
+    feat(m, 300, 1, "gate");
+    shard(m, 1, g.x, g.z);
+    emit(m, { t: "post", id: g.id, x: g.x, z: g.z, kind: "gate" });
+    if (m.rally.next >= m.posts.length) end(m, true, KINDS.rally.won);
+  }
   function stepRings(m, prev) {
     const c = m.craft;
     for (const r of m.rings) {
@@ -5684,7 +5726,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const side = f.side || (f.side = f.id % 2 ? 1 : -1);
     let gx = c.p[0] - (dz / dist) * d.keep * side - (dx / dist) * (dist < d.keep ? d.keep : 0);
     let gz = c.p[2] + (dx / dist) * d.keep * side - (dz / dist) * (dist < d.keep ? d.keep : 0);
-    if (dist > 150) {
+    let race = false;
+    if (f.race != null && f.race < m.posts.length) {
+      // a rival: drive the gates in order, wide of the middle on its own side
+      race = true;
+      const g = m.posts[f.race];
+      gx = g.x;
+      gz = g.z;
+      if (Math.hypot(g.x - f.x, g.z - f.z) < 9) {
+        f.race++;
+        emit(m, { t: "rivalGate", id: f.id, n: f.race });
+        if (f.race >= m.posts.length) return end(m, false, "A Marauder crossed the last gate first.");
+      }
+    } else if (dist > 150) {
       gx = f.home ? f.home[0] : f.x;
       gz = f.home ? f.home[1] : f.z;
     }
@@ -5694,7 +5748,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     while (turn < -Math.PI) turn += Math.PI * 2;
     f.yaw += clamp(turn, -RIG_TURN * dt, RIG_TURN * dt);
     const water = m.land.h(f.x, f.z) < m.land.water ? 0.45 : 1;
-    const top = d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
+    const top = race
+      ? d.speed * 1.5 * f.pace * water
+      : d.speed * (f.elite === "swift" ? 1.5 : 1) * water * (dist > 150 ? 0.3 : 1);
     // slows into a hard turn, like anything on wheels
     const sp = top * (1 - 0.45 * Math.min(1, Math.abs(turn) / 1.2));
     const k = Math.min(1, dt * 2);
@@ -5821,7 +5877,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           m.hull = Math.min(m.maxHull, m.hull + (m.kind === "survive" ? 4 : 1));
           if (m.kind === "survive") p.back = m.beat.n + 8;
           feat(m, 200, 1, "cache");
-          shard(m, 3, p.x, p.z);
+          shard(m, 2, p.x, p.z);
           mint(m, "A", "salvage");
           emit(m, { t: "post", id: p.id, x: p.x, z: p.z, kind: "cache" });
         }
@@ -6134,6 +6190,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const prevP = m.craft.p.slice();
     TO.Craft.step(m.craft, m.land, input, dt);
     stepRings(m, prevP);
+    stepRally(m);
     if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);
@@ -6952,6 +7009,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     const post = m.convoy
       ? m.posts[m.convoy.next] || unlit[0]
+      : m.rally
+      ? m.posts[m.rally.next] || unlit[0]
       : unlit.slice().sort((a, z) => cost(a) - cost(z))[0];
     let tx = post.x;
     let tz = post.z;
@@ -7046,7 +7105,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     // a full weapon crate close by and roughly on the way is worth the detour
-    if (!m.relic && m.relics) {
+    if (!m.relic && m.relics && !m.rally) {
       const gx = tx - c.p[0];
       const gz = tz - c.p[2];
       const gl = Math.hypot(gx, gz) || 1;
@@ -9895,9 +9954,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       craftM.relicMount.position.set(0, 1.45, -0.3);
       craftM.add(craftM.relicMount);
       craftM.relicKind = null;
-      m.posts.forEach((goal) => {
+      m.posts.forEach((goal, gi) => {
         const p =
-          goal.kind === "post" || goal.kind === "way"
+          goal.kind === "gate"
+            ? gateModel(m, gi)
+            : goal.kind === "post" || goal.kind === "way"
             ? TO.Models.post()
             : goal.kind === "cache"
               ? TO.Models.cache()
@@ -10045,6 +10106,46 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     const groundY = (x, z) => (land ? land.h(x, z) : 0);
+
+    /* a rally gate: a great hoop of light between two pylons, facing the next gate; the next one blazes */
+    function gateModel(m, i) {
+      const g = new THREE.Group();
+      const a = m.posts[i];
+      const b = m.posts[i + 1] || m.posts[i - 1] || a;
+      const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+      const hoop = TO.Models.ring();
+      hoop.scale.setScalar(2.1);
+      hoop.position.y = 8.5;
+      g.add(hoop);
+      const stone = new THREE.MeshStandardMaterial({ color: "#2a2632", metalness: 0.4, roughness: 0.5 });
+      for (const s of [-1, 1]) {
+        const py = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 9, 6), stone);
+        py.position.set(s * 8.4, 4.5, 0);
+        g.add(py);
+      }
+      const num = document.createElement("canvas");
+      num.width = num.height = 128;
+      const x = num.getContext("2d");
+      x.fillStyle = "#ffe36a";
+      x.font = "bold 84px sans-serif";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.fillText(String(i + 1), 64, 68);
+      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(num), transparent: true, depthWrite: false }));
+      tag.scale.setScalar(4);
+      tag.position.y = 19;
+      g.add(tag);
+      g.rotation.y = yaw;
+      g.sync = (p, t, dt, y) => {
+        g.position.set(p.x, y, p.z);
+        const next = m.rally && m.rally.next === i;
+        hoop.tick(t + i, p.lit || !next);
+        hoop.scale.setScalar(next ? 2.1 + 0.06 * Math.sin(t * 6) : 2.1);
+        tag.visible = !p.lit;
+        tag.material.opacity = next ? 1 : 0.45;
+      };
+      return g;
+    }
 
     /* ── what the sim's events look like ── */
     function onEvents(m, events) {
@@ -12813,7 +12914,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
               "",
               "big good",
             );
-          else if (e.kind === "way")
+          else if (e.kind === "gate") {
+            const left = m.posts.length - m.rally.next;
+            banner("", left ? `gate · ${left} to go` : "finish!", "good");
+          } else if (e.kind === "way")
             banner(
               "WAYSTONE",
               left ? `${left} to go · hull +3` : "the convoy is through",
@@ -13059,6 +13163,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         el.clock.textContent = m.wave;
         if (!el.clockLbl) el.clockLbl = $("hClockLbl");
         el.clockLbl.textContent = "wave";
+      } else if (m.rally) {
+        // the place: rivals still racing that are ahead on gates, or level and nearer their next gate
+        const me = m.rally.next;
+        const g = m.posts[Math.min(me, m.posts.length - 1)];
+        const myD = Math.hypot(g.x - m.craft.p[0], g.z - m.craft.p[2]);
+        let place = 1;
+        for (const f of m.foes)
+          if (f.alive && f.race != null) {
+            const fg = m.posts[Math.min(f.race, m.posts.length - 1)];
+            if (f.race > me || (f.race === me && Math.hypot(fg.x - f.x, fg.z - f.z) < myD)) place++;
+          }
+        el.clock.textContent = `${place}${["", "st", "nd", "rd", "th"][Math.min(4, place)]}`;
+        if (!el.clockLbl) el.clockLbl = $("hClockLbl");
+        el.clockLbl.textContent = `gate ${Math.min(me + 1, m.posts.length)} of ${m.posts.length}`;
+        el.beat.classList.toggle("late", place > 1);
       } else {
         el.clock.textContent = m.clock;
         if (el.clockLbl) el.clockLbl.textContent = "beats to nightfall";
@@ -13205,7 +13324,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         const W = window.innerWidth;
         const H = window.innerHeight;
-        if (!s || s.x < 0 || s.x > W || s.y < 0 || s.y > H || d < 16) {
+        // in a rally only the next gate, and the one after it faintly, are marked
+        const far = m.rally && p.id !== m.rally.next && p.id !== m.rally.next + 1;
+        if (far || !s || s.x < 0 || s.x > W || s.y < 0 || s.y > H || d < 16) {
           mk.style.display = "none";
           return;
         }
@@ -13214,6 +13335,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         mk.style.transform = `translate(${s.x}px, ${s.y}px)`;
         mk.lastChild.textContent = p.lit ? "" : `${Math.round(d)} m`;
       });
+      if (m.rally && m.posts[m.rally.next]) {
+        nearest = m.posts[m.rally.next];
+        nd = Math.hypot(nearest.x - c.p[0], nearest.z - c.p[2]);
+      }
       if (m.convoy) {
         // with a convoy the arrow points at it while you are out of its reach, else at its next waystone
         const v = m.convoy;
@@ -13359,6 +13484,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ["Salvage", "Pick up the salvage scattered across the land."],
     ["Nest hunt", "Break every nest. Their guards wake when you come near."],
     ["Convoy", "Ride beside the convoy from waypoint to waypoint. It only moves while you are close, and foes mark its road too."],
+    ["Rally", "Race three Marauder rigs through the gates in order; only the next gate counts. They strafe anyone near them on the drum and are built tough. Cross the last gate first. No nightfall."],
+    ["Survival", "Hold out against waves that grow each fourth beat. Mend caches come back eight beats after you take one. The score is the wave you reach."],
     ["Boss", "Light the anchors, then break the boss that holds the land."],
   ];
 
@@ -13439,6 +13566,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     { id: "rigs", name: "Road warrior", text: "Wreck 2 Marauders in one mission.", test: (m) => m.foes.filter((f) => f.type === "marauder" && !f.alive).length >= 2 },
     { id: "rings", name: "Ringmaster", text: "Fly through 4 sky rings in one mission.", test: (m) => m.stats.rings >= 4 },
     { id: "aircast", name: "Sky caster", text: "Make 5 air casts in one mission.", test: (m) => m.stats.aircasts >= 5 },
+    { id: "rally", name: "Chequered flag", text: "Win a rally at tier 2 or 3.", test: (m) => m.kind === "rally" && m.won && m.tier >= 2 },
     { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
     { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
     { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },
@@ -13800,7 +13928,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             })
             .join("")}</div>
           <div class="pick-row">
-            <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss", "survive"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss", survive: "Survival" }[k]}</button>`).join("")}</div>
+            <div class="kinds">${["posts", "salvage", "hunt", "convoy", "rally", "boss", "survive"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", rally: "Rally", boss: "Boss", survive: "Survival" }[k]}</button>`).join("")}</div>
             <div class="kinds allies"><span>Squadmate</span>${["", ...Object.keys(P).filter((k) => k !== opts.pilot)].map((k) => `<button class="kindb ${(opts.ally || "") === k ? "on" : ""}" data-go="ally" data-arg="${k}">${k ? P[k].name : "None"}</button>`).join("")}</div>
             <div class="kinds allies"><span>Paint</span>${TO.Goals.paints().map((p) => `<button class="kindb ${(opts.paint || "") === p.id ? "on" : ""}" data-go="paint" data-arg="${p.id}"><i class="swatch" style="background:${p.id || "linear-gradient(135deg,#ffd34d,#5fe8ff)"}"></i>${p.name}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
@@ -13834,8 +13962,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       show(
         `<div class="brief">
           <div class="brief-head">${m.leg != null ? `Leg ${m.leg + 1} of ${TO.Run.LEGS.length} · ${m.legName}` : `${TIER_NAMES[m.tier][0]} · Country No. ${m.seed}`}</div>
-          <h2>${m.kind === "survive" ? "Hold out as long as you can" : m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
-          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "survive" ? `A wave comes every fourth beat, larger and stranger each time; every fourth wave brings an elite. Four mend caches give 4 hull and come back eight beats after you take one. There is no nightfall: the score is how long you last.${bestWave(m.pilot) ? ` Your best with this pilot: wave ${bestWave(m.pilot)}.` : ""}` : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
+          <h2>${m.kind === "rally" ? `Race three Marauders through ${m.posts.length} gates` : m.kind === "survive" ? "Hold out as long as you can" : m.kind === "posts" ? `Light ${m.posts.length} signal posts before nightfall` : m.kind === "hunt" ? `Break ${m.posts.length} nests before nightfall` : m.kind === "salvage" ? `Gather ${m.posts.length} caches before nightfall` : `Bring down ${TO.Mission.FOES[bossOf(m)].name}`}</h2>
+          ${m.kind !== "posts" ? `<p class="brief-goal">${m.kind === "rally" ? "Drive through the gates in order; only the next one counts, and the arrow points to it. Three rival rigs race the same gates and strafe anyone near them on the drum. Wreck one and it is out of the race, but each is built tough. Cross the last gate first. There is no nightfall." : m.kind === "hunt" ? "Nests breed foes every few beats. Ram them, shoot them, slam them." : m.kind === "salvage" ? "Drive through each glowing cache to take it, at any time. Each gives a minted AP. The clock is shorter." : m.kind === "survive" ? `A wave comes every fourth beat, larger and stranger each time; every fourth wave brings an elite. Four mend caches give 4 hull and come back eight beats after you take one. There is no nightfall: the score is how long you last.${bestWave(m.pilot) ? ` Your best with this pilot: wave ${bestWave(m.pilot)}.` : ""}` : m.kind === "convoy" ? "The convoy rolls toward each waystone while you are within 60 m of it, and waits if you go further. Foes mark where it will be at the drum: fell or hold them first. If it is lost, so is the leg." : bossOf(m) === "coil" ? "Three anchor posts shield the Coil: every unlit anchor divides the damage it takes. It strikes the road you drove a moment ago, so never double back, and one mark always waits ahead of you. Every fourth beat it dives and bursts up under where you are going, then lies open for a beat: hit it then." : bossOf(m) === "crown" ? "Three anchor posts shield the Stormcrown: every unlit anchor divides the damage it takes. It flies out of reach of a ram and cages you in rings of marks with one gap. Every third beat it dives into a great mark and stays grounded for a beat: that is when to ram it." : "Three anchor posts shield the Maw: every unlit anchor divides the damage it takes. Light them at the downbeat, then ram, slam and shoot it down. It stomps, it furrows the ground in lines of marks, and it calls its brood."}</p>` : ""}
           ${(() => {
             const el = m.foes.filter((f) => f.elite);
             return el.length || m.heat

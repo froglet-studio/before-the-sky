@@ -443,7 +443,10 @@
               "",
               "big good",
             );
-          else if (e.kind === "way")
+          else if (e.kind === "gate") {
+            const left = m.posts.length - m.rally.next;
+            banner("", left ? `gate · ${left} to go` : "finish!", "good");
+          } else if (e.kind === "way")
             banner(
               "WAYSTONE",
               left ? `${left} to go · hull +3` : "the convoy is through",
@@ -689,6 +692,21 @@
         el.clock.textContent = m.wave;
         if (!el.clockLbl) el.clockLbl = $("hClockLbl");
         el.clockLbl.textContent = "wave";
+      } else if (m.rally) {
+        // the place: rivals still racing that are ahead on gates, or level and nearer their next gate
+        const me = m.rally.next;
+        const g = m.posts[Math.min(me, m.posts.length - 1)];
+        const myD = Math.hypot(g.x - m.craft.p[0], g.z - m.craft.p[2]);
+        let place = 1;
+        for (const f of m.foes)
+          if (f.alive && f.race != null) {
+            const fg = m.posts[Math.min(f.race, m.posts.length - 1)];
+            if (f.race > me || (f.race === me && Math.hypot(fg.x - f.x, fg.z - f.z) < myD)) place++;
+          }
+        el.clock.textContent = `${place}${["", "st", "nd", "rd", "th"][Math.min(4, place)]}`;
+        if (!el.clockLbl) el.clockLbl = $("hClockLbl");
+        el.clockLbl.textContent = `gate ${Math.min(me + 1, m.posts.length)} of ${m.posts.length}`;
+        el.beat.classList.toggle("late", place > 1);
       } else {
         el.clock.textContent = m.clock;
         if (el.clockLbl) el.clockLbl.textContent = "beats to nightfall";
@@ -835,7 +853,9 @@
         }
         const W = window.innerWidth;
         const H = window.innerHeight;
-        if (!s || s.x < 0 || s.x > W || s.y < 0 || s.y > H || d < 16) {
+        // in a rally only the next gate, and the one after it faintly, are marked
+        const far = m.rally && p.id !== m.rally.next && p.id !== m.rally.next + 1;
+        if (far || !s || s.x < 0 || s.x > W || s.y < 0 || s.y > H || d < 16) {
           mk.style.display = "none";
           return;
         }
@@ -844,6 +864,10 @@
         mk.style.transform = `translate(${s.x}px, ${s.y}px)`;
         mk.lastChild.textContent = p.lit ? "" : `${Math.round(d)} m`;
       });
+      if (m.rally && m.posts[m.rally.next]) {
+        nearest = m.posts[m.rally.next];
+        nd = Math.hypot(nearest.x - c.p[0], nearest.z - c.p[2]);
+      }
       if (m.convoy) {
         // with a convoy the arrow points at it while you are out of its reach, else at its next waystone
         const v = m.convoy;

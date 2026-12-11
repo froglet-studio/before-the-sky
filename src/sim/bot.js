@@ -41,6 +41,8 @@
     };
     const post = m.convoy
       ? m.posts[m.convoy.next] || unlit[0]
+      : m.rally
+      ? m.posts[m.rally.next] || unlit[0]
       : unlit.slice().sort((a, z) => cost(a) - cost(z))[0];
     let tx = post.x;
     let tz = post.z;
@@ -135,7 +137,7 @@
     }
 
     // a full weapon crate close by and roughly on the way is worth the detour
-    if (!m.relic && m.relics) {
+    if (!m.relic && m.relics && !m.rally) {
       const gx = tx - c.p[0];
       const gz = tz - c.p[2];
       const gl = Math.hypot(gx, gz) || 1;

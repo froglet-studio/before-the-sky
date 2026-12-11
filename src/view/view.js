@@ -322,9 +322,11 @@
       craftM.relicMount.position.set(0, 1.45, -0.3);
       craftM.add(craftM.relicMount);
       craftM.relicKind = null;
-      m.posts.forEach((goal) => {
+      m.posts.forEach((goal, gi) => {
         const p =
-          goal.kind === "post" || goal.kind === "way"
+          goal.kind === "gate"
+            ? gateModel(m, gi)
+            : goal.kind === "post" || goal.kind === "way"
             ? TO.Models.post()
             : goal.kind === "cache"
               ? TO.Models.cache()
@@ -472,6 +474,46 @@
     }
 
     const groundY = (x, z) => (land ? land.h(x, z) : 0);
+
+    /* a rally gate: a great hoop of light between two pylons, facing the next gate; the next one blazes */
+    function gateModel(m, i) {
+      const g = new THREE.Group();
+      const a = m.posts[i];
+      const b = m.posts[i + 1] || m.posts[i - 1] || a;
+      const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+      const hoop = TO.Models.ring();
+      hoop.scale.setScalar(2.1);
+      hoop.position.y = 8.5;
+      g.add(hoop);
+      const stone = new THREE.MeshStandardMaterial({ color: "#2a2632", metalness: 0.4, roughness: 0.5 });
+      for (const s of [-1, 1]) {
+        const py = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 9, 6), stone);
+        py.position.set(s * 8.4, 4.5, 0);
+        g.add(py);
+      }
+      const num = document.createElement("canvas");
+      num.width = num.height = 128;
+      const x = num.getContext("2d");
+      x.fillStyle = "#ffe36a";
+      x.font = "bold 84px sans-serif";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.fillText(String(i + 1), 64, 68);
+      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(num), transparent: true, depthWrite: false }));
+      tag.scale.setScalar(4);
+      tag.position.y = 19;
+      g.add(tag);
+      g.rotation.y = yaw;
+      g.sync = (p, t, dt, y) => {
+        g.position.set(p.x, y, p.z);
+        const next = m.rally && m.rally.next === i;
+        hoop.tick(t + i, p.lit || !next);
+        hoop.scale.setScalar(next ? 2.1 + 0.06 * Math.sin(t * 6) : 2.1);
+        tag.visible = !p.lit;
+        tag.material.opacity = next ? 1 : 0.45;
+      };
+      return g;
+    }
 
     /* ── what the sim's events look like ── */
     function onEvents(m, events) {

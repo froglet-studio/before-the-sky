@@ -171,6 +171,26 @@ for (const a of ["M", "C", "S", "T"]) {
     `convoy tier 2: ${Math.round(w * 100)}% won (floor 40–95%)`,
   );
 }
+// the rally: winnable at tier 1, a real race at tier 3 (every pilot, the autopilot driving)
+{
+  const N = Math.max(2, Math.round(SEEDS / 2));
+  const rate = (tier) => {
+    let won = 0;
+    for (const pilot of Object.keys(TO.Mission.PILOTS))
+      for (let s = 1; s <= N; s++) {
+        const m = TO.Mission.make({ seed: s * 5 + 2, tier, pilot, kind: "rally" });
+        const bot = TO.Bot.make();
+        let n = 0;
+        while (!m.over && n++ < 120 * 400) TO.Mission.step(m, TO.Bot.input(bot, m, DT), DT);
+        if (m.won) won++;
+      }
+    return won / (4 * N);
+  };
+  const r1 = rate(1);
+  const r3 = rate(3);
+  say(r1 >= 0.8, `rally tier 1: ${Math.round(r1 * 100)}% won (floor 80%)`);
+  say(r3 >= 0.25 && r3 <= 0.85, `rally tier 3: ${Math.round(r3 * 100)}% won (floor 25–85%)`);
+}
 say(
   havens > 0 && shards / havens >= 10 && shards / havens <= 60,
   `shards at a haven: ${(shards / Math.max(1, havens)).toFixed(1)} on average (floor 10–60: enough to buy something, not everything)`,
