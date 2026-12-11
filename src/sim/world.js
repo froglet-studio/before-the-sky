@@ -82,14 +82,14 @@
   const OVERHEAT = 2;
   const GUNS = {
     buggy: { name: 'Twin Bolters', every: 0.16, dmg: 1, range: 55, cone: 0.42, heat: 0.075, kind: 'bolt', text: 'Fast twin bolts at whatever is ahead.' },
-    hauler: { name: 'Scattercannon', every: 0.8, dmg: 4, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast; foes beside the one it hits take 2.' },
+    hauler: { name: 'Scattercannon', every: 0.8, dmg: 3, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast: 3 to the foe it hits, 2 to those beside it.' },
     skimmer: { name: 'Needle Lance', every: 0.28, dmg: 1, range: 80, cone: 0.2, heat: 0.08, kind: 'lance', pierce: true, text: 'A long, narrow beam that runs through every foe in line.' },
     strider: { name: 'Tide Mortar', every: 1.1, dmg: 4, splashR: 6, range: 70, cone: 0.75, heat: 0.22, kind: 'mortar', flight: 0.8, text: 'Lobs a shell that bursts where the foe stands: 4 to all within 6 m.' },
   };
 
   const PILOTS = {
     rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 26, art: 'BANDIT', vehicle: 'buggy', line: 'Rams first and asks the lightning later.' },
-    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 34, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
+    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 30, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
     echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 20, art: 'ECHO', vehicle: 'skimmer', line: 'Folds through space; lighter and quicker than anyone.' },
     ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 28, art: 'FLUME', vehicle: 'strider', line: 'Holds the swarm still, and flies off every hill.' },
   };
@@ -139,6 +139,8 @@
       shells: [], // mortar shells in flight: { id, x, z, t, at }
       rifts: [], // Fold rifts: { id, x, z, r, dmg }
       charged: 0, // seconds of Arc charge left
+      score: 0,
+      combo: { n: 0, t: 0, best: 0 }, // a chain of feats, each within COMBO_T of the last
       slam: 0, // > 0: an Upheaval's ramp arms the next landing's Slam until this runs out
       mint: [], // minted dice: { d, until } — temporary, never part of the 15, gone after beat `until`
       hops: 1, // hops left this beat
@@ -240,6 +242,25 @@
 
   /* ── events ── */
   const emit = (m, e) => m.events.push(e);
+
+  /* ── score and the combo: feats in quick succession build a chain; every eighth link mints an Omni ── */
+  const COMBO_T = 3.5;
+  const POINTS = { biter: 100, leaper: 120, stinger: 150, brute: 300, shellback: 350, nest: 500, maw: 3000 };
+  function feat(m, pts, links, what) {
+    const k = m.combo;
+    const before = k.n;
+    k.n += links || 1;
+    k.t = COMBO_T;
+    k.best = Math.max(k.best, k.n);
+    const mult = 1 + Math.floor(k.n / 5) * 0.5;
+    const got = Math.round(pts * mult);
+    m.score += got;
+    emit(m, { t: 'feat', pts: got, what, n: k.n, mult });
+    if (Math.floor(k.n / 8) > Math.floor(before / 8)) {
+      mint(m, 'O', `combo ×${k.n}`);
+      emit(m, { t: 'combo', n: k.n });
+    }
+  }
 
   /* ── the dice ── */
   function roll(m) {
@@ -375,6 +396,7 @@
       if (!inside) continue;
       if (airborne) {
         m.stats.dodged++;
+        feat(m, 200, 1, 'dodge');
         emit(m, { t: 'dodge', x: c.p[0], z: c.p[2] });
         continue;
       }
@@ -396,6 +418,7 @@
       if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R + m.build.reach) {
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
+        feat(m, 500, 1, 'post');
         emit(m, { t: 'post', id: p.id, x: p.x, z: p.z });
       }
     }
@@ -422,6 +445,7 @@
     if (f.hp <= 0) {
       f.alive = false;
       m.stats.kills++;
+      feat(m, POINTS[f.type] || 100, 1, how);
       if (m.build.scrap && f.type !== 'nest') m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
       emit(m, { t: 'die', id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
@@ -683,6 +707,7 @@
         if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < 6 + m.build.reach * 0.5) {
           p.lit = true;
           m.hull = Math.min(m.maxHull, m.hull + 1);
+          feat(m, 200, 1, 'cache');
           mint(m, 'A', 'salvage');
           emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: 'cache' });
         }
@@ -831,6 +856,7 @@
       const big = t.t >= 1.6;
       if (!names.length && !big) return;
       m.stats.tricks++;
+      feat(m, 150 * Math.max(1, spin + flip * 2 + barrel * 2), Math.max(1, names.length), 'trick');
       const score = spin + flip * 2 + barrel * 2 + (big ? 1 : 0);
       emit(m, { t: 'trick', names, air: t.t, score });
       // the reward: AP for air, Omni for a rotation, a second Omni for a combo
@@ -869,6 +895,13 @@
     collide(m);
     gun(m, dt);
     goals(m);
+    if (m.combo.t > 0) {
+      m.combo.t = Math.max(0, m.combo.t - dt);
+      if (!m.combo.t) {
+        if (m.combo.n >= 3) emit(m, { t: 'comboEnd', n: m.combo.n });
+        m.combo.n = 0;
+      }
+    }
     if (m.over) return m;
     m.charged = Math.max(0, m.charged - dt);
     if (m.slam > 0 && m.craft.air === 0 && !m.trick) m.slam = Math.max(0, m.slam - dt);

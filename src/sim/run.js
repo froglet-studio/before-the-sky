@@ -80,7 +80,7 @@
   }
 
   function finish(run, m) {
-    run.results.push({ leg: run.leg, won: m.won, beats: m.beat.n, kills: m.stats.kills, tricks: m.stats.tricks, taken: m.stats.taken });
+    run.results.push({ leg: run.leg, won: m.won, beats: m.beat.n, kills: m.stats.kills, tricks: m.stats.tricks, taken: m.stats.taken, score: m.score, combo: m.combo.best });
     if (!m.won) {
       run.over = true;
       run.won = false;

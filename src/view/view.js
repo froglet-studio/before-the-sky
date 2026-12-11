@@ -160,7 +160,7 @@
             }
             fx.glow(e.x, e.y + 1, e.z, { n: big ? 140 : 70, speed: big ? 18 : 12, colour: col, size: big ? 0.9 : 0.6, life: 0.9, up: 0.9 });
             fx.glow(e.x, e.y + 1, e.z, { n: 30, speed: 6, colour: '#ffffff', size: 1.4, life: 0.25 });
-            fx.dust(e.x, e.y + 0.5, e.z, { n: big ? 40 : 18, speed: big ? 7 : 4, colour: '#2a2230', size: big ? 4.5 : 3, life: 2.2, up: 0.8 });
+            fx.dust(e.x, e.y + 0.5, e.z, { n: big ? 40 : 18, speed: big ? 7 : 4, colour: '#5a4a5e', size: big ? 4.5 : 3, life: 1.8, up: 0.8 });
             fx.ring(e.x, e.y, e.z, { colour: col, r0: 1, r1: big ? 22 : 12, life: 0.6 });
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
             break;

@@ -32,9 +32,10 @@
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
-    const hull = std({ color: '#2b3040', metalness: 0.65, roughness: 0.32 });
-    const armour = std({ color: '#4a4f5e', metalness: 0.55, roughness: 0.45 });
-    const paint = std({ color: accent, metalness: 0.4, roughness: 0.35 });
+    // no environment map to reflect, so the metals are kept low or they read as black
+    const hull = std({ color: new THREE.Color('#566079').lerp(accent, 0.22), metalness: 0.22, roughness: 0.4 });
+    const armour = std({ color: '#767c8c', metalness: 0.2, roughness: 0.5 });
+    const paint = std({ color: accent, metalness: 0.15, roughness: 0.38 });
     const dark = std({ color: '#14161d', metalness: 0.3, roughness: 0.6 });
     const glass = std({ color: '#0b1a24', metalness: 0.9, roughness: 0.08, emissive: accent, emissiveIntensity: 0.35 });
     const glow = std({ color: '#ffffff', emissive: accent, emissiveIntensity: 2.2 });

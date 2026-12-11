@@ -190,8 +190,9 @@
         `<div class="end ${m.won ? 'won' : 'lost'}">
           <div class="end-head">${head}</div>
           <div class="end-why">${m.why}${rec ? ' <b class="newrec">New best!</b>' : ''}</div>
+          <div class="end-score">${m.score.toLocaleString()}<span>score · best combo ×${m.combo.best}</span></div>
           <div class="end-stats">
-            <div><b>${lit}/${m.posts.length}</b><span>posts lit</span></div>
+            <div><b>${lit}/${m.posts.length}</b><span>goals done</span></div>
             <div><b>${m.beat.n}</b><span>beats</span></div>
             <div><b>${s.kills}</b><span>foes felled</span></div>
             <div><b>${s.rams}</b><span>rams</span></div>
@@ -229,7 +230,7 @@
       show(
         `<div class="haven">
           <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
-          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks</div>
+          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ''}</div>
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em>half of the damage mended</em></div>
           <div class="haven-build">${['M', 'C', 'S', 'T'].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${'I'.repeat(b.ranks[e])}</span>`).join('')}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ''}</span></div>
@@ -251,6 +252,7 @@
             const r = run.results[i];
             return `<div class="leg ${r ? (r.won ? 'won' : 'lost') : ''}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : 'fell here') : ''}</em></div>`;
           }).join('')}</div>
+          <div class="end-score">${run.results.reduce((a, r) => a + (r.score || 0), 0).toLocaleString()}<span>expedition score · best combo ×${Math.max(0, ...run.results.map((r) => r.combo || 0))}</span></div>
           <div class="end-stats"><div><b>${run.taken.length}</b><span>cards taken</span></div><div><b>${run.results.reduce((a, r) => a + r.kills, 0)}</b><span>foes felled</span></div><div><b>${run.results.reduce((a, r) => a + r.tricks, 0)}</b><span>tricks</span></div></div>
           <div class="end-btns">
             <button class="btn" data-go="title">Title</button>

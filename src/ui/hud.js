@@ -37,6 +37,9 @@
       </div>
       <div class="boss-bar" id="hBoss"><div class="boss-name">The Maw <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
       <div class="hud-markers" id="hMarkers"></div>
+      <div class="hud-nums" id="hNums"></div>
+      <div class="hud-combo" id="hCombo"><b></b><span>combo</span><i></i></div>
+      <div class="hud-score" id="hScore">0</div>
       <div class="hud-banner" id="hBanner"><div class="b-main"></div><div class="b-sub"></div></div>
       <div class="hud-hint" id="hHint"></div>
       <div class="hud-bottom">
@@ -61,6 +64,9 @@
     const $ = (id) => root.querySelector('#' + id);
     const el = {
       gunName: $('hGunName'),
+      nums: $('hNums'),
+      combo: $('hCombo'),
+      score: $('hScore'),
       boss: $('hBoss'),
       bossFill: $('hBossFill'),
       shield: $('hShield'),
@@ -154,6 +160,8 @@
       lastPosts = '';
       hullShown = -1;
       el.markers.innerHTML = '';
+      el.nums.innerHTML = '';
+      nums.length = 0;
       markerEls = m.posts.map(() => {
         const d = document.createElement('div');
         d.className = 'marker';
@@ -180,9 +188,15 @@
         return {};
       }
     })();
+    const hintQueue = [];
     function hint(key, text, force) {
       if (seenHints[key] && !force) return false;
       seenHints[key] = 1;
+      if (hintT > 2) {
+        // one at a time: the newer waits its turn
+        if (!hintQueue.some((h) => h[0] === key)) hintQueue.push([key, text]);
+        return true;
+      }
       try {
         localStorage.setItem('overland_hints', JSON.stringify(seenHints));
       } catch (e) {
@@ -194,8 +208,73 @@
       return true;
     }
 
+    // floating numbers over what was hit: one per foe, gathered while hits keep coming
+    const nums = [];
+    function num(e, text, cls) {
+      let n = e.id && nums.find((x) => x.id === e.id && x.age < 0.3 && x.cls === cls);
+      if (n) {
+        n.v += e.n;
+        n.el.textContent = Number.isInteger(n.v) ? n.v : n.v.toFixed(1);
+        n.age = 0;
+        return;
+      }
+      if (nums.length > 36) {
+        const old = nums.shift();
+        old.el.remove();
+      }
+      const d = document.createElement('div');
+      d.className = 'num ' + (cls || '');
+      d.textContent = text;
+      el.nums.appendChild(d);
+      nums.push({ id: e.id, v: e.n, el: d, age: 0, x: e.x, y: (e.y || m.land.h(e.x, e.z)) + 2.5, z: e.z, cls, dx: (Math.random() - 0.5) * 30 });
+    }
+    function stepNums(dt) {
+      for (let i = nums.length - 1; i >= 0; i--) {
+        const n = nums[i];
+        n.age += dt;
+        const life = n.cls === 'feat' ? 1.3 : 0.9;
+        if (n.age > life) {
+          n.el.remove();
+          nums.splice(i, 1);
+          continue;
+        }
+        const p = view.project(n.x, n.y + n.age * 3, n.z);
+        if (!p) {
+          n.el.style.display = 'none';
+          continue;
+        }
+        n.el.style.display = 'block';
+        n.el.style.opacity = String(Math.min(1, (life - n.age) * 3));
+        n.el.style.transform = `translate(${p.x + n.dx * n.age}px, ${p.y}px) translate(-50%, -50%) scale(${1 + Math.max(0, 0.15 - n.age) * 3})`;
+      }
+    }
+
+    // the first time each thing happens, a line on what it means
+    const FIRST = {
+      shot: () => `<b>Your ${TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle].name}</b> fires by itself at foes ahead. It heats as it fires; land a trick to vent it.`,
+      overheat: () => '<b>Overheated.</b> The gun is locked for two seconds. A clean trick landing vents it at once.',
+      slamArmed: () => '<b>Slam armed.</b> Drive off the ramp: where you land, the ground breaks under every foe near you.',
+      charged: () => '<b>Charged.</b> For a few seconds every ram hits +3 and sparks on to the next foe.',
+      rift: () => '<b>A rift stays open</b> where you folded from. It drags foes in and bursts at the downbeat.',
+      still: () => '<b>Held foes shatter:</b> rams, slams and fire on them hit twice as hard.',
+      trick: () => '<b>Tricks mint dice.</b> Air gives an AP; a spin or flip gives an Omni. In the air, steer to spin and tip the stick to flip.',
+      feat: () => '<b>Combo.</b> Kills, tricks, posts and dodges in quick succession build a chain: every eighth link mints an Omni.',
+      cache: () => '<b>Salvage</b> is taken by driving through it, any time. Each gives a minted AP.',
+    };
     function onEvents(evs) {
       for (const e of evs) {
+        if (e.t === 'shot') hint('gun', FIRST.shot());
+        else if (e.t === 'overheat') hint('overheat', FIRST.overheat());
+        else if (e.t === 'cast' && e.el === 'M') hint('slam', FIRST.slamArmed());
+        else if (e.t === 'cast' && e.el === 'C') hint('charged', FIRST.charged());
+        else if (e.t === 'fold') hint('rift', FIRST.rift());
+        else if (e.t === 'still') hint('still', FIRST.still());
+        else if (e.t === 'trick') hint('trick', FIRST.trick());
+        else if (e.t === 'feat' && m.combo.n >= 2) hint('combo', FIRST.feat());
+        else if (e.t === 'post' && e.kind === 'cache') hint('cache', FIRST.cache());
+        if (e.t === 'hit') num(e, Number.isInteger(e.n) ? String(e.n) : e.n.toFixed(1), e.how === 'gun' ? 'gun' : e.how === 'ram' ? 'ram' : 'cast');
+        if (e.t === 'feat' && e.what !== 'gun' && e.pts >= 150) num({ x: m.craft.p[0], y: m.craft.p[1] + 1, z: m.craft.p[2], n: e.pts }, `+${e.pts}`, 'feat');
+        if (e.t === 'combo') banner(`COMBO ×${e.n}`, 'an Omni die minted', 'good trick');
         if (e.t === 'post') {
           const left = m.posts.filter((p) => !p.lit).length;
           if (e.kind === 'cache') banner('SALVAGE', left ? `${left} to go · +1 AP` : 'all aboard', 'good');
@@ -395,8 +474,25 @@
       if (hintT > 0) {
         hintT -= dt;
         if (hintT <= 0) el.hint.classList.remove('show');
+      } else if (hintQueue.length) {
+        const [, text] = hintQueue.shift();
+        el.hint.innerHTML = text;
+        el.hint.classList.add('show');
+        hintT = 6.5;
       }
       vig = Math.max(0, vig - dt * 1.6);
+      stepNums(dt);
+      const k = m.combo;
+      el.combo.classList.toggle('show', k.n >= 2);
+      if (k.n >= 2) {
+        el.combo.firstChild.textContent = `×${k.n}`;
+        el.combo.lastChild.style.width = `${(k.t / 3.5) * 100}%`;
+        el.combo.classList.toggle('hot', k.n >= 5);
+      }
+      if (el.score._v !== m.score) {
+        el.score._v = m.score;
+        el.score.textContent = m.score.toLocaleString();
+      }
       el.vig.style.opacity = vig.toFixed(3);
       root.classList.toggle('focusing', !!(focus && focus.on));
     }

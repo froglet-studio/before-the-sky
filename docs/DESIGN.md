@@ -99,3 +99,10 @@ Never almost-real.
 - The Maw: 80 hp, leashed to its ground, stomps (a 13 m mark) and every third beat furrows a line of eight marks; calls two of its brood every third beat. Three anchor posts shield it: damage is divided by one plus the unlit anchors.
 - Bars: a fresh tier 3 build beats the Maw 25–50% of the time; the expedition bar (autopilot, first card every haven) is 20–85% won, and stands at 40–70%.
 - What died: a Maw that chased the craft across the map (it blocked the anchors and made the fight a chase: 0–12% won); a Maw at 150 hp (1 in 8); ramming the Maw costing hull (the bot ground itself down against it).
+
+## Round 6 (Dec 11): game feel
+
+- Floating damage numbers (gathered per foe while hits keep coming), a score, and a combo chain: kills, tricks, posts, caches and dodges within 3.5 s of each other link up; the score multiplier grows by half every five links, and every eighth link mints an Omni.
+- A first-time hint for each mechanic as it first happens (gun, overheat, slam, charge, rift, shatter, tricks, combo, salvage), one at a time.
+- Craft paint: without an environment map, metallic materials rendered almost black from the chase camera; metalness dropped to about 0.2 and the hull tinted toward the pilot's element.
+- Cost: combo mints at every fifth link pushed Rosh's expedition to 90% won; every eighth with a 3.5 s window brought it back. The Scattercannon dropped from 4 to 3 (Nedira's expedition 90% → 80%) and Nedira's hull from 34 to 30.

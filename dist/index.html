@@ -1438,6 +1438,118 @@ body.touch .hud-hint {
   background: linear-gradient(90deg, #ff6a2a, #ffd23a);
 }
 
+/* round 6: floating numbers, the combo and the score */
+.hud-nums {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.num {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  will-change: transform;
+}
+.num.gun {
+  font-size: 14px;
+  color: #ffe9a8;
+}
+.num.ram {
+  font-size: 24px;
+  color: #ff9a6a;
+}
+.num.cast {
+  font-size: 22px;
+  color: #b9f2ff;
+}
+.num.feat {
+  font-size: 20px;
+  color: #ffd23a;
+  font-family: 'Cinzel', serif;
+}
+.hud-combo {
+  position: absolute;
+  right: 24px;
+  top: 46%;
+  text-align: right;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.hud-combo.show {
+  opacity: 1;
+  transform: none;
+}
+.hud-combo b {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 46px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+}
+.hud-combo.hot b {
+  color: #ffd23a;
+  text-shadow: 0 0 22px rgba(255, 190, 40, 0.7);
+}
+.hud-combo span {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.hud-combo i {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  margin-left: auto;
+  background: #ffd23a;
+  border-radius: 2px;
+}
+.hud-score {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(150px);
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  color: #ffe9b0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 720px) {
+  .hud-score {
+    transform: translateX(70px);
+    font-size: 16px;
+  }
+  .hud-combo b {
+    font-size: 32px;
+  }
+}
+
+.end-score {
+  font-family: 'Cinzel', serif;
+  font-size: 44px;
+  color: #ffd23a;
+  margin: 6px 0 10px;
+  text-shadow: 0 0 20px rgba(255, 190, 40, 0.4);
+}
+.end-score span {
+  display: block;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e8e2f5;
+  opacity: 0.8;
+  text-shadow: none;
+}
+
 </style>
   </head>
   <body>
@@ -2277,14 +2389,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const OVERHEAT = 2;
   const GUNS = {
     buggy: { name: 'Twin Bolters', every: 0.16, dmg: 1, range: 55, cone: 0.42, heat: 0.075, kind: 'bolt', text: 'Fast twin bolts at whatever is ahead.' },
-    hauler: { name: 'Scattercannon', every: 0.8, dmg: 4, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast; foes beside the one it hits take 2.' },
+    hauler: { name: 'Scattercannon', every: 0.8, dmg: 3, splash: 2, splashR: 6, range: 34, cone: 0.6, heat: 0.2, kind: 'scatter', text: 'A short, heavy blast: 3 to the foe it hits, 2 to those beside it.' },
     skimmer: { name: 'Needle Lance', every: 0.28, dmg: 1, range: 80, cone: 0.2, heat: 0.08, kind: 'lance', pierce: true, text: 'A long, narrow beam that runs through every foe in line.' },
     strider: { name: 'Tide Mortar', every: 1.1, dmg: 4, splashR: 6, range: 70, cone: 0.75, heat: 0.22, kind: 'mortar', flight: 0.8, text: 'Lobs a shell that bursts where the foe stands: 4 to all within 6 m.' },
   };
 
   const PILOTS = {
     rosh: { name: 'Rosh', title: 'the Brawler-in-the-Cloud', el: 'C', hull: 26, art: 'BANDIT', vehicle: 'buggy', line: 'Rams first and asks the lightning later.' },
-    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 34, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
+    nedira: { name: 'Nedira', title: 'the Bulwark', el: 'M', hull: 30, art: 'CITADEL', vehicle: 'hauler', line: 'Heaviest hull, and the land rises when she asks.' },
     echo: { name: 'Echo', title: 'the Nightwing', el: 'S', hull: 20, art: 'ECHO', vehicle: 'skimmer', line: 'Folds through space; lighter and quicker than anyone.' },
     ekora: { name: 'Ekora', title: 'the Tidewarden', el: 'T', hull: 28, art: 'FLUME', vehicle: 'strider', line: 'Holds the swarm still, and flies off every hill.' },
   };
@@ -2334,6 +2446,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       shells: [], // mortar shells in flight: { id, x, z, t, at }
       rifts: [], // Fold rifts: { id, x, z, r, dmg }
       charged: 0, // seconds of Arc charge left
+      score: 0,
+      combo: { n: 0, t: 0, best: 0 }, // a chain of feats, each within COMBO_T of the last
       slam: 0, // > 0: an Upheaval's ramp arms the next landing's Slam until this runs out
       mint: [], // minted dice: { d, until } — temporary, never part of the 15, gone after beat `until`
       hops: 1, // hops left this beat
@@ -2435,6 +2549,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   /* ── events ── */
   const emit = (m, e) => m.events.push(e);
+
+  /* ── score and the combo: feats in quick succession build a chain; every eighth link mints an Omni ── */
+  const COMBO_T = 3.5;
+  const POINTS = { biter: 100, leaper: 120, stinger: 150, brute: 300, shellback: 350, nest: 500, maw: 3000 };
+  function feat(m, pts, links, what) {
+    const k = m.combo;
+    const before = k.n;
+    k.n += links || 1;
+    k.t = COMBO_T;
+    k.best = Math.max(k.best, k.n);
+    const mult = 1 + Math.floor(k.n / 5) * 0.5;
+    const got = Math.round(pts * mult);
+    m.score += got;
+    emit(m, { t: 'feat', pts: got, what, n: k.n, mult });
+    if (Math.floor(k.n / 8) > Math.floor(before / 8)) {
+      mint(m, 'O', `combo ×${k.n}`);
+      emit(m, { t: 'combo', n: k.n });
+    }
+  }
 
   /* ── the dice ── */
   function roll(m) {
@@ -2570,6 +2703,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (!inside) continue;
       if (airborne) {
         m.stats.dodged++;
+        feat(m, 200, 1, 'dodge');
         emit(m, { t: 'dodge', x: c.p[0], z: c.p[2] });
         continue;
       }
@@ -2591,6 +2725,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < POST_R + m.build.reach) {
         p.lit = true;
         m.hull = Math.min(m.maxHull, m.hull + 4);
+        feat(m, 500, 1, 'post');
         emit(m, { t: 'post', id: p.id, x: p.x, z: p.z });
       }
     }
@@ -2617,6 +2752,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (f.hp <= 0) {
       f.alive = false;
       m.stats.kills++;
+      feat(m, POINTS[f.type] || 100, 1, how);
       if (m.build.scrap && f.type !== 'nest') m.hull = Math.min(m.maxHull, m.hull + m.build.scrap);
       m.zones = m.zones.filter((z) => z.by !== f.id);
       emit(m, { t: 'die', id: f.id, kind: f.type, x: f.x, y: f.y, z: f.z });
@@ -2878,6 +3014,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < 6 + m.build.reach * 0.5) {
           p.lit = true;
           m.hull = Math.min(m.maxHull, m.hull + 1);
+          feat(m, 200, 1, 'cache');
           mint(m, 'A', 'salvage');
           emit(m, { t: 'post', id: p.id, x: p.x, z: p.z, kind: 'cache' });
         }
@@ -3026,6 +3163,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const big = t.t >= 1.6;
       if (!names.length && !big) return;
       m.stats.tricks++;
+      feat(m, 150 * Math.max(1, spin + flip * 2 + barrel * 2), Math.max(1, names.length), 'trick');
       const score = spin + flip * 2 + barrel * 2 + (big ? 1 : 0);
       emit(m, { t: 'trick', names, air: t.t, score });
       // the reward: AP for air, Omni for a rotation, a second Omni for a combo
@@ -3064,6 +3202,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     collide(m);
     gun(m, dt);
     goals(m);
+    if (m.combo.t > 0) {
+      m.combo.t = Math.max(0, m.combo.t - dt);
+      if (!m.combo.t) {
+        if (m.combo.n >= 3) emit(m, { t: 'comboEnd', n: m.combo.n });
+        m.combo.n = 0;
+      }
+    }
     if (m.over) return m;
     m.charged = Math.max(0, m.charged - dt);
     if (m.slam > 0 && m.craft.air === 0 && !m.trick) m.slam = Math.max(0, m.slam - dt);
@@ -3190,7 +3335,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
 
   function finish(run, m) {
-    run.results.push({ leg: run.leg, won: m.won, beats: m.beat.n, kills: m.stats.kills, tricks: m.stats.tricks, taken: m.stats.taken });
+    run.results.push({ leg: run.leg, won: m.won, beats: m.beat.n, kills: m.stats.kills, tricks: m.stats.tricks, taken: m.stats.taken, score: m.score, combo: m.combo.best });
     if (!m.won) {
       run.over = true;
       run.won = false;
@@ -3955,9 +4100,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
-    const hull = std({ color: '#2b3040', metalness: 0.65, roughness: 0.32 });
-    const armour = std({ color: '#4a4f5e', metalness: 0.55, roughness: 0.45 });
-    const paint = std({ color: accent, metalness: 0.4, roughness: 0.35 });
+    // no environment map to reflect, so the metals are kept low or they read as black
+    const hull = std({ color: new THREE.Color('#566079').lerp(accent, 0.22), metalness: 0.22, roughness: 0.4 });
+    const armour = std({ color: '#767c8c', metalness: 0.2, roughness: 0.5 });
+    const paint = std({ color: accent, metalness: 0.15, roughness: 0.38 });
     const dark = std({ color: '#14161d', metalness: 0.3, roughness: 0.6 });
     const glass = std({ color: '#0b1a24', metalness: 0.9, roughness: 0.08, emissive: accent, emissiveIntensity: 0.35 });
     const glow = std({ color: '#ffffff', emissive: accent, emissiveIntensity: 2.2 });
@@ -5020,7 +5166,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             }
             fx.glow(e.x, e.y + 1, e.z, { n: big ? 140 : 70, speed: big ? 18 : 12, colour: col, size: big ? 0.9 : 0.6, life: 0.9, up: 0.9 });
             fx.glow(e.x, e.y + 1, e.z, { n: 30, speed: 6, colour: '#ffffff', size: 1.4, life: 0.25 });
-            fx.dust(e.x, e.y + 0.5, e.z, { n: big ? 40 : 18, speed: big ? 7 : 4, colour: '#2a2230', size: big ? 4.5 : 3, life: 2.2, up: 0.8 });
+            fx.dust(e.x, e.y + 0.5, e.z, { n: big ? 40 : 18, speed: big ? 7 : 4, colour: '#5a4a5e', size: big ? 4.5 : 3, life: 1.8, up: 0.8 });
             fx.ring(e.x, e.y, e.z, { colour: col, r0: 1, r1: big ? 22 : 12, life: 0.6 });
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
             break;
@@ -5947,6 +6093,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       </div>
       <div class="boss-bar" id="hBoss"><div class="boss-name">The Maw <span id="hShield"></span></div><div class="boss-hp"><i id="hBossFill"></i></div></div>
       <div class="hud-markers" id="hMarkers"></div>
+      <div class="hud-nums" id="hNums"></div>
+      <div class="hud-combo" id="hCombo"><b></b><span>combo</span><i></i></div>
+      <div class="hud-score" id="hScore">0</div>
       <div class="hud-banner" id="hBanner"><div class="b-main"></div><div class="b-sub"></div></div>
       <div class="hud-hint" id="hHint"></div>
       <div class="hud-bottom">
@@ -5971,6 +6120,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const $ = (id) => root.querySelector('#' + id);
     const el = {
       gunName: $('hGunName'),
+      nums: $('hNums'),
+      combo: $('hCombo'),
+      score: $('hScore'),
       boss: $('hBoss'),
       bossFill: $('hBossFill'),
       shield: $('hShield'),
@@ -6064,6 +6216,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       lastPosts = '';
       hullShown = -1;
       el.markers.innerHTML = '';
+      el.nums.innerHTML = '';
+      nums.length = 0;
       markerEls = m.posts.map(() => {
         const d = document.createElement('div');
         d.className = 'marker';
@@ -6090,9 +6244,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         return {};
       }
     })();
+    const hintQueue = [];
     function hint(key, text, force) {
       if (seenHints[key] && !force) return false;
       seenHints[key] = 1;
+      if (hintT > 2) {
+        // one at a time: the newer waits its turn
+        if (!hintQueue.some((h) => h[0] === key)) hintQueue.push([key, text]);
+        return true;
+      }
       try {
         localStorage.setItem('overland_hints', JSON.stringify(seenHints));
       } catch (e) {
@@ -6104,8 +6264,73 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return true;
     }
 
+    // floating numbers over what was hit: one per foe, gathered while hits keep coming
+    const nums = [];
+    function num(e, text, cls) {
+      let n = e.id && nums.find((x) => x.id === e.id && x.age < 0.3 && x.cls === cls);
+      if (n) {
+        n.v += e.n;
+        n.el.textContent = Number.isInteger(n.v) ? n.v : n.v.toFixed(1);
+        n.age = 0;
+        return;
+      }
+      if (nums.length > 36) {
+        const old = nums.shift();
+        old.el.remove();
+      }
+      const d = document.createElement('div');
+      d.className = 'num ' + (cls || '');
+      d.textContent = text;
+      el.nums.appendChild(d);
+      nums.push({ id: e.id, v: e.n, el: d, age: 0, x: e.x, y: (e.y || m.land.h(e.x, e.z)) + 2.5, z: e.z, cls, dx: (Math.random() - 0.5) * 30 });
+    }
+    function stepNums(dt) {
+      for (let i = nums.length - 1; i >= 0; i--) {
+        const n = nums[i];
+        n.age += dt;
+        const life = n.cls === 'feat' ? 1.3 : 0.9;
+        if (n.age > life) {
+          n.el.remove();
+          nums.splice(i, 1);
+          continue;
+        }
+        const p = view.project(n.x, n.y + n.age * 3, n.z);
+        if (!p) {
+          n.el.style.display = 'none';
+          continue;
+        }
+        n.el.style.display = 'block';
+        n.el.style.opacity = String(Math.min(1, (life - n.age) * 3));
+        n.el.style.transform = `translate(${p.x + n.dx * n.age}px, ${p.y}px) translate(-50%, -50%) scale(${1 + Math.max(0, 0.15 - n.age) * 3})`;
+      }
+    }
+
+    // the first time each thing happens, a line on what it means
+    const FIRST = {
+      shot: () => `<b>Your ${TO.Mission.GUNS[TO.Mission.PILOTS[m.pilot].vehicle].name}</b> fires by itself at foes ahead. It heats as it fires; land a trick to vent it.`,
+      overheat: () => '<b>Overheated.</b> The gun is locked for two seconds. A clean trick landing vents it at once.',
+      slamArmed: () => '<b>Slam armed.</b> Drive off the ramp: where you land, the ground breaks under every foe near you.',
+      charged: () => '<b>Charged.</b> For a few seconds every ram hits +3 and sparks on to the next foe.',
+      rift: () => '<b>A rift stays open</b> where you folded from. It drags foes in and bursts at the downbeat.',
+      still: () => '<b>Held foes shatter:</b> rams, slams and fire on them hit twice as hard.',
+      trick: () => '<b>Tricks mint dice.</b> Air gives an AP; a spin or flip gives an Omni. In the air, steer to spin and tip the stick to flip.',
+      feat: () => '<b>Combo.</b> Kills, tricks, posts and dodges in quick succession build a chain: every eighth link mints an Omni.',
+      cache: () => '<b>Salvage</b> is taken by driving through it, any time. Each gives a minted AP.',
+    };
     function onEvents(evs) {
       for (const e of evs) {
+        if (e.t === 'shot') hint('gun', FIRST.shot());
+        else if (e.t === 'overheat') hint('overheat', FIRST.overheat());
+        else if (e.t === 'cast' && e.el === 'M') hint('slam', FIRST.slamArmed());
+        else if (e.t === 'cast' && e.el === 'C') hint('charged', FIRST.charged());
+        else if (e.t === 'fold') hint('rift', FIRST.rift());
+        else if (e.t === 'still') hint('still', FIRST.still());
+        else if (e.t === 'trick') hint('trick', FIRST.trick());
+        else if (e.t === 'feat' && m.combo.n >= 2) hint('combo', FIRST.feat());
+        else if (e.t === 'post' && e.kind === 'cache') hint('cache', FIRST.cache());
+        if (e.t === 'hit') num(e, Number.isInteger(e.n) ? String(e.n) : e.n.toFixed(1), e.how === 'gun' ? 'gun' : e.how === 'ram' ? 'ram' : 'cast');
+        if (e.t === 'feat' && e.what !== 'gun' && e.pts >= 150) num({ x: m.craft.p[0], y: m.craft.p[1] + 1, z: m.craft.p[2], n: e.pts }, `+${e.pts}`, 'feat');
+        if (e.t === 'combo') banner(`COMBO ×${e.n}`, 'an Omni die minted', 'good trick');
         if (e.t === 'post') {
           const left = m.posts.filter((p) => !p.lit).length;
           if (e.kind === 'cache') banner('SALVAGE', left ? `${left} to go · +1 AP` : 'all aboard', 'good');
@@ -6305,8 +6530,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (hintT > 0) {
         hintT -= dt;
         if (hintT <= 0) el.hint.classList.remove('show');
+      } else if (hintQueue.length) {
+        const [, text] = hintQueue.shift();
+        el.hint.innerHTML = text;
+        el.hint.classList.add('show');
+        hintT = 6.5;
       }
       vig = Math.max(0, vig - dt * 1.6);
+      stepNums(dt);
+      const k = m.combo;
+      el.combo.classList.toggle('show', k.n >= 2);
+      if (k.n >= 2) {
+        el.combo.firstChild.textContent = `×${k.n}`;
+        el.combo.lastChild.style.width = `${(k.t / 3.5) * 100}%`;
+        el.combo.classList.toggle('hot', k.n >= 5);
+      }
+      if (el.score._v !== m.score) {
+        el.score._v = m.score;
+        el.score.textContent = m.score.toLocaleString();
+      }
       el.vig.style.opacity = vig.toFixed(3);
       root.classList.toggle('focusing', !!(focus && focus.on));
     }
@@ -6511,8 +6753,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         `<div class="end ${m.won ? 'won' : 'lost'}">
           <div class="end-head">${head}</div>
           <div class="end-why">${m.why}${rec ? ' <b class="newrec">New best!</b>' : ''}</div>
+          <div class="end-score">${m.score.toLocaleString()}<span>score · best combo ×${m.combo.best}</span></div>
           <div class="end-stats">
-            <div><b>${lit}/${m.posts.length}</b><span>posts lit</span></div>
+            <div><b>${lit}/${m.posts.length}</b><span>goals done</span></div>
             <div><b>${m.beat.n}</b><span>beats</span></div>
             <div><b>${s.kills}</b><span>foes felled</span></div>
             <div><b>${s.rams}</b><span>rams</span></div>
@@ -6550,7 +6793,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       show(
         `<div class="haven">
           <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
-          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks</div>
+          <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ''}</div>
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em>half of the damage mended</em></div>
           <div class="haven-build">${['M', 'C', 'S', 'T'].map((e) => `<span>${I().icon(e, 14)} ${TO.Mission.CASTS[e].name} ${'I'.repeat(b.ranks[e])}</span>`).join('')}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ''}</span></div>
@@ -6572,6 +6815,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             const r = run.results[i];
             return `<div class="leg ${r ? (r.won ? 'won' : 'lost') : ''}"><b>${i + 1}</b><span>${L.name}</span><em>${r ? (r.won ? `${r.beats} beats · ${r.kills} felled` : 'fell here') : ''}</em></div>`;
           }).join('')}</div>
+          <div class="end-score">${run.results.reduce((a, r) => a + (r.score || 0), 0).toLocaleString()}<span>expedition score · best combo ×${Math.max(0, ...run.results.map((r) => r.combo || 0))}</span></div>
           <div class="end-stats"><div><b>${run.taken.length}</b><span>cards taken</span></div><div><b>${run.results.reduce((a, r) => a + r.kills, 0)}</b><span>foes felled</span></div><div><b>${run.results.reduce((a, r) => a + r.tricks, 0)}</b><span>tricks</span></div></div>
           <div class="end-btns">
             <button class="btn" data-go="title">Title</button>

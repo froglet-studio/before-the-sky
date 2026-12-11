@@ -1430,3 +1430,115 @@ body.touch .hud-hint {
 .boss-bar.open .boss-hp i {
   background: linear-gradient(90deg, #ff6a2a, #ffd23a);
 }
+
+/* round 6: floating numbers, the combo and the score */
+.hud-nums {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.num {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  will-change: transform;
+}
+.num.gun {
+  font-size: 14px;
+  color: #ffe9a8;
+}
+.num.ram {
+  font-size: 24px;
+  color: #ff9a6a;
+}
+.num.cast {
+  font-size: 22px;
+  color: #b9f2ff;
+}
+.num.feat {
+  font-size: 20px;
+  color: #ffd23a;
+  font-family: 'Cinzel', serif;
+}
+.hud-combo {
+  position: absolute;
+  right: 24px;
+  top: 46%;
+  text-align: right;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.hud-combo.show {
+  opacity: 1;
+  transform: none;
+}
+.hud-combo b {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 46px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+}
+.hud-combo.hot b {
+  color: #ffd23a;
+  text-shadow: 0 0 22px rgba(255, 190, 40, 0.7);
+}
+.hud-combo span {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.hud-combo i {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  margin-left: auto;
+  background: #ffd23a;
+  border-radius: 2px;
+}
+.hud-score {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(150px);
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  color: #ffe9b0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 720px) {
+  .hud-score {
+    transform: translateX(70px);
+    font-size: 16px;
+  }
+  .hud-combo b {
+    font-size: 32px;
+  }
+}
+
+.end-score {
+  font-family: 'Cinzel', serif;
+  font-size: 44px;
+  color: #ffd23a;
+  margin: 6px 0 10px;
+  text-shadow: 0 0 20px rgba(255, 190, 40, 0.4);
+}
+.end-score span {
+  display: block;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e8e2f5;
+  opacity: 0.8;
+  text-shadow: none;
+}
