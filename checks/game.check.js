@@ -160,5 +160,22 @@ say(
   havens > 0 && shards / havens >= 10 && shards / havens <= 60,
   `shards at a haven: ${(shards / Math.max(1, havens)).toFixed(1)} on average (floor 10–60: enough to buy something, not everything)`,
 );
+// every vehicle is a fair pick: Rosh at tier 3 in each, so a vehicle is never the strongest or weakest by far
+{
+  const DT = 1 / TO.Mission.HZ;
+  for (const v of Object.keys(TO.Craft.VEHICLES)) {
+    let won = 0;
+    const N = 16;
+    for (let s = 1; s <= N; s++) {
+      const m = TO.Mission.make({ seed: s, tier: 3, pilot: "rosh", vehicle: v });
+      const bot = TO.Bot.make();
+      let n = 0;
+      while (!m.over && n++ < 120 * 400) TO.Mission.step(m, TO.Bot.input(bot, m, DT), DT);
+      if (m.won) won++;
+    }
+    const w = won / N;
+    say(w >= 0.25 && w <= 0.85, `Rosh in the ${TO.Craft.VEHICLES[v].name}, tier 3: ${Math.round(w * 100)}% won (floor 25–85%)`);
+  }
+}
 console.log(fails ? `${fails} game bars failed` : "all game bars passed");
 process.exit(fails ? 1 : 0);

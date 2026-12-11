@@ -401,6 +401,9 @@
           case "strike":
             sfx("laser", 0.35, 0.6 + Math.random() * 0.3);
             break;
+          case "glide":
+            sfx("drift-release", 0.45, 0.7);
+            break;
           case "juggle":
             sfx("switch", 0.45, 1.5);
             break;

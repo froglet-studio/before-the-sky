@@ -83,7 +83,7 @@
       cd: 2.4,
       steer: 0.48,
       steerFast: 0.14,
-      ram: 1.7,
+      ram: 1.5,
       hop: 7.2,
       airYaw: 60000,
       airPitch: 46000,
@@ -148,6 +148,19 @@
       airYaw: 40000,
       airPitch: 32000,
     },
+    glider: {
+      name: "Kitewing",
+      kind: "glider",
+      text: "A light racer with folding wings. Grips well, and glides far off any jump.",
+      mass: 950,
+      inertia: [1500, 1900, 600],
+      power: 98000,
+      force: 7800,
+      ram: 0.85,
+      hop: 9.2,
+      airYaw: 26000,
+      airPitch: 22000,
+    },
   };
 
   function make(spec, pos, yaw) {
@@ -172,6 +185,8 @@
       landed: 0, // the impact speed of the last landing (for the camera and sound), cleared by the reader
       inWater: false,
       flipped: false,
+      glide: 0, // seconds of glide left (the Kitewing's wings)
+      glided: false, // a glide has been used on this jump
     };
   }
 

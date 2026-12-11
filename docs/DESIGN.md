@@ -304,3 +304,11 @@ Boss legs now pick among three bosses by seed: the Stormcrown, the Maw and the C
 Autopilot, tier 3 boss, 12 seeds as Echo: Maw 6 wins (13 hull taken), Stormcrown 4 (11), Coil 4 (10). All bars pass.
 
 What died: a Coil whose body hurts on touch. Every graze of a 50 m body was a hit the player could not read from the marks, which breaks the rule that the marks tell you everything.
+
+## Round 28: the Kitewing, a fifth vehicle
+
+The Kitewing is a light racer with folding wings, open to any pilot. On the ground A hops; in the air A spreads the wings for up to 2.6 s of glide: most of gravity held off, the fall capped at 3.2 m/s, and any tumble damped so the craft steadies while the stick still turns it. One glide a jump, and it costs no move. Its gun, Seeker Darts, curves onto a foe almost anywhere ahead (a wide 1.1 rad cone, 55 m, 0.8 a dart), so it keeps working while the craft is pointed at the sky.
+
+A new bar checks that every vehicle is a fair pick: Rosh at tier 3 in each, 16 seeds, must win 25–85%. It caught the Bulwark at 88% on its first run, so the hauler's ram went from 1.7 to 1.5 and the Scattercannon's splash from 2 to 1.5 (it still shrugs off brutes). After: Stormrunner 44%, Bulwark 75%, Nightwing 44%, Tidestrider 50%, Kitewing 50%. Getting the Kitewing there took two cuts: at first it won 69% (more power than the buggy on less mass, and darts of 1.3), so its power fell to 98 kW and its darts to 0.8.
+
+What died: a glide that also pushes the craft forward. It turned every jump into a free boost and made the Kitewing the fastest way across any country.

@@ -385,6 +385,34 @@
       thruster(-0.55, 0.15, -2.25, 0.2, 1.6);
       lamps(0.58, 0.12, 2.1);
       tails(0.6, 0.32, -2.06);
+      if (kind === "glider") {
+        // folding wings along the flanks: tucked on the ground, spread wide in a glide
+        const wingGeo = new THREE.BufferGeometry();
+        wingGeo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(
+            [0, 0, 1.0, 0, 0, -1.4, 3.4, 0, -1.2, 0, 0, 1.0, 3.4, 0, -1.2, 0, 0, -1.4],
+            3,
+          ),
+        );
+        wingGeo.computeVertexNormals();
+        const wingMat = new THREE.MeshStandardMaterial({
+          color: accent,
+          emissive: accent,
+          emissiveIntensity: 0.6,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85,
+        });
+        G.wings = [-1, 1].map((sd) => {
+          const w = new THREE.Mesh(wingGeo, wingMat);
+          w.position.set(sd * 0.75, 0.55, -0.2);
+          w.scale.x = sd;
+          body.add(w);
+          return w;
+        });
+        G.wingOpen = 0;
+      }
     }
 
     // wheels (or, on the skimmer, hover pads)
@@ -491,6 +519,14 @@
     G.wheels = wheels;
     G.sync = (c, dt) => {
       t += dt;
+      if (G.wings) {
+        G.wingOpen += ((c.glide > 0 ? 1 : 0) - G.wingOpen) * Math.min(1, dt * 8);
+        G.wings.forEach((w) => {
+          w.scale.z = 0.25 + 0.75 * G.wingOpen;
+          w.scale.x = Math.sign(w.scale.x) * (0.15 + 0.85 * G.wingOpen);
+          w.rotation.z = Math.sign(w.scale.x) * (1 - G.wingOpen) * 1.1;
+        });
+      }
       G.position.set(c.p[0], c.p[1], c.p[2]);
       q.set(c.q[0], c.q[1], c.q[2], c.q[3]);
       G.quaternion.copy(q);

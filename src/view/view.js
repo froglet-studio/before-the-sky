@@ -496,6 +496,16 @@
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
             break;
           }
+          case "glide": {
+            fx.glow(e.x, e.y, e.z, {
+              n: 18,
+              speed: 5,
+              colour: "#d8fff0",
+              size: 0.4,
+              life: 0.5,
+            });
+            break;
+          }
           case "juggle": {
             fx.ring(e.x, e.y + 1, e.z, {
               colour: "#ffd34d",
@@ -926,6 +936,26 @@
                 colour: col,
                 width: 0.8,
                 life: 0.12,
+              });
+            } else if (e.kind === "seeker") {
+              // a dart that leaves upward and curves down onto its foe
+              const a = e.from;
+              const mid = [
+                (a[0] + to[0]) / 2 + (Math.random() - 0.5) * 6,
+                Math.max(a[1], to[1]) + 4 + Math.random() * 3,
+                (a[2] + to[2]) / 2 + (Math.random() - 0.5) * 6,
+              ];
+              const q1 = [(a[0] + mid[0]) / 2, (a[1] + mid[1]) / 2 + 1, (a[2] + mid[2]) / 2];
+              const q2 = [(mid[0] + to[0]) / 2, (mid[1] + to[1]) / 2 + 1, (mid[2] + to[2]) / 2];
+              [[a, q1], [q1, mid], [mid, q2], [q2, to]].forEach(([p0, p1], i) =>
+                fx.beam(p0, p1, { colour: i < 2 ? "#d8fff0" : col, width: 0.09, life: 0.12 }),
+              );
+              fx.glow(e.x, e.y + 1.1, e.z, {
+                n: 6,
+                speed: 5,
+                colour: col,
+                size: 0.35,
+                life: 0.3,
               });
             } else if (e.kind === "mortar") {
               fx.glow(e.from[0], e.from[1] + 1, e.from[2], {

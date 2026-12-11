@@ -346,15 +346,15 @@
     },
     hauler: {
       name: "Scattercannon",
-      every: 0.8,
+      every: 0.85,
       dmg: 3,
-      splash: 2,
+      splash: 1.5,
       splashR: 6,
       range: 40,
       cone: 0.6,
       heat: 0.2,
       kind: "scatter",
-      text: "A short, heavy blast: 3 to the foe it hits, 2 to those beside it.",
+      text: "A short, heavy blast: 3 to the foe it hits, 1.5 to those beside it.",
     },
     skimmer: {
       name: "Needle Lance",
@@ -378,6 +378,16 @@
       kind: "mortar",
       flight: 0.8,
       text: "Lobs a shell that bursts where the foe stands: 4 to all within 6 m.",
+    },
+    glider: {
+      name: "Seeker Darts",
+      every: 0.42,
+      dmg: 0.8,
+      range: 55,
+      cone: 1.1,
+      heat: 0.09,
+      kind: "seeker",
+      text: "Darts that curve to a foe almost anywhere ahead.",
     },
   };
 
@@ -435,6 +445,11 @@
       text: "a dash to the side you steer, or ahead",
     },
     strider: { name: "Bound", hop: 1.45, text: "a hop half again as high" },
+    glider: {
+      name: "Glide",
+      glide: 2.6,
+      text: "a hop; in the air, open the wings and glide",
+    },
   };
 
   /* ── setup ── */
@@ -1427,6 +1442,15 @@
         emit(m, { t: "stomp", x: c.p[0], y: c.p[1], z: c.p[2] });
         return true;
       }
+      if (move.glide && !grounded && above > 1.5) {
+        // the wings open: one glide a jump, and it costs no move
+        if (c.glided) return no("One glide a jump.");
+        c.glided = true;
+        c.glide = move.glide;
+        c.v[1] = Math.max(c.v[1], -1);
+        emit(m, { t: "glide", x: c.p[0], y: c.p[1], z: c.p[2] });
+        return true;
+      }
       if (!grounded) return no("");
       if (m.hops <= 0) return no("One move a beat.");
       m.hops--;
@@ -1842,6 +1866,21 @@
       });
     }
     emit(m, { t: "allyCast", el: A.el, name: PILOTS[A.pilot].name });
+  }
+  /* the Kitewing's glide: most of gravity is held off and the fall is capped, until the wings close or it lands */
+  function glide(c, dt) {
+    if (c.air === 0) c.glided = false;
+    if (!(c.glide > 0)) return;
+    c.glide = Math.max(0, c.glide - dt);
+    if (c.air === 0 || c.flipped) {
+      c.glide = 0;
+      return;
+    }
+    c.v[1] = Math.max(c.v[1] + TO.G * 0.72 * dt, -3.2);
+    // the wings steady it: tumbling dies away, though the stick still turns and tips it
+    const k = Math.exp(-dt * 3);
+    c.w[0] *= k;
+    c.w[2] *= k;
   }
   function stepPads(m) {
     const c = m.craft;
@@ -2345,6 +2384,7 @@
     m.tick++;
     const wasAir = m.craft.air;
     TO.Craft.step(m.craft, m.land, input, dt);
+    glide(m.craft, dt);
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
     stepPads(m);

@@ -1783,15 +1783,15 @@ body.touch .hud-hint {
 /* round 8: any pilot in any vehicle */
 .vehicles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
 }
 .veh {
   text-align: left;
   font: inherit;
   color: inherit;
   cursor: pointer;
-  padding: 10px 12px;
+  padding: 9px 10px;
   border-radius: 12px;
   background: rgba(20, 16, 34, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.12);

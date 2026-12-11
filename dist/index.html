@@ -1790,15 +1790,15 @@ body.touch .hud-hint {
 /* round 8: any pilot in any vehicle */
 .vehicles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
 }
 .veh {
   text-align: left;
   font: inherit;
   color: inherit;
   cursor: pointer;
-  padding: 10px 12px;
+  padding: 9px 10px;
   border-radius: 12px;
   background: rgba(20, 16, 34, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -2786,6 +2786,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       airYaw: 40000,
       airPitch: 32000,
     },
+    glider: {
+      name: "Kitewing",
+      kind: "glider",
+      text: "A light racer with folding wings. Grips well, and glides far off any jump.",
+      mass: 950,
+      inertia: [1500, 1900, 600],
+      power: 98000,
+      force: 7800,
+      ram: 0.85,
+      hop: 9.2,
+      airYaw: 26000,
+      airPitch: 22000,
+    },
   };
 
   function make(spec, pos, yaw) {
@@ -2810,6 +2823,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       landed: 0, // the impact speed of the last landing (for the camera and sound), cleared by the reader
       inWater: false,
       flipped: false,
+      glide: 0, // seconds of glide left (the Kitewing's wings)
+      glided: false, // a glide has been used on this jump
     };
   }
 
@@ -3477,6 +3492,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       flight: 0.8,
       text: "Lobs a shell that bursts where the foe stands: 4 to all within 6 m.",
     },
+    glider: {
+      name: "Seeker Darts",
+      every: 0.42,
+      dmg: 0.8,
+      range: 55,
+      cone: 1.1,
+      heat: 0.09,
+      kind: "seeker",
+      text: "Darts that curve to a foe almost anywhere ahead.",
+    },
   };
 
   const PILOTS = {
@@ -3533,6 +3558,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       text: "a dash to the side you steer, or ahead",
     },
     strider: { name: "Bound", hop: 1.45, text: "a hop half again as high" },
+    glider: {
+      name: "Glide",
+      glide: 2.6,
+      text: "a hop; in the air, open the wings and glide",
+    },
   };
 
   /* ── setup ── */
@@ -4525,6 +4555,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         emit(m, { t: "stomp", x: c.p[0], y: c.p[1], z: c.p[2] });
         return true;
       }
+      if (move.glide && !grounded && above > 1.5) {
+        // the wings open: one glide a jump, and it costs no move
+        if (c.glided) return no("One glide a jump.");
+        c.glided = true;
+        c.glide = move.glide;
+        c.v[1] = Math.max(c.v[1], -1);
+        emit(m, { t: "glide", x: c.p[0], y: c.p[1], z: c.p[2] });
+        return true;
+      }
       if (!grounded) return no("");
       if (m.hops <= 0) return no("One move a beat.");
       m.hops--;
@@ -4940,6 +4979,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
     }
     emit(m, { t: "allyCast", el: A.el, name: PILOTS[A.pilot].name });
+  }
+  /* the Kitewing's glide: most of gravity is held off and the fall is capped, until the wings close or it lands */
+  function glide(c, dt) {
+    if (c.air === 0) c.glided = false;
+    if (!(c.glide > 0)) return;
+    c.glide = Math.max(0, c.glide - dt);
+    if (c.air === 0 || c.flipped) {
+      c.glide = 0;
+      return;
+    }
+    c.v[1] = Math.max(c.v[1] + TO.G * 0.72 * dt, -3.2);
+    // the wings steady it: tumbling dies away, though the stick still turns and tips it
+    const k = Math.exp(-dt * 3);
+    c.w[0] *= k;
+    c.w[2] *= k;
   }
   function stepPads(m) {
     const c = m.craft;
@@ -5443,6 +5497,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.tick++;
     const wasAir = m.craft.air;
     TO.Craft.step(m.craft, m.land, input, dt);
+    glide(m.craft, dt);
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
     stepPads(m);
@@ -7427,6 +7482,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       thruster(-0.55, 0.15, -2.25, 0.2, 1.6);
       lamps(0.58, 0.12, 2.1);
       tails(0.6, 0.32, -2.06);
+      if (kind === "glider") {
+        // folding wings along the flanks: tucked on the ground, spread wide in a glide
+        const wingGeo = new THREE.BufferGeometry();
+        wingGeo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(
+            [0, 0, 1.0, 0, 0, -1.4, 3.4, 0, -1.2, 0, 0, 1.0, 3.4, 0, -1.2, 0, 0, -1.4],
+            3,
+          ),
+        );
+        wingGeo.computeVertexNormals();
+        const wingMat = new THREE.MeshStandardMaterial({
+          color: accent,
+          emissive: accent,
+          emissiveIntensity: 0.6,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85,
+        });
+        G.wings = [-1, 1].map((sd) => {
+          const w = new THREE.Mesh(wingGeo, wingMat);
+          w.position.set(sd * 0.75, 0.55, -0.2);
+          w.scale.x = sd;
+          body.add(w);
+          return w;
+        });
+        G.wingOpen = 0;
+      }
     }
 
     // wheels (or, on the skimmer, hover pads)
@@ -7533,6 +7616,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     G.wheels = wheels;
     G.sync = (c, dt) => {
       t += dt;
+      if (G.wings) {
+        G.wingOpen += ((c.glide > 0 ? 1 : 0) - G.wingOpen) * Math.min(1, dt * 8);
+        G.wings.forEach((w) => {
+          w.scale.z = 0.25 + 0.75 * G.wingOpen;
+          w.scale.x = Math.sign(w.scale.x) * (0.15 + 0.85 * G.wingOpen);
+          w.rotation.z = Math.sign(w.scale.x) * (1 - G.wingOpen) * 1.1;
+        });
+      }
       G.position.set(c.p[0], c.p[1], c.p[2]);
       q.set(c.q[0], c.q[1], c.q[2], c.q[3]);
       G.quaternion.copy(q);
@@ -9082,6 +9173,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             shake = Math.min(1.2, shake + (big ? 0.5 : 0.2));
             break;
           }
+          case "glide": {
+            fx.glow(e.x, e.y, e.z, {
+              n: 18,
+              speed: 5,
+              colour: "#d8fff0",
+              size: 0.4,
+              life: 0.5,
+            });
+            break;
+          }
           case "juggle": {
             fx.ring(e.x, e.y + 1, e.z, {
               colour: "#ffd34d",
@@ -9512,6 +9613,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
                 colour: col,
                 width: 0.8,
                 life: 0.12,
+              });
+            } else if (e.kind === "seeker") {
+              // a dart that leaves upward and curves down onto its foe
+              const a = e.from;
+              const mid = [
+                (a[0] + to[0]) / 2 + (Math.random() - 0.5) * 6,
+                Math.max(a[1], to[1]) + 4 + Math.random() * 3,
+                (a[2] + to[2]) / 2 + (Math.random() - 0.5) * 6,
+              ];
+              const q1 = [(a[0] + mid[0]) / 2, (a[1] + mid[1]) / 2 + 1, (a[2] + mid[2]) / 2];
+              const q2 = [(mid[0] + to[0]) / 2, (mid[1] + to[1]) / 2 + 1, (mid[2] + to[2]) / 2];
+              [[a, q1], [q1, mid], [mid, q2], [q2, to]].forEach(([p0, p1], i) =>
+                fx.beam(p0, p1, { colour: i < 2 ? "#d8fff0" : col, width: 0.09, life: 0.12 }),
+              );
+              fx.glow(e.x, e.y + 1.1, e.z, {
+                n: 6,
+                speed: 5,
+                colour: col,
+                size: 0.35,
+                life: 0.3,
               });
             } else if (e.kind === "mortar") {
               fx.glow(e.from[0], e.from[1] + 1, e.from[2], {
@@ -10920,6 +11041,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             break;
           case "strike":
             sfx("laser", 0.35, 0.6 + Math.random() * 0.3);
+            break;
+          case "glide":
+            sfx("drift-release", 0.45, 0.7);
             break;
           case "juggle":
             sfx("switch", 0.45, 1.5);
@@ -12793,6 +12917,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         else if (e.t === "turbo") input.rumble(0.2, 0.6, 120 + e.tier * 80);
         else if (e.t === "pad") input.rumble(0.15, 0.5, 140);
         else if (e.t === "smash") input.rumble(0.25, 0.3, 90);
+        else if (e.t === "glide") input.rumble(0.05, 0.3, 160);
         else if (e.t === "dash") input.rumble(0.1, 0.5, 90);
         else if (e.t === "stomp") input.rumble(0.4, 0.2, 120);
         else if (e.t === "shot" && e.kind !== "bolt")
