@@ -2237,3 +2237,77 @@ body.touch .hud-hint {
   height: 100%;
   pointer-events: none;
 }
+/* round 29: goals and paints */
+.goals-met {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 560px;
+}
+.goals-met > div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  background: rgba(255, 211, 77, 0.12);
+  border: 1px solid rgba(255, 211, 77, 0.45);
+  border-radius: 10px;
+  padding: 7px 12px;
+  animation: goalIn 0.5s ease-out both;
+}
+.goals-met i {
+  color: #ffd34d;
+  font-style: normal;
+}
+.goals-met b {
+  color: #ffe9a8;
+}
+.goals-met span {
+  opacity: 0.75;
+  font-size: 13px;
+}
+@keyframes goalIn {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.g-entry.goal {
+  opacity: 0.7;
+}
+.g-entry.goal.done {
+  opacity: 1;
+  border-color: rgba(255, 211, 77, 0.5);
+}
+.g-star {
+  font-style: normal;
+  font-size: 22px;
+  color: #ffd34d;
+  flex: 0 0 26px;
+}
+.paints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.paint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.paint.locked {
+  opacity: 0.4;
+}
+.paint i,
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  vertical-align: -2px;
+  margin-right: 5px;
+}

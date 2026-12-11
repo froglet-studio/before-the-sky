@@ -224,7 +224,7 @@
       shellsM = new Map();
     }
 
-    function setMission(m) {
+    function setMission(m, look) {
       clear();
       mission = m;
       land = m.land;
@@ -236,7 +236,11 @@
             ? m.leg
             : { 1: 0, 2: 1, 3: 4 }[m.tier] || 0,
       );
-      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, m.vehicle);
+      craftM = TO.Models.craft(
+        TO.Mission.PILOTS[m.pilot].el,
+        m.vehicle,
+        look && look.paint,
+      );
       scene.add(craftM);
       m.posts.forEach((goal) => {
         const p =

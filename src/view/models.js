@@ -43,14 +43,14 @@
   };
 
   /* ── the craft: four vehicles, each drawn to its sim measures ── */
-  function craft(el, kind) {
+  function craft(el, kind, coat) {
     kind = kind || "buggy";
     const spec = Object.assign(
       {},
       TO.Craft.SPEC,
       TO.Craft.VEHICLES[kind] || {},
     );
-    const accent = new THREE.Color(EL[el] || EL.C);
+    const accent = new THREE.Color(coat || EL[el] || EL.C);
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);

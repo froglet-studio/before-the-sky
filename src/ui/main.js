@@ -155,7 +155,7 @@
       bot = null;
       acc = 0;
       focus.meter = 1;
-      view.setMission(m);
+      view.setMission(m, { paint: menu.opts().paint || "" });
       hud.setMission(m);
       g.TO_GAME = {
         get m() {
@@ -370,12 +370,15 @@
           if (m.over) {
             state = "end";
             endT = 0;
+            const met = TO.Goals.check(m);
             if (m.won && !run)
               m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
             if (run) {
               TO.Run.finish(run, m);
               saveRun();
+              if (run.over) met.push(...TO.Goals.checkRun(run));
             }
+            menu.setGoals(met);
             hud.banner(
               m.won ? "THE WAY IS OPEN" : "DOWN",
               m.why,

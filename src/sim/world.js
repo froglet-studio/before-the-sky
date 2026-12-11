@@ -520,6 +520,10 @@
         hops: 0,
         slams: 0,
         shots: 0,
+        juggles: 0,
+        smashed: 0,
+        glide: 0,
+        pads: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -773,9 +777,9 @@
         c.v[0] *= 0.93;
         c.v[2] *= 0.93;
       }
-      m.smashed = (m.smashed || 0) + 1;
+      m.stats.smashed++;
       feat(m, 60, 1, "smash");
-      shard(m, m.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
+      shard(m, m.stats.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
       emit(m, { t: "smash", id: p.id, x: p.x, y: m.land.h(p.x, p.z), z: p.z, sp });
     }
   }
@@ -1380,6 +1384,7 @@
       n *= JUGGLE;
       if (!f.juggled) {
         f.juggled = true;
+        m.stats.juggles++;
         feat(m, 80, 1, "juggle");
         emit(m, { t: "juggle", id: f.id, x: f.x, y: f.y, z: f.z });
       }
@@ -1895,6 +1900,7 @@
       // a shove along the pad's arrow, more if you already ride its way
       c.v[0] += fx * 6;
       c.v[2] += fz * 6;
+      m.stats.pads++;
       feat(m, 100, 1, "pad");
       emit(m, { t: "pad", id: p.id, x: p.x, z: p.z });
     }
@@ -2384,6 +2390,7 @@
     m.tick++;
     const wasAir = m.craft.air;
     TO.Craft.step(m.craft, m.land, input, dt);
+    if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);

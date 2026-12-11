@@ -30,6 +30,7 @@
   ];
 
   function make(root, H) {
+    let lastGoals = [];
     let opts = {
       pilot: "rosh",
       tier: 1,
@@ -110,6 +111,7 @@
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
             <button class="btn ${hasRun() ? "" : "big"}" data-go="pilots">Drive</button>
             <button class="btn" data-go="guide">Field guide</button>
+            <button class="btn" data-go="goals">Goals · ${TO.Goals.count()}/${TO.Goals.LIST.length}</button>
             <button class="btn" data-go="controls">Controls</button>
             <button class="btn" data-go="sound">Sound</button>
           </div>
@@ -172,6 +174,7 @@
           <div class="pick-row">
             <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss" }[k]}</button>`).join("")}</div>
             <div class="kinds allies"><span>Squadmate</span>${["", ...Object.keys(P).filter((k) => k !== opts.pilot)].map((k) => `<button class="kindb ${(opts.ally || "") === k ? "on" : ""}" data-go="ally" data-arg="${k}">${k ? P[k].name : "None"}</button>`).join("")}</div>
+            <div class="kinds allies"><span>Paint</span>${TO.Goals.paints().map((p) => `<button class="kindb ${(opts.paint || "") === p.id ? "on" : ""}" data-go="paint" data-arg="${p.id}"><i class="swatch" style="background:${p.id || "linear-gradient(135deg,#ffd34d,#5fe8ff)"}"></i>${p.name}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
             <div class="country">
               <div class="country-lbl">Country</div>
@@ -260,6 +263,7 @@
         `<div class="end ${m.won ? "won" : "lost"}">
           <div class="end-head">${head}</div>
           <div class="end-why">${m.why}${rec ? ' <b class="newrec">New best!</b>' : ""}</div>
+          ${TO.Goals.metHtml(lastGoals)}
           <div class="end-score">${m.score.toLocaleString()}<span>score · best combo ×${m.combo.best}</span></div>
           <div class="end-stats">
             <div><b>${lit}/${m.posts.length}</b><span>goals done</span></div>
@@ -332,6 +336,7 @@
         `<div class="haven">
           <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
           <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ""}</div>
+          ${TO.Goals.metHtml(lastGoals)}
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em class="haven-shards"><i></i>${run.shards} shards</em></div>
           <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${(b.variant && b.variant[e] ? TO.Mission.VARIANTS : TO.Mission.CASTS)[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
@@ -393,6 +398,7 @@
         `<div class="end ${run.won ? "won" : "lost"}">
           <div class="end-head">${run.won ? "THE TUMULT IS CROSSED" : "THE EXPEDITION ENDS"}</div>
           <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? "crossed every country." : `fell in ${legs[run.results.length - 1].name}.`}</div>
+          ${TO.Goals.metHtml(lastGoals)}
           <div class="legs">${legs
             .map((L, i) => {
               const r = run.results[i];
@@ -416,6 +422,12 @@
       if (what === "pilots") pilots();
       else if (what === "title") title();
       else if (what === "gnote") return;
+      else if (what === "goals") show(TO.Goals.render(), "pause");
+      else if (what === "paint") {
+        opts.paint = arg;
+        save();
+        pilots();
+      }
       else if (what === "guide") show(TO.Guide.render(arg), "pause");
       else if (what === "controls")
         show(
@@ -573,6 +585,7 @@
       hide,
       pad,
       opts: () => opts,
+      setGoals: (g) => (lastGoals = g || []),
       records,
       saveRecord: (k, v) => {
         const r = records();

@@ -2244,6 +2244,80 @@ body.touch .hud-hint {
   height: 100%;
   pointer-events: none;
 }
+/* round 29: goals and paints */
+.goals-met {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 560px;
+}
+.goals-met > div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  background: rgba(255, 211, 77, 0.12);
+  border: 1px solid rgba(255, 211, 77, 0.45);
+  border-radius: 10px;
+  padding: 7px 12px;
+  animation: goalIn 0.5s ease-out both;
+}
+.goals-met i {
+  color: #ffd34d;
+  font-style: normal;
+}
+.goals-met b {
+  color: #ffe9a8;
+}
+.goals-met span {
+  opacity: 0.75;
+  font-size: 13px;
+}
+@keyframes goalIn {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.g-entry.goal {
+  opacity: 0.7;
+}
+.g-entry.goal.done {
+  opacity: 1;
+  border-color: rgba(255, 211, 77, 0.5);
+}
+.g-star {
+  font-style: normal;
+  font-size: 22px;
+  color: #ffd34d;
+  flex: 0 0 26px;
+}
+.paints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.paint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.paint.locked {
+  opacity: 0.4;
+}
+.paint i,
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  vertical-align: -2px;
+  margin-right: 5px;
+}
 
 </style>
   </head>
@@ -2721,7 +2795,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       cd: 2.4,
       steer: 0.48,
       steerFast: 0.14,
-      ram: 1.7,
+      ram: 1.5,
       hop: 7.2,
       airYaw: 60000,
       airPitch: 46000,
@@ -3459,15 +3533,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     },
     hauler: {
       name: "Scattercannon",
-      every: 0.8,
+      every: 0.85,
       dmg: 3,
-      splash: 2,
+      splash: 1.5,
       splashR: 6,
       range: 40,
       cone: 0.6,
       heat: 0.2,
       kind: "scatter",
-      text: "A short, heavy blast: 3 to the foe it hits, 2 to those beside it.",
+      text: "A short, heavy blast: 3 to the foe it hits, 1.5 to those beside it.",
     },
     skimmer: {
       name: "Needle Lance",
@@ -3633,6 +3707,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         hops: 0,
         slams: 0,
         shots: 0,
+        juggles: 0,
+        smashed: 0,
+        glide: 0,
+        pads: 0,
       },
       ranks: build.ranks,
       gun: { heat: 0, cd: 0, over: 0 },
@@ -3886,9 +3964,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         c.v[0] *= 0.93;
         c.v[2] *= 0.93;
       }
-      m.smashed = (m.smashed || 0) + 1;
+      m.stats.smashed++;
       feat(m, 60, 1, "smash");
-      shard(m, m.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
+      shard(m, m.stats.smashed % 3 === 0 ? 1 : 0, p.x, p.z);
       emit(m, { t: "smash", id: p.id, x: p.x, y: m.land.h(p.x, p.z), z: p.z, sp });
     }
   }
@@ -4493,6 +4571,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       n *= JUGGLE;
       if (!f.juggled) {
         f.juggled = true;
+        m.stats.juggles++;
         feat(m, 80, 1, "juggle");
         emit(m, { t: "juggle", id: f.id, x: f.x, y: f.y, z: f.z });
       }
@@ -5008,6 +5087,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       // a shove along the pad's arrow, more if you already ride its way
       c.v[0] += fx * 6;
       c.v[2] += fz * 6;
+      m.stats.pads++;
       feat(m, 100, 1, "pad");
       emit(m, { t: "pad", id: p.id, x: p.x, z: p.z });
     }
@@ -5497,6 +5577,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     m.tick++;
     const wasAir = m.craft.air;
     TO.Craft.step(m.craft, m.land, input, dt);
+    if (m.craft.glide > 0 && m.craft.air > 0) m.stats.glide += dt;
     glide(m.craft, dt);
     tricks(m, wasAir, dt);
     TO.Land.step(m.land, dt);
@@ -7140,14 +7221,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   };
 
   /* ── the craft: four vehicles, each drawn to its sim measures ── */
-  function craft(el, kind) {
+  function craft(el, kind, coat) {
     kind = kind || "buggy";
     const spec = Object.assign(
       {},
       TO.Craft.SPEC,
       TO.Craft.VEHICLES[kind] || {},
     );
-    const accent = new THREE.Color(EL[el] || EL.C);
+    const accent = new THREE.Color(coat || EL[el] || EL.C);
     const G = new THREE.Group();
     const body = new THREE.Group();
     G.add(body);
@@ -8901,7 +8982,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       shellsM = new Map();
     }
 
-    function setMission(m) {
+    function setMission(m, look) {
       clear();
       mission = m;
       land = m.land;
@@ -8913,7 +8994,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             ? m.leg
             : { 1: 0, 2: 1, 3: 4 }[m.tier] || 0,
       );
-      craftM = TO.Models.craft(TO.Mission.PILOTS[m.pilot].el, m.vehicle);
+      craftM = TO.Models.craft(
+        TO.Mission.PILOTS[m.pilot].el,
+        m.vehicle,
+        look && look.paint,
+      );
       scene.add(craftM);
       m.posts.forEach((goal) => {
         const p =
@@ -12107,6 +12192,104 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 })();
 
 ;
+/* ── src/ui/goals.js ── */
+/* Goals: things worth trying, met once and kept. Each goal met counts toward paints for the craft.
+   Kept in localStorage (overland_goals) as { id: "YYYY-MM-DD" }. */
+(function () {
+  const TO = (window.TO = window.TO || {});
+  const KEY = "overland_goals";
+
+  const bossOf = (m) => {
+    const p = m.posts.find((x) => x.kind === "boss");
+    const f = p && m.foes.find((x) => x.id === p.foe);
+    return f ? f.type : "";
+  };
+
+  // each test reads a finished mission (or, with run, a finished expedition)
+  const LIST = [
+    { id: "chain10", name: "Chain of ten", text: "Reach a ×10 combo.", test: (m) => m.combo.best >= 10 },
+    { id: "grove", name: "Grove breaker", text: "Smash 12 crystal spires in one mission.", test: (m) => m.stats.smashed >= 12 },
+    { id: "juggler", name: "Juggler", text: "Juggle 6 thrown foes in one mission.", test: (m) => m.stats.juggles >= 6 },
+    { id: "glide", name: "Long glide", text: "Glide for 6 seconds in one mission (Kitewing).", test: (m) => m.stats.glide >= 6 },
+    { id: "air", name: "Highflyer", text: "Spend 30 seconds in the air in one mission.", test: (m) => m.stats.air >= 30 },
+    { id: "wreck", name: "Wrecking crew", text: "Fell 25 foes in one mission.", test: (m) => m.stats.kills >= 25 },
+    { id: "convoy", name: "Safe passage", text: "Bring a convoy home.", test: (m) => m.won && m.kind === "convoy" },
+    { id: "clean", name: "Untouched", text: "Win at Tumult (tier 3) losing 3 hull or less.", test: (m) => m.won && m.tier === 3 && m.stats.taken <= 3 },
+    { id: "maw", name: "The Maw falls", text: "Bring down the Maw.", test: (m) => m.won && bossOf(m) === "maw" },
+    { id: "crown", name: "The Stormcrown falls", text: "Bring down the Stormcrown.", test: (m) => m.won && bossOf(m) === "crown" },
+    { id: "coil", name: "The Coil falls", text: "Bring down the Coil.", test: (m) => m.won && bossOf(m) === "coil" },
+    { id: "across", name: "Across the Tumult", text: "Win an expedition.", run: (r) => r.won },
+    { id: "fire", name: "Into the fire", text: "Win an expedition at heat 3 or more.", run: (r) => r.won && (r.heat || 0) >= 3 },
+  ];
+
+  // paints for the craft, each opened by a number of goals met
+  const PAINTS = [
+    { id: "", name: "Element", need: 0 },
+    { id: "#ff6a3d", name: "Ember", need: 2 },
+    { id: "#8fe6ff", name: "Glacier", need: 4 },
+    { id: "#7dff8a", name: "Verdant", need: 6 },
+    { id: "#ff5fd2", name: "Orchid", need: 8 },
+    { id: "#fff3c4", name: "Pearl", need: 11 },
+  ];
+
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function save(g) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(g));
+    } catch (e) {
+      /* a private window: goals last this visit only */
+    }
+  }
+  function mark(pass) {
+    const g = load();
+    const day = new Date().toISOString().slice(0, 10);
+    const met = LIST.filter((x) => !g[x.id] && pass(x));
+    met.forEach((x) => (g[x.id] = day));
+    if (met.length) save(g);
+    return met;
+  }
+  /** Goals newly met by a finished mission. */
+  function check(m) {
+    return mark((x) => x.test && x.test(m));
+  }
+  /** Goals newly met by a finished expedition. */
+  function checkRun(run) {
+    return mark((x) => x.run && x.run(run));
+  }
+  const count = () => Object.keys(load()).length;
+  const paints = () => PAINTS.filter((p) => count() >= p.need);
+
+  function metHtml(met) {
+    if (!met || !met.length) return "";
+    return `<div class="goals-met">${met.map((x) => `<div><i>★</i><b>${x.name}</b><span>${x.text}</span></div>`).join("")}</div>`;
+  }
+
+  function render() {
+    const g = load();
+    const n = count();
+    const next = PAINTS.find((p) => p.need > n);
+    return `<div class="pause guide"><h2>Goals</h2>
+      <p class="g-note">${n} of ${LIST.length} met.${next ? ` ${next.need - n} more to open the <b>${next.name}</b> paint.` : " Every paint is open."}</p>
+      <div class="g-list">${LIST.map(
+        (x) =>
+          `<button class="g-entry goal ${g[x.id] ? "done" : ""}" data-go="gnote"><i class="g-star">${g[x.id] ? "★" : "☆"}</i><div><b>${x.name}</b><span>${x.text}</span></div></button>`,
+      ).join("")}
+      <h3>Paints</h3>
+      <div class="paints">${PAINTS.map((p) => `<span class="paint ${n >= p.need ? "" : "locked"}"><i style="background:${p.id || "linear-gradient(135deg,#ffd34d,#5fe8ff)"}"></i>${p.name}${n >= p.need ? "" : ` · ${p.need}`}</span>`).join("")}</div>
+      </div>
+      <button class="btn" data-go="title">Back</button></div>`;
+  }
+
+  TO.Goals = { LIST, PAINTS, check, checkRun, count, paints, render, metHtml };
+})();
+
+;
 /* ── src/ui/menu.js ── */
 /* Tumult: Overland — the screens around the drive: title, pilot and country, briefing, pause, the end.
 
@@ -12140,6 +12323,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   ];
 
   function make(root, H) {
+    let lastGoals = [];
     let opts = {
       pilot: "rosh",
       tier: 1,
@@ -12220,6 +12404,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
             <button class="btn ${hasRun() ? "" : "big"}" data-go="pilots">Drive</button>
             <button class="btn" data-go="guide">Field guide</button>
+            <button class="btn" data-go="goals">Goals · ${TO.Goals.count()}/${TO.Goals.LIST.length}</button>
             <button class="btn" data-go="controls">Controls</button>
             <button class="btn" data-go="sound">Sound</button>
           </div>
@@ -12282,6 +12467,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           <div class="pick-row">
             <div class="kinds">${["posts", "salvage", "hunt", "convoy", "boss"].map((k) => `<button class="kindb ${(opts.kind || "posts") === k ? "on" : ""}" data-go="kind" data-arg="${k}">${{ posts: "Signal posts", salvage: "Salvage", hunt: "Nest hunt", convoy: "Convoy", boss: "Boss" }[k]}</button>`).join("")}</div>
             <div class="kinds allies"><span>Squadmate</span>${["", ...Object.keys(P).filter((k) => k !== opts.pilot)].map((k) => `<button class="kindb ${(opts.ally || "") === k ? "on" : ""}" data-go="ally" data-arg="${k}">${k ? P[k].name : "None"}</button>`).join("")}</div>
+            <div class="kinds allies"><span>Paint</span>${TO.Goals.paints().map((p) => `<button class="kindb ${(opts.paint || "") === p.id ? "on" : ""}" data-go="paint" data-arg="${p.id}"><i class="swatch" style="background:${p.id || "linear-gradient(135deg,#ffd34d,#5fe8ff)"}"></i>${p.name}</button>`).join("")}</div>
             <div class="tiers">${[1, 2, 3].map((t) => `<button class="tier ${opts.tier === t ? "on" : ""}" data-go="tier" data-arg="${t}"><b>${TIER_NAMES[t][0]}</b><span>${TIER_NAMES[t][1]}</span></button>`).join("")}</div>
             <div class="country">
               <div class="country-lbl">Country</div>
@@ -12370,6 +12556,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         `<div class="end ${m.won ? "won" : "lost"}">
           <div class="end-head">${head}</div>
           <div class="end-why">${m.why}${rec ? ' <b class="newrec">New best!</b>' : ""}</div>
+          ${TO.Goals.metHtml(lastGoals)}
           <div class="end-score">${m.score.toLocaleString()}<span>score · best combo ×${m.combo.best}</span></div>
           <div class="end-stats">
             <div><b>${lit}/${m.posts.length}</b><span>goals done</span></div>
@@ -12442,6 +12629,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         `<div class="haven">
           <div class="end-head">LEG ${run.leg + 1} CLEARED</div>
           <div class="end-why">${m.why} · ${m.stats.kills} foes felled · ${m.stats.tricks} tricks${m.score ? ` · ${m.score.toLocaleString()} points` : ""}</div>
+          ${TO.Goals.metHtml(lastGoals)}
           <h2>The haven</h2>
           <div class="haven-hull"><span>Hull</span><div class="hull-bar"><i style="width:${(100 * run.hull) / mx}%"></i><span>${run.hull} / ${mx}</span></div><em class="haven-shards"><i></i>${run.shards} shards</em></div>
           <div class="haven-build">${["M", "C", "S", "T"].map((e) => `<span>${I().icon(e, 14)} ${(b.variant && b.variant[e] ? TO.Mission.VARIANTS : TO.Mission.CASTS)[e].name} ${"I".repeat(b.ranks[e])}</span>`).join("")}<span>Dice: ${4 - b.dice.el - b.dice.omni} d20 · ${b.dice.el} d8${b.dice.omni ? ` · ${b.dice.omni} d12` : ""}</span></div>
@@ -12503,6 +12691,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         `<div class="end ${run.won ? "won" : "lost"}">
           <div class="end-head">${run.won ? "THE TUMULT IS CROSSED" : "THE EXPEDITION ENDS"}</div>
           <div class="end-why">${TO.Mission.PILOTS[run.pilot].name} ${run.won ? "crossed every country." : `fell in ${legs[run.results.length - 1].name}.`}</div>
+          ${TO.Goals.metHtml(lastGoals)}
           <div class="legs">${legs
             .map((L, i) => {
               const r = run.results[i];
@@ -12526,6 +12715,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (what === "pilots") pilots();
       else if (what === "title") title();
       else if (what === "gnote") return;
+      else if (what === "goals") show(TO.Goals.render(), "pause");
+      else if (what === "paint") {
+        opts.paint = arg;
+        save();
+        pilots();
+      }
       else if (what === "guide") show(TO.Guide.render(arg), "pause");
       else if (what === "controls")
         show(
@@ -12683,6 +12878,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       hide,
       pad,
       opts: () => opts,
+      setGoals: (g) => (lastGoals = g || []),
       records,
       saveRecord: (k, v) => {
         const r = records();
@@ -12859,7 +13055,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       bot = null;
       acc = 0;
       focus.meter = 1;
-      view.setMission(m);
+      view.setMission(m, { paint: menu.opts().paint || "" });
       hud.setMission(m);
       g.TO_GAME = {
         get m() {
@@ -13074,12 +13270,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (m.over) {
             state = "end";
             endT = 0;
+            const met = TO.Goals.check(m);
             if (m.won && !run)
               m.record = menu.saveRecord(`${m.pilot}:${m.tier}`, m.beat.n);
             if (run) {
               TO.Run.finish(run, m);
               saveRun();
+              if (run.over) met.push(...TO.Goals.checkRun(run));
             }
+            menu.setGoals(met);
             hud.banner(
               m.won ? "THE WAY IS OPEN" : "DOWN",
               m.why,

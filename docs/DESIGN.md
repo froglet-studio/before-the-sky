@@ -312,3 +312,11 @@ The Kitewing is a light racer with folding wings, open to any pilot. On the grou
 A new bar checks that every vehicle is a fair pick: Rosh at tier 3 in each, 16 seeds, must win 25–85%. It caught the Bulwark at 88% on its first run, so the hauler's ram went from 1.7 to 1.5 and the Scattercannon's splash from 2 to 1.5 (it still shrugs off brutes). After: Stormrunner 44%, Bulwark 75%, Nightwing 44%, Tidestrider 50%, Kitewing 50%. Getting the Kitewing there took two cuts: at first it won 69% (more power than the buggy on less mass, and darts of 1.3), so its power fell to 98 kW and its darts to 0.8.
 
 What died: a glide that also pushes the craft forward. It turned every jump into a free boost and made the Kitewing the fastest way across any country.
+
+## Round 29: goals and paints
+
+Thirteen goals give a player something to chase beyond the score: a ×10 combo, 12 spires smashed, 6 juggles, a 6-second glide, 30 s in the air, 25 foes felled, a convoy home, a tier 3 win losing 3 hull or less, each of the three bosses, an expedition, and an expedition at heat 3. Each is met once and kept, announced on the end, haven or expedition screen, and listed under Goals on the title screen. Every few goals open a paint for the craft (Ember, Glacier, Verdant, Orchid, Pearl), picked on the pilot screen; a paint only recolours the craft's accent, so it changes nothing in play.
+
+The mission keeps four new counts for this (juggles, spires smashed, glide time, pads ridden), all plain numbers. Every bar passes.
+
+What died: goals that pay in power (extra hull, a cheaper shop). They would make the balance bars depend on a player's history, and a returning player's first expedition would be easier than the one the bars measure.
