@@ -1,0 +1,91 @@
+# Before the Sky: handoff
+
+Written 12 December 2026, when the game moved to its own project. Read this first, then `README.md` and `docs/DESIGN.md`.
+
+## What it is
+
+Before the Sky is Froglet's action game set on Tumult, the planet. It's the counterpart to Windrift, the turn-based game set there. The two Tumult games tell a pilot's life before they go to space: story, growth, adventure. Before the Sky has to stand on its own as a game.
+
+You drive a land-craft across living, deformable country. The goal is to light signal posts before nightfall. Every sixth second a drum beat falls, and whatever the foes have marked comes down: be out of the mark, or in the air. Dice rolled on each beat pay for a boost and four element casts, which have combos and Overdrives. It's controller-first (Garrett plays with a gamepad), and every cast is a pad button.
+
+It was prototyped as "Tumult: Overland" in an 8-hour design push on 11 December 2026, in 54 rounds. Each round is recorded in `docs/DESIGN.md`, including what was dropped. Its predecessor was the Landfall prototype (`prototypes/landfall` in froglet-studio/TumultTTG, draft PR #203). Landfall's ray-marched land was dropped for cost.
+
+## Content
+
+- **Vehicles:** 5, each with guns and a move (Hop, Stomp, Dash, Bound, Glide). One is the Kitewing.
+- **Bosses:** 4, picked by seed: the Maw, the Stormcrown, the Coil and the Warlord. At half health they turn furious, and each opens with a one-line tell.
+- **Mission kinds:** posts, salvage, hunt and boss.
+- **Modes:** a 5-leg expedition with havens between legs (cards, a shards shop, a road event), a forked road, heat 0–5, convoy, Survival, Rally against 3 rival rigs, and a daily.
+- **Enemies:** elite affixes and Marauder rigs.
+- **The land itself:** storms, quakes, crystal spires, ember pods, sky rings, weapon crates.
+- **Progression:** goals and paints, mastery, and a field guide.
+
+## Pad
+
+| Control | Action |
+|---|---|
+| RT / LT | drive / brake |
+| LS | steer, and pitch in the air |
+| RS | look around |
+| A | hop |
+| RB | boost |
+| Y / X / B / LB | Upheaval / Arc / Fold / Still |
+| R3 or d-pad up | Overdrive |
+| L3 | focus |
+
+Keyboard and touch also work.
+
+## Run and check
+
+```
+npm install                  # three.js r158 is vendored; this installs playwright-core for the page checks
+npm run build                # dist/index.html + dist/assets/ (~8.5 MB); dist/artifact.html is the claude.ai page body
+npm run dev                  # http://localhost:5180
+npm run check                # every bar (node checks/all.js, ~6 min)
+node checks/play.js 3 20 echo     # the autopilot plays 20 tier 3 missions as Echo
+node tools/shot.js out            # headless screenshots, fails on any console error
+node tools/pad-check.js           # a fake gamepad drives the page
+```
+
+**Rules of the code.**
+- Plain scripts on a global `TO`, with no bundler.
+- The sim in `src/sim` is deterministic: a fixed 120 Hz step, seeded, with no `Math.random`. It never touches the DOM.
+- `src/view` draws with three.js. `src/ui` handles input, sound, the HUD, menus and the loop.
+
+**Bars** (all 54 passed at the last full check, round 52):
+- Physics calibrated per vehicle.
+- One sim step under 0.5 ms.
+- Tier 1 won at least 80% of the time; tier 3 between 30% and 85%.
+- Expedition win rate between 20% and 85% for every pilot.
+- Heat 3 at least 10%, and at least 15 points under heat 0.
+- Shards at a haven between 10 and 60.
+- Every vehicle fair.
+- Survival median wave between 4 and 30.
+- The hard road at least 15%, and no easier than the usual road.
+- Convoy tier 2 between 40% and 95%.
+- Rally: tier 1 at least 80%, tier 3 between 25% and 85%.
+
+**Watch:** the shard bar sits near 60, and the Bulwark is near 85%. Most content changes push one of them. Don't run two checks into the same output file.
+
+## State
+
+- It's playable and passes every bar, but it **hasn't had a real human playtest**. The autopilot measures difficulty, so expect tuning after people play it.
+- Craft and foes are built from simple solids; there are no real models yet.
+- Saves, records, goals and settings are in `localStorage` under `overland_*` keys. The keys kept their prototype names so testers' progress carries over.
+- Art and audio are Froglet's own (Cosmic Shore and Tumult paintings, music and effects), with OFL fonts and MIT three.js. Sources are in `assets/README.md`.
+- No backend and no online play.
+- There's a private claude.ai playtest page (https://claude.ai/artifact/NWXpMRMP6dLNSFDETB9GbL), last published before the rename. Republish it from `dist/artifact.html` to show the new name.
+
+## Next ideas (from the last round)
+
+1. A human playtest, especially with a gamepad, then tune difficulty from it.
+2. The Warlord's plough glancing off guns and rams.
+3. Real vehicle models.
+4. First backend features, if wanted: leaderboards for the daily and Rally, cloud saves, the shared Froglet account.
+
+## Rules that carry over
+
+- **Repos:** code is MIT; the repo is publicly readable, and only the team writes. Fan works are welcome. The Hypersea and Tumult canon (story, lore, characters, names) is Froglet's and reserved. No open content license goes on lore.
+- **Design rule (Garrett):** be bimodal at every level. Each thing is either exact science (physics, biology, celestial mechanics) or strikingly aphysical. Never near-perfect, which falls into the uncanny valley.
+- Don't lean on the Hypersea games for names or identity. Before the Sky stands alone.
+- **Hosting:** backend and website work belong to Shombith. The intended path is a static copy of `dist/` into froglet.games, or R2 for the media.
