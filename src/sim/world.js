@@ -1,4 +1,4 @@
-/* Tumult: Overland — a mission: the beat, the dice, the foes, the posts, and the craft among them.
+/* Before the Sky — a mission: the beat, the dice, the foes, the posts, and the craft among them.
 
      const m = TO.Mission.make({ seed, tier, pilot })
      TO.Mission.step(m, input, dt)        input: craft input plus { act: 'boost'|'M'|'C'|'S'|'T'|'right' }

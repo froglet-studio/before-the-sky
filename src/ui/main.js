@@ -1,4 +1,4 @@
-/* Tumult: Overland — the game: states, the fixed-step loop, and the glue between sim, view, HUD, sound and menus.
+/* Before the Sky — the game: states, the fixed-step loop, and the glue between sim, view, HUD, sound and menus.
 
    The sim steps at 120 Hz whatever the frame rate; Focus (hold Q) slows the clock the sim is fed, never the sim
    itself, so a mission plays the same at any speed. Behind the title the autopilot drives a mission of its own. */
@@ -14,7 +14,7 @@
       view = TO.View.make(canvas, { lowPower: /low/.test(location.hash) });
     } catch (e) {
       document.getElementById("fatal").innerHTML =
-        "<h2>This browser could not start WebGL.</h2><p>Tumult: Overland draws its land in 3D. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>";
+        "<h2>This browser could not start WebGL.</h2><p>Before the Sky draws its land in 3D. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>";
       document.getElementById("fatal").style.display = "flex";
       return;
     }

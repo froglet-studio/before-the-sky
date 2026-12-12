@@ -1,4 +1,4 @@
-/* Tumult: Overland — the land: a heightfield you drive on and reshape.
+/* Before the Sky — the land: a heightfield you drive on and reshape.
 
      const land = TO.Land.make(seed)        a 512 m square of country, 2 m cells
      land.h(x, z)                           height in metres (bilinear)

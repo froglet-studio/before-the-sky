@@ -1,4 +1,4 @@
-/* Tumult: Overland — the page. Chakra Petch for the instruments, Cinzel for the drum's words. */
+/* Before the Sky — the page. Chakra Petch for the instruments, Cinzel for the drum's words. */
 @font-face {
   font-family: "Chakra Petch";
   src: url("assets/fonts/ChakraPetch-SemiBold.woff2") format("woff2");
@@ -71,7 +71,7 @@ b {
 }
 .logo-main {
   font:
-    700 clamp(56px, 11vw, 148px) "Cinzel",
+    700 clamp(34px, 6.4vw, 96px) "Cinzel",
     serif;
   letter-spacing: 0.08em;
   background: linear-gradient(180deg, #fff6e6 10%, #ffc98a 55%, #e26a4a 100%);

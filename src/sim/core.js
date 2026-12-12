@@ -1,4 +1,4 @@
-/* Tumult: Overland — the sim's shared pieces: the namespace, vectors, quaternions and a seeded random stream.
+/* Before the Sky — the sim's shared pieces: the namespace, vectors, quaternions and a seeded random stream.
    Every sim file attaches to one global, TO (window.TO in a page, global.TO in Node). The sim never touches the
    DOM and never calls Math.random: the same seed and inputs always give the same mission. */
 (function (g) {

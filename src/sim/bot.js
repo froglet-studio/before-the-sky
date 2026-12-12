@@ -1,4 +1,4 @@
-/* Tumult: Overland — the autopilot: plays a mission with the same inputs a player has.
+/* Before the Sky — the autopilot: plays a mission with the same inputs a player has.
 
      const b = TO.Bot.make()
      const input = TO.Bot.input(b, m, dt)     what it would press this step

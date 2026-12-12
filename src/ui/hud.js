@@ -1,4 +1,4 @@
-/* Tumult: Overland — the HUD: the beat dial, hull, dice, casts, posts, minimap, markers and banners.
+/* Before the Sky — the HUD: the beat dial, hull, dice, casts, posts, minimap, markers and banners.
 
      const H = TO.Hud.make(root, view)
      H.setMission(m)

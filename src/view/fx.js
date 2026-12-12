@@ -1,4 +1,4 @@
-/* Tumult: Overland — effects: sparks, dust, smoke, shock rings and lightning. All pooled.
+/* Before the Sky — effects: sparks, dust, smoke, shock rings and lightning. All pooled.
 
      const fx = TO.Fx.make(scene)
      fx.glow(x, y, z, { n, speed, colour, size, life, up, spread })     additive sparks

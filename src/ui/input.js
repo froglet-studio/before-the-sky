@@ -1,4 +1,4 @@
-/* Tumult: Overland — input: keyboard and gamepad, read once a frame into the sim's input.
+/* Before the Sky — input: keyboard and gamepad, read once a frame into the sim's input.
 
      const I = TO.Input.make()
      I.read()       → { throttle, steer, handbrake, act, focus, pause }   (act and pause fire once per press)

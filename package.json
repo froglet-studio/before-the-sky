@@ -1,7 +1,7 @@
 {
-  "name": "tumult-overland",
+  "name": "before-the-sky",
   "version": "1.0.0",
-  "description": "",
+  "description": "Before the Sky: a vehicular action game set on Tumult, by Froglet",
   "scripts": {
     "check": "node checks/all.js",
     "build": "node tools/build.js",

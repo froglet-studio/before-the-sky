@@ -1,4 +1,4 @@
-# Tumult: Overland
+# Before the Sky
 
 Tumult as a vehicular action game: drive a buggy across a living valley, light every signal post before
 nightfall, and be out of the foes' marks (or in the air) when the drum falls every sixth second. Dice rolled
@@ -26,3 +26,8 @@ src/ui/      input (keys, gamepad, touch), sound, HUD, menus, the loop
 checks/      the bars, run in Node
 tools/       build, dev server, headless page checks
 ```
+
+## Name
+
+The game was called *Tumult: Overland* while it was a prototype (December 2026); it is now **Before the Sky**.
+The browser storage keys keep their old `overland_` prefix so testers' records, goals and settings carry over.

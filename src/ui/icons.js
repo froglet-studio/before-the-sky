@@ -1,4 +1,4 @@
-/* Tumult: Overland — the element symbols, as SVG paths on a 24 grid.
+/* Before the Sky — the element symbols, as SVG paths on a 24 grid.
    Mass, Charge, Space and Time are Cosmic Shore's element petals and Omni its omnicrystal (froglet-studio/cosmic-shore,
    MIT, © Froglet Inc.), as traced for Tumult (froglet-studio/TumultTTG src/ui/icons.js). */
 (function (g) {

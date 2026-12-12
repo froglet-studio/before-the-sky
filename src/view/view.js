@@ -1,4 +1,4 @@
-/* Tumult: Overland — the view: renderer, lights, camera, and everything the sim's state and events turn into.
+/* Before the Sky — the view: renderer, lights, camera, and everything the sim's state and events turn into.
 
      const view = TO.View.make(canvas)
      view.setMission(m)                 build the land, the craft, the posts for a new mission

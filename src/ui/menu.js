@@ -1,4 +1,4 @@
-/* Tumult: Overland — the screens around the drive: title, pilot and country, briefing, pause, the end.
+/* Before the Sky — the screens around the drive: title, pilot and country, briefing, pause, the end.
 
      const M = TO.Menu.make(root, handlers)
      M.title() · M.pilots() · M.brief(m) · M.pause(m) · M.end(m, record) · M.hide()
@@ -107,7 +107,7 @@
     function title() {
       show(
         `<div class="title-wrap">
-          <div class="logo"><div class="logo-main">TUMULT</div><div class="logo-sub">OVERLAND</div></div>
+          <div class="logo"><div class="logo-main">BEFORE THE SKY</div><div class="logo-sub">TUMULT</div></div>
           <p class="tagline">The land is alive. The beat is a drum. Every sixth second, what the foes have marked comes down.</p>
           <div class="title-btns">
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}

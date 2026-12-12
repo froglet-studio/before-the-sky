@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tumult Overland</title>
+    <title>Before the Sky</title>
     <style>
-/* Tumult: Overland — the page. Chakra Petch for the instruments, Cinzel for the drum's words. */
+/* Before the Sky — the page. Chakra Petch for the instruments, Cinzel for the drum's words. */
 @font-face {
   font-family: "Chakra Petch";
   src: url("assets/fonts/ChakraPetch-SemiBold.woff2") format("woff2");
@@ -78,7 +78,7 @@ b {
 }
 .logo-main {
   font:
-    700 clamp(56px, 11vw, 148px) "Cinzel",
+    700 clamp(34px, 6.4vw, 96px) "Cinzel",
     serif;
   letter-spacing: 0.08em;
   background: linear-gradient(180deg, #fff6e6 10%, #ffc98a 55%, #e26a4a 100%);
@@ -2473,8 +2473,8 @@ body.touch .hud-hint {
     <div id="menu" class="menu"></div>
     <div id="loading">
       <div class="logo">
-        <div class="logo-main">TUMULT</div>
-        <div class="logo-sub">OVERLAND</div>
+        <div class="logo-main">BEFORE THE SKY</div>
+        <div class="logo-sub">TUMULT</div>
       </div>
       <p>Raising the land…</p>
     </div>
@@ -2491,7 +2491,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/sim/core.js ── */
-/* Tumult: Overland — the sim's shared pieces: the namespace, vectors, quaternions and a seeded random stream.
+/* Before the Sky — the sim's shared pieces: the namespace, vectors, quaternions and a seeded random stream.
    Every sim file attaches to one global, TO (window.TO in a page, global.TO in Node). The sim never touches the
    DOM and never calls Math.random: the same seed and inputs always give the same mission. */
 (function (g) {
@@ -2602,7 +2602,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/sim/terrain.js ── */
-/* Tumult: Overland — the land: a heightfield you drive on and reshape.
+/* Before the Sky — the land: a heightfield you drive on and reshape.
 
      const land = TO.Land.make(seed)        a 512 m square of country, 2 m cells
      land.h(x, z)                           height in metres (bilinear)
@@ -2855,7 +2855,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/sim/craft.js ── */
-/* Tumult: Overland — the craft: a rigid body on four sprung wheels, driven over the land.
+/* Before the Sky — the craft: a rigid body on four sprung wheels, driven over the land.
 
      const c = TO.Craft.make(spec, [x, y, z], yaw)
      TO.Craft.step(c, land, input, dt)     input: { throttle -1..1, steer -1..1, handbrake, boost }
@@ -3330,7 +3330,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/sim/world.js ── */
-/* Tumult: Overland — a mission: the beat, the dice, the foes, the posts, and the craft among them.
+/* Before the Sky — a mission: the beat, the dice, the foes, the posts, and the craft among them.
 
      const m = TO.Mission.make({ seed, tier, pilot })
      TO.Mission.step(m, input, dt)        input: craft input plus { act: 'boost'|'M'|'C'|'S'|'T'|'right' }
@@ -6471,7 +6471,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/sim/run.js ── */
-/* Tumult: Overland — an expedition: legs in a row across rising country, and a haven between them.
+/* Before the Sky — an expedition: legs in a row across rising country, and a haven between them.
 
      const run = TO.Run.make({ pilot, seed })
      TO.Run.missionOpts(run)          the options for this leg's TO.Mission.make
@@ -7108,7 +7108,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/sim/bot.js ── */
-/* Tumult: Overland — the autopilot: plays a mission with the same inputs a player has.
+/* Before the Sky — the autopilot: plays a mission with the same inputs a player has.
 
      const b = TO.Bot.make()
      const input = TO.Bot.input(b, m, dt)     what it would press this step
@@ -7375,7 +7375,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/view/land.js ── */
-/* Tumult: Overland — the land as you see it: the heightfield mesh drawn as a game board (a faint hex grid and
+/* Before the Sky — the land as you see it: the heightfield mesh drawn as a game board (a faint hex grid and
    contour lines over painted country), the marks and posts drawn into the ground itself, the mountains around
    the bowl, the water and the sky.
 
@@ -7993,7 +7993,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/view/models.js ── */
-/* Tumult: Overland — the models: the craft, the foes and the signal posts, built from simple solids.
+/* Before the Sky — the models: the craft, the foes and the signal posts, built from simple solids.
 
      TO.Models.craft(el, kind)  a THREE.Group with .wheels, .flames, .sync(c, dt); kind: buggy, hauler, skimmer, strider
      TO.Models.foe(type)        a THREE.Group with .sync(f, t, dt)
@@ -9528,7 +9528,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/view/fx.js ── */
-/* Tumult: Overland — effects: sparks, dust, smoke, shock rings and lightning. All pooled.
+/* Before the Sky — effects: sparks, dust, smoke, shock rings and lightning. All pooled.
 
      const fx = TO.Fx.make(scene)
      fx.glow(x, y, z, { n, speed, colour, size, life, up, spread })     additive sparks
@@ -9857,7 +9857,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/view/view.js ── */
-/* Tumult: Overland — the view: renderer, lights, camera, and everything the sim's state and events turn into.
+/* Before the Sky — the view: renderer, lights, camera, and everything the sim's state and events turn into.
 
      const view = TO.View.make(canvas)
      view.setMission(m)                 build the land, the craft, the posts for a new mission
@@ -11802,7 +11802,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/ui/icons.js ── */
-/* Tumult: Overland — the element symbols, as SVG paths on a 24 grid.
+/* Before the Sky — the element symbols, as SVG paths on a 24 grid.
    Mass, Charge, Space and Time are Cosmic Shore's element petals and Omni its omnicrystal (froglet-studio/cosmic-shore,
    MIT, © Froglet Inc.), as traced for Tumult (froglet-studio/TumultTTG src/ui/icons.js). */
 (function (g) {
@@ -11839,7 +11839,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/ui/input.js ── */
-/* Tumult: Overland — input: keyboard and gamepad, read once a frame into the sim's input.
+/* Before the Sky — input: keyboard and gamepad, read once a frame into the sim's input.
 
      const I = TO.Input.make()
      I.read()       → { throttle, steer, handbrake, act, focus, pause }   (act and pause fire once per press)
@@ -12136,7 +12136,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/ui/audio.js ── */
-/* Tumult: Overland — sound: an engine you can hear the throttle in, tyres, wind, the beat, Cosmic Shore's effects
+/* Before the Sky — sound: an engine you can hear the throttle in, tyres, wind, the beat, Cosmic Shore's effects
    and music. Nothing plays until the first click or key (browsers require it).
 
      const A = TO.Audio.make()
@@ -12724,7 +12724,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/ui/hud.js ── */
-/* Tumult: Overland — the HUD: the beat dial, hull, dice, casts, posts, minimap, markers and banners.
+/* Before the Sky — the HUD: the beat dial, hull, dice, casts, posts, minimap, markers and banners.
 
      const H = TO.Hud.make(root, view)
      H.setMission(m)
@@ -14050,7 +14050,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/ui/menu.js ── */
-/* Tumult: Overland — the screens around the drive: title, pilot and country, briefing, pause, the end.
+/* Before the Sky — the screens around the drive: title, pilot and country, briefing, pause, the end.
 
      const M = TO.Menu.make(root, handlers)
      M.title() · M.pilots() · M.brief(m) · M.pause(m) · M.end(m, record) · M.hide()
@@ -14159,7 +14159,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function title() {
       show(
         `<div class="title-wrap">
-          <div class="logo"><div class="logo-main">TUMULT</div><div class="logo-sub">OVERLAND</div></div>
+          <div class="logo"><div class="logo-main">BEFORE THE SKY</div><div class="logo-sub">TUMULT</div></div>
           <p class="tagline">The land is alive. The beat is a drum. Every sixth second, what the foes have marked comes down.</p>
           <div class="title-btns">
             ${hasRun() ? '<button class="btn big" data-go="continue">Continue expedition</button>' : ""}
@@ -14721,7 +14721,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 ;
 /* ── src/ui/main.js ── */
-/* Tumult: Overland — the game: states, the fixed-step loop, and the glue between sim, view, HUD, sound and menus.
+/* Before the Sky — the game: states, the fixed-step loop, and the glue between sim, view, HUD, sound and menus.
 
    The sim steps at 120 Hz whatever the frame rate; Focus (hold Q) slows the clock the sim is fed, never the sim
    itself, so a mission plays the same at any speed. Behind the title the autopilot drives a mission of its own. */
@@ -14737,7 +14737,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       view = TO.View.make(canvas, { lowPower: /low/.test(location.hash) });
     } catch (e) {
       document.getElementById("fatal").innerHTML =
-        "<h2>This browser could not start WebGL.</h2><p>Tumult: Overland draws its land in 3D. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>";
+        "<h2>This browser could not start WebGL.</h2><p>Before the Sky draws its land in 3D. Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</p>";
       document.getElementById("fatal").style.display = "flex";
       return;
     }

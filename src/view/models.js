@@ -1,4 +1,4 @@
-/* Tumult: Overland — the models: the craft, the foes and the signal posts, built from simple solids.
+/* Before the Sky — the models: the craft, the foes and the signal posts, built from simple solids.
 
      TO.Models.craft(el, kind)  a THREE.Group with .wheels, .flames, .sync(c, dt); kind: buggy, hauler, skimmer, strider
      TO.Models.foe(type)        a THREE.Group with .sync(f, t, dt)
