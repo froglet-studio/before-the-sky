@@ -31,3 +31,11 @@ tools/       build, dev server, headless page checks
 
 The game was called *Tumult: Overland* while it was a prototype (December 2026); it is now **Before the Sky**.
 The browser storage keys keep their old `overland_` prefix so testers' records, goals and settings carry over.
+
+## Copyright and License
+
+Copyright 2026 Froglet Inc. The MIT license covers the code. The Hypersea's story, world, places, characters, names and
+logos, Tumult's included, are © Froglet Inc., all rights reserved, and are not licensed by this repository. Fan art,
+fiction, videos and mods are welcome: make them, share them, and don't worry. They are yours, and they are not canon;
+only Froglet decides what is canon. Details:
+[Froglet's canon rule](https://github.com/froglet-studio/Cosmic-Shore/blob/bleeding-edge/Docs/Canon/OWNERSHIP.md).
