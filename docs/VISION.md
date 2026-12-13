@@ -201,9 +201,11 @@ do what feels right and consistent for now"). Each is also a finding in the Frog
 ## 10. Sources
 
 - Garrett's direction, project thread "Write the vision and roadmap docs for the engine foundations", 2026-12-13.
-- The Froglet Atlas (Cosmic Shore repository, `Docs/Lore/HyperSea/`): the Tumult World Model and the Etherion Laws,
-  both from the claude.ai project "Galactic maps hypersea explorer" (November 2026), and `Docs/Lore/world.yaml`.
-- The Atlas's canon laws (`Docs/Canon/laws.yaml`): element grammar, sovereign kit, three domains, the HUD promise.
+- The Froglet Atlas lives in `froglet-studio/froglet-tools` (`atlas/`, private), and reads this game through its
+  `games.yaml`. The canon and lore it draws are kept in the Cosmic Shore repository for now: `Docs/Lore/HyperSea/`
+  (the Tumult World Model and the Etherion Laws, both from the claude.ai project "Galactic maps hypersea explorer",
+  November 2026), `Docs/Lore/world.yaml`, and the canon laws and findings in `Docs/Canon/` (element grammar, sovereign
+  kit, three domains, the HUD promise; Before the Sky's own page is `Docs/BeforeTheSky/README.md`).
 - Cosmic Shore's loop model (`Docs/LoopAtlas/model/loops/`): Toybox, Arcade, Arena, Voyages.
 - Windrift (`froglet-studio/Windrift`): `README.md`, `docs/reference/PETS.md`, `docs/reference/OVERVIEW.md`.
 - Notion: Tumult Video Game (core ideas, 2025-11), Etherion Codex v4 (2026-04), The Etherion Magic System (2026-07),
