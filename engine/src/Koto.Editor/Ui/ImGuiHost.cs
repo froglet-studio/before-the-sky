@@ -223,5 +223,11 @@ public sealed unsafe class ImGuiHost : IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose() => ImGui.DestroyContext(context);
+    public void Dispose()
+    {
+        // ImGuizmo's native library holds its own pointer to the context; clear it first, or its static cleanup at
+        // process exit writes into the freed context (an access violation on Windows)
+        ImGuizmo.SetImGuiContext(new ImGuiContextPtr((ImGuiContext*)null));
+        ImGui.DestroyContext(context);
+    }
 }
