@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The multiplayer test kit (M7): the net test log every server and client writes, the plan that says what the
+    prototype's test must show, the judge that reads a run's logs against it, the report, the autopilot bots and a
+    rehearsal that writes a synthetic run. No transport: M6's net layer writes the logs and hosts the bots.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.NetTest</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Sim\Koto.Sim.csproj" />
+  </ItemGroup>
+</Project>

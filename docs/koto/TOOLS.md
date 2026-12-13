@@ -118,6 +118,10 @@ Saving a script while the editor runs recompiles it at once; while playing, the 
 | `physics.*` | get, set, step, debug_draw, bars | M4 |
 | `test.*`, `profile.*` | run bars from the editor, frame and tick profiles | after M5 |
 | `play.clients` | play as a host with N clients (each a Game.exe the editor launches) | M6 |
-| `net.*` | session_start, client_spawn, conditions, stats, hashes | M6 |
+| `net.*` | session_start, client_spawn, conditions, stats, hashes, server restart, collect logs | M6 |
+| `nettest.judge` | judge a run folder against a `.knettest` plan and return the verdict (wraps `nettest judge`) | M7, once `net.*` lands |
+
+Until then the judge is a command-line tool, `engine/tools/KotoNetTest` (`nettest judge`, `nettest rehearse`), which
+Claude runs from a shell. It changes no scene or asset, so it is not a command.
 
 Add tools here as they land, with one line each on what they do.

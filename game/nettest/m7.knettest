@@ -1,0 +1,34 @@
+{
+  "$schema": "../../engine/schemas/knettest.schema.json",
+  "format": "koto.nettest/0",
+  "name": "M7 prototype multiplayer test",
+  "scene": { "guid": "686ab710-b005-4706-8885-ba5d61bb2ccd", "path": "nettest/m7-yard.kscene" },
+  "server": { "os": "linux", "dedicated": true },
+  "participants": [
+    { "id": "p1", "app": "KotoEditor", "human": true, "machine": "A", "link": "lan" },
+    { "id": "p2", "app": "KotoEditor", "human": false, "machine": "A", "link": "lan", "bot": "bots/m7-player.kbot" },
+    { "id": "p3", "app": "Game", "human": true, "machine": "A", "link": "lan" },
+    { "id": "p4", "app": "Game", "human": true, "machine": "B", "link": "internet" },
+    { "id": "p5", "app": "Game", "human": true, "machine": "C", "link": "internet",
+      "conditions": { "rttMs": 120, "jitterMs": 10, "lossPct": 2 } },
+    { "id": "p6", "app": "Game", "human": false, "machine": "B", "link": "internet", "bot": "bots/m7-gunner.kbot",
+      "conditions": { "rttMs": 120, "jitterMs": 10, "lossPct": 2 } },
+    { "id": "p7", "app": "Game", "human": false, "machine": "A", "link": "lan", "bot": "bots/m7-player.kbot" },
+    { "id": "p8", "app": "Game", "human": false, "machine": "A", "link": "lan", "bot": "bots/m7-player.kbot" }
+  ],
+  "roster": { "players": 8, "editorClients": 2, "gameClients": 6, "minHumans": 4, "minMachines": 3, "minInternetMachines": 2 },
+  "gameplay": {
+    "everyPlayer": ["dig", "raise"],
+    "everyPlayerAnyOf": ["drive", "walk"],
+    "trenchFilled": true,
+    "contraptionJoints": 3,
+    "slowClockRate": 0.4,
+    "clockTolerance": 0.02
+  },
+  "lagComp": { "clients": 2, "minRttMs": 120, "minLossPct": 2, "minShotsEach": 20, "minLandedShare": 0.95 },
+  "soak": { "minutes": 30, "maxCorrectionsPerSecond": 1, "maxHashGapSeconds": 60 },
+  "frames": { "p95Ms": 16.7, "resolution": [1920, 1080], "minSpecGpu": true },
+  "recovery": { "serverRestart": true, "rejoinSeconds": 10 },
+  "load": { "bots": 64, "seconds": 300, "avgDownKbps": 256, "peakDownKbps": 512, "bot": "bots/load-wander.kbot" },
+  "claude": { "startedBy": "mcp" }
+}

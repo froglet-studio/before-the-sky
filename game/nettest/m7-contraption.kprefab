@@ -1,0 +1,158 @@
+{
+  "$schema": "../../engine/schemas/kprefab.schema.json",
+  "format": "koto.prefab/0",
+  "id": "be96327a-ea58-45ec-acf8-bd76651008c4",
+  "root": "ee07f6f3-3dbd-44c4-ab79-b2a68dad3c53",
+  "entities": [
+    {
+      "id": "ee07f6f3-3dbd-44c4-ab79-b2a68dad3c53",
+      "name": "Contraption",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:cube",
+          "material": {
+            "guid": "fc05e25e-81a6-4882-9475-079bfb1be244",
+            "path": "test-scenes/materials/brushed-metal.kmat"
+          }
+        },
+        "RigidBody": {
+          "mass": 400,
+          "kinematic": true
+        }
+      }
+    },
+    {
+      "id": "0445a290-ea8f-4865-8d48-3f3981d20f91",
+      "name": "Arm 1",
+      "parent": "ee07f6f3-3dbd-44c4-ab79-b2a68dad3c53",
+      "components": {
+        "Transform": {
+          "position": [
+            0.5,
+            1.0,
+            0
+          ],
+          "scale": [
+            1.5,
+            0.25,
+            0.25
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:cube",
+          "material": {
+            "guid": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+            "path": "test-scenes/materials/red-paint.kmat"
+          }
+        },
+        "RigidBody": {
+          "mass": 40
+        },
+        "Joint": {
+          "type": "hinge",
+          "to": {
+            "entity": "ee07f6f3-3dbd-44c4-ab79-b2a68dad3c53"
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "breakForce": 6000,
+          "breakTorque": 4000
+        }
+      }
+    },
+    {
+      "id": "aa95b62c-863a-4930-89e6-adfaa02a8328",
+      "name": "Arm 2",
+      "parent": "0445a290-ea8f-4865-8d48-3f3981d20f91",
+      "components": {
+        "Transform": {
+          "position": [
+            1.5,
+            0,
+            0
+          ],
+          "scale": [
+            1.5,
+            0.25,
+            0.25
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:cube",
+          "material": {
+            "guid": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+            "path": "test-scenes/materials/red-paint.kmat"
+          }
+        },
+        "RigidBody": {
+          "mass": 40
+        },
+        "Joint": {
+          "type": "hinge",
+          "to": {
+            "entity": "0445a290-ea8f-4865-8d48-3f3981d20f91"
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "breakForce": 6000,
+          "breakTorque": 4000
+        }
+      }
+    },
+    {
+      "id": "4625b50c-761f-4914-a623-b1b57b983a19",
+      "name": "Arm 3",
+      "parent": "aa95b62c-863a-4930-89e6-adfaa02a8328",
+      "components": {
+        "Transform": {
+          "position": [
+            1.5,
+            0,
+            0
+          ],
+          "scale": [
+            1.5,
+            0.25,
+            0.25
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:cube",
+          "material": {
+            "guid": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+            "path": "test-scenes/materials/red-paint.kmat"
+          }
+        },
+        "RigidBody": {
+          "mass": 40
+        },
+        "Joint": {
+          "type": "hinge",
+          "to": {
+            "entity": "aa95b62c-863a-4930-89e6-adfaa02a8328"
+          },
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "breakForce": 6000,
+          "breakTorque": 4000
+        }
+      }
+    }
+  ]
+}
