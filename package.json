@@ -6,7 +6,9 @@
     "check": "node checks/all.js",
     "build": "node tools/build.js",
     "dev": "node tools/serve.js",
-    "play": "node checks/play.js"
+    "play": "node checks/play.js",
+    "lab:land": "node labs/living-land/checks/bars.js",
+    "lab:land:build": "node labs/living-land/build.js"
   },
   "keywords": [],
   "author": "",
