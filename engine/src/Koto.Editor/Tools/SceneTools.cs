@@ -71,7 +71,8 @@ public static partial class EditorTools
                     }
 
                     return null;
-                });
+                }
+                );
             });
     }
 
@@ -139,7 +140,8 @@ public static partial class EditorTools
                     SceneEdits.Create(c, def);
                     c.Editor.Selected = def.Id;
                     return new JsonObject { ["id"] = G(def.Id) };
-                });
+                }
+                );
             });
         t.Command("entity.delete", "Delete an entity and everything under it (a prefab's part is removed from that instance).",
             S.Obj(["id"], ("id", S.Id("The entity"))), a =>
@@ -149,7 +151,8 @@ public static partial class EditorTools
                 {
                     SceneEdits.Delete(c, id);
                     return null;
-                });
+                }
+                );
             });
         t.Command("entity.set",
             "Change an entity: its name, active, a component field (component + field + value), a whole component (component + value), or remove a component (component + remove). On prefab entities the change is stored as an instance override.",
@@ -205,7 +208,8 @@ public static partial class EditorTools
                     }
 
                     return null;
-                });
+                }
+                );
             });
         t.Command("entity.reparent", "Move an entity under another, or to the top when parent is absent or null.",
             S.Obj(["id"], ("id", S.Id("The entity")), ("parent", S.Id("The new parent; absent or null for the top"))), a =>
@@ -216,7 +220,8 @@ public static partial class EditorTools
                 {
                     SceneEdits.Reparent(c, id, parent);
                     return null;
-                });
+                }
+                );
             });
         t.Add("entity.get", "One entity: name, parent, prefab instance and overridden fields, and its components with overrides applied.",
             S.Obj(["id"], ("id", S.Id("The entity"))), ToolKind.Query, a => new ToolOutput(EntityJson(ed.Scene, Entity(ed, a))));
@@ -309,7 +314,8 @@ public static partial class EditorTools
                     Guid root = SceneLoader.Derive(inst.Id, SceneDocument.RootOf(doc, SceneLoader.Flatten(doc, ed.Assets.Prefab)));
                     c.Editor.Selected = root;
                     return new JsonObject { ["instance"] = G(inst.Id), ["root"] = G(root) };
-                });
+                }
+                );
             });
         t.Command("prefab.create", "Make a prefab file from one of the scene's own entities and its children, and replace them with an instance of it.",
             S.Obj(["id", "path"], ("id", S.Id("The entity that becomes the prefab's root")), ("path", S.Str("The new .kprefab, project relative"))), a =>
@@ -320,7 +326,8 @@ public static partial class EditorTools
                 {
                     (Guid prefab, Guid inst) = PrefabEdits.Create(c, id, path);
                     return new JsonObject { ["prefab"] = G(prefab), ["path"] = path, ["instance"] = G(inst) };
-                });
+                }
+                );
             });
         t.Command("prefab.apply", "Write an instance's overrides, removed and added entities into its prefab file (every instance updates).",
             S.Obj(["instance"], ("instance", S.Id("The prefab instance (or any of its entities)"))), a =>
@@ -349,7 +356,8 @@ public static partial class EditorTools
                     }
 
                     return n == 0 ? throw new InvalidOperationException("nothing to revert") : new JsonObject { ["reverted"] = n };
-                });
+                }
+                );
             });
         t.Add("prefab.overrides", "What an instance changes on its prefab: overrides, removed and added entities, and its root transform.",
             S.Obj(["instance"], ("instance", S.Id("The prefab instance (or any of its entities)"))), ToolKind.Query, a =>

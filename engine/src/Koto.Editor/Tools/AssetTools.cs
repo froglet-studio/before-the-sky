@@ -77,7 +77,8 @@ public static partial class EditorTools
 
                     c.WriteFile(ed.Project.FileRelative, Project.Text(doc));
                     return null;
-                });
+                }
+                );
             });
     }
 
@@ -120,7 +121,8 @@ public static partial class EditorTools
                     }
 
                     return new JsonObject { ["path"] = path, ["id"] = G(id) };
-                });
+                }
+                );
             });
         t.Command("asset.move", "Move or rename an asset (and its .meta). References keep working by GUID; their path hints are updated.",
             S.Obj(["from", "to"], ("from", S.Str("The asset, by path or GUID")), ("to", S.Str("Its new path, project relative"))), a =>
@@ -173,7 +175,8 @@ public static partial class EditorTools
 
                     c.WriteFile(asset.Path, asset.Kind == AssetKind.Prefab ? KotoFiles.Write(KotoFiles.ReadPrefab(doc.ToJsonString())) : Project.Text(doc));
                     return null;
-                });
+                }
+                );
             });
         t.Add("asset.get", "Read a Koto text asset (or an imported file's .meta) as JSON.",
             S.Obj(["asset"], ("asset", S.Str("The asset, by path or GUID"))), ToolKind.Query, a =>

@@ -28,13 +28,13 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 |---|---|---|---|
 | Maths | `engine/src/Koto.Math` | base library only | M1: `KMath` (V8's maths to the bit: fdlibm trig and exp, hypot, round), `Vec3d`, `Quatd` |
 | Simulation | `engine/src/Koto.Sim` | Koto.Math | M1: `SimClock` (120 Hz fixed step), `Mulberry32` streams, `StateHasher`, `JsonHash` |
-| Commands | `engine/src/Koto.Commands` | base library | M0: `ICommand`, `CommandBus` (undo, redo, journal), `CompositeCommand`, `CommandRegistry` |
+| Commands | `engine/src/Koto.Commands` | base library | M0: `ICommand`, `CommandBus` (undo, redo, journal), `CompositeCommand`, `CommandRegistry`. M2: journal authors |
 | Formats | `engine/schemas` | — | M0: JSON Schemas for `.kotoproj`, `.kscene`, `.kprefab`, `.kmat`, `.kphys` |
 | Core (ECS) | `engine/src/Koto.Core` | Koto.Sim | M1: `World` (entities, sparse-set components, ordered queries), scene and prefab read, write and load |
 | Platform, GPU, renderer | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu`, `Koto.Render` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: renderer |
 | Physics | `Koto.Physics` | Sim | M4 |
 | Net | `Koto.Net` | Core | M6 |
-| Editor and MCP server | `Koto.Editor` | everything above | M2 |
+| Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
 | Game | `game/scripts/Game.csproj` | Koto.Sim | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS |
 
 Arrows only point down: a lower layer never references a higher one.
@@ -50,6 +50,21 @@ Arrows only point down: a lower layer never references a higher one.
 - `src/`, `checks/`, `tools/` — the JS prototype. Its sim is ported (M1) but it stays where it is for now: it writes
   the golden traces the C# port is checked against, and `npm run check` still runs it. It moves to `prototype/` in its
   own change.
+
+## The editor
+
+`Koto.Editor` is the editor as a library, so bars can drive it without a window; `KotoEditor.exe`
+(`engine/editor/KotoEditor`) is the Win32 host. An `EditorSession` holds the project, the asset database (GUIDs from
+file ids and `.meta` sidecars), the open scene as a document, and the command bus. The scene document is the file:
+every command edits the `.kscene` model and the ECS world is rebuilt from it, so what is saved is always what is shown.
+Edits to a prefab's entities are stored as overrides on its instance, in the scene file.
+
+Every tool in [TOOLS.md](TOOLS.md) is one function, called by the UI (author `user`) and by the MCP server (author
+`claude`) alike. The UI is Dear ImGui with docking (Hexa.NET.ImGui), drawn by a small wgpu renderer in `Koto.Gpu`.
+The scene view is a wireframe preview until the renderer lands in M3.
+
+`KotoEditor.exe` runs windowed, `--headless` (MCP only), or `--screenshot out.png` (one frame, then exit). Run it with
+`--help` for the flags.
 
 ## Bars
 

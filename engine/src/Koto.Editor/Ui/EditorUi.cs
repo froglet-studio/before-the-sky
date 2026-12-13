@@ -1,0 +1,505 @@
+using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Hexa.NET.ImGui;
+using Koto.Core.Scenes;
+using Koto.Editor.Claude;
+using Koto.Editor.Mcp;
+using Koto.Editor.Model;
+using Koto.Editor.Tools;
+
+namespace Koto.Editor.Ui;
+
+/// <summary>
+/// The editor's window contents: a docking layout with the hierarchy, scene view, inspector, project files, console,
+/// history and the Claude panel. Every change it makes is a tool call on the command bus, the same calls Claude makes
+/// through MCP, so a click and a tool call are undone the same way.
+/// </summary>
+public sealed unsafe partial class EditorUi
+{
+    /// <summary>The window titles, which are also the dock ids.</summary>
+    public const string HierarchyWindow = "Hierarchy", InspectorWindow = "Inspector", SceneWindow = "Scene", ProjectWindow = "Project",
+        ConsoleWindow = "Console", HistoryWindow = "History", ClaudeWindow = "Claude";
+
+    private readonly EditorSession ed;
+    private bool layoutBuilt;
+    private string status = "";
+    private Vector4 statusColor = Theme.Muted;
+    private double statusUntil;
+    private double time;
+    private string? popup;
+    private string popupText = "";
+    private Guid? popupEntity;
+    private Action? afterSave;
+
+    /// <summary>Make the UI for an editor.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="claude">The Claude panel's state, or null to leave the panel out.</param>
+    public EditorUi(EditorSession editor, ClaudePanel? claude = null)
+    {
+        ed = editor;
+        Claude = claude;
+        ed.Log.Written += l =>
+        {
+            if (l.Level >= LogLevel.Warning)
+            {
+                ShowStatus(l.Text, l.Level == LogLevel.Error ? Theme.Error : Theme.Warning);
+            }
+        };
+    }
+
+    /// <summary>The Claude panel, or null.</summary>
+    public ClaudePanel? Claude { get; }
+
+    /// <summary>The MCP server, for the status line, or null.</summary>
+    public McpHost? Mcp { get; set; }
+
+    /// <summary>Which panels are open, by window title.</summary>
+    public Dictionary<string, bool> Open { get; } = new()
+    {
+        [HierarchyWindow] = true,
+        [InspectorWindow] = true,
+        [SceneWindow] = true,
+        [ProjectWindow] = true,
+        [ConsoleWindow] = true,
+        [HistoryWindow] = true,
+        [ClaudeWindow] = true,
+    };
+
+    /// <summary>Set when the person asks to quit (File, Exit).</summary>
+    public bool QuitRequested { get; set; }
+
+    /// <summary>The last status line (tool errors and notes), for the bars.</summary>
+    public string Status => status;
+
+    /// <summary>Build one frame of the UI. Call between <c>ImGui.NewFrame</c> and <c>ImGui.Render</c>.</summary>
+    /// <param name="dt">Seconds since the last frame.</param>
+    public void Draw(float dt)
+    {
+        time += dt;
+        MenuBar();
+        Dock();
+        Shortcuts();
+        if (Open[HierarchyWindow])
+        {
+            Hierarchy();
+        }
+
+        if (Open[SceneWindow])
+        {
+            SceneView();
+        }
+
+        if (Open[InspectorWindow])
+        {
+            Inspector();
+        }
+
+        if (Open[ProjectWindow])
+        {
+            ProjectPanel();
+        }
+
+        if (Open[ConsoleWindow])
+        {
+            Console();
+        }
+
+        if (Open[HistoryWindow])
+        {
+            History();
+        }
+
+        if (Claude is not null && Open[ClaudeWindow])
+        {
+            ClaudeView();
+        }
+
+        Popups();
+    }
+
+    /// <summary>Run a tool as the person. A refusal shows in the status line and the log; nothing changes.</summary>
+    /// <param name="tool">The tool name.</param>
+    /// <param name="args">Its arguments.</param>
+    /// <returns>The result, or null when it failed.</returns>
+    public ToolOutput? Do(string tool, JsonObject? args = null)
+    {
+        try
+        {
+            using JsonDocument d = JsonDocument.Parse((args ?? []).ToJsonString());
+            return ed.Tools.Call(tool, d.RootElement, Koto.Commands.CommandBus.User);
+        }
+        catch (ToolException e)
+        {
+            ed.Log.Error("editor", $"{tool}: {e.Message}");
+            return null;
+        }
+    }
+
+    private void ShowStatus(string text, Vector4 color)
+    {
+        status = text;
+        statusColor = color;
+        statusUntil = time + 6;
+    }
+
+    private void MenuBar()
+    {
+        if (!ImGui.BeginMainMenuBar())
+        {
+            return;
+        }
+
+        if (ImGui.BeginMenu("File"))
+        {
+            if (ImGui.MenuItem("New Scene", "Ctrl+N"))
+            {
+                Guard(() => Do("scene.new"));
+            }
+
+            if (ImGui.BeginMenu("Open Scene"))
+            {
+                foreach (AssetEntry s in ed.Assets.All.Where(static a => a.Kind == AssetKind.Scene))
+                {
+                    if (ImGui.MenuItem(s.Path, "", s.Path == ed.Scene.Path, true))
+                    {
+                        string path = s.Path;
+                        Guard(() => Do("scene.open", new JsonObject { ["path"] = path, ["discard"] = true }));
+                    }
+                }
+
+                ImGui.EndMenu();
+            }
+
+            if (ImGui.MenuItem("Save Scene", "Ctrl+S"))
+            {
+                Save();
+            }
+
+            if (ImGui.MenuItem("Save Scene As..."))
+            {
+                Ask("Save scene as", $"scenes/{ed.Scene.Name}.kscene");
+            }
+
+            ImGui.Separator();
+            if (ImGui.MenuItem("Validate Project"))
+            {
+                ToolOutput? r = Do("asset.validate");
+                bool ok = r?.Json?["ok"] is JsonValue v && v.GetValue<bool>();
+                ed.Log.Write(ok ? LogLevel.Info : LogLevel.Warning, "assets", ok ? $"every file is valid ({r!.Json!["checked"]} checked)" : r?.Json?["problems"]?.ToJsonString() ?? "validation failed");
+            }
+
+            ImGui.Separator();
+            if (ImGui.MenuItem("Exit"))
+            {
+                Guard(() => QuitRequested = true);
+            }
+
+            ImGui.EndMenu();
+        }
+
+        if (ImGui.BeginMenu("Edit"))
+        {
+            string undo = ed.Bus.NextUndo is { } u ? $"Undo {u.Description}{(ed.Bus.NextUndoAuthor == "claude" ? " (Claude)" : "")}" : "Undo";
+            if (ImGui.MenuItem(undo, "Ctrl+Z", false, ed.Bus.CanUndo))
+            {
+                Do("undo.undo");
+            }
+
+            string redo = ed.Bus.NextRedo is { } r ? $"Redo {r.Description}" : "Redo";
+            if (ImGui.MenuItem(redo, "Ctrl+Y", false, ed.Bus.CanRedo))
+            {
+                Do("undo.redo");
+            }
+
+            ImGui.Separator();
+            if (ImGui.MenuItem("Delete", "Del", false, ed.Selected is not null))
+            {
+                Do("entity.delete", new JsonObject { ["id"] = Text(ed.Selected!.Value) });
+            }
+
+            ImGui.EndMenu();
+        }
+
+        if (ImGui.BeginMenu("Entity"))
+        {
+            if (ImGui.MenuItem("Create Empty"))
+            {
+                CreateEmpty(null);
+            }
+
+            if (ImGui.MenuItem("Create Empty Child", "", false, ed.Selected is not null))
+            {
+                CreateEmpty(ed.Selected);
+            }
+
+            if (ImGui.BeginMenu("Place Prefab"))
+            {
+                PrefabMenu(ed.Selected);
+                ImGui.EndMenu();
+            }
+
+            ImGui.EndMenu();
+        }
+
+        if (ImGui.BeginMenu("Window"))
+        {
+            foreach (string w in Open.Keys.ToList())
+            {
+                if (w == ClaudeWindow && Claude is null)
+                {
+                    continue;
+                }
+
+                bool on = Open[w];
+                if (ImGui.MenuItem(w, "", on, true))
+                {
+                    Open[w] = !on;
+                }
+            }
+
+            ImGui.Separator();
+            if (ImGui.MenuItem("Reset Layout"))
+            {
+                layoutBuilt = false;
+            }
+
+            ImGui.EndMenu();
+        }
+
+        // the right end: the scene, the MCP server, and the last note
+        string right = $"{ed.Project.Name}  |  {ed.Scene.Name}{(ed.Scene.Dirty ? " *" : "")}  |  MCP {(Mcp?.Endpoint is Uri u2 ? u2.Authority : "off")}";
+        if (time < statusUntil && status.Length > 0)
+        {
+            string s = status.Length > 90 ? status[..87] + "..." : status;
+            ImGui.SameLine(ImGui.GetWindowWidth() - ImGui.CalcTextSize(right).X - ImGui.CalcTextSize(s).X - 40);
+            Colored(statusColor, s, wrap: false);
+        }
+
+        ImGui.SameLine(ImGui.GetWindowWidth() - ImGui.CalcTextSize(right).X - 12);
+        Colored(Theme.Muted, right, wrap: false);
+        ImGui.EndMainMenuBar();
+    }
+
+    private void PrefabMenu(Guid? parent)
+    {
+        foreach (AssetEntry p in ed.Assets.All.Where(static a => a.Kind == AssetKind.Prefab))
+        {
+            if (ImGui.MenuItem(p.Path))
+            {
+                var args = new JsonObject { ["prefab"] = p.Path };
+                if (parent is Guid g)
+                {
+                    args["parent"] = Text(g);
+                }
+
+                Do("prefab.instantiate", args);
+            }
+        }
+    }
+
+    private void CreateEmpty(Guid? parent)
+    {
+        var args = new JsonObject { ["name"] = "Entity" };
+        if (parent is Guid g)
+        {
+            args["parent"] = Text(g);
+        }
+
+        Do("entity.create", args);
+    }
+
+    private void Save()
+    {
+        if (ed.Scene.Path is null)
+        {
+            Ask("Save scene as", "scenes/untitled.kscene");
+        }
+        else
+        {
+            Do("scene.save");
+        }
+    }
+
+    /// <summary>Run an action that would throw away unsaved edits only after asking.</summary>
+    private void Guard(Action then)
+    {
+        if (ed.Scene.Dirty)
+        {
+            afterSave = then;
+            popup = "Unsaved changes";
+        }
+        else
+        {
+            then();
+        }
+    }
+
+    private void Ask(string title, string initial, Guid? entity = null)
+    {
+        popup = title;
+        popupText = initial;
+        popupEntity = entity;
+    }
+
+    private void Dock()
+    {
+        ImGuiViewportPtr vp = ImGui.GetMainViewport();
+        uint id = ImGui.GetID("KotoDock");
+        if (!layoutBuilt)
+        {
+            layoutBuilt = true;
+            ImGuiP.DockBuilderRemoveNode(id);
+            ImGuiP.DockBuilderAddNode(id, (ImGuiDockNodeFlags)(1 << 10));
+            ImGuiP.DockBuilderSetNodeSize(id, vp.WorkSize);
+            uint left, rest, right, center, bottom, top, rightTop, rightBottom;
+            ImGuiP.DockBuilderSplitNode(id, ImGuiDir.Left, 0.19f, &left, &rest);
+            ImGuiP.DockBuilderSplitNode(rest, ImGuiDir.Right, 0.30f, &right, &center);
+            ImGuiP.DockBuilderSplitNode(center, ImGuiDir.Down, 0.30f, &bottom, &top);
+            ImGuiP.DockBuilderSplitNode(right, ImGuiDir.Down, 0.45f, &rightBottom, &rightTop);
+            ImGuiP.DockBuilderDockWindow(HierarchyWindow, left);
+            ImGuiP.DockBuilderDockWindow(SceneWindow, top);
+            ImGuiP.DockBuilderDockWindow(ProjectWindow, bottom);
+            ImGuiP.DockBuilderDockWindow(ConsoleWindow, bottom);
+            ImGuiP.DockBuilderDockWindow(HistoryWindow, bottom);
+            ImGuiP.DockBuilderDockWindow(InspectorWindow, rightTop);
+            ImGuiP.DockBuilderDockWindow(ClaudeWindow, rightBottom);
+            ImGuiP.DockBuilderFinish(id);
+        }
+
+        ImGui.DockSpaceOverViewport(id, vp);
+    }
+
+    private void Shortcuts()
+    {
+        ImGuiIOPtr io = ImGui.GetIO();
+        if (io.WantTextInput)
+        {
+            return;
+        }
+
+        if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.Z) && !io.KeyShift)
+        {
+            Do("undo.undo");
+        }
+        else if (io.KeyCtrl && (ImGui.IsKeyPressed(ImGuiKey.Y) || (io.KeyShift && ImGui.IsKeyPressed(ImGuiKey.Z))))
+        {
+            Do("undo.redo");
+        }
+        else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.S))
+        {
+            Save();
+        }
+        else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.N))
+        {
+            Guard(() => Do("scene.new"));
+        }
+    }
+
+    private void Popups()
+    {
+        if (popup is not null && !ImGui.IsPopupOpen(popup))
+        {
+            ImGui.OpenPopup(popup);
+        }
+
+        if (ImGui.BeginPopupModal("Unsaved changes"))
+        {
+            ImGui.TextUnformatted($"{ed.Scene.Name} has unsaved changes.");
+            if (ImGui.Button("Save"))
+            {
+                if (ed.Scene.Path is null)
+                {
+                    Close();
+                    Ask("Save scene as", "scenes/untitled.kscene");
+                }
+                else if (Do("scene.save") is not null)
+                {
+                    Close();
+                    afterSave?.Invoke();
+                    afterSave = null;
+                }
+            }
+
+            ImGui.SameLine();
+            if (ImGui.Button("Don't save"))
+            {
+                Close();
+                ed.Scene.MarkSaved();
+                afterSave?.Invoke();
+                afterSave = null;
+            }
+
+            ImGui.SameLine();
+            if (ImGui.Button("Cancel"))
+            {
+                Close();
+                afterSave = null;
+            }
+
+            ImGui.EndPopup();
+        }
+
+        TextPopup("Save scene as", "Path (project relative)", "Save", t =>
+        {
+            if (Do("scene.save", new JsonObject { ["path"] = t }) is not null)
+            {
+                afterSave?.Invoke();
+                afterSave = null;
+                return true;
+            }
+
+            return false;
+        });
+        TextPopup("Rename entity", "Name", "Rename", t => Do("entity.set", new JsonObject { ["id"] = Text(popupEntity!.Value), ["name"] = t }) is not null);
+        TextPopup("Make prefab", "New prefab path", "Make", t => Do("prefab.create", new JsonObject { ["id"] = Text(popupEntity!.Value), ["path"] = t }) is not null);
+        TextPopup("Rename asset", "New file name", "Rename", t => Do("asset.rename", new JsonObject { ["asset"] = ed.SelectedAsset!, ["name"] = t }) is not null);
+        TextPopup("Add component", "Component name (like RigidBody)", "Add", t => Do("entity.set", new JsonObject { ["id"] = Text(popupEntity!.Value), ["component"] = t, ["value"] = new JsonObject() }) is not null);
+    }
+
+    private void TextPopup(string title, string label, string ok, Func<string, bool> run)
+    {
+        if (!ImGui.BeginPopupModal(title))
+        {
+            return;
+        }
+
+        ImGui.TextUnformatted(label);
+        if (ImGui.IsWindowAppearing())
+        {
+            ImGui.SetKeyboardFocusHere();
+        }
+
+        ImGui.SetNextItemWidth(360);
+        bool enter = ImGui.InputText("##text", ref popupText, 260, ImGuiInputTextFlags.EnterReturnsTrue);
+        if ((ImGui.Button(ok) || enter) && popupText.Trim().Length > 0 && run(popupText.Trim()))
+        {
+            Close();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Cancel"))
+        {
+            Close();
+        }
+
+        ImGui.EndPopup();
+    }
+
+    private void Close()
+    {
+        popup = null;
+        ImGui.CloseCurrentPopup();
+    }
+
+    internal static string Text(Guid g) => KotoFiles.Text(g);
+
+    internal static void Colored(Vector4 color, string text, bool wrap = true)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, color);
+        ImGui.PushTextWrapPos(wrap ? 0 : -1);
+        ImGui.TextUnformatted(text);
+        ImGui.PopTextWrapPos();
+        ImGui.PopStyleColor();
+    }
+}

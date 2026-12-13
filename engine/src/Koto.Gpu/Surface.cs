@@ -22,6 +22,43 @@ public sealed unsafe class Surface : IDisposable
     /// <summary>The device drawing into the window.</summary>
     public GpuDevice Gpu { get; }
 
+    /// <summary>The swap chain's texture format.</summary>
+    public uint Format => format;
+
+    /// <summary>The swap chain's size, pixels.</summary>
+    public (int Width, int Height) Size => (width, height);
+
+    /// <summary>Draw one frame with a UI renderer's current draws and present it.</summary>
+    /// <param name="ui">The renderer, with this frame's lists added.</param>
+    /// <param name="displayPos">The UI's top left.</param>
+    /// <param name="scale">Window pixels per UI pixel.</param>
+    /// <param name="clear">The clear colour.</param>
+    /// <returns>False when the swap chain had to be remade (the frame is skipped).</returns>
+    public bool Present(UiRenderer ui, System.Numerics.Vector2 displayPos, System.Numerics.Vector2 scale, System.Numerics.Vector4 clear)
+    {
+        SurfaceTexture st = default;
+        SurfaceGetCurrentTexture(surface, &st);
+        if (st.Status is not (SurfaceTextureSuccessOptimal or SurfaceTextureSuccessSuboptimal))
+        {
+            if (st.Texture != 0)
+            {
+                TextureRelease(st.Texture);
+            }
+
+            Resize(width, height);
+            return false;
+        }
+
+        nint view = TextureCreateView(st.Texture, null);
+        nint enc = DeviceCreateCommandEncoder(Gpu.Device, null);
+        ui.Record(enc, view, format, width, height, displayPos, scale, clear);
+        Gpu.Submit(enc);
+        SurfacePresent(surface);
+        TextureViewRelease(view);
+        TextureRelease(st.Texture);
+        return true;
+    }
+
     /// <summary>Open the GPU for a Win32 window.</summary>
     /// <param name="hinstance">The module handle.</param>
     /// <param name="hwnd">The window handle.</param>

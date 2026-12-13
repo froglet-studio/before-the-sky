@@ -28,7 +28,12 @@ dotnet build           the solution, Koto.slnx
 dotnet test            the engine's bars, the prototype's 54 bars in C#, and trace parity with the JS sim
 dotnet format --verify-no-changes     style check, as CI runs it
 dotnet run --project engine/samples/Triangle          a window with the wgpu triangle (Windows)
+dotnet run --project engine/editor/KotoEditor -- --project game     the editor, KotoEditor.exe (Windows)
+dotnet run --project engine/editor/KotoEditor -- --project game --screenshot editor.png     one frame to a PNG, any OS
 ```
+
+The editor serves its tools over MCP at `127.0.0.1:47800/mcp`, and its Claude panel runs your own Claude Code
+against them. Tools and flags are in `docs/koto/TOOLS.md`.
 
 ## Map
 

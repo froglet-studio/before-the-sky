@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- KotoEditor.exe: the editor in a window on Windows, or headless (any host) with its MCP server for Claude and CI. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Koto.EditorExe</RootNamespace>
+    <AssemblyName>KotoEditor</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Koto.Editor\Koto.Editor.csproj" />
+    <ProjectReference Include="..\..\src\Koto.Platform\Koto.Platform.csproj" />
+  </ItemGroup>
+</Project>
