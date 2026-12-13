@@ -10,7 +10,7 @@
      L.events                      what happened this step, for the page (the reader clears it)
 
    Every ability is Terminal magic (aphysical) and pays the Ledger in crystals; the body under it drives on the
-   prototype's exact physics. */
+   prototype's exact physics. Every cast also pours its element into the land it touches (src/ether.js). */
 (function (g) {
   "use strict";
   const TO = g.TO;
@@ -85,7 +85,15 @@
         removed: 0,
         taken: 0,
         dmg: 0,
+        reactions: {},
+        springs: 0,
       },
+      ether: TO.Ether.make(land),
+      walls: null, // the Strider's Walls while they rise: { t, next }
+      tether: null, // the Runner's Harpoon: { id, t }
+      hist: [], // the vessel's last few seconds, for Rewind: [t, p, v, q, w] every 0.1 s
+      input: {},
+      trail: 0,
       last: { C: -9, M: -9, S: -9, T: -9 },
       upside: 0,
       events: [],
@@ -113,6 +121,9 @@
     L.craft = c;
     L.fx.clamp = 0;
     L.fx.surge = 0;
+    L.walls = null;
+    L.tether = null;
+    L.hist = [];
   }
 
   function makeRigs(L) {
@@ -127,7 +138,10 @@
         az: L.home.z,
         rad,
         w: (sp / rad) * (d() < 0.5 ? -1 : 1),
-        ph: d() * Math.PI * 2,
+        ang: d() * Math.PI * 2,
+        rate: 1,
+        shock: 0,
+        stuck: 0,
         hp: R.hp,
         alive: true,
         down: 0,
@@ -151,7 +165,10 @@
       az: z,
       rad: 0,
       w: 0,
-      ph: 0,
+      ang: 0,
+      rate: 1,
+      shock: 0,
+      stuck: 0,
       hp: K().rigs.hp,
       alive: true,
       down: 0,
@@ -219,7 +236,7 @@
   }
 
   /** Begin moving cells toward targets: `list` is [[k, target], ...]. Returns { added, removed } in m³. */
-  function reshape(L, list, dur) {
+  function reshape(L, list, dur, now) {
     const land = L.land;
     const lim = K().land;
     const idx = [];
@@ -246,7 +263,11 @@
       j0 = Math.min(j0, j);
       j1 = Math.max(j1, j);
     }
-    if (idx.length)
+    if (idx.length && now) {
+      // at once: for a vessel that must not spend a step inside the hill it lands in
+      for (let n = 0; n < idx.length; n++) land.hts[idx[n]] += dh[n];
+      markDirty(land, [i0, j0, i1, j1]);
+    } else if (idx.length)
       L.ops.push({
         idx: Int32Array.from(idx),
         dh: Float32Array.from(dh),
@@ -256,7 +277,7 @@
       });
     L.ledger.added += added;
     L.ledger.removed += removed;
-    return { added, removed };
+    return { added, removed, cells: idx };
   }
 
   function markDirty(land, b) {
@@ -388,7 +409,13 @@
         r.vz += (dz / (d || 1)) * a.shove;
         hits.push(r.id);
       }
-      return { hits, yaw, range: a.range, cone: a.cone };
+      // the ground in the cone is left charged
+      const cells = [];
+      const half = (a.cone * Math.PI) / 180;
+      cellsAhead(L.land, c.p[0], c.p[2], yaw, 2, a.range, a.range, (i, j, al, sd) => {
+        if (Math.hypot(al, sd) <= a.range && Math.abs(Math.atan2(sd, al)) <= half) cells.push(j * L.land.n + i);
+      });
+      return { hits, yaw, range: a.range, cone: a.cone, cells };
     },
     // Charge: a bolt that leaps once
     bolt(L, a) {
@@ -426,11 +453,185 @@
           hurt(L, next, a.chainDmg);
         }
       }
-      return { path, hits: path.length };
+      const cells = [];
+      for (const p of path) cells.push(...TO.Ether.disc(L.land, p[0], p[2], 4));
+      return { path, hits: path.length, cells };
+    },
+
+    // Mass (Strider): berms rise either side of the track while it drives (laid in step, by layWalls)
+    walls(L, a) {
+      L.walls = { t: a.dur, next: 0 };
+      return {};
+    },
+    // Mass (Runner): a column shoots up under the vessel
+    pillar(L, a) {
+      const c = L.craft;
+      const land = L.land;
+      const h0 = land.h(c.p[0], c.p[2]);
+      const list = [];
+      for (const k of TO.Ether.disc(land, c.p[0], c.p[2], a.r + 2)) {
+        const d = Math.hypot((k % land.n) * land.cell - c.p[0], ((k / land.n) | 0) * land.cell - c.p[2]);
+        const top = h0 + a.rise - Math.max(0, d - a.r) * 2;
+        if (top > land.hts[k]) list.push([k, top]);
+      }
+      return reshape(L, list, a.dur);
+    },
+    // Space (Strider): a pit under the nearest rig ahead, which is stuck in it
+    sinkhole(L, a) {
+      const c = L.craft;
+      const land = L.land;
+      const yaw = yawOf(c);
+      let best = null;
+      let bd = a.range;
+      for (const r of L.rigs) {
+        if (!r.alive) continue;
+        const dx = r.x - c.p[0];
+        const dz = r.z - c.p[2];
+        const d = Math.hypot(dx, dz);
+        if (d < bd && Math.abs(TO.wrapAngle(Math.atan2(dx, dz) - yaw)) <= (a.cone * Math.PI) / 180) {
+          bd = d;
+          best = r;
+        }
+      }
+      const x = best ? best.x : c.p[0] + Math.sin(yaw) * a.ahead;
+      const z = best ? best.z : c.p[2] + Math.cos(yaw) * a.ahead;
+      const g0 = land.h(x, z);
+      const list = [];
+      for (const k of TO.Ether.disc(land, x, z, a.r)) {
+        const d2 = (((k % land.n) * land.cell - x) ** 2 + (((k / land.n) | 0) * land.cell - z) ** 2) / (a.r * a.r);
+        const floor = g0 - a.depth * (1 - d2);
+        if (floor < land.hts[k]) list.push([k, floor]);
+      }
+      if (best) best.stuck = 4;
+      return Object.assign(reshape(L, list, a.dur), { x, z, r: a.r, rig: best ? best.id : -1 });
+    },
+    // Space (Runner): fold ahead through anything; the space left behind is taken out of the land
+    blink(L, a) {
+      const c = L.craft;
+      const land = L.land;
+      const yaw = yawOf(c);
+      const h0 = land.h(c.p[0], c.p[2]);
+      const from = c.p.slice();
+      const bowl = (x, z, lvl) => {
+        const out = [];
+        for (const k of TO.Ether.disc(land, x, z, a.r)) {
+          const d2 = (((k % land.n) * land.cell - x) ** 2 + (((k / land.n) | 0) * land.cell - z) ** 2) / (a.r * a.r);
+          const floor = lvl - a.depth * (1 - d2);
+          if (floor < land.hts[k]) out.push([k, floor]);
+        }
+        return out;
+      };
+      const tx = clamp(c.p[0] + Math.sin(yaw) * a.dist, 42, 470);
+      const tz = clamp(c.p[2] + Math.cos(yaw) * a.dist, 42, 470);
+      const exitUp = land.h(tx, tz) > h0 + 1;
+      // where it leaves, and (if it comes out inside a hill) a pocket at the vessel's own level where it lands
+      const list = bowl(from[0], from[2], h0).concat(exitUp ? bowl(tx, tz, h0 + a.depth) : []);
+      const out = reshape(L, list, a.dur, true);
+      const g1 = land.h(tx, tz);
+      c.p = [tx, Math.max(c.p[1] - h0 + g1, g1 + 1.2), tz];
+      c.wheels.forEach((w) => (w.anchor = null));
+      L.events.push({ t: "fold", from, to: c.p.slice() });
+      return Object.assign(out, { cells: out.cells.concat(TO.Ether.disc(land, from[0], from[2], 5)) });
+    },
+    // Time (Strider): back to where it was a few seconds ago
+    rewind(L, a) {
+      const c = L.craft;
+      const want = L.t - a.back;
+      let h = L.hist[0];
+      for (const e of L.hist) if (e[0] <= want) h = e;
+      const from = c.p.slice();
+      if (h) {
+        c.p = h[1].slice();
+        c.v = h[2].slice();
+        c.q = h[3].slice();
+        c.w = h[4].slice();
+        c.wheels.forEach((w) => (w.anchor = null));
+      }
+      L.hist = [];
+      L.events.push({ t: "fold", from, to: c.p.slice(), el: "T" });
+      return { cells: TO.Ether.disc(L.land, from[0], from[2], 5) };
+    },
+    // Time (Runner): a turn on the spot, every bit of speed kept
+    pivot(L, a) {
+      const c = L.craft;
+      const st = L.input.steer || 0;
+      const ang = Math.abs(st) < 0.3 ? Math.PI : (-Math.sign(st) * a.angle * Math.PI) / 180;
+      const qy = Q.yaw(ang);
+      const mul = (p, q) => [
+        p[3] * q[0] + p[0] * q[3] + p[1] * q[2] - p[2] * q[1],
+        p[3] * q[1] - p[0] * q[2] + p[1] * q[3] + p[2] * q[0],
+        p[3] * q[2] + p[0] * q[1] - p[1] * q[0] + p[2] * q[3],
+        p[3] * q[3] - p[0] * q[0] - p[1] * q[1] - p[2] * q[2],
+      ];
+      c.q = mul(qy, c.q);
+      c.v = Q.rot(qy, c.v);
+      c.w = Q.rot(qy, c.w);
+      c.steer = 0;
+      c.wheels.forEach((w) => (w.anchor = null));
+      return { turn: ang, cells: TO.Ether.disc(L.land, c.p[0], c.p[2], 4) };
+    },
+    // Charge (Strider): a pulse all round
+    overload(L, a) {
+      const c = L.craft;
+      const hits = [];
+      for (const r of L.rigs) {
+        if (!r.alive) continue;
+        const dx = r.x - c.p[0];
+        const dz = r.z - c.p[2];
+        const d = Math.hypot(dx, dz);
+        if (d > a.r) continue;
+        hurt(L, r, a.dmg);
+        r.vx += (dx / (d || 1)) * a.shove;
+        r.vz += (dz / (d || 1)) * a.shove;
+        hits.push(r.id);
+      }
+      return { hits, r: a.r, cells: TO.Ether.disc(L.land, c.p[0], c.p[2], a.r * 0.75) };
+    },
+    // Charge (Runner): spear a rig and drag it in
+    harpoon(L, a) {
+      const c = L.craft;
+      const yaw = yawOf(c);
+      let best = null;
+      let bd = a.range;
+      for (const r of L.rigs) {
+        if (!r.alive) continue;
+        const dx = r.x - c.p[0];
+        const dz = r.z - c.p[2];
+        const d = Math.hypot(dx, dz);
+        if (d < bd && Math.abs(TO.wrapAngle(Math.atan2(dx, dz) - yaw)) <= (a.cone * Math.PI) / 180) {
+          bd = d;
+          best = r;
+        }
+      }
+      if (!best) return { hits: 0, cells: [] };
+      hurt(L, best, a.dmg);
+      L.tether = { id: best.id, t: a.dur, shock: 0 };
+      return { hits: 1, rig: best.id, cells: TO.Ether.disc(L.land, best.x, best.z, 3) };
     },
   };
 
+  /** The Strider's Walls: a stretch of berm either side of the track, every `every` seconds while they last. */
+  function layWalls(L, a) {
+    const c = L.craft;
+    const land = L.land;
+    const yaw = yawOf(c);
+    const h0 = land.h(c.p[0], c.p[2]);
+    const list = [];
+    for (const side of [-1, 1]) {
+      const x = c.p[0] + Math.cos(yaw) * a.off * side;
+      const z = c.p[2] - Math.sin(yaw) * a.off * side;
+      cellsAhead(land, x, z, yaw, -a.len / 2, a.len / 2, a.half + a.rise, (i, j, al, sd) => {
+        const top = h0 + a.rise - Math.max(0, Math.abs(sd) - a.half) * 1.1;
+        const k = j * land.n + i;
+        if (top > land.hts[k]) list.push([k, top]);
+      });
+    }
+    const out = reshape(L, list, 0.2);
+    TO.Ether.pour(L, "M", out.cells, 1);
+  }
+
   function hurt(L, r, n) {
+    if (!r.alive) return;
     const d = Math.min(r.hp, n);
     r.hp -= d;
     L.ledger.dmg += d;
@@ -458,9 +659,14 @@
     L.ledger.spent[el] += L.free ? 0 : cost;
     L.ledger.casts[el]++;
     L.last[el] = L.t;
-    const out = ABILITY[a.id](L, a) || {};
     const c = L.craft;
-    L.events.push(Object.assign({ t: "cast", el, id: a.id, name: a.name, x: c.p[0], y: c.p[1], z: c.p[2] }, out));
+    const at = { x: c.p[0], y: c.p[1], z: c.p[2] };
+    const out = ABILITY[a.id](L, a) || {};
+    const cells = out.cells;
+    delete out.cells;
+    L.events.push(Object.assign({ t: "cast", el, id: a.id, name: a.name }, at, out));
+    // the matter the cast touched is left energized in its element; what was there already may react
+    if (cells && cells.length) TO.Ether.pour(L, el, cells, 1);
     return true;
   }
 
@@ -485,7 +691,9 @@
       r.vz *= f;
       r.ox *= Math.exp(-0.3 * dt);
       r.oz *= Math.exp(-0.3 * dt);
-      const ang = r.ph + r.w * L.t;
+      r.stuck = Math.max(0, r.stuck - dt);
+      if (!r.stuck) r.ang += r.w * r.rate * dt;
+      const ang = r.ang;
       r.x = clamp(r.ax + Math.cos(ang) * r.rad + r.ox, 45, 467);
       r.z = clamp(r.az + Math.sin(ang) * r.rad + r.oz, 45, 467);
       r.y = Math.max(land.h(r.x, r.z), land.water);
@@ -516,10 +724,12 @@
     dt = dt || DT;
     input = input || {};
     const act = input.act;
+    L.input = input;
     if (act && ELS.includes(act)) cast(L, act);
     else if (act === "swap") {
       const c = L.craft;
-      mount(L, L.vessel === "hauler" ? "racer" : "hauler", c.p, yawOf(c));
+      const ids = Object.keys(K().vessels);
+      mount(L, ids[(ids.indexOf(L.vessel) + 1) % ids.length], c.p, yawOf(c));
       L.events.push({ t: "swap", vessel: L.vessel });
     } else if (act === "right") TO.Craft.right(L.craft, L.land);
     else if (act === "free") L.free = !L.free;
@@ -535,8 +745,48 @@
       const up = Q.rot(c.q, [0, 1, 0]);
       V.addTo(c.v, up, -kit.T.pin * TO.G * dt);
     }
+    // a Time manoeuvre leaves a trail of slowed time behind the vessel
+    L.trail = (L.trail || 0) - dt;
+    if ((L.fx.clamp > 0 || L.fx.surge > 0) && L.trail <= 0) {
+      TO.Ether.pour(L, "T", TO.Ether.disc(L.land, c.p[0], c.p[2], 3), 0.6);
+      L.trail = K().ether.tick;
+    }
     L.fx.clamp = Math.max(0, L.fx.clamp - dt);
     L.fx.surge = Math.max(0, L.fx.surge - dt);
+    if (L.walls) {
+      L.walls.t -= dt;
+      L.walls.next -= dt;
+      if (L.walls.next <= 0) {
+        layWalls(L, kit.M);
+        L.walls.next = kit.M.every;
+      }
+      if (L.walls.t <= 0) L.walls = null;
+    }
+    if (L.tether) {
+      const r = L.rigs[L.tether.id];
+      const a = kit.C;
+      L.tether.t -= dt;
+      if (!r || !r.alive || L.tether.t <= 0 || !a || a.id !== "harpoon") L.tether = null;
+      else {
+        const dx = c.p[0] - r.x;
+        const dz = c.p[2] - r.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 5) {
+          r.vx = (dx / d) * a.pull * 3;
+          r.vz = (dz / d) * a.pull * 3;
+        }
+        L.tether.shock += a.dps * dt;
+        if (L.tether.shock >= 1) {
+          hurt(L, r, 1);
+          L.tether.shock -= 1;
+        }
+      }
+    }
+    // the last few seconds, for Rewind
+    if (!L.hist.length || L.t - L.hist[L.hist.length - 1][0] >= 0.1) {
+      L.hist.push([L.t, c.p.slice(), c.v.slice(), c.q.slice(), c.w.slice()]);
+      if (L.hist.length > 60) L.hist.shift();
+    }
 
     // a vessel on its roof or side, all but still, for 1.5 s is put back on its wheels (no wheel touches there,
     // so its air time keeps counting: speed is the test, not air)
@@ -547,6 +797,7 @@
     }
 
     stepOps(L, dt);
+    TO.Ether.step(L, dt);
     stepRigs(L, dt);
     stepSpires(L, dt);
     L.t += dt;
@@ -576,8 +827,9 @@
       ledger: L.ledger,
       rigs: L.rigs.map((r) => [r.x, r.z, r.hp]),
       land: TO.Land.sum(L.land),
+      ether: TO.Ether.total(L),
     });
   }
 
-  TO.Lab = { make, step, cast, mount, rig, volume, hash, DT, ELS, ABILITY };
+  TO.Lab = { make, step, cast, mount, rig, hurt, volume, hash, DT, ELS, ABILITY };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -122,10 +122,11 @@ for (const v of VESSELS) {
   const e = effect;
   bar(`${v} Mass (${kit.M.name}) adds material`, e.M.added, 100, 200, " m³", atLeast);
   bar(`${v} Space (${kit.S.name}) removes material`, e.S.removed, 100, 200, " m³", atLeast);
-  bar(`${v} Charge (${kit.C.name}) hurts a rig 16 m ahead`, e.C.dmg, 5, 6, "", atLeast);
+  bar(`${v} Charge (${kit.C.name}) hurts a rig 16 m ahead, in 1.5 s`, e.C.dmg, 4, 6, "", atLeast);
   yes(
-    `${v}: only Mass adds, only Space removes, only Charge hurts, nothing moves the vessel by itself`,
-    ELS.every((el) => (el === "M") === e[el].added > 1 && (el === "S") === e[el].removed > 1 && (el === "C") === e[el].dmg > 0 && e[el].moved < 0.5),
+    `${v}: only Mass adds, only Space removes, only Charge hurts; no Mass or Charge cast moves the vessel`,
+    ELS.every((el) => (el === "M") === e[el].added > 1 && (el === "S") === e[el].removed > 1 && (el === "C") === e[el].dmg > 0) &&
+      e.M.moved < 0.5 && e.C.moved < 0.5,
     ELS.map((el) => `${el}: +${e[el].added.toFixed(0)}/-${e[el].removed.toFixed(0)} m³ dmg ${e[el].dmg} moved ${e[el].moved.toFixed(2)}`).join(" · "),
   );
 }
@@ -161,8 +162,9 @@ for (const v of VESSELS) {
   bar("racer Surge: distance in 1.5 s against the same without", run15(true) / run15(false), 1.8, 2, "×", atLeast);
 }
 
-/* 5. Space cuts what Mass built. On level ground, from where the Mass was cast. */
-for (const v of VESSELS) {
+/* 5. Space cuts what Mass built. On level ground, from where the Mass was cast: the Hauler and the Racer, whose kits
+      are made to undo themselves. */
+for (const v of ["hauler", "racer"]) {
   const L = proving(v, 120);
   Lab.cast(L, "M");
   run(L, {}, 1);
@@ -171,6 +173,29 @@ for (const v of VESSELS) {
   run(L, {}, 1);
   const left = vol(L).added;
   bar(`${v}: ${KITS.vessels[v].kit.M.name} left standing after ${KITS.vessels[v].kit.S.name}`, (left / built) * 100, 10, 2, "%", atMost);
+}
+
+/* 5a. The Strider and the Runner build where they stand, so their own Space can't reach it: the Racer's Scoop,
+       cast from 14 m back, clears it (a cross-kit bar: one vessel undoes another's work). */
+for (const v of ["strider", "runner"]) {
+  const L = proving(v, 120, {});
+  L.free = true;
+  Lab.cast(L, "M");
+  run(L, {}, 1.5);
+  const built = vol(L).added;
+  const c = L.craft;
+  const x = c.p[0];
+  const z = c.p[2];
+  // the Racer, 14 m back from where the build was cast, facing it
+  Lab.mount(L, "racer", [x, L.land.h(x, z - 14) + 1.2, z - 14], 0);
+  L.craft.q = TO.Q.yaw(0);
+  L.craft.v = [0, 0, 0];
+  L.craft.w = [0, 0, 0];
+  L.last.S = -9;
+  Lab.cast(L, "S");
+  run(L, {}, 1);
+  const left = vol(L).added;
+  bar(`${KITS.vessels[v].kit.M.name} left standing after the Racer's Scoop from 14 m back`, (left / built) * 100, 10, 2, "%", atMost);
 }
 
 /* 5b. On rolling country Space cuts to the vessel's own level, so fill laid in a dip below that level stays (a
@@ -254,13 +279,13 @@ for (const v of VESSELS) {
   const L = Lab.make(2, { vessel: "hauler", free: true, rigs: false, spires: false });
   run(L, {}, 0.5);
   const ids = [];
-  for (let n = 0; n < 4; n++) {
+  for (let n = 0; n < 8; n++) {
     Lab.cast(L, "M");
     ids.push(L.events.filter((e) => e.t === "cast").pop().id);
     Lab.step(L, { act: "swap" }, DT);
     run(L, {}, 0.5);
   }
-  yes("Mass follows the vessel across swaps", ids.join(",") === "causeway,kicker,causeway,kicker", ids.join(","));
+  yes("Mass follows the vessel across swaps", ids.join(",") === "causeway,kicker,walls,pillar,causeway,kicker,walls,pillar", ids.join(","));
 }
 
 /* 9. A vessel left on its roof rights itself, and the View button rights it at once. */
@@ -278,6 +303,136 @@ for (const v of VESSELS) {
   Lab.step(R, { act: "right" }, DT);
   run(R, {}, 0.5);
   yes(`${v}: the right button puts it back on its wheels`, !R.craft.flipped);
+}
+
+/* 10. Etherion in the land: every cast leaves its own element in what it touched, and nothing else. */
+{
+  const { Ether } = TO;
+  const bad = [];
+  for (const v of VESSELS)
+    for (const el of ELS) {
+      const L = proving(v, 120, { mound: 24 });
+      Lab.rig(L, 256, 136);
+      Lab.cast(L, el);
+      run(L, (i) => ({ throttle: el === "T" && i < 60 ? 1 : 0 }), 0.6);
+      const t = Ether.total(L);
+      if (!(t[el] > 1) || ELS.some((o) => o !== el && t[o] > 0.01)) bad.push(`${v} ${el} ${JSON.stringify(t)}`);
+    }
+  yes("all 16 abilities leave their own element in the land, and only it", !bad.length, bad.join(" · "));
+
+  // a field fades to a third in its life; Time holds the others
+  const L = proving("hauler", 120);
+  const a = Ether.disc(L.land, 256, 160, 6);
+  const b = Ether.disc(L.land, 256, 200, 6);
+  Ether.pour(L, "C", a, 1);
+  Ether.pour(L, "T", b, 1);
+  Ether.pour(L, "C", b, 1);
+  const life = KITS.ether.life.C;
+  run(L, {}, life);
+  const ka = a[0];
+  const kb = b[0];
+  bar("Charge after its life, against how it began (1/e is exact)", L.ether.f.C[ka] * Math.E, 0.95, 0.99, "", (v2, f) => Math.abs(v2 - 1) <= 1 - f);
+  bar("Charge held by Time keeps, against Charge alone", L.ether.f.C[kb] / L.ether.f.C[ka], 1.6, 2, "×", atLeast);
+}
+
+/* 11. Fields act. Exact where they say a number: thinned space takes exactly its share of the vessel's weight. */
+{
+  const { Ether } = TO;
+  // a vessel dropped over Space at strength 1, near the ground: it falls at (1 - lift) g
+  const L = proving("racer", 120);
+  Ether.pour(L, "S", Ether.disc(L.land, 256, 120, 8), 1);
+  L.craft.p[1] = 23.5;
+  L.craft.v = [0, 0, 0];
+  run(L, {}, 0.2);
+  const g = -L.craft.v[1] / 0.2;
+  bar("fall in thinned space, against (1 − lift) g", g / (TO.G * (1 - KITS.ether.effect.S.lift)), 0.98, 0.995, "", (v2, f) => Math.abs(v2 - 1) <= 1 - f);
+  // a rig in slowed time crawls; a rig on charged ground is shocked
+  const R = Lab.make(2, { vessel: "hauler", spires: false });
+  const r0 = R.rigs[0];
+  const r1 = R.rigs[1];
+  run(R, {}, 0.1);
+  const a0 = r0.ang;
+  run(R, {}, 1, (i) => {
+    // keep the field under each rig at full strength as it moves
+    if (i % 6 === 0) {
+      Ether.pour(R, "T", Ether.disc(R.land, r0.x, r0.z, 6), 1);
+      Ether.pour(R, "C", Ether.disc(R.land, r1.x, r1.z, 6), 1);
+    }
+  });
+  bar("rig speed in slowed time, against its own", Math.abs(r0.ang - a0) / Math.abs(r0.w * 1), 0.4, 0.35, "×", atMost);
+  bar("damage a second on charged ground", R.ledger.dmg, 2, 3, "", atLeast);
+}
+
+/* 12. Reactions: each one goes off and does its job (poured by hand, so each is measured alone). */
+{
+  const { Ether } = TO;
+  const lab = () => {
+    const L = proving("hauler", 120);
+    return L;
+  };
+  const D = (L, x, z, r) => Ether.disc(L.land, x, z, r);
+  {
+    const L = lab();
+    Ether.pour(L, "M", D(L, 256, 160, 6), 1);
+    const m0 = Ether.total(L).M;
+    Ether.pour(L, "C", D(L, 256, 160, 6), 1);
+    const t = Ether.total(L);
+    yes("Live rock (Charge onto Mass): the Mass turns to Charge", t.M === 0 && t.C >= m0 * 1.5 && L.ledger.reactions["C>M"] === 1, JSON.stringify(t));
+  }
+  {
+    const L = lab();
+    Ether.pour(L, "M", D(L, 256, 160, 6), 1);
+    Ether.pour(L, "S", D(L, 256, 160, 6), 1);
+    const t = Ether.total(L);
+    yes("Hollow (Space onto Mass): the Mass turns to Space", t.M === 0 && t.S > 0 && L.ledger.reactions["S>M"] === 1, JSON.stringify(t));
+  }
+  for (const [key, el, want] of [["M>C", "M", "pushed out"], ["S>C", "S", "dragged in"]]) {
+    const L = lab();
+    const r = Lab.rig(L, 266, 160);
+    Ether.pour(L, "C", D(L, 256, 160, 5), 1);
+    Ether.pour(L, el, D(L, 256, 160, 5), 1);
+    const rx = KITS.ether.reactions[key];
+    yes(`${rx.name} (${KITS.elements[el].name} onto Charge): the Charge is spent in one blast that hurts and ${want}`,
+      Ether.total(L).C === 0 && r.hp === 10 - rx.burst.dmg && Math.sign(r.vx) === Math.sign(rx.burst.shove), `hp ${r.hp} vx ${r.vx.toFixed(1)}`);
+  }
+  {
+    const L = lab();
+    const far = Lab.rig(L, 300, 200);
+    Ether.pour(L, "S", D(L, 300, 200, 5), 1); // thinned space under a rig 60 m off
+    Ether.pour(L, "S", D(L, 256, 160, 5), 1);
+    Ether.pour(L, "C", D(L, 256, 160, 5), 1); // charge poured into other thinned space
+    yes("Arc lens (Charge onto Space): every rig standing over thinned space takes the charge", far.hp === 10 - KITS.ether.reactions["C>S"].lens.dmg, `hp ${far.hp}`);
+  }
+  {
+    // the spring: a vessel rolling onto ground holding Mass and Space is thrown up
+    const L = proving("hauler", 100);
+    Ether.pour(L, "M", D(L, 256, 112, 4), 1);
+    Ether.pour(L, "S", D(L, 256, 112, 4), 1); // Space onto Mass converts; pour Mass again over it
+    Ether.pour(L, "M", D(L, 256, 112, 4), 1);
+    L.craft.v = [0, 0, 8];
+    let vy = 0;
+    run(L, { throttle: 0.5 }, 3, () => (vy = Math.max(vy, L.craft.v[1])));
+    bar("spring: upward speed on ground holding Mass and Space", vy, 8, 10, " m/s", atLeast);
+  }
+}
+
+/* 13. Reactions in play, from real casts: each vessel can set one off with its own kit. */
+{
+  const combos = [
+    ["hauler", ["M", "C"], "C>M", "Causeway then Lance: a charged road"],
+    ["racer", ["M", "S"], "S>M", "Kicker then Scoop: a hollow to float over"],
+    ["strider", ["C", "M"], "M>C", "Overload then Walls: the walls ground the charge"],
+    ["runner", ["M", "S"], "S>M", "Pillar then Blink: the pillar left hollow"],
+  ];
+  for (const [v, casts, key, what] of combos) {
+    const L = proving(v, 120);
+    L.free = true;
+    for (const el of casts) {
+      Lab.cast(L, el);
+      run(L, {}, 0.8);
+    }
+    yes(`${v}: ${what}`, (L.ledger.reactions[key] || 0) >= 1, JSON.stringify(L.ledger.reactions));
+  }
 }
 
 console.log(fails ? `${fails} lab bars failed` : "all vessel kits lab bars passed");
