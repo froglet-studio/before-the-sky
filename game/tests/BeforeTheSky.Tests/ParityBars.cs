@@ -127,8 +127,27 @@ public class GameArchitectureBars
     [Fact]
     public void TheGameSimStandsAlone()
     {
-        string[] allowed = ["System.Runtime", "System.Private.CoreLib", "System.Collections", "System.Linq", "Koto.Sim", "Koto.Math"];
+        // the game's assembly also holds its module and play systems (game/scripts/Play), which use the runtime
+        string[] allowed = ["System.Runtime", "System.Private.CoreLib", "System.Collections", "System.Linq", "Koto.Sim", "Koto.Math", "Koto.Core", "Koto.Runtime", "System.Text.Json"];
         string[] bad = [.. typeof(Mission).Assembly.GetReferencedAssemblies().Select(static r => r.Name!).Where(n => !allowed.Contains(n))];
         Assert.True(bad.Length == 0, "BeforeTheSky.Game references " + string.Join(", ", bad));
+
+        // the sim itself (game/scripts/Sim) stays on the sim layer: no runtime, ECS or JSON
+        string sim = Path.Combine(Root(), "game", "scripts", "Sim");
+        string[] leaks = [.. Directory.GetFiles(sim, "*.cs").Where(static f => File.ReadAllLines(f).Any(static l => l.StartsWith("using Koto.Core", StringComparison.Ordinal) || l.StartsWith("using Koto.Runtime", StringComparison.Ordinal) || l.StartsWith("using System.Text.Json", StringComparison.Ordinal))).Select(Path.GetFileName)!];
+        Assert.True(leaks.Length == 0, "the sim uses the runtime in " + string.Join(", ", leaks));
+    }
+
+    private static string Root()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Koto.slnx")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("Koto.slnx not found");
     }
 }

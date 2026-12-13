@@ -4,7 +4,7 @@ Written 12 December 2026, when the game moved to its own project. Read this firs
 
 **Since 13 December 2026** the game's direction is in [`VISION.md`](VISION.md) (vessels from the Terminal with a four-ability kit, life on foot, contraptions on etherion physics, near-zero inventory, characters shared with Windrift) and what Froglet's own engine needs for it is in [`ENGINE.md`](ENGINE.md). Those two outrank this file where they differ.
 
-**Koto Engine** (Froglet's own engine for the game, C# on .NET 10) is being built in `engine/` and `game/`, starting with milestone M0 on 13 December 2026. Its rules and docs are in [`koto/`](koto/ARCHITECTURE.md). Since M1 the prototype's sim also runs in C# (`game/scripts/Sim`), bit-exact with the JS below, which is unchanged and writes the golden traces the port is checked against. Since M2 there is an editor, `KotoEditor.exe` (`engine/editor/KotoEditor`), with an MCP server Claude drives it through and a Claude panel.
+**Koto Engine** (Froglet's own engine for the game, C# on .NET 10) is being built in `engine/` and `game/`, starting with milestone M0 on 13 December 2026. Its rules and docs are in [`koto/`](koto/ARCHITECTURE.md). Since M1 the prototype's sim also runs in C# (`game/scripts/Sim`), bit-exact with the JS below, which is unchanged and writes the golden traces the port is checked against. Since M2 there is an editor, `KotoEditor.exe` (`engine/editor/KotoEditor`), with an MCP server Claude drives it through and a Claude panel. Since M5 it has play mode (Ctrl+P), script hot reload, and builds: `KotoEditor --build` makes one NativeAOT `Game.exe` plus `data.kpak` that run with no .NET installed.
 
 ## What it is
 

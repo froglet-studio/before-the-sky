@@ -1,8 +1,12 @@
 using System.Numerics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Koto.Commands;
 using Koto.Core;
 using Koto.Core.Scenes;
+using Koto.Editor.Build;
+using Koto.Editor.Play;
+using Koto.Editor.Scripts;
 using Koto.Editor.Tools;
 
 namespace Koto.Editor.Model;
@@ -66,6 +70,9 @@ public sealed class EditorSession : IDisposable
         Project = project;
         Assets = new AssetDatabase(project, Log);
         Scene = new SceneDocument(NewSceneDoc(), null, Assets);
+        Scripts = new ScriptHost(project.Doc["scripts"] is JsonNode sp ? project.Full((string)sp!) : null, Log);
+        Play = new PlaySession(this);
+        Builds = new BuildRunner(this);
         Tools = new ToolRegistry(this);
         EditorTools.RegisterAll(this);
         string? startup = project.StartupScene;
@@ -97,6 +104,21 @@ public sealed class EditorSession : IDisposable
 
     /// <summary>The commands, by tool name.</summary>
     public CommandRegistry Commands { get; } = new();
+
+    /// <summary>The game's scripts: compile, load, reload.</summary>
+    public ScriptHost Scripts { get; }
+
+    /// <summary>Play mode.</summary>
+    public PlaySession Play { get; }
+
+    /// <summary>Cooks and builds.</summary>
+    public BuildRunner Builds { get; }
+
+    /// <summary>
+    /// The transforms the scene view draws in place of the scene's own: the running copy's while playing, otherwise
+    /// the ones being dragged (<see cref="Preview"/>).
+    /// </summary>
+    public IReadOnlyDictionary<Guid, Transform> ViewTransforms => Play.Active ? Play.Transforms : Preview;
 
     /// <summary>Every tool: the commands, and the queries and actions that change no scene.</summary>
     public ToolRegistry Tools { get; }
@@ -205,6 +227,37 @@ public sealed class EditorSession : IDisposable
         return Tools.Call(name, d.RootElement.Clone(), author);
     }
 
+    /// <summary>
+    /// Compile the scripts now and, if playing, swap the new code in between ticks. A failed compile keeps the running
+    /// code. Reports the compile, whether it swapped, and how many script load contexts are alive.
+    /// </summary>
+    public JsonObject ReloadScripts()
+    {
+        ScriptBuild b = Scripts.Compile();
+        JsonObject o = EditorTools.ScriptJson(b);
+        bool swapped = false;
+        if (b.Ok && Play.Active)
+        {
+            ScriptLoad load = Scripts.Load();
+            try
+            {
+                Play.Swap(load);
+                swapped = true;
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                load.Dispose();
+                Log.Error("scripts", $"the new scripts did not start; play stays on the old ones: {e.Message}");
+                o["error"] = e.Message;
+            }
+        }
+
+        o["generation"] = Scripts.Generation;
+        o["swapped"] = swapped;
+        o["liveContexts"] = Scripts.LiveContexts();
+        return o;
+    }
+
     /// <summary>Called after files change under the project: rescan assets, reread settings.</summary>
     /// <param name="paths">The project-relative paths.</param>
     public void AfterFilesChanged(IEnumerable<string> paths)
@@ -283,6 +336,20 @@ public sealed class EditorSession : IDisposable
         }
 
         FixSelection();
+
+        AfterScriptsSaved();
+    }
+
+    /// <summary>
+    /// After a script is saved: recompile now, so errors show at once; while playing, the new code swaps in between
+    /// ticks. Does nothing when no script changed.
+    /// </summary>
+    public void AfterScriptsSaved()
+    {
+        if (Scripts.Stale)
+        {
+            _ = ReloadScripts();
+        }
     }
 
     private void Opened(string what)

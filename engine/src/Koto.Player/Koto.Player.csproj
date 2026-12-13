@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Game.exe's host, as a library: a build generates a two-line Program that calls PlayerHost.Run with the game's
+    module, references this and the game's scripts, and publishes the lot with NativeAOT. It must stay AOT-safe.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Player</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Runtime\Koto.Runtime.csproj" />
+    <ProjectReference Include="..\Koto.Platform\Koto.Platform.csproj" />
+  </ItemGroup>
+</Project>

@@ -21,6 +21,9 @@ public static class Theme
     /// <summary>Errors.</summary>
     public static readonly Vector4 Error = new(0.95f, 0.38f, 0.36f, 1f);
 
+    /// <summary>Play mode: the Stop button and the running game's state.</summary>
+    public static readonly Vector4 Accent = new(0.40f, 0.85f, 0.55f, 1f);
+
     /// <summary>Set ImGui's colours and spacing.</summary>
     public static void Apply()
     {
