@@ -1,0 +1,20 @@
+# Koto Engine: build, bars and style on every push and pull request.
+# The JS prototype's own checks (npm run check) are not run here yet; they take ~6 minutes with a browser.
+name: koto
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { lfs: true, submodules: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - run: dotnet build Koto.slnx -c Release
+      - run: dotnet test --solution Koto.slnx -c Release --no-build
+      - run: dotnet format Koto.slnx --verify-no-changes

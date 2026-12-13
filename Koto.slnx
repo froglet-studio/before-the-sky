@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/engine/" />
+  <Folder Name="/engine/src/">
+    <Project Path="engine/src/Koto.Commands/Koto.Commands.csproj" />
+    <Project Path="engine/src/Koto.Math/Koto.Math.csproj" />
+    <Project Path="engine/src/Koto.Sim/Koto.Sim.csproj" />
+  </Folder>
+  <Folder Name="/engine/tests/">
+    <Project Path="engine/tests/Koto.Commands.Tests/Koto.Commands.Tests.csproj" />
+    <Project Path="engine/tests/Koto.Formats.Tests/Koto.Formats.Tests.csproj" />
+    <Project Path="engine/tests/Koto.Sim.Tests/Koto.Sim.Tests.csproj" />
+  </Folder>
+  <Folder Name="/game/" />
+  <Folder Name="/game/scripts/">
+    <Project Path="game/scripts/Game.csproj" />
+  </Folder>
+</Solution>

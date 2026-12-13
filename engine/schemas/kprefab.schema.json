@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kprefab.schema.json",
+  "title": "Koto prefab (.kprefab)",
+  "type": "object",
+  "required": ["format", "id", "root", "entities"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.prefab/0" },
+    "id": { "$ref": "common.schema.json#/$defs/guid" },
+    "variantOf": { "$ref": "common.schema.json#/$defs/assetRef", "description": "Base prefab when this prefab is a variant; then entities hold only what the variant adds." },
+    "baseOverrides": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/override" }, "description": "For a variant: values it changes on the base." },
+    "root": { "$ref": "common.schema.json#/$defs/guid", "description": "The root entity of the tree." },
+    "entities": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entity" } },
+    "prefabInstances": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/prefabInstance" }, "description": "Nested prefabs." }
+  },
+  "additionalProperties": false
+}

@@ -2,3 +2,13 @@ node_modules/
 .DS_Store
 out/
 dist/
+
+# Koto (C#)
+bin/
+obj/
+native/
+TestResults/
+*.user
+.vs/
+game/Library/
+game/Builds/

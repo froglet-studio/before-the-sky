@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Before the Sky's game code, on Koto. MIT like the rest of this repo: no canon names here (see CLAUDE.md). -->
+  <PropertyGroup>
+    <RootNamespace>BeforeTheSky</RootNamespace>
+    <AssemblyName>BeforeTheSky.Game</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\engine\src\Koto.Sim\Koto.Sim.csproj" />
+  </ItemGroup>
+</Project>

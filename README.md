@@ -17,6 +17,17 @@ node tools/shot-auto.js out 2     watch the autopilot play in the real page (#au
 `docs/HANDOFF.md` is the place to start (state, checks, next ideas). `docs/VISION.md` is where the game is going and `docs/ENGINE.md` what Froglet's own engine needs for it. `docs/DESIGN.md` has the pillars, the bars and what was tried and dropped. `assets/README.md` says where every
 picture and sound comes from.
 
+### Koto Engine
+
+Froglet's own engine for the game is being built in `engine/` and `game/` (C# 14, .NET 10 SDK). Its rules and docs
+are in `docs/koto/`.
+
+```
+dotnet build           the solution, Koto.slnx
+dotnet test            the engine's bars
+dotnet format --verify-no-changes     style check, as CI runs it
+```
+
 ## Map
 
 ```

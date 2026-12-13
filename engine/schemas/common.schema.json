@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/common.schema.json",
+  "title": "Koto shared definitions",
+  "$defs": {
+    "guid": {
+      "description": "A lower-case GUID (8-4-4-4-12 hex). Every entity, asset and prefab is named by one; public files refer to canon by GUID or path, never by name.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "assetRef": {
+      "description": "An asset by GUID, with an optional path kept only as a hint for people.",
+      "type": "object",
+      "required": ["guid"],
+      "properties": { "guid": { "$ref": "#/$defs/guid" }, "path": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "quat": {
+      "description": "Rotation as [x, y, z, w].",
+      "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4
+    },
+    "transform": {
+      "type": "object",
+      "properties": {
+        "position": { "$ref": "#/$defs/vec3" },
+        "rotation": { "$ref": "#/$defs/quat" },
+        "scale": { "$ref": "#/$defs/vec3" }
+      },
+      "additionalProperties": false
+    },
+    "componentName": {
+      "description": "A component type name, PascalCase, optionally namespaced with dots.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*(\\.[A-Z][A-Za-z0-9]*)*$"
+    },
+    "components": {
+      "description": "Components by type name. Each component's own fields are checked by its C# type, not here.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/componentName" },
+      "properties": { "Transform": { "$ref": "#/$defs/transform" } },
+      "additionalProperties": { "type": "object" }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/guid" },
+        "name": { "type": "string", "minLength": 1 },
+        "parent": { "anyOf": [{ "$ref": "#/$defs/guid" }, { "type": "null" }] },
+        "active": { "type": "boolean", "default": true },
+        "components": { "$ref": "#/$defs/components" }
+      },
+      "additionalProperties": false
+    },
+    "override": {
+      "description": "One changed value on an entity inside a prefab instance.",
+      "type": "object",
+      "required": ["entity", "component", "path", "value"],
+      "properties": {
+        "entity": { "$ref": "#/$defs/guid", "description": "The entity's id inside the prefab." },
+        "component": { "$ref": "#/$defs/componentName" },
+        "path": { "type": "string", "description": "Field path inside the component, dot separated, e.g. position or wheels.0.grip." },
+        "value": {}
+      },
+      "additionalProperties": false
+    },
+    "prefabInstance": {
+      "type": "object",
+      "required": ["id", "prefab"],
+      "properties": {
+        "id": { "$ref": "#/$defs/guid" },
+        "name": { "type": "string" },
+        "prefab": { "$ref": "#/$defs/assetRef" },
+        "parent": { "anyOf": [{ "$ref": "#/$defs/guid" }, { "type": "null" }] },
+        "transform": { "$ref": "#/$defs/transform" },
+        "overrides": { "type": "array", "items": { "$ref": "#/$defs/override" } },
+        "removedEntities": { "type": "array", "items": { "$ref": "#/$defs/guid" } },
+        "addedEntities": { "type": "array", "items": { "$ref": "#/$defs/entity" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

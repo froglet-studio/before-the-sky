@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The deterministic simulation. Rule 1: it never references a window, GPU, editor or I/O project. -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Sim</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Math\Koto.Math.csproj" />
+  </ItemGroup>
+</Project>

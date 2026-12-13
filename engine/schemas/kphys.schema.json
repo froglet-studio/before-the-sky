@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kphys.schema.json",
+  "title": "Koto physics material (.kphys)",
+  "description": "SI units throughout.",
+  "type": "object",
+  "required": ["format", "id", "density"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.physmat/0" },
+    "id": { "$ref": "common.schema.json#/$defs/guid" },
+    "density": { "type": "number", "exclusiveMinimum": 0, "description": "kg/m³" },
+    "stiffness": { "type": "number", "minimum": 0, "description": "Young's modulus, Pa" },
+    "yield": { "type": "number", "minimum": 0, "description": "Stress where it starts to deform for good, Pa" },
+    "break": { "type": "number", "minimum": 0, "description": "Stress where it breaks, Pa" },
+    "friction": {
+      "type": "object",
+      "properties": { "static": { "type": "number", "minimum": 0 }, "dynamic": { "type": "number", "minimum": 0 } },
+      "additionalProperties": false
+    },
+    "restitution": { "type": "number", "minimum": 0, "maximum": 1 },
+    "viscosity": { "type": "number", "minimum": 0, "description": "For liquids, Pa·s" },
+    "fieldResponse": { "type": "number", "description": "How strongly the material answers the game's energy-field layer; 0 is none. The layer's in-world name stays in canon." }
+  },
+  "additionalProperties": false
+}

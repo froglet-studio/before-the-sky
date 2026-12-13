@@ -1,0 +1,25 @@
+{
+  "$schema": "../../engine/schemas/kprefab.schema.json",
+  "format": "koto.prefab/0",
+  "id": "4f7c5204-b98b-430a-8d26-ac9196db4797",
+  "root": "41aa53d5-d554-4079-839d-b16519be571a",
+  "entities": [
+    {
+      "id": "41aa53d5-d554-4079-839d-b16519be571a",
+      "name": "Crate",
+      "parent": null,
+      "components": {
+        "Transform": { "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
+        "RigidBody": { "mass": 20 }
+      }
+    },
+    {
+      "id": "e2246e54-1933-4dd2-9e40-47a330d34269",
+      "name": "Lid",
+      "parent": "41aa53d5-d554-4079-839d-b16519be571a",
+      "components": {
+        "Transform": { "position": [0, 0.5, 0] }
+      }
+    }
+  ]
+}
