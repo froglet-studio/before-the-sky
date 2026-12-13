@@ -39,6 +39,12 @@ public sealed unsafe partial class EditorUi
     {
         bool open = Open[SceneWindow];
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(4, 4));
+        if (sceneToFront > 0)
+        {
+            sceneToFront--;
+            ImGui.SetNextWindowFocus();
+        }
+
         if (ImGui.Begin(SceneWindow, ref open))
         {
             Toolbar();

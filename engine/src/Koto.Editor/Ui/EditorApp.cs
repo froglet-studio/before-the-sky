@@ -14,6 +14,7 @@ public sealed class EditorApp : IDisposable
 {
     private readonly EditorSession ed;
     private SceneRenderer? scene;
+    private readonly Play.GameScreen? game;
 
     /// <summary>Put the editor's UI together.</summary>
     /// <param name="editor">The editor.</param>
@@ -26,6 +27,9 @@ public sealed class EditorApp : IDisposable
         Ui = new EditorUi(editor, claude);
         if (renderer is not null)
         {
+            game = new Play.GameScreen(editor, renderer);
+            ed.GameScreenshot = game.Screenshot;
+            Ui.GameFrame = game.Draw;
             ed.Screenshot = Screenshot;
             ed.RenderFrame = (s, options, w, h) =>
             {
@@ -72,6 +76,7 @@ public sealed class EditorApp : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        game?.Dispose();
         scene?.Dispose();
         Host.Dispose();
     }

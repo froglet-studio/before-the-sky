@@ -5,6 +5,7 @@ using Koto.Core.Scenes;
 using Koto.Editor.Model;
 using Koto.Editor.Scripts;
 using Koto.Runtime;
+using Koto.Runtime.Input;
 using Koto.Sim;
 
 namespace Koto.Editor.Play;
@@ -29,10 +30,26 @@ public sealed class PlaySession
     private SimClock clock = new();
     private ScriptLoad? load;
     private Dictionary<Guid, Entity> ids = [];
+    private InputSampler sampler = new(new InputMap());
 
     /// <summary>Play mode for an editor.</summary>
     /// <param name="editor">The editor.</param>
     public PlaySession(EditorSession editor) => ed = editor;
+
+    /// <summary>
+    /// The devices as the game sees them: the Game panel holds keys here while it has focus, <c>play.input</c> sets
+    /// them by hand (Claude, bars), and <see cref="PollDevices"/> adds a pad each frame.
+    /// </summary>
+    public RawInput Raw { get; } = new();
+
+    /// <summary>Reads devices the editor library cannot see (the pad, through the window host), once a frame.</summary>
+    public Action<RawInput>? PollDevices { get; set; }
+
+    /// <summary>The input the last tick ran with (the view's look stick reads it).</summary>
+    public InputState LastInput { get; private set; } = InputState.None;
+
+    /// <summary>The project's input map, as play started with it.</summary>
+    public InputMap Map => sampler.Map;
 
     /// <summary>Whether play mode is on.</summary>
     public bool Active => Runtime is not null;
@@ -95,6 +112,8 @@ public sealed class PlaySession
         }
 
         clock = new SimClock();
+        sampler = new InputSampler(InputMap.From(ed.Project.Doc["input"] as JsonObject));
+        LastInput = InputState.None;
         keeps.Clear();
         Error = null;
         Paused = paused;
@@ -111,6 +130,8 @@ public sealed class PlaySession
         {
             return;
         }
+
+        PollDevices?.Invoke(Raw);
 
         int n = clock.Advance(seconds);
         if (n > 0)
@@ -129,6 +150,9 @@ public sealed class PlaySession
         {
             for (int i = 0; i < ticks; i++)
             {
+                // each tick reads the held devices (a step by hand too); a press is seen by one tick only
+                sampler.Frame(Raw);
+                rt.Input = LastInput = sampler.Tick();
                 rt.Step();
             }
 

@@ -40,6 +40,29 @@ public class PlayBars
     }
 
     [Fact]
+    public void PlayInputDrivesTheOverlandCraftLikeAPlayer()
+    {
+        using EditorSession ed = EditorSession.Open(Path.Combine(TestProject.Root, "game"));
+        ed.OpenScene("scenes/overland.kscene");
+        string game = ed.Scene.Roots.First(id => ed.Scene.NameOf(id) == "Game").ToString();
+        J(ed.Run("play.start", """{"paused":true}"""));
+        ed.Run("play.step", """{"ticks":2}""");
+        JsonArray from = Craft(ed, game);
+        JsonObject held = J(ed.Run("play.input", """{"keys":["w"],"pad":{"ls_x":0.2}}"""));
+        Assert.Equal(1, (float)held["actions"]!["drive"]!);
+        Assert.Equal(0.2f, (float)held["actions"]!["steer"]!, 3);
+        ed.Run("play.step", """{"ticks":600}""");
+        JsonArray to = Craft(ed, game);
+        double dx = (double)to[0]! - (double)from[0]!, dz = (double)to[2]! - (double)from[2]!;
+        Assert.True(System.Math.Sqrt((dx * dx) + (dz * dz)) > 20, "five seconds of W moves the craft");
+        ed.Run("play.input", """{"keys":[]}""");
+        ed.Run("play.stop");
+    }
+
+    private JsonArray Craft(EditorSession ed, string id) =>
+        J(ed.Run("play.get", $$"""{"id":"{{id}}"}"""))["components"]!["Overland"]!["run"]!["craft"]!.AsArray();
+
+    [Fact]
     public void PlayRunsTheGameOnACopyAndTheSceneStaysPut()
     {
         using var s = new Scripted();

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "8a1d4c52-6e3b-4f19-9b70-3c5e2d81a601",
+  "settings": {
+    "seed": 7
+  },
+  "entities": [
+    {
+      "id": "8a1d4c52-6e3b-4f19-9b70-3c5e2d81a602",
+      "name": "Game",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Overland": {
+          "seed": 7,
+          "tier": 1,
+          "pilot": "charge",
+          "vehicle": "buggy"
+        }
+      }
+    }
+  ]
+}

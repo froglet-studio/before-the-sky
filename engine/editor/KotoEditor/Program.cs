@@ -239,6 +239,9 @@ public static class Program
         ed.Watch();
         win.Resized += (w, h) => surface.Resize(w, h);
         win.Input += e => Feed(app.Host, e);
+
+        // play mode reads the first XInput pad each frame
+        ed.Play.PollDevices = Koto.Player.Devices.PollPad;
         var clock = Stopwatch.StartNew();
         double last = 0;
         bool asked = false;

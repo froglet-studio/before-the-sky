@@ -19,7 +19,7 @@ public sealed unsafe partial class EditorUi
 {
     /// <summary>The window titles, which are also the dock ids.</summary>
     public const string HierarchyWindow = "Hierarchy", InspectorWindow = "Inspector", SceneWindow = "Scene", ProjectWindow = "Project",
-        ConsoleWindow = "Console", HistoryWindow = "History", ClaudeWindow = "Claude", PlayWindow = "Play";
+        ConsoleWindow = "Console", HistoryWindow = "History", ClaudeWindow = "Claude", PlayWindow = "Play", GameWindow = "Game";
 
     private readonly EditorSession ed;
     private bool layoutBuilt;
@@ -65,7 +65,11 @@ public sealed unsafe partial class EditorUi
         [HistoryWindow] = true,
         [ClaudeWindow] = true,
         [PlayWindow] = true,
+        [GameWindow] = true,
     };
+
+    /// <summary>Draws the running game into a texture for the Game panel: width, height, seconds; null when there is nothing to show.</summary>
+    public Func<int, int, double, ulong?>? GameFrame { get; set; }
 
     /// <summary>Set when the person asks to quit (File, Exit).</summary>
     public bool QuitRequested { get; set; }
@@ -114,6 +118,11 @@ public sealed unsafe partial class EditorUi
         if (Open[PlayWindow])
         {
             PlayPanel();
+        }
+
+        if (Open[GameWindow])
+        {
+            GamePanel(dt);
         }
 
         if (Claude is not null && Open[ClaudeWindow])
@@ -367,6 +376,7 @@ public sealed unsafe partial class EditorUi
             ImGuiP.DockBuilderSplitNode(right, ImGuiDir.Down, 0.45f, &rightBottom, &rightTop);
             ImGuiP.DockBuilderDockWindow(HierarchyWindow, left);
             ImGuiP.DockBuilderDockWindow(SceneWindow, top);
+            ImGuiP.DockBuilderDockWindow(GameWindow, top);
             ImGuiP.DockBuilderDockWindow(ProjectWindow, bottom);
             ImGuiP.DockBuilderDockWindow(ConsoleWindow, bottom);
             ImGuiP.DockBuilderDockWindow(HistoryWindow, bottom);
@@ -374,6 +384,7 @@ public sealed unsafe partial class EditorUi
             ImGuiP.DockBuilderDockWindow(InspectorWindow, rightTop);
             ImGuiP.DockBuilderDockWindow(ClaudeWindow, rightBottom);
             ImGuiP.DockBuilderFinish(id);
+            sceneToFront = 2; // the Game tab shares the scene's node; the scene starts in front
         }
 
         ImGui.DockSpaceOverViewport(id, vp);
@@ -383,6 +394,12 @@ public sealed unsafe partial class EditorUi
     {
         ImGuiIOPtr io = ImGui.GetIO();
         if (io.WantTextInput)
+        {
+            return;
+        }
+
+        // while the game has the keyboard, only Ctrl+P (stop) is the editor's
+        if (GameHasKeys && !(io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.P)))
         {
             return;
         }

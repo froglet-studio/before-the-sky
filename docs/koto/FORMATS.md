@@ -18,6 +18,10 @@ the GUID is the truth, the path is a hint for people. Public files refer to cano
 | `.kphys` | `kphys.schema.json` | Physics material, SI units: density, stiffness, yield, break, friction, restitution, viscosity, field response |
 | — | `common.schema.json` | Shared: guid, asset reference, vec3, quat, transform, entity, components, override, prefab instance |
 
+The project's `input` map names actions and lists bindings for each: `key/<name>` (`key/w`, `key/space`,
+`key/left_shift`), `pad/<control>` (`pad/rt`, `pad/ls_x`, `pad/a`, `pad/dpad_up`) or `mouse/<button>`. A leading `-`
+negates a binding (`-key/a` gives -1 for an axis); the strongest binding wins. An action is down at 0.5 or more.
+
 Entities hold components by type name (`Transform`, `RigidBody`...). The schema checks the shape and the `Transform`;
 each component's own fields are checked by its C# type when it exists (M1 onwards).
 

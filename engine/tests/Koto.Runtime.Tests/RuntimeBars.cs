@@ -113,7 +113,9 @@ public class RuntimeBars
         string[] banned = ["Koto.Editor", "Koto.Gpu", "Koto.Commands", "Hexa.NET.ImGui", "ModelContextProtocol", "Microsoft.AspNetCore", "Microsoft.CodeAnalysis", "System.Net.Http", "System.Net.Sockets"];
         foreach (Assembly asm in (Assembly[])[typeof(GameRuntime).Assembly, typeof(Koto.Player.PlayerHost).Assembly])
         {
-            string[] bad = [.. asm.GetReferencedAssemblies().Select(static r => r.Name!).Where(n => banned.Any(b => n.StartsWith(b, StringComparison.Ordinal)))];
+            // the player is the game's window: it draws through Koto.Gpu (its surface) and Koto.Present, never the editor
+            bool player = asm == typeof(Koto.Player.PlayerHost).Assembly;
+            string[] bad = [.. asm.GetReferencedAssemblies().Select(static r => r.Name!).Where(n => banned.Any(b => n.StartsWith(b, StringComparison.Ordinal)) && !(player && n == "Koto.Gpu"))];
             Assert.True(bad.Length == 0, $"{asm.GetName().Name} references {string.Join(", ", bad)}");
         }
     }

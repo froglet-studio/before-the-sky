@@ -48,6 +48,12 @@ public sealed class GameRuntime
     /// <summary>The systems, in the order they run.</summary>
     public IReadOnlyList<string> Systems => [.. registry.Systems.Select(static s => s.Name)];
 
+    /// <summary>The input the next tick sees; hosts set it before each <see cref="Step"/>.</summary>
+    public Input.InputState Input { get; set; } = Koto.Runtime.Input.InputState.None;
+
+    /// <summary>The module's view, or null.</summary>
+    public View.IGameView? View => registry.GameView;
+
     /// <summary>The component types the module registered.</summary>
     public IReadOnlyList<ComponentBinding> Bindings => registry.Components;
 
@@ -59,7 +65,7 @@ public sealed class GameRuntime
             throw new InvalidOperationException("the runtime has no module (it was detached)");
         }
 
-        var ctx = new TickContext(Tick, Random);
+        var ctx = new TickContext(Tick, Random, Input);
         foreach ((string _, ISystem s) in registry.Systems)
         {
             s.Tick(World, in ctx);

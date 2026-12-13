@@ -12,6 +12,7 @@
     <Project Path="engine/src/Koto.Player/Koto.Player.csproj" />
     <Project Path="engine/src/Koto.Runtime/Koto.Runtime.csproj" />
     <Project Path="engine/src/Koto.Render/Koto.Render.csproj" />
+    <Project Path="engine/src/Koto.Present/Koto.Present.csproj" />
     <Project Path="engine/src/Koto.Sim/Koto.Sim.csproj" />
     <Project Path="engine/src/Koto.World/Koto.World.csproj" />
     <Project Path="engine/src/Koto.Ultra/Koto.Ultra.csproj" />

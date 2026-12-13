@@ -168,6 +168,26 @@ public sealed unsafe class SceneRenderer : IDisposable
         return GpuKit.ReadImage(gpu, target.Texture, width, height);
     }
 
+    /// <summary>Draw a scene into a view the caller owns (a window's swap-chain image, a panel's texture).</summary>
+    /// <param name="scene">What to draw.</param>
+    /// <param name="targetView">The target's view.</param>
+    /// <param name="targetFormat">The target's format (wgpu's number).</param>
+    /// <param name="width">Pixels.</param>
+    /// <param name="height">Pixels.</param>
+    /// <returns>What the frame did and cost.</returns>
+    public FrameStats RenderTo(RenderScene scene, nint targetView, uint targetFormat, int width, int height) => Render(scene, targetView, targetFormat, width, height);
+
+    /// <summary>Free a mesh's GPU buffers (a mesh that will not be drawn again).</summary>
+    /// <param name="mesh">The mesh.</param>
+    public void Forget(MeshData mesh)
+    {
+        if (meshes.Remove(mesh, out var b))
+        {
+            b.Vb.Dispose();
+            b.Ib.Dispose();
+        }
+    }
+
     /// <summary>Draw a scene into a view the caller owns (a window's image).</summary>
     internal FrameStats Render(RenderScene scene, nint targetView, uint targetFormat, int width, int height)
     {

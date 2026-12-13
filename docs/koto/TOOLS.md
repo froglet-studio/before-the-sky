@@ -100,6 +100,8 @@ While playing, scene commands, `undo.*`, `scene.new` and `scene.open` are refuse
 | `play.state` | query | Playing or not, tick, state hash, systems, component types, scripts generation, the error that paused it |
 | `play.get` | query | One entity's components in the running copy |
 | `play.set` | action | Poke a component (a field or the whole of it) in the running copy only |
+| `play.input` | action | Hold keys (`["w","g"]`) and set pad controls (`{"rt":1,"ls_x":-0.5}`) for the next ticks, as a player would; replaces what was held; reports the actions they map to through the project's `input` map |
+| `play.screen` | query | Draw the running game's view (3D frame and HUD) at `width`x`height` and return it as a PNG |
 | `play.keep` | action | Keep a component's running value: written to the scene on Stop as an undoable `entity.set` by whoever kept it |
 | `scripts.reload` | action | Compile the scripts with Roslyn; while playing, swap the code in between ticks. A failed compile keeps the running code |
 | `scripts.status` | query | The last compile's errors and warnings, the generation, and how many script load contexts are alive |

@@ -61,6 +61,46 @@ public static partial class EditorTools
                 ed.Play.Set(id, a.Str("component"), a.OptStr("field"), a.Node("value"));
                 return new ToolOutput(ed.Play.Runtime!.Component(ed.Play.EntityOf(id), a.Str("component")));
             });
+        t.Add("play.input", "Hold keys and pad controls for the running game, as a player would (they stay held until changed): keys by name (w, space, left_shift, 1), pad controls by name and value (rt 1, ls_x -0.6). A press counts once, on the next tick after it goes down; release everything with an empty call.",
+            S.Obj([], ("keys", S.Any("Keys to hold, like [\"w\", \"d\"]; everything else is let go")), ("pad", S.AnyObj("Pad controls to set, like {\"rt\": 1, \"ls_x\": -0.5}; everything else is let go"))), ToolKind.Action, a =>
+            {
+                Need(ed);
+                ed.Play.Raw.Clear();
+                if (a.Node("keys") is JsonArray keys)
+                {
+                    foreach (JsonNode? k in keys)
+                    {
+                        ed.Play.Raw.Key(((string?)k ?? "").ToLowerInvariant(), true);
+                    }
+                }
+
+                if (a.Node("pad") is JsonObject pad)
+                {
+                    foreach ((string k, JsonNode? v) in pad)
+                    {
+                        ed.Play.Raw.SetPad(k, v is null ? 0 : (float)v.GetValue<double>());
+                    }
+                }
+
+                var values = new JsonObject();
+                foreach ((string action, float v) in ed.Play.Map.Evaluate(ed.Play.Raw))
+                {
+                    if (v != 0)
+                    {
+                        values[action] = v;
+                    }
+                }
+
+                return new ToolOutput(new JsonObject { ["held"] = new JsonArray([.. ed.Play.Raw.Keys.Order(StringComparer.Ordinal).Select(static k => (JsonNode)k)]), ["actions"] = values });
+            });
+        t.Add("play.screen", "What the player sees now: the game's view (camera, world and HUD) drawn by the renderer, as a PNG. Needs a GPU and a module with a view.",
+            S.Obj([], ("width", S.Int("Pixels (default 1280)")), ("height", S.Int("Pixels (default 720)"))), ToolKind.Query, a =>
+            {
+                Need(ed);
+                Func<int, int, byte[]> shot = ed.GameScreenshot ?? throw new ToolException("no GPU is open in this editor, so it cannot draw the game");
+                byte[] png = shot(System.Math.Clamp(a.Int("width", 1280), 64, 4096), System.Math.Clamp(a.Int("height", 720), 64, 4096));
+                return new ToolOutput(new JsonObject { ["bytes"] = png.Length, ["tick"] = ed.Play.Runtime!.Tick }, png);
+            });
         t.Add("play.keep", "Keep a component's value from the running copy: when play stops it is written to the scene as an ordinary, undoable entity.set.",
             S.Obj(["id", "component"], ("id", S.Id("The entity")), ("component", S.Str("Component name, like Transform"))), ToolKind.Action, (a, author) =>
             {

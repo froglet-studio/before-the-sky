@@ -42,7 +42,8 @@ public interface ISystem
 /// <summary>What a system knows about the tick it runs in.</summary>
 /// <param name="Number">The tick's number, from 0.</param>
 /// <param name="Random">The seeded random streams, split by purpose.</param>
-public readonly record struct TickContext(long Number, RandomStreams Random)
+/// <param name="Input">The players' input for this tick, by action (empty on a server or in a bar that gives none).</param>
+public readonly record struct TickContext(long Number, RandomStreams Random, Input.InputState Input)
 {
     /// <summary>One tick, in seconds (1/120).</summary>
     public double Dt => Koto.Sim.SimLayer.Dt;
@@ -60,12 +61,16 @@ public sealed class GameRegistry
 {
     private readonly List<(string Name, ISystem System)> systems = [];
     private readonly List<ComponentBinding> components = [];
+    private View.IGameView? view;
 
     /// <summary>The systems, in the order they run.</summary>
     public IReadOnlyList<(string Name, ISystem System)> Systems => systems;
 
     /// <summary>The component types.</summary>
     public IReadOnlyList<ComponentBinding> Components => components;
+
+    /// <summary>The game's view, or null when it draws nothing of its own (the scene's meshes are drawn as they are).</summary>
+    public View.IGameView? GameView => view;
 
     /// <summary>Add a system; systems run in the order they are added.</summary>
     /// <param name="name">Its name, for logs and the profiler.</param>
@@ -78,6 +83,18 @@ public sealed class GameRegistry
         }
 
         systems.Add((name, system));
+    }
+
+    /// <summary>Set the game's view: what windowed hosts draw each frame. One per module.</summary>
+    /// <param name="gameView">The view.</param>
+    public void View(View.IGameView gameView)
+    {
+        if (view is not null)
+        {
+            throw new InvalidOperationException("the module already set a view");
+        }
+
+        view = gameView;
     }
 
     /// <summary>Add a component type, by the name scenes use for it, with how to read and write its JSON.</summary>

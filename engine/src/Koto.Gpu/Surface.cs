@@ -64,7 +64,9 @@ public sealed unsafe class Surface : IDisposable
     /// <param name="hwnd">The window handle.</param>
     /// <param name="width">Client width, pixels.</param>
     /// <param name="height">Client height, pixels.</param>
-    public static Surface ForWin32(nint hinstance, nint hwnd, int width, int height)
+    /// <param name="displayEncoded">Prefer a plain (not sRGB) format, for a renderer that writes display-encoded
+    /// colour itself (the game's tonemap does).</param>
+    public static Surface ForWin32(nint hinstance, nint hwnd, int width, int height, bool displayEncoded = false)
     {
         if (!GpuDevice.LibraryPresent)
         {
@@ -81,6 +83,15 @@ public sealed unsafe class Surface : IDisposable
         if (SurfaceGetCapabilities(surface, gpu.Adapter, &caps) == 1 && caps.FormatCount > 0)
         {
             format = caps.Formats[0];
+            for (nuint i = 0; displayEncoded && i < caps.FormatCount; i++)
+            {
+                if (caps.Formats[i] is TextureFormatBgra8Unorm or TextureFormatRgba8Unorm)
+                {
+                    format = caps.Formats[i];
+                    break;
+                }
+            }
+
             SurfaceCapabilitiesFreeMembers(caps);
         }
 
@@ -105,6 +116,32 @@ public sealed unsafe class Surface : IDisposable
             PresentMode = PresentModeFifo,
         };
         SurfaceConfigure(surface, &cfg);
+    }
+
+    /// <summary>Draw one frame with a caller's renderer and present it.</summary>
+    /// <param name="draw">Draws into the swap chain's image: its view, format, width and height.</param>
+    /// <returns>False when the swap chain had to be remade (the frame is skipped).</returns>
+    public bool Present(Action<nint, uint, int, int> draw)
+    {
+        SurfaceTexture st = default;
+        SurfaceGetCurrentTexture(surface, &st);
+        if (st.Status is not (SurfaceTextureSuccessOptimal or SurfaceTextureSuccessSuboptimal))
+        {
+            if (st.Texture != 0)
+            {
+                TextureRelease(st.Texture);
+            }
+
+            Resize(width, height);
+            return false;
+        }
+
+        nint view = TextureCreateView(st.Texture, null);
+        draw(view, format, width, height);
+        SurfacePresent(surface);
+        TextureViewRelease(view);
+        TextureRelease(st.Texture);
+        return true;
     }
 
     /// <summary>Draw one frame and present it.</summary>

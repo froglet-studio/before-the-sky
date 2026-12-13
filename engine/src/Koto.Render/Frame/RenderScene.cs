@@ -136,6 +136,36 @@ public sealed record EnvironmentSettings
         Bloom = 0.08f,
     };
 
+    /// <summary>Between two moods (a day passing): every setting eased from one to the other.</summary>
+    /// <param name="a">At 0.</param>
+    /// <param name="b">At 1.</param>
+    /// <param name="t">0 to 1.</param>
+    public static EnvironmentSettings Lerp(EnvironmentSettings a, EnvironmentSettings b, float t)
+    {
+        t = System.Math.Clamp(t, 0, 1);
+        static float F(float x, float y, float k) => x + ((y - x) * k);
+        Vector3 sun = Vector3.Lerp(a.SunDirection, b.SunDirection, t);
+        return new EnvironmentSettings
+        {
+            SunDirection = sun.LengthSquared() > 1e-6f ? Vector3.Normalize(sun) : b.SunDirection,
+            SunColor = Vector3.Lerp(a.SunColor, b.SunColor, t),
+            Zenith = Vector3.Lerp(a.Zenith, b.Zenith, t),
+            Horizon = Vector3.Lerp(a.Horizon, b.Horizon, t),
+            Ground = Vector3.Lerp(a.Ground, b.Ground, t),
+            SunGlow = F(a.SunGlow, b.SunGlow, t),
+            FogColor = Vector3.Lerp(a.FogColor, b.FogColor, t),
+            FogDensity = F(a.FogDensity, b.FogDensity, t),
+            FogHeightFalloff = F(a.FogHeightFalloff, b.FogHeightFalloff, t),
+            Ambient = F(a.Ambient, b.Ambient, t),
+            Exposure = F(a.Exposure, b.Exposure, t),
+            Bloom = F(a.Bloom, b.Bloom, t),
+        };
+    }
+
+    /// <summary>The sky over a day: noon at 0, dusk at 0.55, night from 1.</summary>
+    /// <param name="day">0 to 1.</param>
+    public static EnvironmentSettings Day(float day) => day < 0.55f ? Lerp(Noon, Dusk, day / 0.55f) : Lerp(Dusk, Night, (day - 0.55f) / 0.45f);
+
     /// <summary>A mood by name: noon, dusk, storm or night.</summary>
     /// <param name="name">The name.</param>
     public static EnvironmentSettings? Preset(string name) => name.ToLowerInvariant() switch

@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Koto.Editor\Koto.Editor.csproj" />
     <ProjectReference Include="..\..\src\Koto.Platform\Koto.Platform.csproj" />
+    <ProjectReference Include="..\..\src\Koto.Player\Koto.Player.csproj" />
   </ItemGroup>
 </Project>
