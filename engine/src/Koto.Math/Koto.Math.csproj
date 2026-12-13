@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Deterministic maths for the sim (M1): own trig, vectors, quaternions, no fused multiply-add. -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Math</RootNamespace>
+  </PropertyGroup>
+</Project>

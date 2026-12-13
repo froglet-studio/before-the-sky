@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The command bus: every scene or asset change is a command, so it can be undone, journaled and called over MCP. -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Commands</RootNamespace>
+  </PropertyGroup>
+</Project>

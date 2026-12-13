@@ -1,0 +1,12 @@
+<Project>
+  <!-- Every NuGet package version in one place. Projects reference packages without a Version. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Tests -->
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- Validates scenes, prefabs and other text formats against engine/schemas in the bars -->
+    <PackageVersion Include="JsonSchema.Net" Version="9.7.2" />
+  </ItemGroup>
+</Project>

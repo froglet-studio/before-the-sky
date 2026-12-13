@@ -1,0 +1,23 @@
+{
+  "$schema": "../engine/schemas/kotoproj.schema.json",
+  "format": "koto.project/0",
+  "name": "Before the Sky",
+  "version": "0.0.1",
+  "startupScene": "test-scenes/empty.kscene",
+  "scripts": "scripts/Game.csproj",
+  "contentRoots": [
+    { "path": "test-scenes" },
+    { "path": "../canon", "optional": true }
+  ],
+  "buildTargets": [
+    { "name": "Game", "platform": "windows-x64", "kind": "client" },
+    { "name": "Server", "platform": "linux-x64", "kind": "server" }
+  ],
+  "input": {
+    "drive": ["pad/rt", "key/w"],
+    "brake": ["pad/lt", "key/s"],
+    "hop": ["pad/a", "key/space"],
+    "boost": ["pad/rb", "key/left_shift"]
+  },
+  "sim": { "tickHz": 120 }
+}

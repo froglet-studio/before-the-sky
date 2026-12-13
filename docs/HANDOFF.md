@@ -4,6 +4,8 @@ Written 12 December 2026, when the game moved to its own project. Read this firs
 
 **Since 13 December 2026** the game's direction is in [`VISION.md`](VISION.md) (vessels from the Terminal with a four-ability kit, life on foot, contraptions on etherion physics, near-zero inventory, characters shared with Windrift) and what Froglet's own engine needs for it is in [`ENGINE.md`](ENGINE.md). Those two outrank this file where they differ.
 
+**Koto Engine** (Froglet's own engine for the game, C# on .NET 10) is being built in `engine/` and `game/`, starting with milestone M0 on 13 December 2026. Its rules and docs are in [`koto/`](koto/ARCHITECTURE.md); the prototype below is unchanged until its sim is ported.
+
 ## What it is
 
 Before the Sky is Froglet's action game set on Tumult, the planet. It's the counterpart to Windrift, the turn-based game set there. The two Tumult games tell a pilot's life before they go to space: story, growth, adventure. Before the Sky has to stand on its own as a game.

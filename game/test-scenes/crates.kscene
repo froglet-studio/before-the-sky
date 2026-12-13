@@ -1,0 +1,24 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "fe7133f3-f93d-4b36-a7cc-143a1c5f63e5",
+  "settings": { "seed": 7 },
+  "entities": [
+    {
+      "id": "8ba06bee-0686-4e72-a019-6a831ec1d3b6",
+      "name": "Ground",
+      "components": { "Transform": { "position": [0, 0, 0] } }
+    }
+  ],
+  "prefabInstances": [
+    {
+      "id": "5aefb9ca-4bbc-4fb3-b700-c0011b66fec9",
+      "name": "Crate (heavy)",
+      "prefab": { "guid": "4f7c5204-b98b-430a-8d26-ac9196db4797", "path": "test-scenes/crate.kprefab" },
+      "transform": { "position": [2, 1, 0] },
+      "overrides": [
+        { "entity": "41aa53d5-d554-4079-839d-b16519be571a", "component": "RigidBody", "path": "mass", "value": 80 }
+      ]
+    }
+  ]
+}
