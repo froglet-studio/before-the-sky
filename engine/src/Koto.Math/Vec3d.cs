@@ -58,6 +58,9 @@ public readonly record struct Vec3d(double X, double Y, double Z)
     /// <summary>This plus a times s, each component computed as <c>this + a * s</c>.</summary>
     public Vec3d AddScaled(Vec3d a, double s) => new(X + (a.X * s), Y + (a.Y * s), Z + (a.Z * s));
 
+    /// <summary>"(x, y, z)". Written out because the record's own printer would follow <see cref="Normalized"/> forever.</summary>
+    public override string ToString() => FormattableString.Invariant($"({X}, {Y}, {Z})");
+
     /// <summary>The component by index: 0 x, 1 y, 2 z.</summary>
     /// <param name="i">0, 1 or 2.</param>
     public double this[int i] => i switch
