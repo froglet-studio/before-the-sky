@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basis fractal explorer</title>
+<meta name="claude:search" content="An interactive explorer of fractals built from a Möbius map's eigenvalue-1 basis: drag the map's two fixed points, set its zoom and twist per turn, mix basis atoms (self-similar, and dissimilar ones that step their phase each turn), and zoom without limit toward either fixed point. A second mode folds the picture by a two-map Schottky group so it is invariant under both maps and nests into the group's limit set. Colour palettes and relief shading.">
+<style>
+:root{color-scheme:dark;--bg:#0f1214;--panel:#181c20;--ink:#ecebe6;--dim:#a3a7a6;--line:#2b3136;--acc:#ff6b4a;--sup:#4fc1c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+h1{font:600 22px/1.2 Georgia,serif;margin:0 0 4px}
+.sub{color:var(--dim);font-size:14px;margin:0 0 10px;max-width:75ch}
+.stage{position:relative}
+canvas{display:block;width:100%;aspect-ratio:1/1;background:#07090a;border-radius:8px;touch-action:none;cursor:grab}
+.hud{position:absolute;left:10px;top:10px;font:12.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(7,9,10,.72);padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre}
+.panel{background:var(--panel);border-radius:8px;padding:14px;max-height:calc(100vh - 32px);overflow:auto}
+@media(max-width:900px){.panel{max-height:none}}
+.panel h2{font:600 13px system-ui;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}
+.panel h2:first-child{margin-top:0}
+.tabs,.row{display:flex;gap:6px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--ink);background:#232a2f;border:1px solid var(--line);border-radius:6px;min-height:34px;padding:0 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#160b07;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+select{width:100%}
+.sl{display:grid;grid-template-columns:5.6em minmax(0,1fr) 3.6em;gap:6px;align-items:center;font-size:12.5px;color:var(--dim);margin:2px 0}
+.sl b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
+.atom{background:#11151a;border-radius:6px;padding:6px 8px;margin-top:6px}
+.atom header{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--ink)}
+.atom header i{font-style:normal;font-size:11.5px;padding:1px 6px;border-radius:9px;background:#24323a;color:var(--sup)}
+.atom header i.d{background:#3a2722;color:var(--acc)}
+.read{font:12px/1.45 ui-monospace,Menlo,monospace;background:#0c0f11;border-radius:6px;padding:8px;margin-top:8px;white-space:pre-wrap}
+.note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px}
+.warn{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="app">
+<div>
+  <h1>Basis fractal explorer</h1>
+  <p class="sub">Every picture here is made from the basis itself: a sum of atoms of a Möbius map, each an eigenvector. A self-similar atom (eigenvalue 1) repeats exactly every turn, so the picture goes on forever: scroll or press Dive to zoom toward either fixed point, as deep as 10<sup>-300</sup>. Drag the orange ring (repelling fixed point p) and the teal dot (attracting fixed point q) to move the basis.</p>
+  <div class="stage">
+    <canvas id="cv" width="600" height="600" aria-label="fractal built from basis atoms"></canvas>
+    <div class="hud" id="hud"></div>
+  </div>
+</div>
+<div class="panel">
+  <h2>Mode</h2>
+  <div class="tabs" id="tabs">
+    <button data-m="one" aria-pressed="true">One map</button>
+    <button data-m="two" aria-pressed="false">Two maps (group)</button>
+  </div>
+  <p class="note" id="modeNote"></p>
+
+  <h2>Basis: map 1</h2>
+  <div class="sl"><span>zoom / turn</span><input type="range" id="r1" min="0.1" max="2.6" step="0.005"><b id="r1V"></b></div>
+  <div class="sl"><span>twist / turn</span><input type="range" id="t1" min="-180" max="180" step="0.5"><b id="t1V"></b></div>
+  <div class="chk"><input type="checkbox" id="pinf"><label for="pinf">p at infinity (a pure spiral about q)</label></div>
+  <div id="m2" hidden>
+    <h2>Basis: map 2</h2>
+    <div class="sl"><span>zoom / turn</span><input type="range" id="r2" min="0.1" max="2.6" step="0.005"><b id="r2V"></b></div>
+    <div class="sl"><span>twist / turn</span><input type="range" id="t2" min="-180" max="180" step="0.5"><b id="t2V"></b></div>
+  </div>
+  <div class="read" id="mapRead"></div>
+
+  <h2>Atoms</h2>
+  <div class="row"><select id="preset" style="flex:1"></select><button id="rand">Random</button></div>
+  <div id="atoms"></div>
+  <p class="note">n: waves per turn along the spiral. l: waves around it. step: how far the phase moves each turn as a fraction of a cycle; 0 is self-similar (eigenvalue 1), anything else is a dissimilar atom (eigenvalue e<sup>2πi·step</sup>) that changes as you zoom.</p>
+
+  <h2>View</h2>
+  <div class="row"><button id="diveQ" aria-pressed="false">Dive to q</button><button id="diveP" aria-pressed="false">Dive to p</button><button id="zin">In</button><button id="zout">Out</button><button id="home">Reset</button></div>
+  <h2>Colour</h2>
+  <select id="pal"><option>Ember</option><option>Ocean</option><option>Aurora</option><option>Opal</option><option>Mono</option></select>
+  <div class="sl"><span>density</span><input type="range" id="den" min="0.3" max="4" step="0.05" value="1.2"><b id="denV"></b></div>
+  <div class="sl"><span>phase</span><input type="range" id="cph" min="0" max="1" step="0.01" value="0"><b id="cphV"></b></div>
+  <div class="sl"><span>bands</span><input type="range" id="bands" min="0" max="24" step="1" value="0"><b id="bandsV"></b></div>
+  <div class="chk"><input type="checkbox" id="relief" checked><label for="relief">Relief shading</label></div>
+  <div class="chk" id="depthRow" hidden><input type="checkbox" id="depthShade" checked><label for="depthShade">Shade by fold depth</label></div>
+</div>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+const cadd = (a, b) => [a[0] + b[0], a[1] + b[1]], csub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const cabs = (a) => Math.hypot(a[0], a[1]);
+const csq = (a) => { const r = cabs(a), t = Math.atan2(a[1], a[0]) / 2, s = Math.sqrt(r); return [s * Math.cos(t), s * Math.sin(t)]; };
+const cexp = (a) => { const e = Math.exp(a[0]); return [e * Math.cos(a[1]), e * Math.sin(a[1])]; };
+
+/* palettes */
+const PAL = {
+  Ember: ["#07060a", "#3b0f2b", "#8f1d2c", "#e2531d", "#f6b23c", "#fff3c4", "#7fd1c9", "#1b4e6b", "#07060a"],
+  Ocean: ["#040a12", "#0b2f52", "#1478a8", "#5fd2d8", "#f1f6e8", "#e0a34e", "#7a3b2e", "#1b1530", "#040a12"],
+  Aurora: ["#05070d", "#173a2c", "#2fa06c", "#b4f08a", "#f4f1c2", "#c07fe6", "#4b2a8c", "#101633", "#05070d"],
+  Opal: ["#0a0a12", "#28356e", "#5c8fd6", "#b5e3ee", "#fbe9f2", "#e79bc0", "#8d4a8f", "#2b1a3d", "#0a0a12"],
+  Mono: ["#050505", "#3a3a3a", "#9a9a9a", "#f0f0f0", "#9a9a9a", "#3a3a3a", "#050505"],
+};
+let LUT;
+function buildLUT(name) {
+  const st = PAL[name].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  LUT = new Uint8Array(1024 * 3);
+  for (let i = 0; i < 1024; i++) { const x = i / 1024 * (st.length - 1), a = Math.floor(x), f = x - a, b = Math.min(a + 1, st.length - 1);
+    for (let c = 0; c < 3; c++) LUT[i * 3 + c] = st[a][c] + (st[b][c] - st[a][c]) * f; }
+}
+
+/* ---------- state: the basis (maps as eigen data) and the atoms ---------- */
+let mode = "one";
+const maps = [
+  { q: [0.0, 0.0], p: [1.6, 0.9], lr: Math.log(4), th: 35 },     // lr = ln(zoom per turn), th = twist per turn in degrees
+  { q: [0.0, 0.62], p: [0.0, -0.62], lr: Math.log(9), th: -40 },
+];
+let pInf = false;
+let atoms = [];
+let view = { anchor: "q", o: [0, 0], s: 1.6 }; // centre = anchor point + o; s = half-width
+let den = 1.2, cph = 0, bands = 0, relief = true, depthShade = true;
+const cv = $("cv"), cx = cv.getContext("2d"), W = cv.width, H = cv.height;
+const img = cx.createImageData(W, H);
+const val = new Float32Array(W * H), dep = new Float32Array(W * H);
+
+const PRESETS = {
+  "Nautilus": [[1, 0, 1, 0, 0], [0, 3, 0.55, 0.3, 0], [2, 6, 0.3, 0.1, 0], [3, -9, 0.15, 0.6, 0]],
+  "Sunflower": [[3, 8, 1, 0, 0], [5, -13, 0.9, 0.25, 0], [0, 1, 0.25, 0, 0]],
+  "Vortex lattice": [[0, 5, 1, 0, 0], [2, 0, 0.8, 0.2, 0], [2, 5, 0.4, 0.5, 0], [4, -10, 0.2, 0.1, 0]],
+  "Fractal lace": [[1, 3, 1, 0, 0], [2, 7, 0.7, 0.2, 0], [4, 13, 0.5, 0.4, 0], [7, 21, 0.35, 0.1, 0], [11, -17, 0.25, 0.7, 0]],
+  "Breathing (dissimilar)": [[1, 4, 1, 0, 0], [2, -6, 0.7, 0.3, 0.125], [0, 9, 0.5, 0, 0.25]],
+  "Single atom": [[2, 5, 1, 0, 0]],
+};
+
+/* ---------- Möbius maps from eigen data ---------- */
+function kOf(m) { return cexp([-m.lr, m.th * Math.PI / 180]); } // multiplier at q (|k| < 1): one turn inward
+function matOf(m) { // g fixes q (multiplier k) and p: g = S^-1 diag(k, 1) S, S(z) = (z - q)/(z - p), det 1
+  const k = kOf(m), q = m.q, p = m.p;
+  // S = [1, -q; 1, -p] (det q - p); g = S^-1 D S
+  const a = csub(cmul(k, [1, 0]), [0, 0]);
+  // S^-1 = [-p, q; -1, 1] / (q - p)
+  const det = csub(q, p);
+  const D = [k, [0, 0], [0, 0], [1, 0]];
+  const S = [[1, 0], [-q[0], -q[1]], [1, 0], [-p[0], -p[1]]];
+  const Si = [[-p[0], -p[1]], q, [-1, 0], [1, 0]].map((x) => cdiv(x, det));
+  const mm = (A, B) => [cadd(cmul(A[0], B[0]), cmul(A[1], B[2])), cadd(cmul(A[0], B[1]), cmul(A[1], B[3])), cadd(cmul(A[2], B[0]), cmul(A[3], B[2])), cadd(cmul(A[2], B[1]), cmul(A[3], B[3]))];
+  let G = mm(Si, mm(D, S));
+  const d = csq(csub(cmul(G[0], G[3]), cmul(G[1], G[2])));
+  return G.map((x) => cdiv(x, d));
+}
+const apply = (G, z) => cdiv(cadd(cmul(G[0], z), G[1]), cadd(cmul(G[2], z), G[3]));
+const inv = (G) => [G[3], [-G[1][0], -G[1][1]], [-G[2][0], -G[2][1]], G[0]];
+
+/* ---------- the atoms: functions of the map's chart ---------- */
+// chart: w = log S, S = (z - q)/(z - p) (or z - q). s = turns inward = -Re w / ln(zoom), around: v + twist * s.
+// atom(n, l, phase, step) = cos(2 pi (n + step) s + l (v + th s) + 2 pi phase): with step 0 it is unchanged by the map.
+function fieldAt(m, Sre, Sim, logAbs) {
+  const lr = m.lr, th = m.th * Math.PI / 180;
+  const s = -logAbs / lr;
+  const v = Math.atan2(Sim, Sre) - th * s;     // g: s -> s + 1, arg -> arg + th, so v is invariant
+  let f = 0;
+  for (const A of atoms) f += A[2] * Math.cos(2 * Math.PI * (A[0] + A[4]) * s + A[1] * v + 2 * Math.PI * A[3]);
+  return f;
+}
+
+/* ---------- rendering ---------- */
+let gen = 0, pending = 0;
+function anchorPt() { return view.anchor === "q" ? maps[0].q : maps[0].p; }
+function render() {
+  gen++;
+  const g = gen, s = 2 * view.s / W;
+  const m = maps[0], A0 = anchorPt();
+  const qp = csub(m.q, m.p);
+  const twoMode = mode === "two";
+  let G = null, Gi = null, circles = null, ok = true;
+  if (twoMode) {
+    G = [matOf(maps[0]), inv(matOf(maps[0])), matOf(maps[1]), inv(matOf(maps[1]))];
+    // for each generator h: if z is inside I(h^-1) = {|-c z + a| < 1}, apply h^-1 (that takes it outside I(h))
+    circles = G.map((h) => { const c = h[2], a = h[0]; const r = 1 / cabs(c); return { c: cdiv(a, c), r, hinv: inv(h) }; });
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (cabs(csub(circles[i].c, circles[j].c)) < circles[i].r + circles[j].r) ok = false;
+  }
+  const k1 = kOf(maps[0]), lk1 = Math.log(cabs(k1));
+  let y = 0;
+  function rows() {
+    if (g !== gen) return;
+    const t0 = performance.now();
+    for (; y < H && performance.now() - t0 < 40; y++) {
+      for (let x = 0; x < W; x++) {
+        const dr = view.o[0] + (x + 0.5 - W / 2) * s, di = view.o[1] - (y + 0.5 - H / 2) * s;
+        let f, depth = 0;
+        if (!twoMode) {
+          // chart value S relative to the anchor, exact at any depth
+          let S;
+          if (pInf) S = view.anchor === "q" ? [dr, di] : null;
+          else if (view.anchor === "q") S = cdiv([dr, di], cadd([dr, di], qp));          // (z-q)/(z-p), z = q + d
+          else S = cdiv(csub([dr, di], qp), [dr, di]);                                  // z = p + d
+          if (!S) { f = 0; } else f = fieldAt(m, S[0], S[1], Math.log(cabs(S)));
+        } else {
+          // fold into the fundamental domain; first strip whole turns of map 1 exactly in its chart
+          let z;
+          const d = [dr, di];
+          let S = view.anchor === "q" ? cdiv(d, cadd(d, qp)) : cdiv(csub(d, qp), d);
+          const la = Math.log(cabs(S));
+          if (la < -3) { const n = Math.floor(la / lk1) - 1; if (n > 0) { S = cmul(S, cexp([-n * lk1, -n * (maps[0].th * Math.PI / 180)])); depth += n; } }
+          else if (la > 3) { const n = Math.floor(-la / lk1) - 1; if (n > 0) { S = cmul(S, cexp([n * lk1, n * (maps[0].th * Math.PI / 180)])); depth += n; } }
+          // back to the plane: z = (q - p S)/(1 - S)
+          z = cdiv(csub(m.q, cmul(m.p, S)), csub([1, 0], S));
+          let it = 0;
+          for (; it < 600; it++) {
+            let moved = false;
+            for (let c = 0; c < 4; c++) {
+              const C = circles[c];
+              if (cabs(csub(z, C.c)) < C.r) { z = apply(C.hinv, z); moved = true; depth++; break; }
+            }
+            if (!moved) break;
+          }
+          const Sz = cdiv(csub(z, m.q), csub(z, m.p));
+          f = fieldAt(m, Sz[0], Sz[1], Math.log(cabs(Sz)));
+          // a second chart, map 2's, so the domain is coloured by both maps' atoms
+          const m2 = maps[1], S2 = cdiv(csub(z, m2.q), csub(z, m2.p));
+          f = 0.6 * f + 0.4 * fieldAt(m2, S2[0], S2[1], Math.log(cabs(S2)));
+        }
+        val[y * W + x] = f; dep[y * W + x] = depth;
+      }
+    }
+    if (y < H) { requestAnimationFrame(rows); return; }
+    paint(twoMode);
+    drawHandles();
+    hud(ok);
+  }
+  rows();
+}
+function paint(twoMode) {
+  let amp = 0; for (const A of atoms) amp += Math.abs(A[2]); amp = amp || 1;
+  const d = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    let t = 0.5 + 0.5 * val[i] / amp;
+    if (bands > 0) t = Math.floor(t * bands) / bands;
+    let u = t * den + cph; u -= Math.floor(u);
+    const k = Math.min(1023, (u * 1023) | 0);
+    let sh = 1;
+    if (relief) {
+      const a = val[i], bx = x + 1 < W ? val[i + 1] : a, by = y + 1 < H ? val[i + W] : a;
+      const nx = (a - bx) / amp * 9, ny = (a - by) / amp * 9;
+      const ln = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+      sh = 0.45 + 0.75 * Math.max(0, (nx * -0.55 + ny * -0.55 + 0.63) * ln);
+    }
+    if (twoMode && depthShade) sh *= 0.55 + 0.45 * (dep[i] % 2 ? 0.75 : 1) * Math.pow(0.985, Math.min(dep[i], 60));
+    d[i * 4] = Math.min(255, LUT[k * 3] * sh); d[i * 4 + 1] = Math.min(255, LUT[k * 3 + 1] * sh); d[i * 4 + 2] = Math.min(255, LUT[k * 3 + 2] * sh); d[i * 4 + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0);
+}
+function toScreen(z) { const A = anchorPt(), s = 2 * view.s / W; return [(z[0] - A[0] - view.o[0]) / s + W / 2, H / 2 - (z[1] - A[1] - view.o[1]) / s]; }
+function drawHandles() {
+  const list = mode === "two" ? [0, 1] : [0];
+  for (const i of list) {
+    const m = maps[i];
+    const [qx, qy] = toScreen(m.q);
+    if (qx > -20 && qx < W + 20 && qy > -20 && qy < H + 20) { cx.fillStyle = "#4fc1c6"; cx.strokeStyle = "#0b0d0f"; cx.lineWidth = 2; cx.beginPath(); cx.arc(qx, qy, 7, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = "#0b0d0f"; cx.font = "bold 10px system-ui"; cx.fillText(String(i + 1), qx - 3, qy + 3.5); }
+    if (pInf && mode === "one") continue;
+    const [px, py] = toScreen(m.p);
+    if (px > -20 && px < W + 20 && py > -20 && py < H + 20) { cx.strokeStyle = "#ff6b4a"; cx.lineWidth = 3; cx.beginPath(); cx.arc(px, py, 8, 0, 7); cx.stroke(); }
+  }
+}
+function hud(ok) {
+  const m = maps[0], z = Math.exp(m.lr);
+  let t = `zoom 10^${(-Math.log10(view.s)).toFixed(1)}   half-width ${view.s.toExponential(2)}   centred near ${view.anchor}`;
+  t += `\nmap 1: ×${z.toFixed(3)} and ${m.th.toFixed(1)}° per turn   k = ${kOf(m)[0].toFixed(4)} ${kOf(m)[1] < 0 ? "-" : "+"} ${Math.abs(kOf(m)[1]).toFixed(4)}i`;
+  if (mode === "two") t += `\nmap 2: ×${Math.exp(maps[1].lr).toFixed(3)} and ${maps[1].th.toFixed(1)}° per turn` + (ok ? "   Schottky: yes" : "   circles overlap: not a Schottky group");
+  $("hud").textContent = t;
+  const nd = atoms.filter((A) => A[4] !== 0).length;
+  $("mapRead").textContent = `q (attracting) = ${fmt(m.q)}\np (repelling) = ${pInf && mode === "one" ? "∞" : fmt(m.p)}\n` +
+    `atoms: ${atoms.length - nd} self-similar (eigenvalue 1), ${nd} dissimilar` + (mode === "two" ? `\nmap 2: q = ${fmt(maps[1].q)}, p = ${fmt(maps[1].p)}` : "");
+  $("modeNote").innerHTML = mode === "one" ? "The picture is a sum of map 1's atoms. Self-similar atoms make it exactly invariant under the map, so zooming by its factor reproduces it." :
+    `Each point is folded by the group the two maps generate into a fundamental domain, then coloured by both maps' atoms. The result has eigenvalue 1 for both maps at once, and its copies nest toward the group's limit set.${ok ? "" : ' <span class="warn">The four isometric circles overlap: move the fixed points apart or raise the zoom per turn.</span>'}`;
+}
+const fmt = (z) => `${z[0].toFixed(4)} ${z[1] < 0 ? "-" : "+"} ${Math.abs(z[1]).toFixed(4)}i`;
+function schedule() { cancelAnimationFrame(pending); pending = requestAnimationFrame(render); }
+
+/* ---------- atoms UI ---------- */
+function atomUI() {
+  $("atoms").innerHTML = atoms.map((A, i) => `<div class="atom" data-i="${i}"><header><span>Atom ${i + 1}</span><i class="${A[4] ? "d" : ""}">${A[4] ? "dissimilar" : "self-similar"}</i></header>
+    ${[["n (along)", 0, -12, 12, 1], ["l (around)", 1, -24, 24, 1], ["amplitude", 2, 0, 1, 0.01], ["phase", 3, 0, 1, 0.01], ["step / turn", 4, 0, 0.5, 0.0625]].map(([lab, j, lo, hi, st]) =>
+      `<div class="sl"><span>${lab}</span><input type="range" data-j="${j}" min="${lo}" max="${hi}" step="${st}" value="${A[j]}"><b>${(+A[j]).toFixed(j < 2 ? 0 : 2)}</b></div>`).join("")}</div>`).join("") +
+    `<div class="row" style="margin-top:6px"><button id="addA">Add atom</button><button id="rmA">Remove last</button></div>`;
+  $("atoms").querySelectorAll("input").forEach((inp) => inp.oninput = (e) => {
+    const i = +e.target.closest(".atom").dataset.i, j = +e.target.dataset.j; atoms[i][j] = +e.target.value;
+    e.target.nextElementSibling.textContent = atoms[i][j].toFixed(j < 2 ? 0 : 2);
+    if (j === 4) { const tag = e.target.closest(".atom").querySelector("header i"); tag.textContent = atoms[i][4] ? "dissimilar" : "self-similar"; tag.className = atoms[i][4] ? "d" : ""; }
+    schedule();
+  });
+  $("addA").onclick = () => { if (atoms.length < 8) { atoms.push([1, 3, 0.5, 0, 0]); atomUI(); schedule(); } };
+  $("rmA").onclick = () => { if (atoms.length > 1) { atoms.pop(); atomUI(); schedule(); } };
+}
+$("preset").innerHTML = Object.keys(PRESETS).map((k) => `<option>${k}</option>`).join("");
+$("preset").onchange = (e) => { atoms = PRESETS[e.target.value].map((a) => a.slice()); atomUI(); schedule(); };
+$("rand").onclick = () => {
+  const n = 2 + Math.floor(Math.random() * 4);
+  atoms = Array.from({ length: n }, (_, i) => [Math.floor(Math.random() * 9) - 3, Math.floor(Math.random() * 25) - 12, +(Math.pow(0.7, i)).toFixed(2), +Math.random().toFixed(2), Math.random() < 0.2 ? 0.125 : 0]);
+  atomUI(); schedule();
+};
+
+/* ---------- map controls ---------- */
+function mapUI() {
+  for (const i of [1, 2]) {
+    const m = maps[i - 1];
+    $("r" + i).value = String(m.lr); $("r" + i + "V").textContent = "×" + Math.exp(m.lr).toFixed(2);
+    $("t" + i).value = String(m.th); $("t" + i + "V").textContent = m.th.toFixed(1) + "°";
+  }
+}
+for (const i of [1, 2]) {
+  $("r" + i).oninput = (e) => { maps[i - 1].lr = +e.target.value; mapUI(); schedule(); };
+  $("t" + i).oninput = (e) => { maps[i - 1].th = +e.target.value; mapUI(); schedule(); };
+}
+$("pinf").onchange = (e) => { pInf = e.target.checked; if (pInf && view.anchor === "p") view.anchor = "q"; schedule(); };
+
+/* ---------- view and dragging ---------- */
+function home() { view = { anchor: "q", o: mode === "two" ? [0, -0.3] : [0.4, 0.2], s: mode === "two" ? 1.6 : 1.8 }; }
+function zoomAt(px, py, f) {
+  const s = 2 * view.s / W, zx = view.o[0] + (px - W / 2) * s, zy = view.o[1] - (py - H / 2) * s;
+  view.s = Math.max(1e-300, Math.min(50, view.s * f));
+  const s2 = 2 * view.s / W; view.o = [zx - (px - W / 2) * s2, zy + (py - H / 2) * s2];
+  // in the group mode the plane is absolute away from the anchor: double precision ends near 1e-13 there
+  if (mode === "two") view.s = Math.max(view.s, Math.hypot(view.o[0], view.o[1]) * 4e-14);
+  schedule();
+}
+function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+cv.addEventListener("wheel", (e) => { e.preventDefault(); stopDive(); const [x, y] = pos(e); zoomAt(x, y, Math.exp(e.deltaY * 0.0018)); }, { passive: false });
+let drag = null;
+const ptrs = new Map(); let pinch0 = null;
+cv.addEventListener("pointerdown", (e) => {
+  cv.setPointerCapture(e.pointerId); stopDive(); const p = pos(e); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s }; drag = null; return; }
+  // a fixed-point handle?
+  const list = mode === "two" ? [0, 1] : [0];
+  for (const i of list) for (const key of (pInf && mode === "one") ? ["q"] : ["q", "p"]) {
+    const [hx, hy] = toScreen(maps[i][key]);
+    if (Math.hypot(hx - p[0], hy - p[1]) < 14) { drag = { handle: [i, key] }; return; }
+  }
+  drag = { p, o: view.o.slice() };
+});
+cv.addEventListener("pointermove", (e) => {
+  if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, pos(e));
+  if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch0.d / Math.hypot(a[0] - b[0], a[1] - b[1]) * pinch0.s / view.s); return; }
+  if (!drag) return;
+  const p = pos(e), s = 2 * view.s / W;
+  if (drag.handle) {
+    const [i, key] = drag.handle, A = anchorPt();
+    const z = [A[0] + view.o[0] + (p[0] - W / 2) * s, A[1] + view.o[1] - (p[1] - H / 2) * s];
+    if (i === 0 && key === view.anchor) { // moving the anchor itself: keep the screen still
+      view.o = [view.o[0] - (z[0] - maps[0][key][0]), view.o[1] - (z[1] - maps[0][key][1])];
+    }
+    maps[i][key] = z;
+  } else view.o = [drag.o[0] - (p[0] - drag.p[0]) * s, drag.o[1] + (p[1] - drag.p[1]) * s];
+  schedule();
+});
+const up = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) { drag = null; pinch0 = null; } };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+$("zin").onclick = () => { stopDive(); zoomAt(W / 2, H / 2, 0.25); };
+$("zout").onclick = () => { stopDive(); zoomAt(W / 2, H / 2, 4); };
+$("home").onclick = () => { stopDive(); home(); schedule(); };
+
+let diving = null;
+function stopDive() { diving = null; $("diveQ").setAttribute("aria-pressed", "false"); $("diveP").setAttribute("aria-pressed", "false"); }
+function startDive(which) {
+  if (diving === which) { stopDive(); return; }
+  if (which === "p" && pInf && mode === "one") return;
+  stopDive(); diving = which; $(which === "q" ? "diveQ" : "diveP").setAttribute("aria-pressed", "true");
+  if (view.anchor !== which) { // re-anchor without moving the picture
+    const from = maps[0][view.anchor], to = maps[0][which];
+    view.o = [view.o[0] + from[0] - to[0], view.o[1] + from[1] - to[1]]; view.anchor = which;
+  }
+  let last = 0;
+  const step = (t) => {
+    if (diving !== which) return;
+    if (t - last > 60) { last = t; view.o = [view.o[0] * 0.9, view.o[1] * 0.9]; view.s *= 0.93; if (view.s < 1e-300) { view.s = 1e-300; stopDive(); } render(); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+$("diveQ").onclick = () => startDive("q");
+$("diveP").onclick = () => startDive("p");
+
+/* tabs, colour */
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
+  mode = b.dataset.m; stopDive();
+  document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  $("m2").hidden = mode !== "two"; $("depthRow").hidden = mode !== "two"; $("pinf").closest(".chk").hidden = mode === "two";
+  if (mode === "two") { pInf = false; $("pinf").checked = false; maps[0].q = [0.62, 0]; maps[0].p = [-0.62, 0]; maps[0].lr = Math.log(9); maps[0].th = 30; }
+  else { maps[0].q = [0, 0]; maps[0].p = [1.6, 0.9]; maps[0].lr = Math.log(4); maps[0].th = 35; }
+  mapUI(); home(); schedule();
+});
+$("pal").onchange = (e) => { buildLUT(e.target.value); schedule(); };
+for (const [id, set] of [["den", (v) => den = v], ["cph", (v) => cph = v], ["bands", (v) => bands = v]]) {
+  $(id).oninput = (e) => { set(+e.target.value); $(id + "V").textContent = (+e.target.value).toFixed(id === "bands" ? 0 : 2); schedule(); };
+  $(id + "V").textContent = (+$(id).value).toFixed(id === "bands" ? 0 : 2);
+}
+$("relief").onchange = (e) => { relief = e.target.checked; schedule(); };
+$("depthShade").onchange = (e) => { depthShade = e.target.checked; schedule(); };
+
+/* start */
+buildLUT("Ember");
+atoms = PRESETS["Fractal lace"].map((a) => a.slice()); $("preset").value = "Fractal lace";
+atomUI(); mapUI(); home(); schedule();
+window.__bx = { get view() { return view; }, set view(v) { view = v; }, render, maps, get atoms() { return atoms; }, setMode: (m) => document.querySelector(`#tabs button[data-m=${m}]`).click() };
+</script>
+</body>
+</html>

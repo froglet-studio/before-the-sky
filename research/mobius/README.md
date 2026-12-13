@@ -234,6 +234,15 @@ distance-estimate picture gave the same law for d = 2, but for d ≥ 3 its deriv
 like a power law, r^(1−β)); the Green's function picture removed it. That failure and the others are recorded in
 `NOTE.md`.
 
+### The studio: fractals built from the basis
+
+`studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
+your hands: drag each map's fixed points q and p, set its zoom and twist per turn (or put p at infinity), and pick the
+atoms (n along, l around, amplitude, phase, and a step per turn that makes an atom dissimilar). Self-similar atoms
+repeat exactly every turn, so a dive toward q or p goes to 1e-300 (the view is kept relative to the fixed point).
+Two maps fold each point by their Schottky group into a fundamental domain before colouring, so the picture is
+invariant under both maps and nests toward the group's limit set (double precision ends near 1e-13 there).
+
 ### The explorer, and conformal against affine
 
 `explorer/` holds the fractal basis explorer: the Mandelbrot set, its Julia sets, Barnsley's fern and Kleinian limit
@@ -314,7 +323,8 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
-| `explorer/` | the interactive explorer (`python3 build.py` there inlines the special points) |
+| `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |
+| `explorer/` | the escape-time explorer (`python3 build.py` there inlines the special points) |
 | `affine.py` | conformal / anti-conformal split, the fern's transfer operator and its eigenvalue-1 eigenvector |
 | `basis.py` | the two bases written out, their checks, the fern expanded in them, atom pictures |
 | `NOTE.md`, `deep.py` | the rate-law note; deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
