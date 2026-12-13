@@ -8,5 +8,11 @@
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- Validates scenes, prefabs and other text formats against engine/schemas in the bars -->
     <PackageVersion Include="JsonSchema.Net" Version="9.7.2" />
+    <!-- Editor (M2): Dear ImGui with docking, and ImGuizmo for the scene view's gizmos (both MIT, natives for win-x64 and linux-x64) -->
+    <PackageVersion Include="Hexa.NET.ImGui" Version="2.2.9" />
+    <PackageVersion Include="Hexa.NET.ImGuizmo" Version="2.2.9" />
+    <!-- Editor (M2): the official C# MCP SDK; the server runs inside KotoEditor.exe, the client in the bars -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 </Project>

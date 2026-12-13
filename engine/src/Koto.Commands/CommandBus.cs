@@ -18,7 +18,9 @@ public enum JournalKind
 /// <param name="Kind">Do, undo or redo.</param>
 /// <param name="Name">The command's tool name.</param>
 /// <param name="Description">The command's line for people.</param>
-public readonly record struct JournalEntry(long Sequence, JournalKind Kind, string Name, string Description);
+/// <param name="Author">Who asked for it: <c>user</c> for the editor's own UI, <c>claude</c> for an MCP tool call,
+/// or a script's name.</param>
+public readonly record struct JournalEntry(long Sequence, JournalKind Kind, string Name, string Description, string Author = CommandBus.User);
 
 /// <summary>
 /// Runs commands and keeps the undo and redo stacks and an append-only journal. Single-threaded: the editor calls it
@@ -26,8 +28,11 @@ public readonly record struct JournalEntry(long Sequence, JournalKind Kind, stri
 /// </summary>
 public sealed class CommandBus
 {
-    private readonly List<ICommand> _undo = [];
-    private readonly List<ICommand> _redo = [];
+    /// <summary>The author of changes made in the editor's own UI.</summary>
+    public const string User = "user";
+
+    private readonly List<(ICommand Command, string Author)> _undo = [];
+    private readonly List<(ICommand Command, string Author)> _redo = [];
     private readonly List<JournalEntry> _journal = [];
 
     /// <summary>Raised after a command is done, undone or redone.</summary>
@@ -40,10 +45,13 @@ public sealed class CommandBus
     public bool CanRedo => _redo.Count > 0;
 
     /// <summary>The command <see cref="Undo"/> would revert, or null.</summary>
-    public ICommand? NextUndo => _undo.Count > 0 ? _undo[^1] : null;
+    public ICommand? NextUndo => _undo.Count > 0 ? _undo[^1].Command : null;
 
     /// <summary>The command <see cref="Redo"/> would apply, or null.</summary>
-    public ICommand? NextRedo => _redo.Count > 0 ? _redo[^1] : null;
+    public ICommand? NextRedo => _redo.Count > 0 ? _redo[^1].Command : null;
+
+    /// <summary>Who made the command <see cref="Undo"/> would revert, or null.</summary>
+    public string? NextUndoAuthor => _undo.Count > 0 ? _undo[^1].Author : null;
 
     /// <summary>Every do, undo and redo since the bus was made, oldest first.</summary>
     public IReadOnlyList<JournalEntry> Journal => _journal;
@@ -52,13 +60,26 @@ public sealed class CommandBus
     /// Runs a command and puts it on the undo stack. A new command clears the redo stack. If the command throws,
     /// nothing is recorded and the exception reaches the caller.
     /// </summary>
-    public void Execute(ICommand command)
+    /// <param name="command">The command.</param>
+    /// <param name="author">Who asked for it (see <see cref="JournalEntry.Author"/>).</param>
+    public void Execute(ICommand command, string author = User)
     {
         ArgumentNullException.ThrowIfNull(command);
+        ArgumentException.ThrowIfNullOrWhiteSpace(author);
         command.Do();
-        _undo.Add(command);
+        _undo.Add((command, author));
         _redo.Clear();
-        Record(JournalKind.Do, command);
+        Record(JournalKind.Do, command, author);
+    }
+
+    /// <summary>
+    /// Forgets the undo and redo stacks, keeping the journal: the editor calls it when another scene is opened, since
+    /// the old scene's commands no longer apply.
+    /// </summary>
+    public void ClearHistory()
+    {
+        _undo.Clear();
+        _redo.Clear();
     }
 
     /// <summary>Reverts the last command. Returns false when there is nothing to undo.</summary>
@@ -69,11 +90,11 @@ public sealed class CommandBus
             return false;
         }
 
-        var command = _undo[^1];
-        command.Undo();
+        var top = _undo[^1];
+        top.Command.Undo();
         _undo.RemoveAt(_undo.Count - 1);
-        _redo.Add(command);
-        Record(JournalKind.Undo, command);
+        _redo.Add(top);
+        Record(JournalKind.Undo, top.Command, top.Author);
         return true;
     }
 
@@ -85,17 +106,17 @@ public sealed class CommandBus
             return false;
         }
 
-        var command = _redo[^1];
-        command.Do();
+        var top = _redo[^1];
+        top.Command.Do();
         _redo.RemoveAt(_redo.Count - 1);
-        _undo.Add(command);
-        Record(JournalKind.Redo, command);
+        _undo.Add(top);
+        Record(JournalKind.Redo, top.Command, top.Author);
         return true;
     }
 
-    private void Record(JournalKind kind, ICommand command)
+    private void Record(JournalKind kind, ICommand command, string author)
     {
-        var entry = new JournalEntry(_journal.Count + 1, kind, command.Name, command.Description);
+        var entry = new JournalEntry(_journal.Count + 1, kind, command.Name, command.Description, author);
         _journal.Add(entry);
         Changed?.Invoke(entry);
     }

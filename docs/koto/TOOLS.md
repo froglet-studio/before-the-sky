@@ -1,6 +1,6 @@
 # Koto Engine: commands and MCP tools
 
-Every change is a command (rule 3 in [ARCHITECTURE.md](ARCHITECTURE.md)). The editor's MCP server (M2, at
+Every change is a command (rule 3 in [ARCHITECTURE.md](ARCHITECTURE.md)). The editor's MCP server (at
 `127.0.0.1:47800/mcp`) lists each registered command as a tool of the same name, so Claude, the editor's own UI and
 scripts make changes the same way, with the same undo.
 
@@ -15,22 +15,83 @@ scripts make changes the same way, with the same undo.
   what happened, and what a session report quotes.
 - **Threading:** the bus runs on the editor's main thread; the MCP server queues tool calls onto it.
 
-## Status
+## Wire names
 
-M0 ships the bus, the registry and their bars, with no real commands yet. The tool areas planned in the spec:
+MCP clients see each tool with its dots turned into underscores (`entity.set` is `entity_set`, `view.camera.set` is
+`view_camera_set`), because the Claude API allows only letters, digits, `_` and `-` in tool names. Claude Code shows
+them as `mcp__koto__entity_set`. The editor's UI, the journal and these docs use the dotted names.
+
+## Kinds
+
+- **Command:** changes the scene or project files, runs on the bus, is undoable and goes in the journal. Undo is
+  snapshot based: the bus records the open scene's text and the bytes of every file the command touched, before and
+  after, so undo and redo put them back exactly. A command that fails puts everything back and changes nothing.
+- **Query:** reads only.
+- **Action:** an editor action that is not a scene change: opening or saving, undo itself, the log, the view.
+
+The journal records who made each change: `user` for the editor's UI, `claude` for MCP calls.
+
+## The server
+
+`KotoEditor.exe` serves MCP over streamable HTTP at `http://127.0.0.1:47800/mcp` (loopback only; `--port` changes
+it). Every request needs `Authorization: Bearer <token>`, a random token per run (or `--token`); the Claude panel
+passes it to Claude Code through its MCP config. `KotoEditor.exe --headless --mcp stdio` serves the same tools over
+stdio with no window, for CI and scripts. Tool calls are queued onto the editor's main thread, so a call from Claude
+and a click never race.
+
+Resources: `koto://scene/active` (the open scene's text), `koto://log/recent`, `koto://undo/journal`.
+`koto://schema/components` and `koto://report/last` from the spec come with M3 and M5.
+
+## Tools (M2)
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `project.info` | query | The project: name, folder, content roots, startup scene, asset counts, open scene |
+| `project.search` | query | Find assets by part of their path, optionally of one kind |
+| `project.settings.get` | query | Read the `.kotoproj`, whole or one field by dot path |
+| `project.settings.set` | command | Set a `.kotoproj` field by dot path; null removes it |
+| `scene.new` | action | New empty unsaved scene (clears undo) |
+| `scene.open` | action | Open a `.kscene` (clears undo); refuses unsaved edits unless `discard` |
+| `scene.save` | action | Save the open scene, or save as to a new path (which gets a new scene id) |
+| `scene.query` | query | The entity tree: ids, names, prefab instances; optional components and depth |
+| `scene.hash` | query | Hash of the loaded world and of the saved text |
+| `scene.set` | command | Set a scene setting (seed, sky...) by dot path |
+| `entity.create` | command | Make an entity, at the top or under a parent, with optional position and components |
+| `entity.delete` | command | Delete an entity and its children (a prefab's part is removed from that instance) |
+| `entity.set` | command | Name, active, a component field, a whole component, or remove a component; on prefab entities, stored as overrides |
+| `entity.reparent` | command | Move an entity under another, or to the top |
+| `entity.get` | query | One entity with its components, overrides applied and marked |
+| `entity.find` | query | Find entities by name, component or prefab |
+| `prefab.instantiate` | command | Place a prefab, optionally under a parent with a position |
+| `prefab.create` | command | Turn a scene entity and its children into a `.kprefab`, replaced by an instance |
+| `prefab.apply` | command | Write an instance's overrides, removed and added entities into the prefab file |
+| `prefab.revert` | command | Drop an instance's overrides: all, or one entity's, component's or field's |
+| `prefab.overrides` | query | What an instance changes on its prefab |
+| `asset.import` | command | Copy a file in; imported sources get a `.meta` with a new GUID |
+| `asset.move` | command | Move an asset and its `.meta`; references keep their GUID, path hints are updated |
+| `asset.rename` | command | Rename in place (asset.move with a new file name) |
+| `asset.set` | command | Set a field in a text asset (`.kmat`, `.kphys`...) by dot path |
+| `asset.get` | query | Read a text asset or a `.meta` as JSON |
+| `asset.refs` | query | Which files and the open scene refer to an asset |
+| `asset.validate` | query | Schemas, references and loading, for one asset or all |
+| `undo.undo`, `undo.redo` | action | Undo or redo the last change, whoever made it |
+| `undo.journal` | query | Every change done, undone and redone, with its author |
+| `log.read`, `log.clear` | query, action | The editor's log |
+| `view.screenshot` | query | A PNG of the editor now (needs a GPU, or the software adapter) |
+| `view.golden_diff` | query | Compare a screenshot with a golden PNG, or update the golden |
+| `view.camera.set` | action | Move the scene view's camera, or frame an entity |
+| `view.select` | action | Select an entity or asset so the person sees it in the inspector |
+| `claude_approve` | (panel) | Claude Code's `--permission-prompt-tool`: waits for Allow or Deny in the Claude panel |
+
+`project.open` is not a tool: an editor runs one project, chosen with `--project`.
+
+## Later
 
 | Area | Tools | Milestone |
 |---|---|---|
-| `project.*` | open, info, search, settings.get / set | M2 |
-| `scene.*` | open, save, query, hash | M2 |
-| `entity.*` | create, delete, get, set, reparent, find | M2 |
-| `prefab.*` | create, instantiate, apply, revert, overrides | M2 |
-| `asset.*` | import, move, rename, refs, validate | M2 |
-| `undo.*` | undo, redo, journal | M2 |
-| `view.*`, `log.*` | screenshot, golden_diff, camera.set; read, clear | M2 |
 | `graph.*` | get, edit_node, connect, render | M3 |
 | `physics.*` | get, set, step, debug_draw, bars | M4 |
 | `play.*`, `build.*`, `test.*`, `profile.*` | play and builds | M5 |
 | `net.*` | session_start, client_spawn, conditions, stats, hashes | M6 |
 
-Add a row's tools here as they land, with one line each on what they do.
+Add tools here as they land, with one line each on what they do.
