@@ -9,6 +9,7 @@
     <Project Path="engine/src/Koto.Platform/Koto.Platform.csproj" />
     <Project Path="engine/src/Koto.Render/Koto.Render.csproj" />
     <Project Path="engine/src/Koto.Sim/Koto.Sim.csproj" />
+    <Project Path="engine/src/Koto.World/Koto.World.csproj" />
   </Folder>
   <Folder Name="/engine/editor/">
     <Project Path="engine/editor/KotoEditor/KotoEditor.csproj" />
@@ -24,6 +25,7 @@
     <Project Path="engine/tests/Koto.Formats.Tests/Koto.Formats.Tests.csproj" />
     <Project Path="engine/tests/Koto.Render.Tests/Koto.Render.Tests.csproj" />
     <Project Path="engine/tests/Koto.Sim.Tests/Koto.Sim.Tests.csproj" />
+    <Project Path="engine/tests/Koto.World.Tests/Koto.World.Tests.csproj" />
   </Folder>
   <Folder Name="/game/" />
   <Folder Name="/game/scripts/">
