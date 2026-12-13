@@ -234,6 +234,41 @@ distance-estimate picture gave the same law for d = 2, but for d ≥ 3 its deriv
 like a power law, r^(1−β)); the Green's function picture removed it. That failure and the others are recorded in
 `NOTE.md`.
 
+### The explorer, and conformal against affine
+
+`explorer/` holds the fractal basis explorer: the Mandelbrot set, its Julia sets, Barnsley's fern and Kleinian limit
+sets, all in colour. Zoom and pan freely. In the Mandelbrot and Julia views, perturbation about an exactly
+preperiodic reference orbit (with rebasing) goes down to 1e-300 at a Misiurewicz point. Elsewhere double precision
+ends near 1e-13, and "Snap" finds the nearest special point by Newton's method. The fern (affine) and the Kleinian
+sets (Möbius) are drawn by descending the tree of maps, pruning with exact bounds: the fern's convex hull, whose
+affine images are polygons. The Kleinian sets were checked down to 1e-11.
+
+The basis panel splits the view in the chosen map's band into self-similar and dissimilar parts. It can also show
+one class j, any single atom (n, l), or the picture rebuilt from the K strongest atoms (all, self-similar only, or
+dissimilar only). The point clouds for the band use a leaf size proportional to the distance from the fixed point;
+pixel-sized leaves undersample the inner turns and fake dissimilarity. Measured in the explorer: the fern about its
+tip 100% self-similar; the Mandelbrot set at c = i 91% at radius 0.08 and 100% at 1e-40; the quasi-Fuchsian group
+98%.
+
+`affine.py` covers conformal against affine. Every real-linear map is A z + B conj(z). The conformal part
+(rotate-scale) and the anti-conformal part (reflect-stretch) are orthogonal 2-dimensional subspaces of the 2x2
+matrices (checked to 2e-16). So the complement of "angle-preserving" is anti-conformal, not "length-preserving":
+isometries are conformal maps with |A| = 1. The fern's maps:
+
+| map | mu = B/A | conformal share |
+|---|---|---|
+| f1 | 0 | 100% |
+| f2 | 0.06 | 99.7% |
+| f3 | 7.2 | 1.9% (a mirror) |
+| f4 | 1 | 50% (flattens onto the stem) |
+
+So apart from the stem, the fern is a conformal map, a nearly conformal one and a mirror. A function or measure with
+eigenvalue 1 for all the maps at once is the eigenvalue-1 eigenvector of the transfer operator, sum of p_k (f_k)_*.
+On a 192 x 192 grid (Ulam's method) it is the fern's own measure (correlation 0.944 with a 4-million-point chaos
+game). The next eigenvalue is 0.714, so anything not invariant decays by about 0.71 a step. An enlarged leaf raises
+the operator's residual from 0.178 (sampling noise) to 0.25 to 0.32. But only 21 to 30% of that residual lies on the
+edit, because the operator copies the edit into every image; the one-map split localises it better (70 to 83%).
+
 ## Is it new? What we can claim
 
 A literature pass found every ingredient in print: the Reynolds operator (averaging over a group), Zabrodsky's
@@ -279,6 +314,8 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
+| `explorer/` | the interactive explorer (`python3 build.py` there inlines the special points) |
+| `affine.py` | conformal / anti-conformal split, the fern's transfer operator and its eigenvalue-1 eigenvector |
 | `basis.py` | the two bases written out, their checks, the fern expanded in them, atom pictures |
 | `NOTE.md`, `deep.py` | the rate-law note; deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
 | `mis_enum.py`, `mandel_rate.py`, `mandel_law.py`, `mandel_blind.py` | the 106 points, the rate law, the blind map and point finding |
