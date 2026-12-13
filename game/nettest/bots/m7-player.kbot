@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../engine/schemas/kbot.schema.json",
+  "format": "koto.bot/0",
+  "name": "M7 player: drive, dig the trench, raise the ramp, shoot, wander",
+  "loop": true,
+  "steps": [
+    { "do": "goto", "to": [0, 0, 18], "mode": "drive", "within": 2, "seconds": 60 },
+    { "do": "dig", "to": [0, 0, 20], "toward": [0, 0, 32], "strokes": 12, "interval": 0.5 },
+    { "do": "goto", "to": [14, 0, 16], "mode": "walk", "within": 1.5, "seconds": 60 },
+    { "do": "raise", "to": [14, 0, 20], "strokes": 8, "interval": 0.5 },
+    { "do": "goto", "to": [0, 0, -12], "mode": "walk", "within": 2, "seconds": 60 },
+    { "do": "shoot", "targets": "target-", "shots": 10, "interval": 1.5, "aimError": 0.01 },
+    { "do": "wander", "seconds": 90, "radius": 20, "mode": "walk" },
+    { "do": "wait", "seconds": 5 }
+  ]
+}

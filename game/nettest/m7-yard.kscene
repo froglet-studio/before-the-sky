@@ -1,0 +1,529 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "686ab710-b005-4706-8885-ba5d61bb2ccd",
+  "settings": {
+    "seed": 77
+  },
+  "entities": [
+    {
+      "id": "49f4da02-cc2c-4ecd-9bf6-62fa172c9262",
+      "name": "Environment",
+      "components": {
+        "Environment": {
+          "preset": "storm"
+        }
+      }
+    },
+    {
+      "id": "ce5ea60a-76e8-4ce9-a744-c5960caf6139",
+      "name": "Camera",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            28,
+            46
+          ],
+          "rotation": [
+            -0.2588,
+            0,
+            0,
+            0.9659
+          ]
+        },
+        "Camera": {
+          "fov": 55,
+          "near": 0.1,
+          "far": 600
+        }
+      }
+    },
+    {
+      "id": "eeee1786-50f2-4a57-a2cc-b6f13c4d466d",
+      "name": "Land",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            128,
+            1,
+            128
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:plane",
+          "material": {
+            "guid": "a5c5c99b-22ed-47f1-b35c-61f97e605907",
+            "path": "test-scenes/materials/ground.kmat"
+          }
+        },
+        "Land": {
+          "size": [
+            128,
+            128
+          ],
+          "cellSize": 2,
+          "chunkSize": 32,
+          "layers": [
+            "soil",
+            "rock"
+          ],
+          "editable": true
+        },
+        "NetReplicated": {
+          "authority": "server",
+          "kind": "land-chunks"
+        }
+      }
+    },
+    {
+      "id": "88c380f7-98d1-4d2a-9b4f-f0a3aee4d484",
+      "name": "Liquid",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Liquid": {
+          "kind": "shallow-water",
+          "cellSize": 2,
+          "tickHz": 30
+        },
+        "NetReplicated": {
+          "authority": "server",
+          "kind": "liquid-heights",
+          "rateHz": 15
+        }
+      }
+    },
+    {
+      "id": "6d4157cc-23d3-435a-87d9-89361f095676",
+      "name": "Spawn 1",
+      "components": {
+        "Transform": {
+          "position": [
+            8.0,
+            0,
+            0.0
+          ]
+        },
+        "SpawnPoint": {
+          "index": 0
+        }
+      }
+    },
+    {
+      "id": "df8f87dd-8f20-4834-9a3c-8c48170e3269",
+      "name": "Spawn 2",
+      "components": {
+        "Transform": {
+          "position": [
+            5.657,
+            0,
+            5.657
+          ]
+        },
+        "SpawnPoint": {
+          "index": 1
+        }
+      }
+    },
+    {
+      "id": "cb2e0343-cbf1-4024-a868-62dedba94a85",
+      "name": "Spawn 3",
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            0,
+            8.0
+          ]
+        },
+        "SpawnPoint": {
+          "index": 2
+        }
+      }
+    },
+    {
+      "id": "bae38cc2-c48e-4c77-a033-636a17df8b67",
+      "name": "Spawn 4",
+      "components": {
+        "Transform": {
+          "position": [
+            -5.657,
+            0,
+            5.657
+          ]
+        },
+        "SpawnPoint": {
+          "index": 3
+        }
+      }
+    },
+    {
+      "id": "aacb444d-044a-4c60-ac45-ba72c5bd60e8",
+      "name": "Spawn 5",
+      "components": {
+        "Transform": {
+          "position": [
+            -8.0,
+            0,
+            0.0
+          ]
+        },
+        "SpawnPoint": {
+          "index": 4
+        }
+      }
+    },
+    {
+      "id": "09d81d3f-c8a1-4433-a8f2-f0ddad9f17ef",
+      "name": "Spawn 6",
+      "components": {
+        "Transform": {
+          "position": [
+            -5.657,
+            0,
+            -5.657
+          ]
+        },
+        "SpawnPoint": {
+          "index": 5
+        }
+      }
+    },
+    {
+      "id": "b6abc056-ffd3-4594-b4c6-388f3912b321",
+      "name": "Spawn 7",
+      "components": {
+        "Transform": {
+          "position": [
+            -0.0,
+            0,
+            -8.0
+          ]
+        },
+        "SpawnPoint": {
+          "index": 6
+        }
+      }
+    },
+    {
+      "id": "a510dce5-3c76-4520-ab14-71484d27e1b6",
+      "name": "Spawn 8",
+      "components": {
+        "Transform": {
+          "position": [
+            5.657,
+            0,
+            -5.657
+          ]
+        },
+        "SpawnPoint": {
+          "index": 7
+        }
+      }
+    },
+    {
+      "id": "5323aac7-bdab-468a-b122-dc62db1786e0",
+      "name": "Trench zone",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0,
+            20
+          ],
+          "scale": [
+            2,
+            1,
+            12
+          ]
+        },
+        "TestZone": {
+          "kind": "trench",
+          "from": [
+            0,
+            0,
+            20
+          ],
+          "to": [
+            0,
+            0,
+            32
+          ],
+          "depth": 1.5
+        }
+      }
+    },
+    {
+      "id": "5d36c28a-6026-44d5-beea-1b8cd7e60f03",
+      "name": "Liquid source",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.5,
+            33
+          ]
+        },
+        "LiquidSource": {
+          "rate": 0.4,
+          "startAfter": "trench"
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "2bcd2690-a805-43c1-ba63-416840a20cd7",
+            "path": "test-scenes/materials/glow.kmat"
+          }
+        }
+      }
+    },
+    {
+      "id": "475f5bb7-a619-4975-b929-2dea0f6a48d1",
+      "name": "Ramp zone",
+      "components": {
+        "Transform": {
+          "position": [
+            14,
+            0,
+            20
+          ],
+          "scale": [
+            4,
+            1,
+            8
+          ]
+        },
+        "TestZone": {
+          "kind": "ramp",
+          "height": 2.5
+        }
+      }
+    },
+    {
+      "id": "f91047b8-f480-4958-8a2f-ac6c60262058",
+      "name": "Load weight",
+      "components": {
+        "Transform": {
+          "position": [
+            -12.5,
+            9,
+            10
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:cube",
+          "material": {
+            "guid": "fc05e25e-81a6-4882-9475-079bfb1be244",
+            "path": "test-scenes/materials/brushed-metal.kmat"
+          }
+        },
+        "RigidBody": {
+          "mass": 1200,
+          "sleeping": true
+        },
+        "TestTrigger": {
+          "kind": "drop",
+          "after": "contraption"
+        }
+      }
+    },
+    {
+      "id": "7736d005-b3e0-4ada-8ac1-81e463c3aebd",
+      "name": "Clock probe (slow)",
+      "components": {
+        "Transform": {
+          "position": [
+            -20,
+            1,
+            -6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "2bcd2690-a805-43c1-ba63-416840a20cd7",
+            "path": "test-scenes/materials/glow.kmat"
+          }
+        },
+        "RigidBody": {
+          "mass": 10,
+          "velocity": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Body": {
+          "clockRate": 0.4
+        },
+        "ClockProbe": {
+          "twin": "926314bc-a572-4d61-856f-1c8f6bdf3ae1"
+        }
+      }
+    },
+    {
+      "id": "926314bc-a572-4d61-856f-1c8f6bdf3ae1",
+      "name": "Clock probe (twin)",
+      "components": {
+        "Transform": {
+          "position": [
+            -18,
+            1,
+            -6
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "26361841-5548-4fde-9bf1-c819c45d4996",
+            "path": "test-scenes/grey.kmat"
+          }
+        },
+        "RigidBody": {
+          "mass": 10,
+          "velocity": [
+            0,
+            0,
+            2
+          ]
+        },
+        "Body": {
+          "clockRate": 1.0
+        }
+      }
+    },
+    {
+      "id": "c653b1c5-8d35-4dd0-bbe1-7ac2e812d4cb",
+      "name": "target-1",
+      "components": {
+        "Transform": {
+          "position": [
+            6.0,
+            1.5,
+            -25.0
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+            "path": "test-scenes/materials/red-paint.kmat"
+          }
+        },
+        "MovingTarget": {
+          "path": "circle",
+          "center": [
+            0,
+            1.5,
+            -25
+          ],
+          "radius": 6,
+          "speed": 4,
+          "phase": 0.0
+        },
+        "NetReplicated": {
+          "authority": "server",
+          "rateHz": 30
+        }
+      }
+    },
+    {
+      "id": "53d986b2-6211-4e9a-9e1b-6f5cb935f5a8",
+      "name": "target-2",
+      "components": {
+        "Transform": {
+          "position": [
+            -3.0,
+            1.5,
+            -19.804000000000002
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+            "path": "test-scenes/materials/red-paint.kmat"
+          }
+        },
+        "MovingTarget": {
+          "path": "circle",
+          "center": [
+            0,
+            1.5,
+            -25
+          ],
+          "radius": 6,
+          "speed": 4,
+          "phase": 0.3333
+        },
+        "NetReplicated": {
+          "authority": "server",
+          "rateHz": 30
+        }
+      }
+    },
+    {
+      "id": "ae6afc76-7d5b-4dc4-b71b-2e86575f2b14",
+      "name": "target-3",
+      "components": {
+        "Transform": {
+          "position": [
+            -3.0,
+            1.5,
+            -30.195999999999998
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+            "path": "test-scenes/materials/red-paint.kmat"
+          }
+        },
+        "MovingTarget": {
+          "path": "circle",
+          "center": [
+            0,
+            1.5,
+            -25
+          ],
+          "radius": 6,
+          "speed": 4,
+          "phase": 0.6667
+        },
+        "NetReplicated": {
+          "authority": "server",
+          "rateHz": 30
+        }
+      }
+    }
+  ],
+  "prefabInstances": [
+    {
+      "id": "a6fe6b98-21f0-47d9-8692-d4a1fa86740f",
+      "name": "Contraption",
+      "prefab": {
+        "guid": "be96327a-ea58-45ec-acf8-bd76651008c4",
+        "path": "nettest/m7-contraption.kprefab"
+      },
+      "transform": {
+        "position": [
+          -16,
+          0,
+          10
+        ]
+      }
+    }
+  ]
+}

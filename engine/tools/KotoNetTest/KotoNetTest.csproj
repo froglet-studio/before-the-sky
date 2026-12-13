@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- nettest: judge a multiplayer test run, write its report, rehearse a synthetic run. Claude runs it after a session. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Koto.NetTest.Cli</RootNamespace>
+    <AssemblyName>nettest</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Koto.NetTest\Koto.NetTest.csproj" />
+  </ItemGroup>
+</Project>

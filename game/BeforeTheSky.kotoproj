@@ -7,6 +7,7 @@
   "scripts": "scripts/Game.csproj",
   "contentRoots": [
     { "path": "test-scenes" },
+    { "path": "nettest" },
     { "path": "../canon", "optional": true }
   ],
   "buildTargets": [
