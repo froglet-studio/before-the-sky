@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M1's first light: a window with a wgpu triangle (Windows), or the same frame written to a file (any host). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Koto.Samples.Triangle</RootNamespace>
+    <AssemblyName>KotoTriangle</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Koto.Gpu\Koto.Gpu.csproj" />
+    <ProjectReference Include="..\..\src\Koto.Platform\Koto.Platform.csproj" />
+  </ItemGroup>
+</Project>

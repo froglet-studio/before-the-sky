@@ -10,8 +10,10 @@ namespace Koto.Sim.Tests;
 /// </summary>
 public class ArchitectureBars
 {
-    private static readonly string[] SimAllowed = ["System.Runtime", "System.Private.CoreLib", "Koto.Math"];
-    private static readonly string[] MathAllowed = ["System.Runtime", "System.Private.CoreLib"];
+    /// <summary>The base library's pure parts: types, collections, spans, LINQ. No I/O, network, threads or console.</summary>
+    private static readonly string[] BaseLibrary = ["System.Runtime", "System.Private.CoreLib", "System.Collections", "System.Memory", "System.Linq"];
+    private static readonly string[] SimAllowed = [.. BaseLibrary, "Koto.Math"];
+    private static readonly string[] MathAllowed = BaseLibrary;
 
     [Fact]
     public void Sim_references_only_the_base_library_and_Koto_Math()

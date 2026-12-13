@@ -1,0 +1,38 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "fa64d7cb-6aba-4ccc-92e0-9755e190eef4",
+  "settings": { "seed": 11 },
+  "entities": [
+    {
+      "id": "b54757c7-c56f-41ac-9d63-93c1fa2ec447",
+      "name": "Ground",
+      "components": { "Transform": { "position": [0, 0, 0] } }
+    }
+  ],
+  "prefabInstances": [
+    {
+      "id": "19fc9768-f2ce-4108-94d4-cb4ea5a080c5",
+      "prefab": { "guid": "0a290ffd-7a68-469f-9a16-153e5cb72c31", "path": "test-scenes/crate-stack.kprefab" },
+      "parent": "b54757c7-c56f-41ac-9d63-93c1fa2ec447",
+      "transform": { "position": [-3, 0, 4] }
+    },
+    {
+      "id": "56998a07-505d-4d02-a3ff-719aa1ab2afe",
+      "name": "Heavy crate",
+      "prefab": { "guid": "2ec58831-1b1c-4888-a96f-ee20385d29a6", "path": "test-scenes/crate-heavy.kprefab" },
+      "transform": { "position": [5, 0, 0] },
+      "overrides": [
+        { "entity": "e2246e54-1933-4dd2-9e40-47a330d34269", "component": "Transform", "path": "position.1", "value": 1 }
+      ],
+      "addedEntities": [
+        {
+          "id": "3c1d2b7e-8a4f-4e61-9b0d-5f2a7c9e1d34",
+          "name": "Tag",
+          "parent": "41aa53d5-d554-4079-839d-b16519be571a",
+          "components": { "Transform": { "position": [0.5, 0.5, 0] } }
+        }
+      ]
+    }
+  ]
+}

@@ -24,6 +24,24 @@ each component's own fields are checked by its C# type when it exists (M1 onward
 A prefab instance in a scene stores only what it changes: `overrides` (entity id inside the prefab, component, field
 path, value), `removedEntities` and `addedEntities`. Changing the prefab changes every scene that uses it.
 
+## Loading and saving (M1)
+
+`Koto.Core.Scenes.KotoFiles` reads and writes `.kscene` and `.kprefab`; `SceneLoader` turns a scene into entities.
+
+- **Saving** writes one canonical form: keys in a fixed order, two-space indent, defaults left out (`"parent": null`,
+  `"active": true`, empty lists). Saving a file that was loaded is a fixed point, so diffs show only real changes.
+- **Instances:** each prefab entity placed by an instance gets a GUID derived from the instance's GUID and its own,
+  so the same file always loads to the same ids. The instance's `transform` fields replace the root's; its `name`
+  renames the root; its `parent` hangs the root under a scene entity.
+- **Overrides** name an entity by its id inside the prefab, then a component and a dot path (`mass`, `position.1`).
+  `removedEntities` takes the entity and its children out; `addedEntities` hang under prefab entities by their ids.
+- **Nesting and variants:** a prefab's own `prefabInstances` expand the same way; a variant starts from its base with
+  `baseOverrides` applied, then adds its entities. More than 16 levels is refused (a prefab that contains itself).
+- Unknown components are kept as JSON until their C# type exists; `Transform` is typed.
+
+Test files: `game/test-scenes/` has a nested prefab (`crate-stack.kprefab`), a variant (`crate-heavy.kprefab`) and a
+scene that uses both with overrides, a removal and an addition (`stacks.kscene`).
+
 ## Later formats
 
 `.kgraph` (operator graphs), `.gfield` (gravity and wind field), `.kland` (land chunks), `.meta` (import sidecar),

@@ -26,16 +26,16 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 
 | Layer | Project | Depends on | Status |
 |---|---|---|---|
-| Maths | `engine/src/Koto.Math` | base library only | M0: empty project. M1: deterministic trig, vectors, quaternions |
-| Simulation | `engine/src/Koto.Sim` | Koto.Math | M0: empty project and its bars. M1: tick, seeded streams, state hash, the prototype's sim |
+| Maths | `engine/src/Koto.Math` | base library only | M1: `KMath` (V8's maths to the bit: fdlibm trig and exp, hypot, round), `Vec3d`, `Quatd` |
+| Simulation | `engine/src/Koto.Sim` | Koto.Math | M1: `SimClock` (120 Hz fixed step), `Mulberry32` streams, `StateHasher`, `JsonHash` |
 | Commands | `engine/src/Koto.Commands` | base library | M0: `ICommand`, `CommandBus` (undo, redo, journal), `CompositeCommand`, `CommandRegistry` |
 | Formats | `engine/schemas` | — | M0: JSON Schemas for `.kotoproj`, `.kscene`, `.kprefab`, `.kmat`, `.kphys` |
-| Core (ECS) | `Koto.Core` | Koto.Sim | M1 |
-| Platform, GPU, renderer | `Koto.Platform`, `Koto.Gpu`, `Koto.Render` | Core | M1 triangle, M3 renderer |
+| Core (ECS) | `engine/src/Koto.Core` | Koto.Sim | M1: `World` (entities, sparse-set components, ordered queries), scene and prefab read, write and load |
+| Platform, GPU, renderer | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu`, `Koto.Render` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: renderer |
 | Physics | `Koto.Physics` | Sim | M4 |
 | Net | `Koto.Net` | Core | M6 |
 | Editor and MCP server | `Koto.Editor` | everything above | M2 |
-| Game | `game/scripts/Game.csproj` | the runtime | grows from M1 |
+| Game | `game/scripts/Game.csproj` | Koto.Sim | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS |
 
 Arrows only point down: a lower layer never references a higher one.
 
@@ -46,10 +46,29 @@ Arrows only point down: a lower layer never references a higher one.
   and CI use, with plain names (crate, ground, rock).
 - `canon/` — the Froglet Atlas, mounted as an optional private submodule. Named characters, places, story, dialogue
   and lore live there and nowhere else. The public repo must build and pass every bar without it.
-- `src/`, `checks/`, `tools/` — the JS prototype, unchanged until its sim is ported (end of M1), then moved to
-  `prototype/`.
+- `engine/native/` — wgpu-native, fetched by `engine/tools/fetch-wgpu.ps1` (or `fetch-wgpu.sh`), never committed.
+- `src/`, `checks/`, `tools/` — the JS prototype. Its sim is ported (M1) but it stays where it is for now: it writes
+  the golden traces the C# port is checked against, and `npm run check` still runs it. It moves to `prototype/` in its
+  own change.
 
 ## Bars
 
 Every system has a bar: a test that passes or fails, run by `dotnet test` and in CI. Add the bar in the same change as
-the system. The prototype's 54 bars keep running through `npm run check` until the C# port matches them.
+the system. The prototype's 54 bars run in C# in `game/tests/BeforeTheSky.Tests`, and still in JS through
+`npm run check`.
+
+## The prototype's sim in C#
+
+`game/scripts/Sim` is the JS sim (`src/sim/`) line for line: land, craft, missions, the expedition, the autopilot.
+It is checked by **trace parity**: `tools/koto-trace.js` plays every run the bars play in JS and hashes the state
+every tick (FNV-1a over the bytes of a fixed list of numbers); `game/tests/BeforeTheSky.Tests/traces/golden.json`
+holds the hashes, and the C# bars must reach the same hash for every run, bit for bit. That works because Koto.Math
+computes what V8 computes (V8 uses fdlibm, not the C library, so `System.Math.Sin` is not enough), and the port keeps
+JS's evaluation order, `x || d` rules, stable sorts and Float32Array rounding.
+
+When the JS sim changes, regenerate with `node tools/koto-trace.js` (about 10 minutes) and change the C# to match.
+When the C# changes on purpose (the JS is frozen once the prototype moves), the trace goes with it in the same change.
+
+The public repo holds no canon (Froglet's first rule), so the port names things by what they do: pilots are
+`Charge`, `Mass`, `Space`, `Time`; foes are `Melee`, `Ranged`, `Heavy`, `Nest`, `Charger` and so on; bosses are
+`BossStomp`, `BossFlyer`, `BossSerpent`, `BossRig`. Display names, lines and lore come from `canon/` by id later.

@@ -1,8 +1,9 @@
 namespace Koto.Math;
 
 /// <summary>
-/// Deterministic maths for the simulation. M0 only creates the project; M1 adds trig, vectors and quaternions
-/// with a fixed operation order and no fused multiply-add (see docs/koto/ARCHITECTURE.md, rule 1).
+/// The maths layer: <see cref="KMath"/> (deterministic scalar functions), <see cref="Vec3d"/> and
+/// <see cref="Quatd"/>. Every operation has a fixed order and no fused multiply-add (docs/koto/ARCHITECTURE.md,
+/// rule 1), so the same inputs give the same bits on every machine.
 /// </summary>
 public static class KotoMath
 {

@@ -2,16 +2,27 @@
   <Folder Name="/engine/" />
   <Folder Name="/engine/src/">
     <Project Path="engine/src/Koto.Commands/Koto.Commands.csproj" />
+    <Project Path="engine/src/Koto.Core/Koto.Core.csproj" />
+    <Project Path="engine/src/Koto.Gpu/Koto.Gpu.csproj" />
     <Project Path="engine/src/Koto.Math/Koto.Math.csproj" />
+    <Project Path="engine/src/Koto.Platform/Koto.Platform.csproj" />
     <Project Path="engine/src/Koto.Sim/Koto.Sim.csproj" />
+  </Folder>
+  <Folder Name="/engine/samples/">
+    <Project Path="engine/samples/Triangle/Koto.Triangle.csproj" />
   </Folder>
   <Folder Name="/engine/tests/">
     <Project Path="engine/tests/Koto.Commands.Tests/Koto.Commands.Tests.csproj" />
+    <Project Path="engine/tests/Koto.Core.Tests/Koto.Core.Tests.csproj" />
+    <Project Path="engine/tests/Koto.Gpu.Tests/Koto.Gpu.Tests.csproj" />
     <Project Path="engine/tests/Koto.Formats.Tests/Koto.Formats.Tests.csproj" />
     <Project Path="engine/tests/Koto.Sim.Tests/Koto.Sim.Tests.csproj" />
   </Folder>
   <Folder Name="/game/" />
   <Folder Name="/game/scripts/">
     <Project Path="game/scripts/Game.csproj" />
+  </Folder>
+  <Folder Name="/game/tests/">
+    <Project Path="game/tests/BeforeTheSky.Tests/BeforeTheSky.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The platform layer: windows and input. Win32 first (Koto ships on Windows); other hosts run headless. -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Platform</RootNamespace>
+  </PropertyGroup>
+</Project>

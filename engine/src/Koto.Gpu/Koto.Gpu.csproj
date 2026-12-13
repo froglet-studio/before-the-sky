@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The GPU layer: wgpu-native (WebGPU) through our own bindings for the pinned release (engine/tools/fetch-wgpu.ps1). -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Gpu</RootNamespace>
+  </PropertyGroup>
+  <!-- The native library, when fetched, ships next to every program that uses this project. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../native/win-x64/wgpu_native.dll" Condition="Exists('$(MSBuildThisFileDirectory)../../native/win-x64/wgpu_native.dll')" Link="wgpu_native.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)../../native/linux-x64/libwgpu_native.so" Condition="Exists('$(MSBuildThisFileDirectory)../../native/linux-x64/libwgpu_native.so')" Link="libwgpu_native.so" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
