@@ -7,6 +7,9 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="golden\math.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Koto.Sim\Koto.Sim.csproj" />
   </ItemGroup>
 </Project>

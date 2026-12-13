@@ -23,9 +23,11 @@ Froglet's own engine for the game is being built in `engine/` and `game/` (C# 14
 are in `docs/koto/`.
 
 ```
+pwsh engine/tools/fetch-wgpu.ps1      wgpu-native, once (engine/tools/fetch-wgpu.sh on Linux)
 dotnet build           the solution, Koto.slnx
-dotnet test            the engine's bars
+dotnet test            the engine's bars, the prototype's 54 bars in C#, and trace parity with the JS sim
 dotnet format --verify-no-changes     style check, as CI runs it
+dotnet run --project engine/samples/Triangle          a window with the wgpu triangle (Windows)
 ```
 
 ## Map

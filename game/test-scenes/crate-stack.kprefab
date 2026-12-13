@@ -1,0 +1,30 @@
+{
+  "$schema": "../../engine/schemas/kprefab.schema.json",
+  "format": "koto.prefab/0",
+  "id": "0a290ffd-7a68-469f-9a16-153e5cb72c31",
+  "root": "5b9ec66d-ccfa-4176-902a-dc1d9fffc9ae",
+  "entities": [
+    {
+      "id": "5b9ec66d-ccfa-4176-902a-dc1d9fffc9ae",
+      "name": "Stack",
+      "parent": null,
+      "components": { "Transform": {} }
+    }
+  ],
+  "prefabInstances": [
+    {
+      "id": "6f47ed9e-1505-4449-81a3-d83da0ba5aa9",
+      "name": "Bottom",
+      "prefab": { "guid": "4f7c5204-b98b-430a-8d26-ac9196db4797", "path": "test-scenes/crate.kprefab" },
+      "parent": "5b9ec66d-ccfa-4176-902a-dc1d9fffc9ae"
+    },
+    {
+      "id": "df3e47ab-dd29-447e-835e-76b5f8820bd9",
+      "name": "Top",
+      "prefab": { "guid": "4f7c5204-b98b-430a-8d26-ac9196db4797", "path": "test-scenes/crate.kprefab" },
+      "parent": "5b9ec66d-ccfa-4176-902a-dc1d9fffc9ae",
+      "transform": { "position": [0, 1, 0] },
+      "removedEntities": ["e2246e54-1933-4dd2-9e40-47a330d34269"]
+    }
+  ]
+}
