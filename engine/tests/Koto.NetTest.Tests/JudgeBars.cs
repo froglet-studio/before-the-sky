@@ -55,6 +55,22 @@ public class JudgeBars
     }
 
     [Fact]
+    public void EightPeopleAndNoBotsPassToo()
+    {
+        TestPlan plan = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        string[] pcs = ["A", "B", "C", "D", "E", "F", "G", "H"];
+        for (int i = 0; i < plan.Participants.Count; i++)
+        {
+            plan.Participants[i].Human = true;
+            plan.Participants[i].Bot = null;
+            plan.Participants[i].Machine = pcs[i];
+        }
+
+        Verdict v = Judge.Decide(plan, NetRun.FromLogs(Rehearsal.Run(plan).Select(kv => (kv.Key, kv.Value))));
+        Assert.True(v.Passed, Explain(v));
+    }
+
+    [Fact]
     public void TwoEditorsOnOnePcFailTheRoster()
     {
         TestPlan crowded = TestPlan.Read(Repo.Text("nettest/m7.knettest"));

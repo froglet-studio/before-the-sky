@@ -38,7 +38,9 @@ same over the internet. Bots run as extra background copies on a PC (the editor'
 | p6 | Game.exe | bot | B | internet | background copy on B; 120 ms, 2% loss; the gunner bot (`m7-gunner.kbot`) |
 | server | Game.exe --server | | cloud or a PC | | dedicated, headless |
 
-Four people on four PCs, four bots. Three PCs reach the server over the internet. Bots exist so a run doesn't need
+Bots are optional: each seat is a person or a bot, and a run with eight people and no bots passes the same way.
+Bots only fill seats when fewer people are free, move the extra copies when one person tests alone, and stand in
+for the 64 players of the load test. This roster has four people on four PCs and four bots. Three PCs reach the server over the internet. Bots exist so a run doesn't need
 eight people, and so criterion 3 always gets its 20 shots. No PC runs more than one editor and three copies
 (`maxEditorsPerMachine`, `maxClientsPerMachine`); criterion 5 counts only the copies people play (`peopleOnly`).
 
