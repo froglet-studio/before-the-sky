@@ -77,6 +77,7 @@ public sealed class NetMatch : IDisposable
     private readonly ServerLog? _serverLog;
     private readonly IServerGame _game;
     private uint _seed = 1;
+    private string? _joiningAi;
 
     /// <summary>Start hosting.</summary>
     /// <param name="kit">The game.</param>
@@ -199,7 +200,9 @@ public sealed class NetMatch : IDisposable
     public int AddAi(string name, string? bot = null)
     {
         var ai = MakeAi(0, name, bot);
+        _joiningAi = name;
         int id = Host.Server.AddAi(ai);
+        _joiningAi = null;
         Wire(id, ai, name);
         return id;
     }
@@ -247,7 +250,7 @@ public sealed class NetMatch : IDisposable
     /// <summary>A player's name: its seat for an AI, its copy's name for a local copy, else p and its id.</summary>
     /// <param name="id">The player id.</param>
     public string NameOf(int id) =>
-        _aiNames.TryGetValue(id, out var n) ? n : _copies.FirstOrDefault(c => c.Session.ClientId == id)?.Name ?? $"p{id}";
+        _aiNames.TryGetValue(id, out var n) ? n : id < 0 && _joiningAi is not null ? _joiningAi : _copies.FirstOrDefault(c => c.Session.ClientId == id)?.Name ?? $"p{id}";
 
     private ScriptedAi MakeAi(int id, string name, string? bot)
     {

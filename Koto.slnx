@@ -28,6 +28,7 @@
   </Folder>
   <Folder Name="/engine/tools/">
     <Project Path="engine/tools/KotoNetTest/KotoNetTest.csproj" />
+    <Project Path="engine/tools/KotoRelay/KotoRelay.csproj" />
   </Folder>
   <Folder Name="/engine/tests/">
     <Project Path="engine/tests/Koto.Commands.Tests/Koto.Commands.Tests.csproj" />

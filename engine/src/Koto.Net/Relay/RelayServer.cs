@@ -11,7 +11,7 @@ public sealed record RelayConfig
     public int MaxRooms { get; init; } = 512;
 
     /// <summary>Players in a room besides the host.</summary>
-    public int MaxPeersPerRoom { get; init; } = 31;
+    public int MaxPeersPerRoom { get; init; } = 127;
 
     /// <summary>Seconds of silence before a host's room closes, or a peer is forgotten.</summary>
     public double TimeoutSeconds { get; init; } = 10;
