@@ -7,11 +7,11 @@ This file is the short version that every change has to respect. Read it before 
 
 ## The three rules
 
-1. **The sim is deterministic and stands alone.** `Koto.Sim` and `Koto.Math` reference only the .NET base library
-   (and the sim, Koto.Math). They never touch a window, the GPU, the editor, the network or the file system. Fixed
+1. **The sim is deterministic and stands alone.** `Koto.Sim`, `Koto.Physics` and `Koto.Math` reference only the .NET
+   base library (and each other, downward). They never touch a window, the GPU, the editor, the network or the file system. Fixed
    120 Hz step, seeded random streams split by purpose, no unseeded randomness, float maths in a fixed order with no
-   fused multiply-add. Same build, same inputs, same state hash. *Bar:* `Koto.Sim.Tests/ArchitectureBars` fails the
-   build if either assembly gains another reference.
+   fused multiply-add. Same build, same inputs, same state hash. *Bar:* `Koto.Sim.Tests/ArchitectureBars` and
+   `Koto.Physics.Tests/ArchitectureBars` fail the build if any of them gains another reference.
 2. **One runtime, three hosts.** The same runtime runs inside `KotoEditor.exe`, inside `Game.exe` and inside a headless
    server. The editor adds tools on top of it; it never forks it. Anything a game needs at run time belongs in the
    runtime, not in the editor.
@@ -30,10 +30,10 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Simulation | `engine/src/Koto.Sim` | Koto.Math | M1: `SimClock` (120 Hz fixed step), `Mulberry32` streams, `StateHasher`, `JsonHash` |
 | Commands | `engine/src/Koto.Commands` | base library | M0: `ICommand`, `CommandBus` (undo, redo, journal), `CompositeCommand`, `CommandRegistry`. M2: journal authors |
 | Formats | `engine/schemas` | — | M0: JSON Schemas for `.kotoproj`, `.kscene`, `.kprefab`, `.kmat`, `.kphys` |
-| Core (ECS) | `engine/src/Koto.Core` | Koto.Sim | M1: `World` (entities, sparse-set components, ordered queries), scene and prefab read, write and load |
+| Core (ECS) | `engine/src/Koto.Core` | Koto.Sim, Koto.Physics | M1: `World` (entities, sparse-set components, ordered queries), scene and prefab read, write and load. M4: `Physics/` reads `.kphys`, `.gfield`, `.kland` and builds a scene's physics from its `RigidBody` components |
 | Platform, GPU | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: depth, compute, storage buffers, texture arrays |
 | Renderer | `engine/src/Koto.Render` | Core, Gpu | M3 (first slice): render graph, clustered forward+ lights, PBR, sun cascades, sky and SH ambient, height fog, bloom, AgX, glTF meshes |
-| Physics | `Koto.Physics` | Sim | M4 |
+| Physics | `engine/src/Koto.Physics` | Koto.Sim, Koto.Math | M4: one XPBD solver for rigid bodies, joints, soft and plastic material; land you dig and fill; shallow water and splash particles; gravity field, clock rate, size; effects and the energy layer. See [PHYSICS.md](PHYSICS.md) |
 | Runtime | `engine/src/Koto.Runtime` | Core | M5: game modules (`IGameModule`, `ISystem`, `GameRegistry`), `GameRuntime` (systems stepped on a world per tick, module swaps that keep data, state hash), random streams by purpose, `data.kpak` reader and writer, session and crash reports. NativeAOT-safe (`IsAotCompatible`) |
 | Player (Game.exe's host) | `engine/src/Koto.Player` | Runtime, Platform | M5: `PlayerHost.Run`: opens `data.kpak`, runs the startup scene at 120 Hz, writes a `.kreport` on exit and on a crash (with a minidump on Windows) |
 | Net | `Koto.Net` | Core | M6 |

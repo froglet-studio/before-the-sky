@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Koto Physics (M4): one XPBD solver for rigid bodies, joints, soft material, liquid and the game's odd physics.
+       Rule 1: like the sim, it never references a window, GPU, editor, network or I/O project. -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Physics</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Math\Koto.Math.csproj" />
+    <ProjectReference Include="..\Koto.Sim\Koto.Sim.csproj" />
+  </ItemGroup>
+</Project>

@@ -61,10 +61,25 @@ importer bakes every node of the default scene into one mesh with its transforms
 reads the metallic-roughness factors and `KHR_materials_emissive_strength`, and rebuilds flat normals when a
 primitive has none. Test assets: `game/test-scenes/meshes/beacon.gltf`, `materials/*.kmat`, `lit-yard.kscene`.
 
+## Physics files (M4)
+
+`Koto.Core.Physics.PhysicsFiles` reads these; `PhysicsScene.Build` turns a scene's entities into a physics world.
+
+| Extension | Schema | Holds |
+|---|---|---|
+| `.kphys` | `kphys.schema.json` | Read as a `PhysMaterial` (density kg/m³, stiffness and yield and break in Pa, friction, restitution, viscosity) |
+| `.gfield` | `gfield.schema.json` | Gravity and wind: `uniform`, `latitude` (strength runs geometrically from `poleG` to `rimG` along z) or `grid` (one value per cell, held or `smooth`) |
+| `.kland` | `kland.schema.json` | Land: column count, cell size, origin, bedrock, material layers bottom up, materials by reference, and the edit log (`dig`, `fill`, `raise`, as `box` or `ellipsoid`) replayed in order |
+
+A `RigidBody` component holds: `shape` (`box` or `sphere`), `halfExtents` or `radius` (default: from the transform's
+scale), `mass` (default: from the material's density) or `static: true`, `material` (an asset reference to a
+`.kphys`), `clockRate`, `sizeScale` and `dragArea`. Test files: `earth.gfield`, `slope.gfield`, `yard.kland`,
+`drop.kscene` in `game/test-scenes/`.
+
 ## Later formats
 
-`.kgraph` (operator graphs), `.gfield` (gravity and wind field), `.kland` (land chunks), `.meta` (import sidecar),
-`.krep` (replay) and the net protocol get their schemas or layouts in the milestone that first reads them.
+`.kgraph` (operator graphs), `.meta` (import sidecar), `.krep` (replay) and the net protocol get their schemas or
+layouts in the milestone that first reads them.
 
 ## Builds (M5)
 
