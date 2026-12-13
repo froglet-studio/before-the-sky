@@ -26,8 +26,9 @@ Or serve the repository root and open `labs/living-land/index.html` (it loads th
 | B | 4 | Space: dig a 10 m trench ahead |
 | X | 5 | Space: bore a 40 m tunnel ahead, level with where you stand |
 | d-pad ◀ ▶ | [ ] | move 16 m toward heavier or lighter g |
-| View | Tab | switch layered heightfield / voxel volume (the casts so far are replayed onto the other) |
-| Start | R | reset |
+| d-pad ▼ | Tab | switch layered heightfield / voxel volume (the casts so far are replayed onto the other) |
+| View | C | put the craft back on its wheels where it is (as in the game; it also happens after 2 s stuck) |
+| Start | R | reset everything (land, water, craft); also the Reset button, top right |
 
 The arena is 128 m square. Gravity runs from 10 g on the warm, dark side (low x) to 0.1 g on the pale side (high x);
 you start at 1 g in the middle, facing the open plain and the sand basin. A ridge behind you is there to tunnel through.

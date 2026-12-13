@@ -3,9 +3,10 @@
    sim.
 
    Pad: RT/LT drive/brake, LS steer (and pitch in the air), A hop, Y ramp (Mass), LB fill (Mass), RB pour liquid
-   (Mass), B trench (Space), X bore a tunnel (Space), d-pad left/right move toward heavier/lighter g, View switches
-   layered heightfield / voxel volume (the casts so far are replayed onto the other), Start resets.
-   Keys: W/S or arrows, A/D steer, Space hop, 1 ramp, 2 fill, 3 pour, 4 trench, 5 bore, Tab switch, [ ] g, R reset. */
+   (Mass), B trench (Space), X bore a tunnel (Space), d-pad left/right move toward heavier/lighter g, d-pad down
+   switches layered heightfield / voxel volume (the casts so far are replayed onto the other), View puts the craft
+   back on its wheels (as in the game), Start resets everything.
+   Keys: W/S or arrows, A/D steer, Space hop, 1 ramp, 2 fill, 3 pour, 4 trench, 5 bore, Tab switch, [ ] g, C right the craft, R reset. */
 (function (g) {
   "use strict";
   const TO = g.TO;
@@ -48,6 +49,7 @@
       if (map[k]) acts.push(map[k]);
       if (k === "Tab") acts.push("switch");
       if (k === "KeyR") acts.push("reset");
+      if (k === "KeyC") acts.push("right");
       if (k === "BracketLeft") acts.push("heavier");
       if (k === "BracketRight") acts.push("lighter");
       if (k === "Space") acts.push("hop");
@@ -77,7 +79,8 @@
       if (edge(5)) acts.push("pour");
       if (edge(1)) acts.push("trench");
       if (edge(2)) acts.push("bore");
-      if (edge(8)) acts.push("switch");
+      if (edge(8)) acts.push("right");
+      if (edge(13)) acts.push("switch");
       if (edge(9)) acts.push("reset");
       if (edge(14)) acts.push("heavier");
       if (edge(15)) acts.push("lighter");
@@ -331,13 +334,29 @@
     const start = L.start.reduce((a, b) => a + b, 0);
     const drift = now + L.hold.total() - start - L.hold.conjured;
     hud.innerHTML = `
-      <div class="big">${L.kind === "strata" ? "Layered heightfield" : "Voxel volume"} <span>(View / Tab switches)</span></div>
+      <div class="big">${L.kind === "strata" ? "Layered heightfield" : "Voxel volume"} <span>(d-pad ▼ / Tab switches)</span></div>
       <div>gravity here <b>${gg >= 1 ? gg.toFixed(1) : gg.toFixed(2)} g</b> &nbsp; speed ${Math.hypot(c.v[0], c.v[2]).toFixed(0)} m/s ${c.air > 0.2 ? `&nbsp; air ${c.air.toFixed(1)} s` : ""}</div>
       <div>hold: ${held}</div>
       <div>material ledger: ${drift === 0 ? "exact" : `off by ${drift} mm·m²`} &nbsp; water ${W.water.volume().toFixed(1)} of ${W.water.poured.toFixed(1)} m³ laid</div>
       <div>sim step ${stats.step.toFixed(3)} ms &nbsp; last chunk mesh ${stats.mesh.toFixed(1)} ms &nbsp; casts ${W.log.length} (${W.log.length * 21} bytes on the wire)</div>
       ${L.kind === "strata" ? `<div>spans used at most ${L.spansMax} of ${RULES.strata.spans}; refused ${L.refused}</div>` : `<div>voxels ${(L.bytes() / 1048576).toFixed(1)} MB + collision columns ${(L.cacheBytes() / 1048576).toFixed(1)} MB</div>`}`;
   }
+
+  /** Put the craft back on its wheels where it is, facing the way it faced, clear of the land under it. */
+  let stuck = 0;
+  function rightCraft() {
+    W.surf.setProbe(W.craft.p[1] + 1);
+    TO.Craft.right(W.craft, W.surf);
+    stuck = 0;
+  }
+  for (const [id, act] of [
+    ["btn-right", "right"],
+    ["btn-reset", "reset"],
+  ])
+    document.getElementById(id).addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      PRESSED.push(act === "right" ? "KeyC" : "KeyR");
+    });
 
   /* ── the loop ── */
   let acc = 0;
@@ -347,7 +366,8 @@
     requestAnimationFrame(frame);
     const inp = readInput();
     for (const a of inp.acts) {
-      if (a === "switch")
+      if (a === "right") rightCraft();
+      else if (a === "switch")
         start(W.land.kind === "strata" ? "volume" : "strata", true);
       else if (a === "reset") start(W.land.kind);
       else if (a === "hop") hop = true;
@@ -358,7 +378,8 @@
         c.v = [0, 0, 0];
       } else TO.LL.World.cast(W, a);
     }
-    acc += Math.min(0.1, (t - last) / 1000);
+    const fdt = Math.min(0.1, (t - last) / 1000);
+    acc += fdt;
     last = t;
     let n = 0;
     const t0 = performance.now();
@@ -369,7 +390,10 @@
       n++;
     }
     if (n) stats.step = stats.step * 0.9 + ((performance.now() - t0) / n) * 0.1;
-    if (W.craft.flipped && W.craft.air > 1.5) TO.Craft.right(W.craft, W.surf);
+    // stuck on its side or roof for two seconds: back on its wheels
+    const upY = TO.Q.rot(W.craft.q, [0, 1, 0])[1];
+    stuck = upY < 0.5 && Math.hypot(...W.craft.v) < 2 ? stuck + fdt : 0;
+    if (stuck > 2) rightCraft();
     if (W.land.dirty) {
       remesh(W.land.dirty);
       W.land.dirty = null;
