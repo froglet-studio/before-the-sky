@@ -53,6 +53,11 @@ svg text{fill:var(--dim);font:13px "IBM Plex Sans",sans-serif}
 .alt{background:#15191c}
 code{font-size:14px;overflow-wrap:anywhere}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+.figs{display:grid;gap:12px;margin-top:12px}
+.figrow{display:grid;grid-template-columns:8em repeat(3,minmax(0,1fr));gap:10px;align-items:center}
+.figrow img{width:100%;border-radius:4px;display:block}
+.figrow span{font-size:14px;color:var(--dim)}
+@media(max-width:600px){.figrow{grid-template-columns:repeat(3,minmax(0,1fr))}.figrow span{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -126,6 +131,17 @@ code{font-size:14px;overflow-wrap:anywhere}
 <h2>Recovering the maps from the fractal alone: not yet</h2>
 <p id="invLede"></p>
 <div class="scroll"><table class="stack" id="invTable"></table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>The complement: every picture splits into a self-similar and a self-dissimilar part</h2>
+<p>Cosines and sines are the two eigenspaces of one Möbius map, the reflection x → −x: eigenvalue +1 (even) and −1 (odd). They are orthogonal and together they span everything. Any Möbius map g does the same once it acts unitarily. In its own coordinate, w = log((z − q)/(z − p)), g is a translation, and a translation is unitary for the flat measure in w. On a band of M turns of its spiral, closed into a torus, g has order M. The self-similar part is then the average of the picture over the M turns, P = (1/M) Σ gʲ, and the self-dissimilar part is what is left, I − P. In the torus's Fourier modes that is a partition, as cosines and sines partition the line's. The dissimilar modes are not noise: each one comes back under g multiplied by a root of unity, as an odd function comes back multiplied by −1.</p>
+<div class="scroll"><table class="stack" id="splitCheck"></table></div>
+<h3>How self-similar is each thing?</h3>
+<p id="splitLede"></p>
+<div class="bars" id="splitBars"></div>
+<div id="splitFigs" class="figs"></div>
+<p class="note">Each row shows the picture over the band, then its self-similar part, then its self-dissimilar part (grey is zero). Shares count only what is not constant along the spiral; a picture with no structure puts about 1/M = 25% there, and smooth ones less, which is why each share is set against surrogates with the same power spectrum.</p>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -431,6 +447,14 @@ function render() {
   $("invLede").textContent = I.lede;
   $("invTable").innerHTML = "<tr><th>Fractal</th><th>Fit error</th><th>Trace error</th><th>Multipliers true → fitted</th><th>Numbers a point list needs for the same error</th></tr>" +
     I.rows.map((r) => `<tr><td>${esc(r.regime)} ${r.i + 1}</td><td class="n">${pct(r.chamfer)}</td><td class="n">${f3(r.trace_err)}</td><td>${r.true_multipliers.map((x) => x.toFixed(3)).join(", ")} → ${r.fit_multipliers.map((x) => x.toFixed(3)).join(", ")}</td><td class="n">${r.fourier_numbers_for_same_error ?? "> 1024"}</td></tr>`).join("");
+  const S = D.split;
+  if (S) {
+    $("splitCheck").innerHTML = "<tr><th>Identity</th><th>Measured</th></tr>" + S.check.map((r) => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td></tr>`).join("");
+    $("splitLede").textContent = S.lede;
+    $("splitBars").innerHTML = S.rows.map((r) => `<div class="bar ${r.cls}"><span>${esc(r.name)}</span><i style="width:${(100 * r.v).toFixed(1)}%"></i><span>${pct(r.v)}</span></div>`).join("");
+    $("splitFigs").innerHTML = `<div class="figrow"><span></span><span>picture</span><span>self-similar</span><span>self-dissimilar</span></div>` +
+      S.figs.map((f) => `<div class="figrow"><span>${esc(f.name)}<br>${pct(f.share)} similar on this band</span>${f.pics.map((src) => `<img alt="" src="${src}">`).join("")}</div>`).join("");
+  }
   $("dialNote").textContent = D.dialNote;
 }
 function drawDial() {

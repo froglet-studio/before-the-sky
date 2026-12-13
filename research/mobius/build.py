@@ -93,7 +93,34 @@ def main():
                   f"drew the same curve to within {100 * min(r['chamfer'] for r in wob):.1f}%: near the exact end the eigen data is not identifiable. "
                   "On fractal sets a local fit got lost; whether a global search could recover them is still open.")},
     ]
-    data = {"calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
+    # the self-similar / self-dissimilar split
+    ck = load("decompose_check.json")
+    sc = load("decompose_scan.json")
+    figs = load("decompose_figs.json") or []
+    split = None
+    if ck and sc:
+        fmt = lambda x: f"{x:.0e}" if abs(x) < 1e-3 else f"{x:.3f}"
+        split_check = [[k, fmt(v)] for k, v in ck.items()]
+        srows = [
+            {"name": "Shell, its own map", "v": sc["shell"]["true_map"], "cls": "win"},
+            {"name": "  same, surrogates", "v": max(sc["shell"]["true_map_surrogates"])},
+            {"name": "Limit set, its generator", "v": sc["limit set"]["true_map_points"], "cls": "win"},
+            {"name": "  same set, a wrong map", "v": sc["limit set"]["wrong_map_points"]},
+        ]
+        for nm, lab in (("terrain", "Terrain"), ("craters", "Craters"), ("creature", "Creature")):
+            srows.append({"name": f"{lab}, best of 750 maps", "v": sc[nm]["scan_best"], "cls": "mob"})
+            srows.append({"name": "  same scan, surrogates", "v": max(sc[nm]["surrogate_scan_best"])})
+        split_lede = (f"Under its own map the shell is {100 * sc['shell']['true_map']:.3f}% self-similar, against "
+                      f"{100 * max(sc['shell']['true_map_surrogates']):.0f}% for pictures with the same spectrum. A Kleinian limit set, "
+                      f"drawn as its points, is {100 * sc['limit set']['true_map_points']:.0f}% self-similar under one of its generators "
+                      f"and {100 * sc['limit set']['wrong_map_points']:.0f}% under a map that is not in its group. Landfall's terrain, its "
+                      f"craters and a creature are not exactly self-similar under any of 750 maps: the best map finds "
+                      f"{100 * sc['terrain']['scan_best']:.0f}%, {100 * sc['craters']['scan_best']:.0f}% and "
+                      f"{100 * sc['creature']['scan_best']:.0f}%, close to what the same scan finds in their surrogates. Terrain is "
+                      "statistically self-similar (its power law), and that lives in the spectrum, which the surrogates keep; "
+                      "this split sees only exact self-similarity.")
+        split = {"check": split_check, "rows": srows, "lede": split_lede, "figs": figs}
+    data = {"split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
             "inverse": {"rows": inv_rows, "lede": inv_lede}, "dial": dial, "dialNote": dial_note, "verdict": verdict}
     html = open("page.html").read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
     open("index.html", "w").write(html)

@@ -1,0 +1,12 @@
+{
+ "orthogonality |<S,D>|/|F|^2": 2.904409110084307e-19,
+ "reconstruction max|S+D-F|": 4.440892098500626e-16,
+ "idempotent max|PS-S|": 4.440892098500626e-16,
+ "self-adjoint |<PF,G>-<F,PG>|": 1.0658141036401503e-14,
+ "random energy share (expect 1/3)": 0.32953243446275937,
+ "even/odd orthogonality": 1.2600679237504068e-18,
+ "even part outside span(cos)": 7.539723012131704e-16,
+ "odd part outside span(sin)": 7.559877472017836e-16,
+ "invariant picture: self-similar share (expect 1)": 1.0000000000000002,
+ "random: flow + self-similar + dissimilar (expect 1)": 1.0
+}

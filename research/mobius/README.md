@@ -104,6 +104,44 @@ the same curve, so near the exact end of the dial the eigen data is not identifi
 (3) the fit got lost (8% to 17%); the landscape is rough, and whether a global search recovers them is open. The
 fitted errors were no better than a list of 16 to 128 of the set's own points.
 
+### The complement: self-similar plus self-dissimilar (`decompose.py`), added after Garrett's note
+
+Cosines and sines are the +1 and -1 eigenspaces of one Möbius map, the reflection x -> -x: orthogonal, and complete
+together. Any Möbius map g gives the same kind of split once it acts unitarily. In its own coordinate
+w = log((z - q)/(z - p)), g is a translation, which is unitary for the flat measure in w. On a band of M turns of
+its spiral, closed into a torus, g has order M, so P = (1/M) sum g^j is the orthogonal projection onto the
+self-similar part and I - P gives the self-dissimilar part. In the torus's Fourier modes this is a partition (u-frequencies that
+are multiples of M against the rest), as cos and sin partition the line's. The dissimilar modes come back under g
+multiplied by a root of unity, as odd functions come back multiplied by -1. `python3 decompose.py check`:
+
+| identity | measured |
+|---|---|
+| orthogonality, reconstruction, idempotence | 3e-19, 4e-16, 4e-16 |
+| M = 2, g = z -> -z gives even/odd; on the line, even part outside span(cos), odd outside span(sin) | 8e-16, 8e-16 |
+
+How self-similar things are (`python3 decompose.py scan`; share of the energy not constant along the spiral; a
+structureless picture gives about 1/M = 25%, smooth ones less, so each is set against surrogates with the same power
+spectrum and random phases):
+
+| target | self-similar share | control |
+|---|---|---|
+| shell, under its own map | 99.996% | surrogates at most 7% |
+| Kleinian limit set as points, under a generator | 96% | a map outside the group: 21% |
+| Landfall terrain, best of 750 maps | 10% | the same scan on surrogates: up to 10.5% |
+| crater field, best of 750 maps | 20% | up to 17% |
+| creature silhouette, best of 750 maps | 24% | up to 14% |
+
+The split is exact and it detects exact self-similarity sharply: the shell's map is found only at its exact eigen
+data, since the scan's grid, which does not contain it, reaches 24%. Our terrain is not exactly self-similar under any Möbius map.
+Its self-similarity is statistical (a power-law spectrum), which the surrogates keep, so this split cannot see it.
+A picture of a fractal is not invariant either, since a pixel does not shrink with the set (the limit set as an image
+scores 10%). Draw the set in the map's own coordinates.
+
+Open: with two or more maps (a group's fractal) the generators do not commute, so there is no shared eigenbasis. The
+self-similar part (invariant under all of them) is still well defined. Its complement is orthogonal only under a
+measure that every map preserves (on a limit set, the Patterson-Sullivan measure). That is the next step toward
+splitting a hierarchy level by level. The statistical kind needs its own operator acting on spectra, not on pictures.
+
 ## What this means for our games
 
 - **Not a terrain basis.** Keep Before the Sky's land as it is. If land ever needs coding (streaming, edits over the
@@ -124,6 +162,7 @@ fitted errors were no better than a list of 16 to 128 of the set's own points.
 | `terrain.py` | orbit dictionaries, controls, the eigen-data search (`calib`, `controls`, `search SEED GENS`) |
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
+| `decompose.py`, `decompose_figs.py` | the self-similar / self-dissimilar split, its checks, the scan, the page's pictures |
 | `targets.py` | Landfall's terrain targets, copied unchanged from TumultTTG PR 204 (`prototypes/landfall/research/basis-evo`) |
 | `creatures.js`, `make_creatures.js` | the eigen body plans corpus, copied from TumultTTG PR 205, and the 30 outlines used here |
 | `page.html`, `build.py`, `index.html` | the page |
@@ -131,4 +170,5 @@ fitted errors were no better than a list of 16 to 128 of the set's own points.
 
 Run: `pip install numpy`, then `node make_creatures.js`, `python3 calibrate.py`, `python3 terrain.py calib`,
 `python3 terrain.py controls`, `python3 terrain.py search 1 30` (about 40 min on 4 cores), `python3 curves.py --limit`
-(about 15 min), `python3 dial.py dial`, `python3 dial.py inverse 4 fractal 7 _fractal`, `python3 build.py`.
+(about 15 min), `python3 dial.py dial`, `python3 dial.py inverse 4 fractal 7 _fractal`, `python3 decompose.py check`,
+`python3 decompose.py scan` (about 10 min), `python3 decompose_figs.py`, `python3 build.py`.
