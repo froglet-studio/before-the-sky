@@ -74,7 +74,7 @@ public sealed partial class EditorUi
                 ImGui.TextWrapped("Claude Code runs here with your own Claude sign-in, and drives this editor through its MCP server: every change it makes is in History and undoes like yours.");
                 if (c.ClaudePath is null)
                 {
-                    Colored(Theme.Warning, "Claude Code is not installed (or not on PATH). Install it, or set KOTO_CLAUDE to its path.");
+                    Colored(Theme.Warning, "Claude Code is not installed (or not on PATH). Run KotoSetup again with Claude Code ticked, or set KOTO_CLAUDE to its path.");
                 }
                 else if (c.Mcp?.Endpoint is null)
                 {
@@ -89,6 +89,27 @@ public sealed partial class EditorUi
                     catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
                     {
                         ed.Log.Error("claude", e.Message);
+                    }
+                }
+
+                if (c.ClaudePath is string path)
+                {
+                    ImGui.SameLine();
+                    if (ImGui.Button("Sign in..."))
+                    {
+                        try
+                        {
+                            ClaudeSession.SignIn(path);
+                        }
+                        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+                        {
+                            ed.Log.Error("claude", e.Message);
+                        }
+                    }
+
+                    if (ImGui.IsItemHovered())
+                    {
+                        ImGui.SetTooltip("Sign in to Claude Code with your own Claude account (once per PC): it opens your browser.");
                     }
                 }
 

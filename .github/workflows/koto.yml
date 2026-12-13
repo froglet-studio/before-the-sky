@@ -31,3 +31,76 @@ jobs:
           name: Game-win-x64
           path: game/Builds/Game-win-x64/
           if-no-files-found: error
+
+      # KotoSetup.exe: the one-file installer (engine/installer). Its links to Microsoft's and Anthropic's installers
+      # are checked first, so a moved link fails here and not on someone's PC.
+      - name: Installer - check its download links
+        shell: pwsh
+        run: |
+          foreach ($u in 'https://aka.ms/dotnet/10.0/dotnet-sdk-win-x64.exe', 'https://aka.ms/vs/17/release/vs_buildtools.exe', 'https://claude.ai/install.ps1') {
+            $r = Invoke-WebRequest -Uri $u -Method Head -MaximumRedirection 10 -UseBasicParsing
+            Write-Host "$u -> $($r.StatusCode) $($r.BaseResponse.RequestMessage.RequestUri)"
+          }
+      - name: Installer - build KotoSetup.exe
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          ./engine/installer/make-installer.ps1 -Version "0.1.${{ github.run_number }}"
+      # The installed copy must work on its own: install silently, open the editor's window and close it (it must
+      # exit), draw a screenshot, build Game.exe from the installed project, then uninstall.
+      - name: Installer - install, open, close, build, uninstall
+        shell: pwsh
+        run: |
+          $out = Resolve-Path artifacts/installer
+          $p = Start-Process artifacts/installer/KotoSetup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=desktopicon', "/LOG=$out\install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "KotoSetup exited with $($p.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\Koto Engine\KotoEditor.exe"
+          $proj = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Koto\before-the-sky\game'
+          foreach ($f in $app, "$proj\BeforeTheSky.kotoproj", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Koto Engine.lnk") {
+            if (-not (Test-Path $f)) { throw "missing after install: $f" }
+          }
+          $ed = Start-Process $app -ArgumentList '--project', "`"$proj`"" -PassThru
+          Start-Sleep -Seconds 20
+          if ($ed.HasExited) { throw "the editor exited by itself with $($ed.ExitCode); see $proj\Library\editor.log" }
+          $ed.Refresh()
+          if (-not $ed.CloseMainWindow()) { $ed.Kill(); throw 'the editor has no window to close' }
+          if (-not $ed.WaitForExit(15000)) { $ed.Kill(); throw 'the editor did not exit within 15 s of its window closing' }
+          Write-Host "the editor closed (exit code $($ed.ExitCode))"
+          & $app --project $proj --screenshot "$out\installed-editor.png" --mcp off
+          if ($LASTEXITCODE -ne 0) { throw "screenshot failed ($LASTEXITCODE)" }
+          & $app --project $proj --build --mcp off
+          if ($LASTEXITCODE -ne 0) { throw "building Game.exe from the installed project failed ($LASTEXITCODE)" }
+          $u = Start-Process "$env:LOCALAPPDATA\Programs\Koto Engine\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
+          Start-Sleep -Seconds 3
+          if (Test-Path $app) { throw 'the editor is still there after uninstalling' }
+          if (-not (Test-Path "$proj\BeforeTheSky.kotoproj")) { throw 'uninstalling removed the project' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: KotoSetup
+          path: |
+            artifacts/installer/KotoSetup.exe
+            artifacts/installer/install.log
+            artifacts/installer/installed-editor.png
+          if-no-files-found: warn
+
+  # Every green push to main replaces the "koto-latest" pre-release, so KotoSetup.exe always has the same download link:
+  # https://github.com/froglet-studio/before-the-sky/releases/download/koto-latest/KotoSetup.exe
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: KotoSetup, path: dist }
+      - name: Publish KotoSetup.exe as koto-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete koto-latest --cleanup-tag --yes || true
+          gh release create koto-latest dist/KotoSetup.exe --prerelease --target "$GITHUB_SHA" \
+            --title "Koto Engine (latest, build ${{ github.run_number }})" \
+            --notes "KotoSetup.exe installs Koto Engine and the Before the Sky project, from main at $GITHUB_SHA. Not code-signed yet: Windows SmartScreen asks once (More info, then Run anyway)."

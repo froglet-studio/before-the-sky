@@ -181,6 +181,8 @@ public static class PlayerHost
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static void RunWindowed(GameRuntime game, PackReader pack, SessionReport report, long limit, long crashAt, Input input, Action<string> log)
     {
+        // double-clicked: no console window behind the game (its log is in the session report either way)
+        ConsoleWindow.DetachIfOwn();
         using var win = new Win32Window($"{report.Project}", 1600, 900);
         Surface? surface = null;
         ViewRenderer? vr = null;

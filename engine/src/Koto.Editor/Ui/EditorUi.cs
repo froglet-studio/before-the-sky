@@ -75,6 +75,9 @@ public sealed unsafe partial class EditorUi
     /// <summary>Set when the person asks to quit (File, Exit).</summary>
     public bool QuitRequested { get; set; }
 
+    /// <summary>Quit, asking Save / Don't save / Cancel first when the scene has unsaved changes (the window's close box).</summary>
+    public void RequestQuit() => Guard(() => QuitRequested = true);
+
     /// <summary>The last status line (tool errors and notes), for the bars.</summary>
     public string Status => status;
 
