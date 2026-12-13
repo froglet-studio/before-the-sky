@@ -40,7 +40,9 @@ public static class Report
             sb.Append(Inv, $", load test {Min(run.End - ls)} min");
         }
 
-        sb.Append(Inv, $". Server: {run.Server.Hello.Os ?? "?"}, {(run.Server.Hello.Dedicated == true ? "dedicated" : "not dedicated")}, started by {run.Server.Hello.StartedBy ?? "?"}.\n\n");
+        NetEvent sh = run.Server.Hello;
+        string where = sh.Dedicated == true ? $"dedicated, {sh.Os ?? "?"}" : $"hosted by a player's {sh.App ?? "?"} on PC {sh.Machine ?? "?"}";
+        sb.Append(Inv, $". Server: {where}, started by {sh.StartedBy ?? "?"}.\n\n");
         sb.Append("| # | Criterion | Result |\n|---|---|---|\n");
         foreach (CriterionResult c in v.Criteria)
         {
@@ -53,6 +55,11 @@ public static class Report
             NetEvent h = p.Hello;
             string injected = h.Conditions is { } k ? $"{k.RttMs:F0} ms, {k.LossPct:F1}% loss" : "";
             sb.Append(Inv, $"| {p.Id} | {h.App} | {(h.Human == true ? "person" : "bot")} | {h.Machine} | {h.Link} | {h.Gpu}{(h.MinSpecGpu == true ? " (min spec)" : "")} | {injected} |\n");
+        }
+
+        foreach (string id in run.MainAi)
+        {
+            sb.Append(Inv, $"| {id} | AI on the server | bot | | | | |\n");
         }
 
         int bots = run.LoadClients.Count();

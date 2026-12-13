@@ -86,14 +86,25 @@ public static class Judge
         var f = new Findings();
         RosterRule r = plan.Roster;
         NetEvent s = run.Server.Hello;
-        f.Check(s.Os == plan.Server.Os, $"server runs on {s.Os ?? "?"} (want {plan.Server.Os})");
-        if (plan.Server.Dedicated)
+        ParticipantLog[] main = [.. run.MainClients];
+        if (plan.Server.IsHost)
         {
-            f.Check(s.Dedicated == true, "server is dedicated (headless, no player)");
+            f.Check(s.Dedicated != true && s.App is "KotoEditor" or "Game", $"the session is hosted by a player's {s.App ?? "?"}, not a dedicated server");
+            ParticipantLog? own = main.FirstOrDefault(c => c.Hello.Machine == s.Machine && c.Hello.Link == "local");
+            f.Check(own is not null && (plan.Server.Host is null || own.Id == plan.Server.Host),
+                own is null ? $"no player on the host's PC {s.Machine} joined over loopback" : $"{own.Id} hosts on PC {s.Machine} and plays");
+        }
+        else
+        {
+            f.Check(s.Os == plan.Server.Os, $"server runs on {s.Os ?? "?"} (want {plan.Server.Os})");
+            if (plan.Server.Dedicated)
+            {
+                f.Check(s.Dedicated == true, "server is dedicated (headless, no player)");
+            }
         }
 
-        ParticipantLog[] main = [.. run.MainClients];
-        f.Check(main.Length == r.Players, $"{main.Length} players in the main session (want {r.Players})");
+        string[] ai = [.. run.MainAi];
+        f.Check(main.Length + ai.Length == r.Players, $"{main.Length + ai.Length} players in the main session: {main.Length} connected, {ai.Length} AI run by the server (want {r.Players})");
         int editor = main.Count(c => c.Hello.App == "KotoEditor");
         int game = main.Count(c => c.Hello.App == "Game");
         f.Check(editor >= r.EditorClients, $"{editor} in KotoEditor play mode (want {r.EditorClients})");
@@ -101,21 +112,29 @@ public static class Judge
         int unbuilt = main.Count(c => c.Hello.App == "Game" && string.IsNullOrEmpty(c.Hello.Build));
         f.Check(unbuilt == 0, $"{unbuilt} Game.exe clients without a build id");
         int humans = main.Count(c => c.Hello.Human == true);
-        f.Check(humans >= r.MinHumans, $"{humans} people, {main.Length - humans} bots (want at least {r.MinHumans} people)");
+        f.Check(humans >= r.MinHumans, $"{humans} people, {main.Length - humans + ai.Length} bots or AI (want at least {r.MinHumans} people)");
         int machines = main.Select(c => c.Hello.Machine).Distinct().Count();
         f.Check(machines >= r.MinMachines, $"{machines} client PCs (want at least {r.MinMachines})");
-        int internet = main.Where(c => c.Hello.Link == "internet").Select(c => c.Hello.Machine).Distinct().Count();
+        int internet = main.Where(c => c.Hello.Link is "internet" or "relay").Select(c => c.Hello.Machine).Distinct().Count();
         f.Check(internet >= r.MinInternetMachines, $"{internet} PCs over the internet (want at least {r.MinInternetMachines})");
-        return f.Result(1, "Eight players on one dedicated Linux server");
+        foreach (IGrouping<string?, ParticipantLog> pc in main.GroupBy(c => c.Hello.Machine).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            int eds = pc.Count(c => c.Hello.App == "KotoEditor");
+            f.Check(eds <= r.MaxEditorsPerMachine && pc.Count() <= r.MaxClientsPerMachine,
+                $"PC {pc.Key} runs {eds} editor(s) and {pc.Count()} clients (want at most {r.MaxEditorsPerMachine} and {r.MaxClientsPerMachine})");
+        }
+        return f.Result(1, plan.Server.IsHost ? "Eight players in one player-hosted session" : "Eight players on one dedicated server");
     }
 
     private static CriterionResult Gameplay(TestPlan plan, NetRun run)
     {
         var f = new Findings();
         GameplayRule g = plan.Gameplay;
-        foreach (ParticipantLog c in run.MainClients)
+        IEnumerable<(string Id, IEnumerable<NetEvent> Acts)> players = run.MainClients.Select(c => (c.Id, c.Of("act")))
+            .Concat(run.MainAi.Select(id => (id, run.Server.Of("act").Where(e => e.Who == id))));
+        foreach ((string id, IEnumerable<NetEvent> acts) in players)
         {
-            HashSet<string> did = [.. c.Of("act").Select(e => e.Kind ?? "")];
+            HashSet<string> did = [.. acts.Select(e => e.Kind ?? "")];
             string[] missing = [.. g.EveryPlayer.Where(k => !did.Contains(k))];
             bool moved = g.EveryPlayerAnyOf.Count == 0 || g.EveryPlayerAnyOf.Any(did.Contains);
             if (!moved)
@@ -124,14 +143,14 @@ public static class Judge
             }
 
             f.Check(missing.Length == 0, missing.Length == 0
-                ? $"{c.Id} did {string.Join(", ", did.Order(StringComparer.Ordinal))}"
-                : $"{c.Id} never did {string.Join(", ", missing)}");
+                ? $"{id} did {string.Join(", ", did.Order(StringComparer.Ordinal))}"
+                : $"{id} never did {string.Join(", ", missing)}");
         }
 
-        NetEvent[] acts = [.. run.Server.Of("act")];
+        NetEvent[] world = [.. run.Server.Of("act").Where(e => e.Who is null)];
         if (g.TrenchFilled)
         {
-            NetEvent? fill = acts.FirstOrDefault(e => e.Kind == "trench_filled");
+            NetEvent? fill = world.FirstOrDefault(e => e.Kind == "trench_filled");
             if (fill is null)
             {
                 f.Absent("no trench_filled from the server");
@@ -144,7 +163,7 @@ public static class Judge
 
         if (g.ContraptionJoints > 0)
         {
-            NetEvent[] broke = [.. acts.Where(e => e.Kind == "contraption_broke")];
+            NetEvent[] broke = [.. world.Where(e => e.Kind == "contraption_broke")];
             if (broke.Length == 0)
             {
                 f.Absent("no contraption_broke from the server");
@@ -156,7 +175,7 @@ public static class Judge
             }
         }
 
-        NetEvent[] probes = [.. acts.Where(e => e.Kind == "clock_probe" && e.Rate is not null && e.Distance is not null && e.RefDistance > 0)];
+        NetEvent[] probes = [.. world.Where(e => e.Kind == "clock_probe" && e.Rate is not null && e.Distance is not null && e.RefDistance > 0)];
         NetEvent? slow = probes.FirstOrDefault(e => System.Math.Abs(e.Rate!.Value - g.SlowClockRate) < 1e-9);
         if (slow is null)
         {
@@ -310,7 +329,12 @@ public static class Judge
     {
         var f = new Findings();
         FrameRule r = plan.Frames;
-        foreach (ParticipantLog c in run.MainClients)
+        if (r.PeopleOnly)
+        {
+            f.Note("only people's clients are checked; bots run without drawing");
+        }
+
+        foreach (ParticipantLog c in run.MainClients.Where(c => !r.PeopleOnly || c.Hello.Human == true))
         {
             NetEvent h = c.Hello;
             if (r.Resolution.Length == 2)
@@ -386,7 +410,7 @@ public static class Judge
                 back is null ? $"{d.Who} dropped at {F(d.T)} s and never rejoined" : $"{d.Who} dropped at {F(d.T)} s, back in {F(back.T - d.T)} s (want {F(r.RejoinSeconds, 0)})");
         }
 
-        return f.Result(6, "Server restart keeps the world; rejoin within 10 s");
+        return f.Result(6, plan.Server.IsHost ? "Host reopens from its save with the same world; rejoin within 10 s" : "Server restart keeps the world; rejoin within 10 s");
     }
 
     private static CriterionResult Load(TestPlan plan, NetRun run)
@@ -454,10 +478,11 @@ public static class Judge
         var f = new Findings();
         string? by = run.Server.Hello.StartedBy;
         f.Check(by == plan.Claude.StartedBy, $"session started by {by ?? "?"} (want {plan.Claude.StartedBy})");
-        string[] missing = [.. plan.Participants.Select(p => p.Id).Where(id => !run.Clients.ContainsKey(id))];
+        HashSet<string> ai = [.. run.MainAi];
+        string[] missing = [.. plan.Participants.Where(p => p.App == "AI" ? !ai.Contains(p.Id) : !run.Clients.ContainsKey(p.Id)).Select(p => p.Id)];
         f.Check(missing.Length == 0, missing.Length == 0
-            ? $"logs collected from the server and all {plan.Participants.Count} planned players"
-            : $"no log from {string.Join(", ", missing)}");
+            ? $"logs collected from the server and every planned client; every planned AI player ran"
+            : $"nothing from {string.Join(", ", missing)}");
         f.Note("this report is the written test report; Claude writes it by running the judge (nettest judge)");
         return f.Result(8, "Claude started it, collected the reports, wrote this");
     }
