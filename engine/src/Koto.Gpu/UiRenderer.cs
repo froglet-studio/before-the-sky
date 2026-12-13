@@ -47,7 +47,10 @@ public sealed unsafe class UiRenderer : IDisposable
         }
         @fragment
         fn fs(i: VOut) -> @location(0) vec4f {
-            return i.col * textureSample(tex, samp, i.uv);
+            var t = textureSample(tex, samp, i.uv);
+            // textures hold display-encoded colour (fonts, a game's frame); an sRGB target re-encodes on write
+            if (u.linear > 0.5) { t = vec4f(pow(t.rgb, vec3f(2.2)), t.a); }
+            return i.col * t;
         }
         """;
 
@@ -69,7 +72,7 @@ public sealed unsafe class UiRenderer : IDisposable
         var ue = new BindGroupLayoutEntry
         {
             Binding = 0,
-            Visibility = ShaderStageVertex,
+            Visibility = ShaderStageVertex | ShaderStageFragment,
             Buffer = new BufferBindingLayout { Type = BufferBindingTypeUniform, MinBindingSize = 80 },
         };
         var ud = new BindGroupLayoutDescriptor { Label = StringView.Null, EntryCount = 1, Entries = &ue };
@@ -114,12 +117,30 @@ public sealed unsafe class UiRenderer : IDisposable
     /// <param name="width">Pixels.</param>
     /// <param name="height">Pixels.</param>
     /// <param name="rgba">width × height × 4 bytes, or empty to leave it blank.</param>
-    public ulong CreateTexture(int width, int height, ReadOnlySpan<byte> rgba)
+    public ulong CreateTexture(int width, int height, ReadOnlySpan<byte> rgba) => MakeTexture(width, height, rgba, false);
+
+    /// <summary>
+    /// Make an RGBA8 texture something else draws into (a game's frame shown in a panel); returns its id. Draw into
+    /// <see cref="ViewOf"/>, then use the id like any texture.
+    /// </summary>
+    /// <param name="width">Pixels.</param>
+    /// <param name="height">Pixels.</param>
+    public ulong CreateTarget(int width, int height) => MakeTexture(width, height, [], true);
+
+    /// <summary>A texture's view (to render into a target).</summary>
+    /// <param name="id">The texture.</param>
+    public nint ViewOf(ulong id) => textures[id].View;
+
+    /// <summary>A texture's size.</summary>
+    /// <param name="id">The texture.</param>
+    public (int Width, int Height) SizeOf(ulong id) => (textures[id].Width, textures[id].Height);
+
+    private ulong MakeTexture(int width, int height, ReadOnlySpan<byte> rgba, bool target)
     {
         var td = new TextureDescriptor
         {
             Label = StringView.Null,
-            Usage = TextureUsageTextureBinding | TextureUsageCopyDst,
+            Usage = TextureUsageTextureBinding | TextureUsageCopyDst | (target ? TextureUsageRenderAttachment | TextureUsageCopySrc : 0),
             Dimension = TextureDimension2D,
             Size = new Extent3D { Width = (uint)width, Height = (uint)height, DepthOrArrayLayers = 1 },
             Format = TextureFormatRgba8Unorm,
@@ -215,9 +236,10 @@ public sealed unsafe class UiRenderer : IDisposable
     /// <param name="height">Target pixels.</param>
     /// <param name="displayPos">The UI's top left, in its own pixels.</param>
     /// <param name="scale">Target pixels per UI pixel.</param>
-    /// <param name="clear">The clear colour.</param>
-    public void Record(nint encoder, nint view, uint format, int width, int height, Vector2 displayPos, Vector2 scale, Vector4 clear)
+    /// <param name="clear">The clear colour, or null to draw over what the target holds.</param>
+    public void Record(nint encoder, nint view, uint format, int width, int height, Vector2 displayPos, Vector2 scale, Vector4? clear)
     {
+        Vector4 cc = clear ?? Vector4.Zero;
         Upload();
         float l = displayPos.X, t = displayPos.Y, r = displayPos.X + (width / scale.X), b = displayPos.Y + (height / scale.Y);
         Span<float> u = stackalloc float[20];
@@ -238,9 +260,9 @@ public sealed unsafe class UiRenderer : IDisposable
         {
             View = view,
             DepthSlice = DepthSliceUndefined,
-            LoadOp = LoadOpClear,
+            LoadOp = clear is null ? LoadOpLoad : LoadOpClear,
             StoreOp = StoreOpStore,
-            ClearValue = new Color { R = clear.X, G = clear.Y, B = clear.Z, A = clear.W },
+            ClearValue = new Color { R = cc.X, G = cc.Y, B = cc.Z, A = cc.W },
         };
         var rp = new RenderPassDescriptor { Label = StringView.Null, ColorAttachmentCount = 1, ColorAttachments = &att };
         nint pass = CommandEncoderBeginRenderPass(encoder, &rp);
@@ -313,6 +335,32 @@ public sealed unsafe class UiRenderer : IDisposable
         for (int y = 0; y < height; y++)
         {
             Array.Copy(padded, y * row, pixels, y * width * 4, width * 4);
+        }
+
+        return pixels;
+    }
+
+    /// <summary>Read a target's pixels back (bars, screenshots).</summary>
+    /// <param name="id">A texture made by <see cref="CreateTarget"/>.</param>
+    /// <returns>RGBA bytes, rows from the top, no padding.</returns>
+    public byte[] ReadTexture(ulong id)
+    {
+        var t = textures[id];
+        int row = ((t.Width * 4) + 255) / 256 * 256;
+        var bd = new BufferDescriptor { Label = StringView.Null, Usage = BufferUsageMapRead | BufferUsageCopyDst, Size = (ulong)(row * t.Height) };
+        nint buffer = DeviceCreateBuffer(gpu.Device, &bd);
+        nint enc = DeviceCreateCommandEncoder(gpu.Device, null);
+        var src = new TexelCopyTextureInfo { Texture = t.Texture, Aspect = TextureAspectAll };
+        var dst = new TexelCopyBufferInfo { Layout = new TexelCopyBufferLayout { BytesPerRow = (uint)row, RowsPerImage = (uint)t.Height }, Buffer = buffer };
+        var extent = new Extent3D { Width = (uint)t.Width, Height = (uint)t.Height, DepthOrArrayLayers = 1 };
+        CommandEncoderCopyTextureToBuffer(enc, &src, &dst, &extent);
+        gpu.Submit(enc);
+        byte[] padded = gpu.ReadBuffer(buffer, row * t.Height);
+        BufferRelease(buffer);
+        var pixels = new byte[t.Width * t.Height * 4];
+        for (int y = 0; y < t.Height; y++)
+        {
+            Array.Copy(padded, y * row, pixels, y * t.Width * 4, t.Width * 4);
         }
 
         return pixels;

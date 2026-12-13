@@ -10,5 +10,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Koto.Runtime\Koto.Runtime.csproj" />
     <ProjectReference Include="..\Koto.Platform\Koto.Platform.csproj" />
+    <ProjectReference Include="..\Koto.Present\Koto.Present.csproj" />
   </ItemGroup>
 </Project>

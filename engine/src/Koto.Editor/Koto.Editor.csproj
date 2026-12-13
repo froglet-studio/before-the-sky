@@ -22,6 +22,7 @@
     <ProjectReference Include="..\Koto.Gpu\Koto.Gpu.csproj" />
     <ProjectReference Include="..\Koto.Runtime\Koto.Runtime.csproj" />
     <ProjectReference Include="..\Koto.Render\Koto.Render.csproj" />
+    <ProjectReference Include="..\Koto.Present\Koto.Present.csproj" />
     <ProjectReference Include="..\Koto.NetPlay\Koto.NetPlay.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Presenting a game: turns a game view's frame (Koto.Runtime.View) into pixels with the renderer, and draws its HUD
+    over it. The editor's Game panel and Game.exe both use it (rule 2), so what Claude sees in the editor is what a
+    player sees. It must stay NativeAOT-safe: Game.exe links it.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Present</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts\hud-font.bin" LogicalName="Koto.Present.Fonts.hud-font.bin" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Runtime\Koto.Runtime.csproj" />
+    <ProjectReference Include="..\Koto.Render\Koto.Render.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koto.Present.Tests" />
+  </ItemGroup>
+</Project>

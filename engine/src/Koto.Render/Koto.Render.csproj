@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Koto.Render.Tests" />
+    <InternalsVisibleTo Include="Koto.Present" />
   </ItemGroup>
 </Project>

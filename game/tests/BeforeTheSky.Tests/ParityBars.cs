@@ -127,8 +127,8 @@ public class GameArchitectureBars
     [Fact]
     public void TheGameSimStandsAlone()
     {
-        // the game's assembly also holds its module and play systems (game/scripts/Play), which use the runtime
-        string[] allowed = ["System.Runtime", "System.Private.CoreLib", "System.Collections", "System.Linq", "Koto.Sim", "Koto.Math", "Koto.Core", "Koto.Runtime", "System.Text.Json"];
+        // the game's assembly also holds its module, play systems and view (game/scripts/Play), which use the runtime and System.Numerics
+        string[] allowed = ["System.Runtime", "System.Private.CoreLib", "System.Collections", "System.Linq", "Koto.Sim", "Koto.Math", "Koto.Core", "Koto.Runtime", "System.Text.Json", "System.Numerics.Vectors", "System.Memory"];
         string[] bad = [.. typeof(Mission).Assembly.GetReferencedAssemblies().Select(static r => r.Name!).Where(n => !allowed.Contains(n))];
         Assert.True(bad.Length == 0, "BeforeTheSky.Game references " + string.Join(", ", bad));
 

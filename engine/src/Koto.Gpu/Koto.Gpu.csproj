@@ -6,6 +6,7 @@
   <!-- The renderer drives the raw bindings directly; nothing outside the engine's GPU layers sees them. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Koto.Render" />
+    <InternalsVisibleTo Include="Koto.Present" />
     <InternalsVisibleTo Include="Koto.Render.Tests" />
   </ItemGroup>
   <!-- The native library, when fetched, ships next to every program that uses this project. -->

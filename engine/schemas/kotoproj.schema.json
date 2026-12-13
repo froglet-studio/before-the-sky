@@ -35,11 +35,11 @@
       }
     },
     "input": {
-      "description": "Input map: action name to bindings, e.g. pad/rt, key/w.",
+      "description": "Input map: action name to bindings, e.g. pad/rt, key/w, pad/ls_x. An action takes its binding of largest magnitude; a leading - negates one (-key/a).",
       "type": "object",
       "additionalProperties": {
         "type": "array",
-        "items": { "type": "string", "pattern": "^(pad|key|mouse)/[a-z0-9_]+$" }
+        "items": { "type": "string", "pattern": "^-?(pad|key|mouse)/[a-z0-9_]+$" }
       }
     },
     "sim": {
