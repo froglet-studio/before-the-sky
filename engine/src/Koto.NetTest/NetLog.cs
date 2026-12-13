@@ -49,7 +49,7 @@ public sealed class NetEvent
     [JsonPropertyName("os")]
     public string? Os { get; set; }
 
-    /// <summary>hello: how this client reaches the server: local (same PC), lan or internet.</summary>
+    /// <summary>hello: how this client reaches the server: local (same PC, as the host's own player), lan, internet or relay.</summary>
     [JsonPropertyName("link")]
     public string? Link { get; set; }
 
@@ -131,8 +131,8 @@ public sealed class NetEvent
     // act --------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// act: drive, walk, dig, raise, fill (by a player); trench_filled, joint_broke, contraption_broke,
-    /// clock_probe (by the server).
+    /// act: drive, walk, dig, raise, fill (by a player; the server writes these for its AI players, with
+    /// <see cref="Who"/>); trench_filled, joint_broke, contraption_broke, clock_probe (by the server).
     /// </summary>
     [JsonPropertyName("kind")]
     public string? Kind { get; set; }
@@ -178,6 +178,10 @@ public sealed class NetEvent
     /// <summary>join, drop (lost without saying goodbye), leave (a clean exit), all from the server: which participant.</summary>
     [JsonPropertyName("who")]
     public string? Who { get; set; }
+
+    /// <summary>join (server): an AI player the server owns and runs, with no connection of its own.</summary>
+    [JsonPropertyName("ai")]
+    public bool? Ai { get; set; }
 
     /// <summary>join (server): the participant was here before and came back.</summary>
     [JsonPropertyName("rejoin")]

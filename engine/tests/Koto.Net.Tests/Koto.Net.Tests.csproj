@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Koto.Net.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Koto.Net\Koto.Net.csproj" />
+    <ProjectReference Include="..\..\samples\NetSandbox\Koto.NetSandbox.csproj" />
+  </ItemGroup>
+</Project>

@@ -71,7 +71,7 @@ Ready before M6 so the net layer has a target. The plan is in [M7-TEST-PLAN.md](
 
 | Extension | Schema | Holds |
 |---|---|---|
-| `.knettest` | `knettest.schema.json` | A multiplayer test plan: the roster (app, person or bot, PC, link, injected latency and loss) and every criterion's numbers |
+| `.knettest` | `knettest.schema.json` | A multiplayer test plan: who hosts (`server.mode` host or dedicated), the roster (app, person or bot, PC, link, injected latency and loss) and every criterion's numbers |
 | `.kbot` | `kbot.schema.json` | An autopilot script: steps `goto`, `dig`, `raise`, `shoot`, `wander`, `wait`, optionally looping |
 | `.knetlog` | `knetlog.schema.json` (one line) | A net test log: one JSON object per line, written by the server and each client |
 
@@ -80,15 +80,15 @@ a `hello`. Kinds:
 
 | `e` | Written by | Fields |
 |---|---|---|
-| `hello` | every process | `participant`, `role` (server, client), `app` (Server, KotoEditor, Game), `human`, `machine`, `os`, `link` (local, lan, internet), `dedicated`, `gpu`, `minSpecGpu`, `resolution`, `build`, `conditions`; server only: `startedBy` (mcp, editor, cli), `plan` |
+| `hello` | every process | `participant`, `role` (server, client), `app` (Server, KotoEditor, Game), `human`, `machine`, `os`, `link` (local, lan, internet, relay), `dedicated`, `gpu`, `minSpecGpu`, `resolution`, `build`, `conditions`; server only: `startedBy` (mcp, editor, cli), `plan` |
 | `phase` | server | `name`: main or load |
 | `net` | client, each second | `rttMs`, `lossPct`, `downKbps`, `upKbps`, `corrections` (in that second) |
 | `frames` | client, each second | `hist`: frame times in tenths of a ms (key) to frame counts |
 | `hash` | server and clients, every 10 s | `tick`, `chunk` (a land chunk id, `liquid` or `world`), `value` (hex) |
-| `act` | client: `drive`, `walk`, `dig`, `raise`, `fill`; server: `trench_filled`, `joint_broke`, `contraption_broke` (`joints`), `clock_probe` (`rate`, `distance`, `refDistance`) | `kind` and its fields |
+| `act` | client: `drive`, `walk`, `dig`, `raise`, `fill` (the server writes these for its AI players, with `who`); server: `trench_filled`, `joint_broke`, `contraption_broke` (`joints`), `clock_probe` (`rate`, `distance`, `refDistance`) | `kind` and its fields |
 | `shot` | client | `shot` (id per shooter), `target`, `lookedHit` |
 | `hit` | server | `shot`, `shooter`, `target`, `landed` (after rewinding) |
-| `join`, `drop`, `leave` | server | `who`; `join` has `rejoin`; `drop` is a lost connection, `leave` a clean exit |
+| `join`, `drop`, `leave` | server | `who`; `join` has `rejoin`, and `ai` for an AI player the server runs; `drop` is a lost connection, `leave` a clean exit |
 | `restart` | server | `stage` (down, up) and `value` (the world hash) |
 
 The judge's outputs, written into the run folder: `report.md` and `verdict.json` (`koto.netverdict/0`: `passed` and
@@ -144,3 +144,20 @@ lines, the error with its stack, and the minidump beside it when there is one.
 `engine/tests/Koto.Formats.Tests` loads every schema, validates every Koto file under `game/` against its schema,
 checks that ids are unique, and checks that each file in its `invalid/` folder is rejected. Add a schema and a
 valid test file and an invalid one together.
+
+## Network protocol and world store (M6)
+
+Not files people edit, but formats that must stay stable between a server and its clients, and across restarts.
+
+**Datagrams** (at most 1,200 bytes) start with `"KT"` (0x544B, little-endian), the protocol version (1), and a type:
+connect request (client nonce), challenge (nonce, token), challenge response (nonce, token), accept (nonce, salt,
+client id), deny (reason), data (salt, then a connection packet), disconnect (salt). A connection packet is: sequence
+(u16), has-ack (u8), ack (u16), ack bits (u32), reliable records (count, then id u16, more-fragments u8, length-
+prefixed bytes), then the unreliable payload: a snapshot (tick, snapshot id, own entity, input slack, removals, then
+entity records of id + 1, baseline age and a delta, ending in 0) or inputs (newest tick, count, then each input
+newest first). Numbers are LEB128 varints (zigzag when signed) unless a width is given.
+
+**World store** (a folder): `edits.log` is a run of records (edit sequence as a varint, then the edit: op u8, x, y,
+z, radius, amount as zigzag varints, millimetres). `world.snap` is `"KSNP"`, the sequence of the last edit it
+includes, a count, then per chunk its x and z and its bytes compressed with DEFLATE. Opening loads the snapshot, then
+replays log records after its sequence; a torn record at the end is dropped.

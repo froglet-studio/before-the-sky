@@ -93,13 +93,28 @@ public sealed class AssetLink
 /// <summary>What the server must be.</summary>
 public sealed class ServerSpec
 {
-    /// <summary>The server's operating system.</summary>
+    /// <summary>
+    /// host: one player's game (editor or Game.exe) runs the session and the others join it, through a relay when
+    /// needed (Koto's model, as in Cosmic Shore). dedicated: a headless server with no player of its own.
+    /// </summary>
+    [JsonPropertyName("mode")]
+    public string Mode { get; set; } = "host";
+
+    /// <summary>host mode: the participant whose game hosts.</summary>
+    [JsonPropertyName("host")]
+    public string? Host { get; set; }
+
+    /// <summary>dedicated mode: the server's operating system.</summary>
     [JsonPropertyName("os")]
     public string Os { get; set; } = "linux";
 
-    /// <summary>A dedicated, headless server (not a host in someone's game).</summary>
+    /// <summary>dedicated mode: headless, with no player of its own.</summary>
     [JsonPropertyName("dedicated")]
     public bool Dedicated { get; set; } = true;
+
+    /// <summary>The plan wants a player-hosted session.</summary>
+    [JsonIgnore]
+    public bool IsHost => Mode == "host";
 }
 
 /// <summary>One planned client.</summary>
@@ -109,11 +124,11 @@ public sealed class PlannedParticipant
     [JsonPropertyName("id")]
     public string Id { get; set; } = "";
 
-    /// <summary>KotoEditor or Game.</summary>
+    /// <summary>KotoEditor or Game for a connected client; AI for a player the server owns and runs.</summary>
     [JsonPropertyName("app")]
     public string App { get; set; } = "Game";
 
-    /// <summary>A person plays it; otherwise a bot runs <see cref="Bot"/>.</summary>
+    /// <summary>A person plays it; otherwise <see cref="Bot"/> drives it (on the server for an AI player).</summary>
     [JsonPropertyName("human")]
     public bool Human { get; set; }
 
@@ -121,7 +136,7 @@ public sealed class PlannedParticipant
     [JsonPropertyName("machine")]
     public string Machine { get; set; } = "";
 
-    /// <summary>local, lan or internet.</summary>
+    /// <summary>local (the host's own player), lan, internet, or relay (over the internet through a relay).</summary>
     [JsonPropertyName("link")]
     public string Link { get; set; } = "lan";
 
@@ -137,7 +152,7 @@ public sealed class PlannedParticipant
 /// <summary>Criterion 1: who is in the session.</summary>
 public sealed class RosterRule
 {
-    /// <summary>Players in the main session.</summary>
+    /// <summary>Players in the main session: connected clients plus the server's AI players.</summary>
     [JsonPropertyName("players")]
     public int Players { get; set; } = 8;
 
@@ -157,9 +172,17 @@ public sealed class RosterRule
     [JsonPropertyName("minMachines")]
     public int MinMachines { get; set; } = 3;
 
-    /// <summary>Client PCs that reach the server over the internet, at least.</summary>
+    /// <summary>Client PCs that reach the host over the internet (directly or through a relay), at least.</summary>
     [JsonPropertyName("minInternetMachines")]
     public int MinInternetMachines { get; set; } = 2;
+
+    /// <summary>Editors on one PC, at most.</summary>
+    [JsonPropertyName("maxEditorsPerMachine")]
+    public int MaxEditorsPerMachine { get; set; } = 1;
+
+    /// <summary>Clients of any kind on one PC, at most (an editor and its copies).</summary>
+    [JsonPropertyName("maxClientsPerMachine")]
+    public int MaxClientsPerMachine { get; set; } = 4;
 }
 
 /// <summary>Criterion 2: the world is used.</summary>
@@ -244,6 +267,10 @@ public sealed class FrameRule
     /// <summary>Every client runs on the minimum spec GPU.</summary>
     [JsonPropertyName("minSpecGpu")]
     public bool MinSpecGpu { get; set; } = true;
+
+    /// <summary>Check only clients a person plays; bots run without drawing.</summary>
+    [JsonPropertyName("peopleOnly")]
+    public bool PeopleOnly { get; set; } = true;
 }
 
 /// <summary>Criterion 6: restart and rejoin.</summary>
