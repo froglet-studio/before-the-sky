@@ -55,6 +55,69 @@ public class JudgeBars
     }
 
     [Fact]
+    public void EightPeopleAndNoBotsPassToo()
+    {
+        TestPlan plan = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        string[] pcs = ["A", "B", "C", "D", "E", "F", "G", "H"];
+        for (int i = 0; i < plan.Participants.Count; i++)
+        {
+            plan.Participants[i].Human = true;
+            plan.Participants[i].Bot = null;
+            plan.Participants[i].App = i < 2 ? "KotoEditor" : "Game";
+            plan.Participants[i].Link = i == 0 ? "local" : "relay";
+            plan.Participants[i].Machine = pcs[i];
+        }
+
+        Verdict v = Judge.Decide(plan, NetRun.FromLogs(Rehearsal.Run(plan).Select(kv => (kv.Key, kv.Value))));
+        Assert.True(v.Passed, Explain(v));
+    }
+
+    [Fact]
+    public void AiPlayersCountAsSeatsAndMustPlay()
+    {
+        Verdict v = Judged(Fault.None);
+        Assert.Contains(v.Criteria[0].Findings, f => f.Contains("4 connected, 4 AI run by the server", StringComparison.Ordinal));
+        Assert.Contains(v.Criteria[1].Findings, f => f.StartsWith("ok: ai3 did", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ADedicatedServerFailsAHostedPlan()
+    {
+        TestPlan plan = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        TestPlan dedicated = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        dedicated.Server.Mode = "dedicated";
+        dedicated.Server.Os = "linux";
+        var logs = Rehearsal.Run(dedicated).Select(kv => (kv.Key, kv.Value)).ToList();
+        Assert.Equal(Status.Pass, Judge.Decide(dedicated, NetRun.FromLogs(logs)).Criteria[0].Status);
+        Assert.Equal(Status.Fail, Judge.Decide(plan, NetRun.FromLogs(logs)).Criteria[0].Status);
+    }
+
+    [Fact]
+    public void TwoEditorsOnOnePcFailTheRoster()
+    {
+        TestPlan crowded = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        crowded.Participants.Single(p => p.Id == "p2").Machine = "A";
+        Verdict v = Judge.Decide(crowded, NetRun.FromLogs(Rehearsal.Run(crowded).Select(kv => (kv.Key, kv.Value))));
+        Assert.Equal(Status.Fail, v.Criteria[0].Status);
+        Assert.Contains(v.Criteria[0].Findings, f => f.StartsWith("FAIL: PC A runs 2 editor(s) and 2 clients", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SlowBotsDoNotCountWhenOnlyPeopleAreChecked()
+    {
+        TestPlan plan = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        var logs = Rehearsal.Run(plan, Fault.SlowFrames).Select(kv => (kv.Key, kv.Value)).ToList();
+        Assert.Equal(Status.Fail, Judge.Decide(plan, NetRun.FromLogs(logs)).Criteria[4].Status);
+
+        // the same slow client, made a bot, is no longer checked
+        plan.Participants[1].Human = false;
+        plan.Participants[1].Bot = "bots/m7-player.kbot";
+        plan.Roster.MinHumans = 3;
+        var botLogs = Rehearsal.Run(plan, Fault.SlowFrames).Select(kv => (kv.Key, kv.Value)).ToList();
+        Assert.Equal(Status.Pass, Judge.Decide(plan, NetRun.FromLogs(botLogs)).Criteria[4].Status);
+    }
+
+    [Fact]
     public void AMissingStepIsNoEvidenceNotAPass()
     {
         Verdict v = Judged(Fault.NoTrench);

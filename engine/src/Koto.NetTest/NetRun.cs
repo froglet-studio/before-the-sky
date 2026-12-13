@@ -47,6 +47,10 @@ public sealed class NetRun
     /// <summary>Clients that joined during the main session.</summary>
     public IEnumerable<ParticipantLog> MainClients => Clients.Values.Where(c => c.Hello.T < MainEnd);
 
+    /// <summary>The AI players the server ran in the main session, by id.</summary>
+    public IEnumerable<string> MainAi => Server.Of("join").Where(e => e.Ai == true && e.Who is not null && e.T < MainEnd)
+        .Select(e => e.Who!).Distinct().Order(StringComparer.Ordinal);
+
     /// <summary>Clients that joined during the load test.</summary>
     public IEnumerable<ParticipantLog> LoadClients => Clients.Values.Where(c => c.Hello.T >= MainEnd && LoadStart is not null);
 

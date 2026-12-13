@@ -27,7 +27,12 @@
     "server": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "os": { "enum": ["linux", "windows"] }, "dedicated": { "type": "boolean" } }
+      "properties": {
+        "mode": { "enum": ["host", "dedicated"], "description": "host: one player's game runs the session and others join, through a relay when needed. dedicated: a headless server." },
+        "host": { "type": "string", "description": "host mode: the participant whose game hosts" },
+        "os": { "enum": ["linux", "windows"] },
+        "dedicated": { "type": "boolean" }
+      }
     },
     "participants": {
       "type": "array",
@@ -37,10 +42,10 @@
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-          "app": { "enum": ["KotoEditor", "Game"] },
+          "app": { "enum": ["KotoEditor", "Game", "AI"], "description": "AI: a player the server owns and runs; no connection or window." },
           "human": { "type": "boolean" },
           "machine": { "type": "string", "minLength": 1 },
-          "link": { "enum": ["local", "lan", "internet"] },
+          "link": { "enum": ["local", "lan", "internet", "relay"] },
           "bot": { "type": "string", "pattern": "\\.kbot$" },
           "conditions": { "$ref": "#/$defs/conditions" }
         },
@@ -57,7 +62,9 @@
         "gameClients": { "$ref": "#/$defs/count" },
         "minHumans": { "$ref": "#/$defs/count" },
         "minMachines": { "$ref": "#/$defs/count" },
-        "minInternetMachines": { "$ref": "#/$defs/count" }
+        "minInternetMachines": { "$ref": "#/$defs/count" },
+        "maxEditorsPerMachine": { "$ref": "#/$defs/count" },
+        "maxClientsPerMachine": { "$ref": "#/$defs/count" }
       }
     },
     "gameplay": {
@@ -98,7 +105,8 @@
       "properties": {
         "p95Ms": { "type": "number", "exclusiveMinimum": 0 },
         "resolution": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
-        "minSpecGpu": { "type": "boolean" }
+        "minSpecGpu": { "type": "boolean" },
+        "peopleOnly": { "type": "boolean", "description": "Check only clients a person plays; bots run without drawing." }
       }
     },
     "recovery": {

@@ -80,10 +80,10 @@ public static class Rehearsal
             E = "hello",
             Participant = "server",
             Role = "server",
-            App = "Server",
-            Machine = "srv",
-            Os = plan.Server.Os,
-            Dedicated = plan.Server.Dedicated,
+            App = HostApp(plan),
+            Machine = HostMachine(plan),
+            Os = plan.Server.IsHost ? "windows" : plan.Server.Os,
+            Dedicated = !plan.Server.IsHost && plan.Server.Dedicated,
             Build = Build,
             StartedBy = fault == Fault.StartedByHand ? "cli" : plan.Claude.StartedBy,
             Plan = plan.Name,
@@ -93,13 +93,33 @@ public static class Rehearsal
 
         PlannedParticipant[] players = [.. plan.Participants.Take(fault == Fault.MissingPlayer ? plan.Participants.Count - 1 : plan.Participants.Count)];
         var logs = new List<Log>();
-        string dropped = players.Length > 4 ? players[4].Id : players[^1].Id;
+        PlannedParticipant[] clients = [.. players.Where(p => p.App != "AI")];
+        string dropped = clients.Length > 2 ? clients[2].Id : clients[^1].Id;
+        for (int i = 0; i < players.Length; i++)
+        {
+            PlannedParticipant p = players[i];
+            if (p.App != "AI")
+            {
+                continue;
+            }
+
+            server.Add(new NetEvent { E = "join", T = 2 + (i * 0.5), Who = p.Id, Ai = true });
+            server.Add(new NetEvent { E = "act", T = 60 + i, Kind = i % 2 == 0 ? "drive" : "walk", Who = p.Id });
+            server.Add(new NetEvent { E = "act", T = 120 + i, Kind = "dig", Who = p.Id });
+            server.Add(new NetEvent { E = "act", T = 180 + i, Kind = "raise", Who = p.Id });
+        }
+
         double dropAt = mainEnd * 0.55;
         double backAfter = fault == Fault.LateRejoin ? 20 : 6;
 
         for (int i = 0; i < players.Length; i++)
         {
             PlannedParticipant p = players[i];
+            if (p.App == "AI")
+            {
+                continue;
+            }
+
             var log = new Log(p.Id);
             logs.Add(log);
             double join = 2 + (i * 0.5);
@@ -141,7 +161,7 @@ public static class Rehearsal
                 {
                     E = "net",
                     T = t,
-                    RttMs = KR(baseRtt + (R() * 6) - 3),
+                    RttMs = KR(System.Math.Max(0.2, baseRtt + (R() * 6) - 3)),
                     LossPct = loss <= 0 ? 0 : KR(loss * (0.6 + (R() * 0.8))),
                     DownKbps = KR(140 + (R() * 90)),
                     UpKbps = KR(24 + (R() * 8)),
@@ -223,7 +243,7 @@ public static class Rehearsal
 
         string world = Hash((long)(restartAt * Hz), "world", false);
         server.Add(new NetEvent { E = "restart", T = restartAt, Stage = "down", Value = world });
-        server2.Lines.Insert(0, new NetEvent { E = "hello", T = upAt - 1, Participant = "server", Role = "server", App = "Server", Machine = "srv", Os = plan.Server.Os, Dedicated = plan.Server.Dedicated, Build = Build, StartedBy = server.Lines[0].StartedBy, Plan = plan.Name });
+        server2.Lines.Insert(0, new NetEvent { E = "hello", T = upAt - 1, Participant = "server", Role = "server", App = HostApp(plan), Machine = HostMachine(plan), Os = plan.Server.IsHost ? "windows" : plan.Server.Os, Dedicated = !plan.Server.IsHost && plan.Server.Dedicated, Build = Build, StartedBy = server.Lines[0].StartedBy, Plan = plan.Name });
         server2.Add(new NetEvent { E = "restart", T = upAt, Stage = "up", Value = fault == Fault.RestartLosesEdits ? Hash(0, "fresh", false) : world });
 
         // the load test
@@ -275,6 +295,13 @@ public static class Rehearsal
             File.WriteAllText(Path.Combine(folder, name), text);
         }
     }
+
+    private static PlannedParticipant? HostPlayer(TestPlan plan) =>
+        plan.Server.IsHost ? plan.Participants.FirstOrDefault(p => p.Id == plan.Server.Host) ?? plan.Participants.FirstOrDefault(p => p.Link == "local") : null;
+
+    private static string HostApp(TestPlan plan) => HostPlayer(plan)?.App ?? "Server";
+
+    private static string HostMachine(TestPlan plan) => HostPlayer(plan)?.Machine ?? "srv";
 
     private static double KR(double v) => System.Math.Round(v, 2);
 

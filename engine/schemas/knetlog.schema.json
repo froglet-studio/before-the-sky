@@ -16,7 +16,7 @@
     "human": { "type": "boolean" },
     "machine": { "type": "string" },
     "os": { "type": "string" },
-    "link": { "enum": ["local", "lan", "internet"] },
+    "link": { "enum": ["local", "lan", "internet", "relay"] },
     "dedicated": { "type": "boolean" },
     "gpu": { "type": "string" },
     "minSpecGpu": { "type": "boolean" },
@@ -46,6 +46,7 @@
     "landed": { "type": "boolean" },
     "who": { "type": "string" },
     "rejoin": { "type": "boolean" },
+    "ai": { "type": "boolean" },
     "stage": { "enum": ["down", "up"] }
   },
   "allOf": [

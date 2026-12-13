@@ -67,7 +67,7 @@ Ready before M6 so the net layer has a target. The plan is in [M7-TEST-PLAN.md](
 
 | Extension | Schema | Holds |
 |---|---|---|
-| `.knettest` | `knettest.schema.json` | A multiplayer test plan: the roster (app, person or bot, PC, link, injected latency and loss) and every criterion's numbers |
+| `.knettest` | `knettest.schema.json` | A multiplayer test plan: who hosts (`server.mode` host or dedicated), the roster (app, person or bot, PC, link, injected latency and loss) and every criterion's numbers |
 | `.kbot` | `kbot.schema.json` | An autopilot script: steps `goto`, `dig`, `raise`, `shoot`, `wander`, `wait`, optionally looping |
 | `.knetlog` | `knetlog.schema.json` (one line) | A net test log: one JSON object per line, written by the server and each client |
 
@@ -76,15 +76,15 @@ a `hello`. Kinds:
 
 | `e` | Written by | Fields |
 |---|---|---|
-| `hello` | every process | `participant`, `role` (server, client), `app` (Server, KotoEditor, Game), `human`, `machine`, `os`, `link` (local, lan, internet), `dedicated`, `gpu`, `minSpecGpu`, `resolution`, `build`, `conditions`; server only: `startedBy` (mcp, editor, cli), `plan` |
+| `hello` | every process | `participant`, `role` (server, client), `app` (Server, KotoEditor, Game), `human`, `machine`, `os`, `link` (local, lan, internet, relay), `dedicated`, `gpu`, `minSpecGpu`, `resolution`, `build`, `conditions`; server only: `startedBy` (mcp, editor, cli), `plan` |
 | `phase` | server | `name`: main or load |
 | `net` | client, each second | `rttMs`, `lossPct`, `downKbps`, `upKbps`, `corrections` (in that second) |
 | `frames` | client, each second | `hist`: frame times in tenths of a ms (key) to frame counts |
 | `hash` | server and clients, every 10 s | `tick`, `chunk` (a land chunk id, `liquid` or `world`), `value` (hex) |
-| `act` | client: `drive`, `walk`, `dig`, `raise`, `fill`; server: `trench_filled`, `joint_broke`, `contraption_broke` (`joints`), `clock_probe` (`rate`, `distance`, `refDistance`) | `kind` and its fields |
+| `act` | client: `drive`, `walk`, `dig`, `raise`, `fill` (the server writes these for its AI players, with `who`); server: `trench_filled`, `joint_broke`, `contraption_broke` (`joints`), `clock_probe` (`rate`, `distance`, `refDistance`) | `kind` and its fields |
 | `shot` | client | `shot` (id per shooter), `target`, `lookedHit` |
 | `hit` | server | `shot`, `shooter`, `target`, `landed` (after rewinding) |
-| `join`, `drop`, `leave` | server | `who`; `join` has `rejoin`; `drop` is a lost connection, `leave` a clean exit |
+| `join`, `drop`, `leave` | server | `who`; `join` has `rejoin`, and `ai` for an AI player the server runs; `drop` is a lost connection, `leave` a clean exit |
 | `restart` | server | `stage` (down, up) and `value` (the world hash) |
 
 The judge's outputs, written into the run folder: `report.md` and `verdict.json` (`koto.netverdict/0`: `passed` and
