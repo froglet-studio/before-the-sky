@@ -75,7 +75,8 @@ public class PackBars
         var fromPack = new World();
         SceneLoader.Load(r.Scene("test-scenes/stacks.kscene"), r.Prefab, fromPack);
 
-        PrefabDoc FromDisk(AssetRef a) => KotoFiles.ReadPrefab(File.ReadAllText(Directory.GetFiles(dir, "*.kprefab").First(f => File.ReadAllText(f).Contains(a.Guid.ToString(), StringComparison.Ordinal))));
+        // by each file's own id (another prefab's text can mention this GUID as a nested reference)
+        PrefabDoc FromDisk(AssetRef a) => Directory.GetFiles(dir, "*.kprefab").Select(static f => KotoFiles.ReadPrefab(File.ReadAllText(f))).First(p => p.Id == a.Guid);
         var fromFiles = new World();
         SceneLoader.Load(KotoFiles.ReadScene(File.ReadAllText(Path.Combine(dir, "stacks.kscene"))), FromDisk, fromFiles);
         Assert.Equal(Koto.Core.WorldHash.Of(fromFiles), Koto.Core.WorldHash.Of(fromPack));
