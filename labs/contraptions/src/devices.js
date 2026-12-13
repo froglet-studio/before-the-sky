@@ -1,5 +1,5 @@
-/* Contraptions lab — round 2: every worked device the Atlas names (the Etherion Laws' primitive engineering and the
-   Tumult world model's table), each built from parts and joints over the same sim, with the inputs a player has: the
+/* Contraptions lab — round 2: every worked device the Atlas names (its etherion primitives and its
+   device table), each built from parts and joints over the same sim, with the inputs a player has: the
    crank (d-pad, nearest tensioner or winch), join and cut, grab, sing (RB), use (LB: light a lamp, open a chest).
    Each scene sets W.parts for its bars and W.note for the page. Mechanics only; no names from the setting. */
 (function (g) {
