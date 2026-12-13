@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/gfield.schema.json",
+  "title": "Koto gravity and wind field (.gfield)",
+  "description": "Gravity is a field that depends on where you are, never a constant. SI units: m/s² for gravity, m/s for wind.",
+  "type": "object",
+  "required": ["format", "id", "kind"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.gfield/0" },
+    "id": { "$ref": "common.schema.json#/$defs/guid" },
+    "kind": { "enum": ["uniform", "latitude", "grid"] },
+    "gravity": { "$ref": "common.schema.json#/$defs/vec3", "description": "uniform: gravity everywhere" },
+    "wind": { "$ref": "common.schema.json#/$defs/vec3", "description": "uniform: wind everywhere" },
+    "latitude": {
+      "description": "latitude: strength runs geometrically from poleG at z = poleZ to rimG at z = rimZ, always down; wind blows along +x.",
+      "type": "object",
+      "required": ["poleZ", "rimZ", "poleG", "rimG"],
+      "properties": {
+        "poleZ": { "type": "number" },
+        "rimZ": { "type": "number" },
+        "poleG": { "type": "number", "exclusiveMinimum": 0 },
+        "rimG": { "type": "number", "exclusiveMinimum": 0 },
+        "poleWind": { "type": "number" },
+        "rimWind": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "grid": {
+      "description": "grid: one value per cell over the ground plane, row by row with x fastest.",
+      "type": "object",
+      "required": ["origin", "cell", "nx", "nz", "gravity"],
+      "properties": {
+        "origin": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "[x, z] of the grid's corner" },
+        "cell": { "type": "number", "exclusiveMinimum": 0 },
+        "nx": { "type": "integer", "minimum": 1 },
+        "nz": { "type": "integer", "minimum": 1 },
+        "smooth": { "type": "boolean", "description": "Blend between cell centres instead of holding each cell constant" },
+        "gravity": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/vec3" } },
+        "wind": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/vec3" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "latitude" } } }, "then": { "required": ["latitude"] } },
+    { "if": { "properties": { "kind": { "const": "grid" } } }, "then": { "required": ["grid"] } }
+  ],
+  "additionalProperties": false
+}
