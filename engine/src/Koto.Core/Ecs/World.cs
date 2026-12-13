@@ -171,6 +171,23 @@ public sealed class World
         }
     }
 
+    /// <summary>
+    /// Drop a component type's store and every value in it. The hot reload uses this to let go of component types
+    /// defined in game scripts, so their assembly can unload.
+    /// </summary>
+    /// <param name="type">The component type.</param>
+    /// <returns>Whether there was a store.</returns>
+    public bool DropStore(Type type)
+    {
+        if (!stores.Remove(type, out ComponentStore? s))
+        {
+            return false;
+        }
+
+        storeList.Remove(s);
+        return true;
+    }
+
     private void Check(Entity e)
     {
         if (!IsAlive(e))

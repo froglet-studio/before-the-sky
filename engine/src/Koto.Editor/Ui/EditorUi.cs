@@ -19,7 +19,7 @@ public sealed unsafe partial class EditorUi
 {
     /// <summary>The window titles, which are also the dock ids.</summary>
     public const string HierarchyWindow = "Hierarchy", InspectorWindow = "Inspector", SceneWindow = "Scene", ProjectWindow = "Project",
-        ConsoleWindow = "Console", HistoryWindow = "History", ClaudeWindow = "Claude";
+        ConsoleWindow = "Console", HistoryWindow = "History", ClaudeWindow = "Claude", PlayWindow = "Play";
 
     private readonly EditorSession ed;
     private bool layoutBuilt;
@@ -64,6 +64,7 @@ public sealed unsafe partial class EditorUi
         [ConsoleWindow] = true,
         [HistoryWindow] = true,
         [ClaudeWindow] = true,
+        [PlayWindow] = true,
     };
 
     /// <summary>Set when the person asks to quit (File, Exit).</summary>
@@ -108,6 +109,11 @@ public sealed unsafe partial class EditorUi
         if (Open[HistoryWindow])
         {
             History();
+        }
+
+        if (Open[PlayWindow])
+        {
+            PlayPanel();
         }
 
         if (Claude is not null && Open[ClaudeWindow])
@@ -267,6 +273,8 @@ public sealed unsafe partial class EditorUi
             ImGui.EndMenu();
         }
 
+        PlayControls();
+
         // the right end: the scene, the MCP server, and the last note
         string right = $"{ed.Project.Name}  |  {ed.Scene.Name}{(ed.Scene.Dirty ? " *" : "")}  |  MCP {(Mcp?.Endpoint is Uri u2 ? u2.Authority : "off")}";
         if (time < statusUntil && status.Length > 0)
@@ -362,6 +370,7 @@ public sealed unsafe partial class EditorUi
             ImGuiP.DockBuilderDockWindow(ProjectWindow, bottom);
             ImGuiP.DockBuilderDockWindow(ConsoleWindow, bottom);
             ImGuiP.DockBuilderDockWindow(HistoryWindow, bottom);
+            ImGuiP.DockBuilderDockWindow(PlayWindow, bottom);
             ImGuiP.DockBuilderDockWindow(InspectorWindow, rightTop);
             ImGuiP.DockBuilderDockWindow(ClaudeWindow, rightBottom);
             ImGuiP.DockBuilderFinish(id);
@@ -389,6 +398,10 @@ public sealed unsafe partial class EditorUi
         else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.S))
         {
             Save();
+        }
+        else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.P))
+        {
+            Do(ed.Play.Active ? "play.stop" : "play.start");
         }
         else if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.N))
         {

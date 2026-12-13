@@ -40,7 +40,8 @@ stdio with no window, for CI and scripts. Tool calls are queued onto the editor'
 and a click never race.
 
 Resources: `koto://scene/active` (the open scene's text), `koto://log/recent`, `koto://undo/journal`.
-`koto://schema/components` and `koto://report/last` from the spec come with M3 and M5.
+`koto://report/last` (M5) is the newest session or crash report from the last build. `koto://schema/components` from
+the spec comes later.
 
 ## Tools (M2)
 
@@ -86,13 +87,37 @@ Resources: `koto://scene/active` (the open scene's text), `koto://log/recent`, `
 
 `project.open` is not a tool: an editor runs one project, chosen with `--project`.
 
+## Tools (M5)
+
+While playing, scene commands, `undo.*`, `scene.new` and `scene.open` are refused: the scene is what Stop goes back to.
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `play.start` | action | Play the open scene on a copy of its world (compiles changed scripts, loads them fresh); `paused` to step by hand |
+| `play.stop` | action | Throw the copy away, unload the scripts, write back kept values; reports the scene's hash before Play and after Stop (E7) |
+| `play.pause` | action | Pause or resume (play.step still runs ticks) |
+| `play.step` | action | Run N ticks now; stops and pauses if game code throws |
+| `play.state` | query | Playing or not, tick, state hash, systems, component types, scripts generation, the error that paused it |
+| `play.get` | query | One entity's components in the running copy |
+| `play.set` | action | Poke a component (a field or the whole of it) in the running copy only |
+| `play.keep` | action | Keep a component's running value: written to the scene on Stop as an undoable `entity.set` by whoever kept it |
+| `scripts.reload` | action | Compile the scripts with Roslyn; while playing, swap the code in between ticks. A failed compile keeps the running code |
+| `scripts.status` | query | The last compile's errors and warnings, the generation, and how many script load contexts are alive |
+| `build.cook` | action | Cook the project into `data.kpak` (content addressed; only changed assets re-cook) |
+| `build.run` | action | Build the game: scripts, cook, NativeAOT exe, copy to `Builds/`, smoke run with no .NET on PATH. Background; `wait` to block |
+| `build.status` | query | The running or last build: step, log tail, exe, smoke run report, or why it failed |
+| `report.last` | query | The newest `.kreport` from the last build (or a folder) |
+
+Saving a script while the editor runs recompiles it at once; while playing, the new code swaps in.
+
 ## Later
 
 | Area | Tools | Milestone |
 |---|---|---|
 | `graph.*` | get, edit_node, connect, render | M3 (Krieger graphs to WGSL, after the renderer's first slice) |
 | `physics.*` | get, set, step, debug_draw, bars | M4 |
-| `play.*`, `build.*`, `test.*`, `profile.*` | play and builds | M5 |
+| `test.*`, `profile.*` | run bars from the editor, frame and tick profiles | after M5 |
+| `play.clients` | play as a host with N clients (each a Game.exe the editor launches) | M6 |
 | `net.*` | session_start, client_spawn, conditions, stats, hashes, server restart, collect logs | M6 |
 | `nettest.judge` | judge a run folder against a `.knettest` plan and return the verdict (wraps `nettest judge`) | M7, once `net.*` lands |
 
