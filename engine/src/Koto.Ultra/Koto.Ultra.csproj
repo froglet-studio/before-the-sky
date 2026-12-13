@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Ultra tier's foundations (M8), on the CPU: the BVH that ray queries walk (build, refit, dirty-chunk rebuild),
+    ReSTIR reservoirs and their reuse rules, meshlets and the cluster LOD hierarchy behind virtual geometry, and the
+    upscaler's jitter and history maths. Nothing here touches the GPU, the window or files: these are the reference
+    twins the GPU passes will be checked against once they sit on M3's render graph.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Ultra</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koto.Ultra.Tests" />
+  </ItemGroup>
+</Project>
