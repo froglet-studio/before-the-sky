@@ -203,6 +203,7 @@ public sealed class McpHost : IAsyncDisposable
                     new Resource { Uri = "koto://scene/active", Name = "scene", Description = "The open scene's tree", MimeType = "application/json" },
                     new Resource { Uri = "koto://log/recent", Name = "log", Description = "The editor's last 200 log lines", MimeType = "application/json" },
                     new Resource { Uri = "koto://undo/journal", Name = "journal", Description = "The undo journal", MimeType = "application/json" },
+                    new Resource { Uri = "koto://report/last", Name = "report", Description = "The newest session or crash report from the last build", MimeType = "application/json" },
                 ],
             }),
             ReadResourceHandler = async (ctx, _) =>
@@ -213,6 +214,7 @@ public sealed class McpHost : IAsyncDisposable
                     "koto://scene/active" => ("scene.query", "{}"),
                     "koto://log/recent" => ("log.read", "{\"last\":200}"),
                     "koto://undo/journal" => ("undo.journal", "{\"last\":200}"),
+                    "koto://report/last" => ("report.last", "{}"),
                     _ => throw new ModelContextProtocol.McpException($"no resource {uri}"),
                 };
                 ToolOutput o = await editor.Dispatcher.InvokeAsync(() => editor.Run(tool, args, Author));

@@ -17,6 +17,7 @@ namespace Koto.EditorExe;
 /// KotoEditor [--project path] [--mcp http|stdio|off] [--port 47800] [--token T]
 /// KotoEditor --headless [...]                  no window: MCP and tools only (CI, long Claude runs)
 /// KotoEditor --screenshot out.png [--size 1600x900] [--scene path]   draw one frame and exit
+/// KotoEditor --build [target] [--rid win-x64] [--out dir] [--no-aot] [--smoke-ticks 240]   build the game and exit
 /// </code>
 /// </summary>
 public static class Program
@@ -24,12 +25,18 @@ public static class Program
     private const string Usage = """
         KotoEditor [--project <file-or-folder>] [--mcp http|stdio|off] [--port <n>] [--token <t>]
                    [--headless] [--screenshot <out.png>] [--size <w>x<h>] [--scene <path>]
+                   [--build [<target>]] [--rid <rid>] [--out <dir>] [--no-aot] [--smoke-ticks <n>]
           --project     the .kotoproj, or its folder (default: found from here upwards, or game/)
           --mcp         http (default, 127.0.0.1:47800/mcp), stdio, or off
           --token       the MCP bearer token (default: KOTO_MCP_TOKEN, or a new random one)
           --headless    no window: tools and MCP only
           --screenshot  draw the editor once into a PNG and exit (uses the software GPU if there is no other)
           --scene       open this scene first
+          --build       build the game (cook, NativeAOT publish, smoke run) and exit: 0 when it succeeded
+          --rid         the build's runtime id: win-x64 (default on Windows) or linux-x64
+          --out         the build's folder, project relative (default Builds/<target>-<rid>)
+          --no-aot      a self-contained single file instead of NativeAOT
+          --smoke-ticks ticks the built exe runs headless after the build, with no .NET on its PATH (0 skips)
         """;
 
     /// <summary>Run the editor.</summary>
@@ -68,6 +75,11 @@ public static class Program
             return Screenshot(ed, shot, Size(o.GetValueOrDefault("size") ?? "1600x900"));
         }
 
+        if (o.ContainsKey("build"))
+        {
+            return Build(ed, o);
+        }
+
         if (o.ContainsKey("headless") || !OperatingSystem.IsWindows())
         {
             return Headless(ed, mcp, o);
@@ -84,6 +96,48 @@ public static class Program
         File.WriteAllBytes(path, app.Screenshot(size.W, size.H));
         Console.Error.WriteLine($"wrote {path} ({size.W}x{size.H}, {gpu.AdapterName}, {gpu.Backend})");
         return 0;
+    }
+
+    private static int Build(EditorSession ed, Dictionary<string, string?> o)
+    {
+        string? rid = o.GetValueOrDefault("rid") ?? (OperatingSystem.IsLinux() ? "linux-x64" : null);
+        int smoke = int.TryParse(o.GetValueOrDefault("smoke-ticks"), out int n) ? n : 240;
+        Koto.Editor.Build.BuildJob job;
+        try
+        {
+            job = ed.Builds.Start(new Koto.Editor.Build.BuildOptions(o.GetValueOrDefault("build"), rid, !o.ContainsKey("no-aot"), o.GetValueOrDefault("out"), smoke));
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException or KeyNotFoundException or FormatException)
+        {
+            Console.Error.WriteLine($"build failed: {e.Message}");
+            return 1;
+        }
+
+        int shown = 0;
+        while (!job.Task.Wait(200))
+        {
+            shown = Echo(job, shown);
+        }
+
+        _ = Echo(job, shown);
+        Console.Error.WriteLine(job.Status == "succeeded" ? $"built {job.Exe} in {job.Clock.Elapsed.TotalSeconds:0} s" : $"build failed at {job.Step}: {job.Error}");
+        if (job.Smoke is { } r)
+        {
+            Console.Error.WriteLine($"smoke run: {(string?)r["outcome"]}, {(long?)r["ticks"]} ticks, NativeAOT {(bool?)r["runtime"]?["nativeAot"]}, .NET installs seen: {r["runtime"]?["dotnetInstalls"]?.ToJsonString()}");
+        }
+
+        return job.Status == "succeeded" ? 0 : 1;
+
+        static int Echo(Koto.Editor.Build.BuildJob job, int from)
+        {
+            IReadOnlyList<string> lines = job.Log;
+            for (int i = from; i < lines.Count; i++)
+            {
+                Console.Error.WriteLine(lines[i]);
+            }
+
+            return lines.Count;
+        }
     }
 
     private static GpuDevice OpenGpu()
@@ -135,9 +189,15 @@ public static class Program
             stdio = host.RunStdioAsync(stop.Token).ContinueWith(_ => stop.Cancel(), TaskScheduler.Default);
         }
 
+        var clock = Stopwatch.StartNew();
+        double last = 0;
         while (!stop.IsCancellationRequested)
         {
-            if (ed.Dispatcher.Pump() == 0)
+            int ran = ed.Dispatcher.Pump();
+            double now = clock.Elapsed.TotalSeconds;
+            ed.Play.Advance(now - last);
+            last = now;
+            if (ran == 0)
             {
                 Thread.Sleep(2);
             }
@@ -302,8 +362,8 @@ public static class Program
 
     private static Dictionary<string, string?> Parse(string[] args)
     {
-        string[] flags = ["headless", "help"];
-        string[] values = ["project", "mcp", "port", "token", "screenshot", "size", "scene"];
+        string[] flags = ["headless", "help", "no-aot"];
+        string[] values = ["project", "mcp", "port", "token", "screenshot", "size", "scene", "rid", "out", "smoke-ticks"];
         var o = new Dictionary<string, string?>();
         for (int i = 0; i < args.Length; i++)
         {
@@ -313,7 +373,12 @@ public static class Program
                 a = "help";
             }
 
-            if (flags.Contains(a))
+            if (a == "build")
+            {
+                // the target is optional: --build, or --build Game
+                o[a] = i + 1 < args.Length && !args[i + 1].StartsWith('-') ? args[++i] : null;
+            }
+            else if (flags.Contains(a))
             {
                 o[a] = null;
             }

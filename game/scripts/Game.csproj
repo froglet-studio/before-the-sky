@@ -3,8 +3,11 @@
   <PropertyGroup>
     <RootNamespace>BeforeTheSky</RootNamespace>
     <AssemblyName>BeforeTheSky.Game</AssemblyName>
+    <!-- Game.exe is NativeAOT: reflection and dynamic code in game scripts are build errors, not crashes on a player's PC. -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\engine\src\Koto.Sim\Koto.Sim.csproj" />
+    <ProjectReference Include="..\..\engine\src\Koto.Runtime\Koto.Runtime.csproj" />
   </ItemGroup>
 </Project>
