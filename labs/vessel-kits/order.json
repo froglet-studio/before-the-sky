@@ -4,6 +4,7 @@
     "src/sim/core.js",
     "src/sim/terrain.js",
     "src/sim/craft.js",
+    "labs/shared/etherion.js",
     "labs/vessel-kits/src/kits.js",
     "labs/vessel-kits/src/ether.js",
     "labs/vessel-kits/src/lab.js"

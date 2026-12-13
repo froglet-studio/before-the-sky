@@ -161,6 +161,8 @@
     Object.entries(RX)
       .map(([key, r]) => {
         const [a, b] = key.split(">");
+        const cv = g.ETHERION && g.ETHERION.convert[key];
+        r = Object.assign({}, cv || {}, r);
         return `<div class="rx" id="rx-${key.replace(">", "")}" title="${r.text}"><i style="background:${K.elements[a].colour}"></i><i style="background:${K.elements[b].colour}"></i>${r.name}</div>`;
       })
       .join("");

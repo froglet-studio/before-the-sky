@@ -65,10 +65,13 @@
       // a vessel crossing ground holding both Mass and Space is thrown up (folded matter springs back)
       spring: { need: 0.3, kick: 11, gap: 1.0 },
       // incoming element onto ground holding another: what happens. Read "C>M" as "Charge poured onto Mass".
-      // `convert` moves units one for one (conserved: the Ledger balances), up to what a cell holds.
+      // Conversions are the shared rules' (ETHERION.react(incoming, held).convert): units move one for one, so the
+      // Ledger balances, up to what a cell holds.
       reactions: {
-        "C>M": { name: "Live rock", text: "Charge turns Mass-laid matter into charged ground", convert: ["M", "C"] },
-        "S>M": { name: "Hollow", text: "Space hollows Mass-laid matter: ground you float over", convert: ["M", "S"] },
+        // Live rock (C>M) and Hollow (S>M) convert by the shared table, ETHERION.convert in labs/shared/etherion.js,
+        // which both labs read; their names come from there too. Only game numbers live here.
+        "C>M": {},
+        "S>M": {},
         "M>C": { name: "Grounding", text: "Mass grounds charged ground in one blast", burst: { r: 14, dmg: 6, shove: 10 }, spend: "C" },
         "S>C": { name: "Spark rift", text: "Space rips charged ground open: a blast that drags rigs in", burst: { r: 20, dmg: 5, shove: -14 }, spend: "C" },
         "C>S": { name: "Arc lens", text: "Charge poured into thinned space leaps to every rig over it", lens: { dmg: 4, pad: 4 } },

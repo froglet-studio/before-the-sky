@@ -1,7 +1,8 @@
 /* Vessel kits lab — etherion in the land. Each cell of the land holds four fields (Charge, Mass, Space, Time),
    0 to KITS.ether.cap. A cast pours its element into the cells it touches; fields fade; fields act on what stands
    in them; and an element poured onto ground holding another reacts (KITS.ether.reactions). Plain data, seeded,
-   no Math.random. PROVISIONAL rules: they are all numbers in kits.js.
+   no Math.random. PROVISIONAL rules: game numbers in kits.js; which elements convert, and at what rate, comes from
+   the rules both labs share (labs/shared/etherion.js, ETHERION.convert).
 
      const E = TO.Ether.make(land)
      TO.Ether.pour(L, el, cells, amount)   cells: array of cell indices. Returns the reactions it set off.
@@ -73,12 +74,13 @@
       const rx = R.reactions[key];
       const x = s.x / s.n;
       const z = s.z / s.n;
-      if (rx.convert) {
-        const [from, to] = rx.convert;
+      const cv = g.ETHERION ? g.ETHERION.react(el, key.split(">")[1]).convert : null;
+      if (cv) {
+        const { from, to } = cv;
         // conserved, one unit for one (Garrett 2026-12-13: effects convert; the Ledger still balances): what the
         // cell has no room for stays as it was
         for (const k of s.cells) {
-          const moved = Math.min(E.f[from][k], R.cap - E.f[to][k]);
+          const moved = Math.min(E.f[from][k] * Math.min(1, cv.rate), R.cap - E.f[to][k]);
           E.f[to][k] += moved;
           E.f[from][k] -= moved;
         }
@@ -114,7 +116,9 @@
         }
       }
       L.ledger.reactions[key] = (L.ledger.reactions[key] || 0) + 1;
-      const out = { t: "react", key, name: rx.name, text: rx.text, x, z, n: s.n, burst: rx.burst && rx.burst.r };
+      const name = rx.name || (cv && cv.name) || key;
+      const text = rx.text || (cv && cv.text) || "";
+      const out = { t: "react", key, name, text, x, z, n: s.n, burst: rx.burst && rx.burst.r };
       fired.push(out);
       if (!(L.t - (E.seen[key] ?? -9) < 1)) {
         E.seen[key] = L.t;
