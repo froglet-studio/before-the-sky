@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M9 spikes (open world): streaming scheduler, camera-relative precision, server-region handoff. Pure logic:
+       like the sim, it references only the base library and Koto.Math (no window, GPU, network or files). -->
+  <PropertyGroup>
+    <RootNamespace>Koto.World</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Math\Koto.Math.csproj" />
+  </ItemGroup>
+</Project>
