@@ -58,7 +58,7 @@
 
   /* ── elastic store ── */
   // K: joules of elastic energy at σ = ±1 (strength × volume × elastic), or the part's own figure
-  LAB.stiffness = (b) => b.spec.K ?? MAT[b.mat].strength * b.area0 * b.depth * X.elastic;
+  LAB.stiffness = (b) => b.spec.K ?? MAT[b.mat].strength * b.vol0 * X.elastic;
   const sectionOf = (b) => {
     const t = 2 * Math.min(b.hw || b.r, b.hh || b.r);
     return { axial: MAT[b.mat].strength * t * b.depth, bend: MAT[b.mat].strength * b.depth * t * t };
@@ -99,12 +99,12 @@
   function energyOf(W, b, m, I, V, rate, q) {
     if (b.fixed) return 0;
     const gg = LAB.gravityAt(W, b.x, b.y);
-    let E = 0.5 * m * (b.vx * b.vx + b.vy * b.vy) + 0.5 * I * b.w * b.w;
+    let E = 0.5 * m * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz) + (I / b.I) * LAB.rotKE(b); // inertia scales as one
     E += (m - (W.air ? LAB.AIR.rho * V : 0)) * gg * rate * rate * b.y;
     if (q !== 0)
       for (const o of W.bodies) {
         if (o === b || o.q === 0) continue;
-        const d = Math.hypot(o.x - b.x, o.y - b.y);
+        const d = Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z);
         if (d < X.coulombRange && d > 0.05) E += (X.coulomb * q * o.q) / d;
       }
     return E;
@@ -261,8 +261,10 @@
     const lp = Math.min(1, dt / X.strainSmoothing);
     for (const b of W.bodies) {
       // a container's room is set by what holds it (its hoops), not by the load of what it carries
-      const loadA = b.spec.container || clamped.has(b) ? 0 : Math.max(-1, Math.min(1, (b.strainRaw || 0) + b.strainSet));
-      const loadB = b.spec.container || clamped.has(b) ? 0 : Math.max(-1, Math.min(1, b.bendRaw || 0));
+      // (and a part in the hand's grip reads the grip alone: pressed hard onto a block, a stretched crystal still sheds)
+      const own = b.spec.container || clamped.has(b);
+      const loadA = own ? 0 : b.gripped ? b.strainSet : Math.max(-1, Math.min(1, (b.strainRaw || 0) + b.strainSet));
+      const loadB = own ? 0 : b.gripped ? b.bendSet || 0 : Math.max(-1, Math.min(1, (b.bendRaw || 0) + (b.bendSet || 0)));
       b.strain += (loadA + b.ta - b.strain) * lp;
       b.bend += (loadB + b.tb - b.bend) * lp;
       b.age += b.rate * dt;

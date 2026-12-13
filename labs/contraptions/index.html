@@ -4,129 +4,560 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Before the Sky — contraptions lab</title>
-    <meta name="claude:search" content="A side-view physics sandbox for building contraptions: grab beams, blocks, wheels and crystals, weld, hinge or rope them to each other, the ground or a small buggy, and watch joints break at their rated load. Stretching a crystal infuses nearby parts, which then change weight, size, clock speed or charge when stretched or squeezed. Includes a strain battery, a floating tensegrity frame and a swinging hammer. Gamepad, keyboard and mouse.">
+    <meta name="claude:search" content="A 3D physics workshop for building contraptions: fly around, grab beams, blocks, rods, balls and crystals in a dozen materials, weld, hinge, rope, wire or clamp them to each other, the ground or a small four-wheeled buggy, and watch joints break at their rated load. Stretching a crystal infuses the parts it touches, which then change weight, size, clock speed or charge when stretched, squeezed or bent. Sixteen worked machines to try, from a strain hammer to a floating frame and a sound-driven pump. Gamepad, keyboard and mouse.">
     <style>
+      :root {
+        --M: #e0533d;
+        --C: #f2c14e;
+        --S: #5ec8d8;
+        --T: #b07cf0;
+        --ink: #eef2f7;
+        --dim: #a9b4c4;
+        --panel: rgba(12, 17, 28, 0.74);
+        --line: rgba(255, 255, 255, 0.09);
+        --gold: #ffd98a;
+      }
       html,
       body {
         margin: 0;
         height: 100%;
         overflow: hidden;
-        background: #0d1b2a;
-        color: #e8eef5;
-        font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #0b1220;
+        color: var(--ink);
+        font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
       }
       #view {
         position: fixed;
         inset: 0;
         width: 100%;
         height: 100%;
-        cursor: crosshair;
+        display: block;
+        outline: none;
       }
-      #hud {
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      }
+      b {
+        font-weight: 650;
+      }
+      /* ── the scene card ── */
+      #scene {
         position: fixed;
-        left: 16px;
+        left: 14px;
         top: 12px;
-        right: 16px;
-        pointer-events: none;
-        text-shadow: 0 1px 2px #000;
+        width: min(380px, 40vw);
+        padding: 10px 14px 11px;
       }
-      #hud .title {
-        font-size: 20px;
+      #scene h1 {
+        margin: 0;
+        font-size: 17px;
         font-weight: 700;
+        letter-spacing: 0.01em;
       }
-      #hud .title span {
-        font-size: 13px;
-        font-weight: 400;
-        opacity: 0.7;
-        margin-left: 8px;
+      #scene .tags {
+        color: var(--gold);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-top: 1px;
       }
-      #hud .note {
-        max-width: min(640px, calc(100vw - 520px));
-        opacity: 0.85;
-        margin: 2px 0 8px;
+      #scene p {
+        margin: 6px 0 0;
+        color: #d3dbe6;
       }
-      #hud .read,
-      #hud .tools,
-      #hud .ledger {
-        font-size: 13px;
-        opacity: 0.9;
+      #scene .state {
+        margin-top: 7px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
       }
-      #hud i {
+      .chip {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.06);
+        font-size: 11.5px;
+        color: #d7deea;
+        white-space: nowrap;
+      }
+      .chip.hot {
+        background: rgba(255, 217, 138, 0.16);
+        border-color: rgba(255, 217, 138, 0.5);
+        color: var(--gold);
+      }
+      /* ── the ledger and the inspector ── */
+      #side {
+        position: fixed;
+        right: 14px;
+        top: 12px;
+        width: 250px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #ledger,
+      #inspect {
+        padding: 9px 12px 10px;
+      }
+      .cap {
+        font-size: 10.5px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--dim);
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      .els {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .els div {
+        text-align: center;
+        border-radius: 8px;
+        padding: 3px 0 2px;
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 2px solid currentColor;
+      }
+      .els div i {
+        display: block;
         font-style: normal;
-        margin-right: 6px;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.85;
+      }
+      .els div span {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+      }
+      .rowline {
+        display: flex;
+        justify-content: space-between;
+        color: #cfd7e3;
+        font-variant-numeric: tabular-nums;
+        margin-top: 3px;
+      }
+      .rowline em {
+        font-style: normal;
+        color: var(--dim);
+      }
+      #inspect h2 {
+        margin: 0 0 1px;
+        font-size: 14px;
+        font-weight: 700;
+        text-transform: capitalize;
+      }
+      #inspect .sub {
+        color: var(--dim);
+        font-size: 11.5px;
+        margin-bottom: 5px;
+      }
+      .bar {
+        position: relative;
+        height: 7px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.09);
+        overflow: hidden;
+        margin: 2px 0 5px;
+      }
+      .bar > i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        border-radius: 4px;
+        background: currentColor;
+      }
+      .bar.mid::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: -1px;
+        bottom: -1px;
+        width: 1px;
+        background: rgba(255, 255, 255, 0.55);
+      }
+      .big {
+        font-weight: 700;
+        color: var(--ink);
+      }
+      /* ── the hints ── */
+      #hints {
+        position: fixed;
+        left: 50%;
+        bottom: 14px;
+        transform: translateX(-50%);
+        padding: 7px 12px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 14px;
+        max-width: min(1100px, calc(100vw - 40px));
+        box-sizing: border-box;
+      }
+      #hints span {
+        white-space: nowrap;
+        color: #dbe2ec;
+      }
+      kbd {
+        display: inline-block;
+        min-width: 18px;
+        height: 18px;
+        line-height: 18px;
+        padding: 0 5px;
+        box-sizing: border-box;
+        margin-right: 4px;
+        border-radius: 9px;
+        text-align: center;
+        font: 700 10.5px/18px system-ui, sans-serif;
+        background: #e9eef5;
+        color: #101726;
+        vertical-align: 1px;
+      }
+      kbd.A {
+        background: #6fd27a;
+      }
+      kbd.B {
+        background: #f0705f;
+      }
+      kbd.X {
+        background: #6aa9f5;
+      }
+      kbd.Y {
+        background: #f2cf5a;
+      }
+      kbd.key {
+        border-radius: 5px;
+      }
+      #tool {
+        position: fixed;
+        left: 14px;
+        bottom: 14px;
+        padding: 7px 12px;
+        max-width: 300px;
+      }
+      #tool b {
+        color: var(--gold);
+        text-transform: capitalize;
+      }
+      /* ── the reticle, labels and toasts ── */
+      #cross {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 22px;
+        height: 22px;
+        margin: -11px 0 0 -11px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 255, 255, 0.75);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+        transition: transform 0.08s, border-color 0.08s;
+      }
+      #cross::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 3px;
+        height: 3px;
+        margin: -1.5px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      #cross.part {
+        border-color: var(--gold);
+        transform: scale(1.2);
+      }
+      #cross.held {
+        border-color: #7fe08a;
+        transform: scale(0.7);
+      }
+      #labels {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #labels div {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: rgba(8, 12, 22, 0.72);
+        border: 1px solid currentColor;
+        font: 650 11.5px/1.5 system-ui, sans-serif;
+        white-space: nowrap;
+        will-change: transform;
       }
       #toast {
         position: fixed;
         left: 50%;
-        top: 38%;
+        top: 16%;
         transform: translateX(-50%);
-        font-size: 18px;
-        font-weight: 600;
         padding: 6px 14px;
-        background: rgba(0, 0, 0, 0.45);
-        border-radius: 8px;
-        transition: opacity 0.4s;
+        border-radius: 999px;
+        background: rgba(12, 17, 28, 0.82);
+        border: 1px solid var(--line);
+        font-weight: 600;
         opacity: 0;
+        transition: opacity 0.25s;
         pointer-events: none;
-      }
-      #help {
-        position: fixed;
-        right: 12px;
-        top: 12px;
-        background: rgba(0, 0, 0, 0.5);
-        padding: 10px 14px;
-        border-radius: 10px;
-        font-size: 12px;
-        line-height: 1.45;
-        max-width: 470px;
-      }
-      #help.hide {
-        display: none;
-      }
-      #help table {
-        border-collapse: collapse;
-      }
-      #help td {
-        padding: 0 10px 0 0;
-        vertical-align: top;
-      }
-      #help td:first-child {
         white-space: nowrap;
-        opacity: 0.75;
+      }
+      #toast.on {
+        opacity: 1;
+      }
+      /* ── the joint strip ── */
+      #wheel {
+        position: fixed;
+        left: 50%;
+        top: 60%;
+        transform: translateX(-50%);
+        padding: 8px;
+        display: none;
+        gap: 6px;
+      }
+      #wheel.on {
+        display: flex;
+      }
+      #wheel div {
+        padding: 6px 12px;
+        border-radius: 8px;
+        text-align: center;
+        min-width: 64px;
+        border: 1px solid transparent;
+      }
+      #wheel div small {
+        display: block;
+        color: var(--dim);
+        font-size: 10.5px;
+      }
+      #wheel div.sel {
+        background: rgba(255, 217, 138, 0.16);
+        border-color: rgba(255, 217, 138, 0.6);
+        color: var(--gold);
+      }
+      /* ── the part palette ── */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(5, 8, 14, 0.42);
+      }
+      .overlay.on {
+        display: flex;
+      }
+      #palette .box {
+        width: min(860px, calc(100vw - 40px));
+        padding: 16px 18px 14px;
+      }
+      #palette h2,
+      #menu h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+      }
+      .prow {
+        display: grid;
+        grid-template-columns: 78px 1fr;
+        align-items: start;
+        padding: 6px 6px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+      }
+      .prow.sel {
+        border-color: rgba(255, 217, 138, 0.45);
+        background: rgba(255, 217, 138, 0.06);
+      }
+      .prow > label {
+        color: var(--dim);
+        font-size: 10.5px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        padding-top: 5px;
+      }
+      .opts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .opt {
+        padding: 3px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.05);
+        cursor: pointer;
+        text-transform: capitalize;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .opt:hover {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .opt.on {
+        background: #ffd98a;
+        border-color: #ffd98a;
+        color: #1a1408;
+        font-weight: 650;
+      }
+      .opt i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        display: inline-block;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+      }
+      .opt.gap {
+        margin-left: 10px;
+      }
+      #palette .about {
+        margin: 10px 6px 0;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        color: #d3dbe6;
+      }
+      #palette .about .go {
+        white-space: nowrap;
+        align-self: end;
+      }
+      .btn {
+        display: inline-block;
+        padding: 6px 14px;
+        border-radius: 9px;
+        background: #ffd98a;
+        color: #1a1408;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      /* ── the menu ── */
+      #menu .box {
+        width: min(980px, calc(100vw - 40px));
+        max-height: calc(100vh - 40px);
+        padding: 16px 18px;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 18px;
+        box-sizing: border-box;
+      }
+      #menu .list {
+        overflow-y: auto;
+        max-height: calc(100vh - 110px);
+        padding-right: 6px;
+      }
+      #menu .item {
+        padding: 5px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        border: 1px solid transparent;
+      }
+      #menu .item small {
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      #menu .item.sel {
+        background: rgba(255, 217, 138, 0.14);
+        border-color: rgba(255, 217, 138, 0.5);
+      }
+      #menu .item.cur b::after {
+        content: " ●";
+        color: var(--gold);
+        font-size: 9px;
+        vertical-align: 2px;
+      }
+      #menu h3 {
+        margin: 10px 0 3px 10px;
+        font-size: 10.5px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--dim);
+        font-weight: 600;
+      }
+      #menu .help {
+        overflow-y: auto;
+        max-height: calc(100vh - 110px);
+      }
+      #menu table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      #menu td {
+        padding: 2.5px 6px 2.5px 0;
+        vertical-align: top;
+        color: #d3dbe6;
+      }
+      #menu td:first-child {
+        white-space: nowrap;
+        width: 1%;
+        padding-right: 12px;
+      }
+      #menu .laws {
+        margin-top: 10px;
+        color: #c5cedb;
+        font-size: 12.5px;
+      }
+      #menu .laws b {
+        color: var(--ink);
+      }
+      .hide {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        #side {
+          width: 200px;
+        }
+        #scene p {
+          display: none;
+        }
       }
     </style>
   </head>
   <body>
-    <canvas id="view"></canvas>
-    <div id="hud"></div>
-    <div id="toast"></div>
-    <div id="help">
-      <table>
-        <tr><td>RT / LT · D / A</td><td>drive / reverse (Shift brakes)</td></tr>
-        <tr><td>RS · mouse</td><td>move the hand</td></tr>
-        <tr><td>A · click · Space</td><td>grab or drop a part; on empty air, make the chosen part</td></tr>
-        <tr><td>X · right-click · J</td><td>join what the hand holds to what it touches (a part, the vessel, the land)</td></tr>
-        <tr><td>B · K</td><td>cut the joint nearest the hand</td></tr>
-        <tr><td>RB / LB · E / Q</td><td>stretch / squeeze the held part (a stretched crystal infuses what it touches)</td></tr>
-        <tr><td>LB empty · U</td><td>use: light or douse a lamp, take a part out of a chest</td></tr>
-        <tr><td>RB empty · hold V</td><td>sing (reeds hum, pumps run)</td></tr>
-        <tr><td>d-pad ↑↓ · W / S</td><td>crank the winch or tensioner clamp nearest the hand</td></tr>
-        <tr><td>d-pad ←→ · Z / C · 1–6</td><td>turn what you hold, or choose weld, hinge, rope, wire, tension or bend clamp</td></tr>
-        <tr><td>drop on a chest</td><td>store the part inside</td></tr>
-        <tr><td>Y · Tab</td><td>choose the part to make</td></tr>
-        <tr><td>R3 / L3 · G / T</td><td>dig / raise the land at the hand</td></tr>
-        <tr><td>Start · N &nbsp; View · R</td><td>next scene · start the scene again</td></tr>
-        <tr><td>hold View · H</td><td>show or hide these controls</td></tr>
-      </table>
+    <canvas id="view" tabindex="0"></canvas>
+    <div id="labels"></div>
+    <div id="cross"></div>
+    <div id="scene" class="panel"></div>
+    <div id="side">
+      <div id="ledger" class="panel"></div>
+      <div id="inspect" class="panel hide"></div>
     </div>
-    <!--SCRIPTS-->
+    <div id="tool" class="panel"></div>
+    <div id="hints" class="panel"></div>
+    <div id="toast"></div>
+    <div id="wheel" class="panel"></div>
+    <div id="palette" class="overlay"><div class="box panel"></div></div>
+    <div id="menu" class="overlay"><div class="box panel"></div></div>
+    <script src="../../vendor/three.min.js"></script>
     <script src="../shared/etherion.js"></script>
     <script src="src/data.js"></script>
     <script src="src/physics.js"></script>
     <script src="src/ether.js"></script>
     <script src="src/fields.js"></script>
+    <script src="src/tools.js"></script>
     <script src="src/scenes.js"></script>
     <script src="src/devices.js"></script>
+    <script src="src/view.js"></script>
     <script src="src/ui.js"></script>
+    <!--SCRIPTS-->
   </body>
 </html>

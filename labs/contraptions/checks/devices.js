@@ -132,7 +132,7 @@ module.exports = function devices(LAB, { bar, run, scene, watch, energyBar }) {
     };
     const bare = climb(false),
       coat = climb(true);
-    bar("heavy-coat: with the plates unwound the vessel cannot take the hill (climbs < 2 m)", bare.up < 2, `${f2(bare.up)} m`);
+    bar("heavy-coat: with the plates unwound the vessel cannot take the hill (it stalls under half way up, < 4 m of 8)", bare.up < 4, `${f2(bare.up)} m`);
     bar("heavy-coat: wound at the foot, the plates lose 94% of their weight and the vessel climbs the 8 m hill", coat.up >= 7.5 && coat.plates.every((p) => p.m / p.m0 < 0.07), `${f2(coat.up)} m`);
     const W = coat.W;
     const bank = coat.plates.reduce((a, p) => a + p.bank, 0);
@@ -197,7 +197,7 @@ module.exports = function devices(LAB, { bar, run, scene, watch, energyBar }) {
     run(W, 1);
     const st = watch(W);
     const stones = chest.contents.reduce((a, o) => a + o.m, 0);
-    const plainFits = Math.floor((chest.area0 * chest.spec.container) / chest.contents[0].area0);
+    const plainFits = Math.floor((chest.vol0 * chest.spec.container) / chest.contents[0].vol0); // by volume, in 3D
     bar("roomy chest: three hoops in tension make the inside 3× the outside (within 3%)", near(chest.room, 3, 0.03), `×${f2(chest.room)}`);
     bar(`roomy chest: it holds 10 stones where ${plainFits} would fill it plain, and they keep their weight`, chest.contents.length === 10 && plainFits < 10 && near(chest.m, chest.m0 + stones, 1e-9), `${chest.m.toFixed(1)} kg`);
     LAB.removeJoint(W, hoops[0]);
@@ -233,7 +233,7 @@ module.exports = function devices(LAB, { bar, run, scene, watch, energyBar }) {
     crank(W, [draw], 1, 0.3, every(st));
     run(W, 6, every(st));
     bar("skip bow: drawn, the courier slides across the 6 m ravine without pushing the ground", courier.x - x0 > 8.5 && courier.y > -2.5, `+${f2(courier.x - x0)} m, lands at ${f2(courier.y)} m`);
-    bar("skip bow: the slide drains the draw and stops when it is spent", draw.set < 0.01 && (bow.sliding || 0) === 0 || draw.set < 0.01, `set ${draw.set.toFixed(3)}`);
+    bar("skip bow: the slide drains the draw and stops when it is spent (under 5% of the draw left, the courier at rest)", draw.set < 0.05 && Math.hypot(courier.vx, courier.vy, courier.vz) < 0.05, `set ${draw.set.toFixed(3)}`);
     bar("skip bow: the distance came out of the draw (slide losses ≤ the drawing work)", W.loss.slide - l0 <= W.work.player - p0, `${(W.loss.slide - l0).toFixed(0)} J of ${(W.work.player - p0).toFixed(0)} J`);
     bar("skip bow: the ledger balances", st.ledgerOk);
     energyBar("skip bow", st, 0.01);

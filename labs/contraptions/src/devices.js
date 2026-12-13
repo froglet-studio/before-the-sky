@@ -10,7 +10,7 @@
   const fixed = (W, spec, x, y, a = 0, o = {}) => LAB.addBody(W, spec, x, y, a, { ...o, fixed: true, kind: o.kind || "frame" });
   const box = (mat, hw, hh, depth = 0.4, extra = {}) => ({ shape: "box", hw, hh, depth, mat, ...extra });
   function stage(o = {}, vx = -12) {
-    const W = LAB.makeWorld({ g: o.g ?? 1, seed: o.seed || 21, wind: o.wind || 0, tempC: o.tempC ?? 15, land: { height: o.height || (() => 0) } });
+    const W = LAB.makeWorld({ g: o.g ?? 1, seed: o.seed || 21, wind: o.wind || 0, tempC: o.tempC ?? 15, land: { height: o.height || (() => 0), paved: o.height ? null : [-24, -9, 26, 12] } });
     W.vessel = LAB.makeVessel(W, vx, LAB.landH(W.land, vx) + 1.2);
     W.focus = () => [o.fx ?? 0.5, o.fy ?? 3]; // where the page looks: the device, until you drive off
     return W;
@@ -21,12 +21,19 @@
       const n = LAB.faceNormal(b);
       const e = b.hw >= b.hh ? b.hh : b.hw;
       const s = f === 0 ? 1 : -1;
-      return [b.x + n[0] * e * s * 0.9, b.y + n[1] * e * s * 0.9];
+      return [b.x + n[0] * e * s * 0.9, b.y + n[1] * e * s * 0.9, b.z + n[2] * e * s * 0.9];
     };
     const pa = pt(A, fa),
       pb = pt(B, fb);
-    return LAB.addJoint(W, "wire", A, B, 0, 0, { ax: pa[0], ay: pa[1], bx: pb[0], by: pb[1] });
+    return LAB.addJoint(W, "wire", A, B, 0, 0, { ax: pa[0], ay: pa[1], az: pa[2], bx: pb[0], by: pb[1], bz: pb[2] });
   };
+  // a prop: two posts and a crossbar for a device's fixed parts to hang from. Looks only: it stands clear in depth,
+  // and field lines pass it by (tag "prop")
+  function trestle(W, x, top, half = 1.3, hwBar = 0.12, mat = "oak") {
+    for (const z of [-half, half]) fixed(W, box(mat, 0.1, top / 2, 0.2), x, top / 2, 0, { z, tag: "prop" });
+    fixed(W, box(mat, hwBar, 0.09, half * 2 + 0.2), x, top + 0.09, 0, { tag: "prop" });
+  }
+  const view = (W, eye, look) => (W.view = { eye, look });
   LAB.wireFaces = wire;
 
   const S = [];
@@ -48,6 +55,7 @@
       const trip = LAB.addJoint(W, "rope", arm, null, 3.0, 5.0, { bx: 3.0, by: 6.5, land: false, rating: 5 });
       fixed(W, box("stone", 0.5, 1.1, 0.6), 2.35, 1.1, 0, { tag: "anvil" });
       W.parts = { arm, head, yoke, trip };
+      view(W, [7.5, 4.6, 8], [1.4, 3, 0]);
       return W;
     },
   });
@@ -61,21 +69,25 @@
       const hull = add(W, box("silk", 4, 1.5, 4), 0, 2.2, 0, { tag: "hull", group: 9 });
       const struts = [];
       const winds = [];
-      for (const [sx, sy] of [
-        [-2, 1.45],
-        [2, 1.45],
-        [-2, -1.45],
-        [2, -1.45],
+      // fore and aft, above and below, on alternate sides: the four balance in pitch and in roll
+      for (const [sx, sy, sz] of [
+        [-2, 1.45, 1.1],
+        [2, 1.45, -1.1],
+        [-2, -1.45, -1.1],
+        [2, -1.45, 1.1],
       ]) {
-        const s = add(W, box("spruce", 1.9, 0.06, 0.12, { K: 20000 }), sx, 2.2 + sy, 0, { tag: "strut", group: 9 });
+        const s = add(W, box("spruce", 1.9, 0.06, 0.12, { K: 20000 }), sx, 2.2 + sy, 0, { tag: "strut", group: 9, z: sz });
         s.e.M = 100;
         struts.push(s);
-        winds.push(LAB.addJoint(W, "tension", s, hull, sx, 2.2 + sy, { unbreakable: true }));
+        winds.push(LAB.addJoint(W, "tension", s, hull, sx, 2.2 + sy, { unbreakable: true, z: sz }));
       }
+      // two cradles hold the hull clear of the ground (and of its gondola) until it floats
+      for (const x of [-3, 3]) fixed(W, box("stone", 0.3, 0.35, 1.2), x, 0.35, 0, { tag: "prop" });
       const gondola = add(W, box("timber", 0.5, 0.25, 0.6), 0, 0.25, 0, { tag: "gondola", mass: 30 });
-      LAB.addJoint(W, "rope", gondola, hull, 0, 0.5, { bx: 0, by: 0.7 });
+      LAB.addJoint(W, "rope", gondola, hull, 0, 0.5, { bx: 0, by: 0.7, length: 1.2 }); // slack until the hull lifts
       W.parts = { hull, struts, winds, gondola };
       W.focus = () => [hull.x, hull.y];
+      view(W, [-8, 5.5, 11], [0, 2.6, 0]);
       return W;
     },
   });
@@ -87,6 +99,7 @@
     build(o = {}) {
       const W = stage(o);
       const lamp = (x, collar) => {
+        trestle(W, x + 0.65, 6.4, 1.5, 1.9);
         const cage = fixed(W, box("steel", 0.4, 0.06, 0.4), x, 6.3, 0, { tag: "cage" });
         const bob = fixed(W, P.bob, x, 6.0, 0, { tag: "bob" });
         bob.e.M = 50;
@@ -106,6 +119,7 @@
       };
       W.parts = { open: lamp(0, false), collar: lamp(6, true) };
       W.focus = () => [3.5, 3.5];
+      view(W, [11, 5.2, 11.5], [3, 3.1, 0]);
       return W;
     },
   });
@@ -115,19 +129,22 @@
     tags: "Mass · squeeze · Ledger",
     note: "Two Mass-infused lead plates strapped to the vessel by winding harnesses. Wind them at the foot of the hill (d-pad down): squeezed, they lose most of their weight, and the climb costs the motor far less. At the top, easing them (d-pad up) brings their weight back, paid out of the winding.",
     build(o = {}) {
-      const slope = (x) => (x < 0 ? 0 : x < 30 ? x * 0.27 : 8.1);
+      const slope = (x) => (x < 0 ? 0 : x < 20.25 ? x * 0.4 : 8.1); // 22°: four driven wheels take a bare vessel up it with ease
       const W = stage({ ...o, height: slope }, -6);
       const v = W.vessel;
       const plates = [],
         straps = [];
       for (const dx of [-0.5, 0.5]) {
-        const p = add(W, box("lead", 0.3, 0.05, 0.4, { K: 80000 }), v.chassis.x + dx, v.chassis.y + 0.34, 0, { group: 1, tag: "plate" });
+        // 600 kg of lead each: more than the motors can take up the hill
+        const p = add(W, box("lead", 0.4, 0.05, 0.66, { K: 200000 }), v.chassis.x + dx, v.chassis.y + 0.34, 0, { group: 1, tag: "plate" });
         p.e.M = 100;
         plates.push(p);
         straps.push(LAB.addJoint(W, "tension", p, v.chassis, v.chassis.x + dx, v.chassis.y + 0.29, { unbreakable: true }));
       }
       W.parts = { plates, straps };
       W.focus = null;
+      W.drive = true; // the page starts this one at the wheel
+      view(W, [-12, 3.2, 7], [-5, 1, 0]);
       return W;
     },
   });
@@ -151,6 +168,7 @@
       wire(W, strings, 0, lamp, 0);
       wire(W, lamp, 1, frame, 0);
       W.parts = { strings, frame, windlass, lamp };
+      view(W, [5, 3.4, 6.5], [0.8, 2.1, 0]);
       return W;
     },
   });
@@ -170,6 +188,7 @@
       const lamp = fixed(W, P.lamp, 2.6, 2.0, 0, { tag: "lamp" });
       wire(W, bar, 0, lamp, 0);
       W.parts = { bar, clamp, lamp };
+      view(W, [4.8, 3.1, 5.5], [1.2, 1.8, 0]);
       return W;
     },
   });
@@ -180,6 +199,7 @@
     note: "A weight lamp shining down onto a rail of lodestones. The rail confines the field and carries it round the corner and 16 m along to the far block, which is pinned as hard as if the lamp were overhead. The middle block is the same distance away in the open: it feels nothing.",
     build(o = {}) {
       const W = stage(o, -16);
+      trestle(W, 0.65, 6.4, 1.5, 1.9);
       const cage = fixed(W, box("steel", 0.4, 0.06, 0.4), 0, 6.3);
       const bob = fixed(W, P.bob, 0, 6.0, 0, { tag: "bob" });
       bob.e.M = 50;
@@ -190,22 +210,28 @@
       wire(W, pile, 0, bob, 0);
       wire(W, pile, 1, bob, 1);
       const stones = [];
+      // down from the lamp, along the ground, then round a corner into the depth: the field follows the stones
       const pts = [
-        [0, 4.5],
-        [0, 3.2],
-        [0, 1.9],
+        [0, 4.5, 0],
+        [0, 3.2, 0],
+        [0, 1.9, 0],
       ];
-      for (let x = 1.3; x <= 16; x += 1.3) pts.push([x, 1.9]);
-      for (const [x, y] of pts) stones.push(fixed(W, P.lodestone, x, y, 0, { tag: "rail" }));
+      for (let i = 1; i <= 6; i++) pts.push([i * 1.3, 1.9, 0]);
+      for (let i = 1; i <= 6; i++) pts.push([7.8, 1.9, i * 1.3]);
+      for (const [x, y, z] of pts) {
+        stones.push(fixed(W, P.lodestone, x, y, 0, { tag: "rail", z }));
+        if (y < 2) fixed(W, box("stone", 0.08, (y - 0.2) / 2, 0.16), x, (y - 0.2) / 2, 0, { z, tag: "prop" });
+      }
       for (let i = 1; i < stones.length; i++)
-        LAB.addJoint(W, "weld", stones[i], stones[i - 1], (stones[i].x + stones[i - 1].x) / 2, (stones[i].y + stones[i - 1].y) / 2);
+        LAB.addJoint(W, "weld", stones[i], stones[i - 1], (stones[i].x + stones[i - 1].x) / 2, (stones[i].y + stones[i - 1].y) / 2, { z: (stones[i].z + stones[i - 1].z) / 2 });
       const last = stones[stones.length - 1];
-      const far = add(W, P.block, last.x + 3, 1.9, 0, { tag: "far" });
-      fixed(W, box("stone", 0.5, 0.75), far.x, 0.75);
-      const path = 4.5 - 1.9 + (last.x - 0) + 3;
+      const far = add(W, P.block, last.x, 1.9, 0, { tag: "far", z: last.z + 3 });
+      fixed(W, box("stone", 0.5, 0.75, 1), far.x, 0.75, 0, { z: far.z });
+      const path = 4.5 - 1.9 + 7.8 + 7.8 + 3;
       const open = add(W, P.block, -path / 1.5, 0.4, 0, { tag: "open" });
       W.parts = { bob, stones, far, open, path };
       W.focus = () => [4, 3];
+      view(W, [-5.5, 7.5, 13.5], [4.5, 2.4, 3.5]);
       return W;
     },
   });
@@ -226,14 +252,15 @@
         const h = add(W, P.hoop, 0, 0.46 + dy, 0, { tag: "hoop", group: 5 }); // a band round the staves: it never fights them
         hoops.push(LAB.addJoint(W, "tension", chest, h, 0, 0.46 + dy, { set: 1 }));
       }
-      // what it holds: ten stones (six would fill it without the infusion)
-      const stone = box("rock", 0.18, 0.18, 0.3);
+      // what it holds: ten stones (six would fill it without the infusion; a container's room is a volume)
+      const stone = box("rock", 0.24, 0.24, 0.48);
       for (let i = 0; i < 10; i++) chest.contents.push(LAB.addBody(W, stone, 0, -50 - i));
       W.bodies = W.bodies.filter((b) => !chest.contents.includes(b));
       chest.room = Math.pow(Math.exp(LAB.ETHER.k.S * 31), 3);
       LAB.massProps(chest);
-      for (let i = 0; i < 3; i++) add(W, stone, 2 + i * 0.6, 0.18);
+      for (let i = 0; i < 3; i++) add(W, stone, 2 + i * 0.7, 0.25);
       W.parts = { chest, hoops };
+      view(W, [3.4, 2.3, 4.2], [0.7, 0.5, 0]);
       return W;
     },
   });
@@ -251,6 +278,7 @@
       const draw = LAB.addJoint(W, "bend", bow, courier, 0.3, 1.2, { unbreakable: true });
       W.parts = { courier, bow, draw };
       W.focus = () => [courier.x + 2, 1.5];
+      view(W, [-5.5, 3.6, 8.5], [3, 0.2, 0]);
       return W;
     },
   });
@@ -276,6 +304,7 @@
       };
       W.parts = { plain: lattice(-12, false), bent: lattice(0, true, 1), flags };
       W.focus = () => [-4, 3];
+      view(W, [-6, 6.5, 17], [-4, 1.8, 0]);
       return W;
     },
   });
@@ -302,6 +331,7 @@
       };
       W.parts = { tuned: pump(0, P.reed), off: pump(9, P.reedHigh) };
       W.focus = () => [4.5, 2];
+      view(W, [4.5, 5, 12.5], [4.5, 1.4, 0]);
       return W;
     },
   });
@@ -332,6 +362,7 @@
       add(W, P.basePot, 7, 0.18);
       W.parts = { forge, rods };
       W.focus = () => [2, 2];
+      view(W, [6.5, 3.8, 7.5], [1.6, 1.5, 0]);
       return W;
     },
   });
@@ -358,6 +389,7 @@
       jar.open = -1;
       const screw = LAB.addJoint(W, "tension", jar, frame, 0, 1.0, { unbreakable: true });
       W.parts = { jar, frame, screw };
+      view(W, [3.6, 2.7, 5], [0, 1.4, 0]);
       return W;
     },
   });
@@ -368,6 +400,7 @@
     note: "A Time-infused glass pane in a compression clamp, facing a signal lamp. Clamped hard, light that falls on it comes out twenty times later. Blink the lamp (LB near it), then loosen the clamp (d-pad up) to replay what it saw, fast.",
     build(o = {}) {
       const W = stage(o);
+      trestle(W, 0, 3.27, 0.9, 0.12);
       const clamp = fixed(W, box("steel", 0.6, 0.06, 0.5), 0, 3.2);
       const pane = fixed(W, { ...P.pane, K: 20000 }, 0, 3.0, 0, { tag: "pane" });
       pane.e.T = 250;
@@ -375,6 +408,7 @@
       const lamp = fixed(W, P.oilLamp, 0, 1.0, 0, { tag: "signal" });
       fixed(W, box("stone", 0.2, 0.42), 0, 0.42);
       W.parts = { pane, vice, lamp };
+      view(W, [3.8, 3, 5.5], [0, 2, 0]);
       return W;
     },
   });
@@ -385,7 +419,8 @@
     note: "Two pendulums. The right bob is Time-infused glass in a clamp: squeezed (d-pad down), it swings slow at a rate you can read off the infusion and the clamp, a steady reference for hour-long days.",
     build(o = {}) {
       const W = stage(o);
-      fixed(W, box("stone", 2, 0.2, 0.5), 0, 6.45);
+      fixed(W, box("stone", 2.4, 0.2, 0.5), 0, 6.45);
+      for (const x of [-2.2, 2.2]) fixed(W, box("stone", 0.14, 3.125, 0.5), x, 3.125, 0, { tag: "prop" });
       const rod = box("reed", 1.2, 0.03, 0.02);
       const mk = (x, tag) => {
         const r = add(W, rod, x + 1.2 * Math.sin(0.25), 6 - 1.2 * Math.cos(0.25), -Math.PI / 2 + 0.25);
@@ -399,6 +434,7 @@
         slow = mk(1, "slow");
       slow.bob.e.T = 120;
       W.parts = { plain, slow };
+      view(W, [4.5, 5.2, 9.5], [0, 4, 0]);
       return W;
     },
   });
@@ -433,6 +469,7 @@
       add(W, P.basePot, 5, 0.18);
       W.parts = { forge, valve, plate, bat, lamp };
       W.focus = () => [0.5, 2];
+      view(W, [4, 3.4, 7], [0.2, 1.4, 0]);
       return W;
     },
   });

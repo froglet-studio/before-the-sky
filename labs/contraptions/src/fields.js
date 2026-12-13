@@ -17,15 +17,13 @@
   const tall = (b) => b.shape === "box" && b.hh > b.hw;
   // world normal of a part's + face (local +y, or local +x on a tall part)
   function faceNormal(b) {
-    const c = Math.cos(b.a),
-      s = Math.sin(b.a);
-    return tall(b) ? [c, s] : [-s, c];
+    return tall(b) ? LAB.vec.qrot(b.o, 1, 0, 0) : LAB.vec.qrot(b.o, 0, 1, 0);
   }
   LAB.faceNormal = faceNormal;
   // which face a world point on b is nearer: 0 the + face, 1 the − face
-  function faceAt(b, x, y) {
+  function faceAt(b, p) {
     const n = faceNormal(b);
-    return (x - b.x) * n[0] + (y - b.y) * n[1] >= 0 ? 0 : 1;
+    return (p[0] - b.x) * n[0] + (p[1] - b.y) * n[1] + (p[2] - b.z) * n[2] >= 0 ? 0 : 1;
   }
   LAB.faceAt = faceAt;
   const islandOf = (W, b) => {
@@ -65,7 +63,7 @@
       if (!c || !j.B) continue;
       if (j.kind !== "wire" && !(METALS.has(j.A.mat) && METALS.has(j.B.mat))) continue;
       const [pa, pb] = LAB.jointPoints(j);
-      links.push({ a: j.A, fa: faceAt(j.A, pa[0], pa[1]), b: j.B, fb: faceAt(j.B, pb[0], pb[1]), G: X.gWire * c, kind: "joint" });
+      links.push({ a: j.A, fa: faceAt(j.A, pa), b: j.B, fb: faceAt(j.B, pb), G: X.gWire * c, kind: "joint", j });
     }
     for (const b of W.bodies) {
       if (b.spec.lamp) links.push({ a: b, fa: 0, b, fb: 1, G: 1 / X.lampR, kind: "lamp" });
@@ -190,25 +188,26 @@
       if (!ELS.some((el) => Math.abs(shows[el]) > 1e-6)) continue;
       const a = Math.min(1, Math.abs(dV) / X.lineVref);
       const n = faceNormal(p);
-      const d = dV > 0 ? [-n[0], -n[1]] : n; // the field runs from the + face out through the − face
+      const d = dV > 0 ? [-n[0], -n[1], -n[2]] : n; // the field runs from the + face out through the − face
       const collar = joinedTo(W, p, (o) => o.spec.lodestone).length > 0;
       const proj = { p, shows, a, F: 0 };
       W.projectors.push(proj);
-      trace(W, proj, p.x, p.y, d, a, collar, new Set([p, ...joinedTo(W, p, () => true)]), 0);
+      trace(W, proj, [p.x, p.y, p.z], d, a, collar, new Set([p, ...joinedTo(W, p, () => true)]), 0);
     }
   }
   const openFall = (r) => (X.lineR0 * X.lineR0) / (X.lineR0 * X.lineR0 + r * r);
   const chanFall = (r) => Math.exp(-r / X.lineChannelLen);
-  function trace(W, proj, x0, y0, d, a, channel, skip, depth) {
+  function trace(W, proj, o0, d, a, channel, skip, depth) {
     const hits = [];
     let rail = null;
     for (const o of W.bodies) {
-      if (skip.has(o)) continue;
-      const rx = o.x - x0,
-        ry = o.y - y0;
-      const r = rx * d[0] + ry * d[1];
+      if (skip.has(o) || o.tag === "prop") continue;
+      const rx = o.x - o0[0],
+        ry = o.y - o0[1],
+        rz = o.z - o0[2];
+      const r = rx * d[0] + ry * d[1] + rz * d[2];
       if (r <= 0.05 || r > X.lineRange) continue;
-      const lat = Math.abs(rx * d[1] - ry * d[0]);
+      const lat = Math.hypot(rx - r * d[0], ry - r * d[1], rz - r * d[2]);
       const ext = Math.max(...LAB.extent(o));
       const width = channel ? X.lineChannelHalf : Math.tan(X.lineCone) * r;
       if (lat > width + ext) continue;
@@ -221,21 +220,29 @@
     const fall = channel ? chanFall : openFall;
     const end = rail ? rail.r : X.lineRange;
     for (const { o, r } of hits) if (r < end) apply(W, proj, o, a * fall(r), d);
-    W.beams.push({ x0, y0, x1: x0 + d[0] * Math.min(end, 30), y1: y0 + d[1] * Math.min(end, 30), a, channel, el: mainEl(proj) });
+    // how far to draw it: to the land, or the first thing it meets
+    let reach = Math.min(end, 30);
+    const hit = LAB.raycast(W, o0, d, reach, skip);
+    if (hit && !hit.b) reach = hit.t;
+    const L = reach;
+    W.beams.push({ p0: o0, p1: [o0[0] + d[0] * L, o0[1] + d[1] * L, o0[2] + d[2] * L], a, channel, el: mainEl(proj), hits: hits.filter((q) => q.r < end).map((q) => q.o) });
     if (rail) {
       // a rail: the field rides the chain of lodestones to its far end, losing only exp(−path / railLen)
       const chain = railChain(W, rail.o);
       let path = 0;
-      for (let i = 1; i < chain.length; i++) path += Math.hypot(chain[i].x - chain[i - 1].x, chain[i].y - chain[i - 1].y);
-      for (let i = 1; i < chain.length; i++) W.beams.push({ x0: chain[i - 1].x, y0: chain[i - 1].y, x1: chain[i].x, y1: chain[i].y, a, channel: true, el: mainEl(proj) });
+      const dist = (u, v) => Math.hypot(u.x - v.x, u.y - v.y, u.z - v.z);
+      for (let i = 1; i < chain.length; i++) path += dist(chain[i], chain[i - 1]);
+      for (let i = 1; i < chain.length; i++)
+        W.beams.push({ p0: [chain[i - 1].x, chain[i - 1].y, chain[i - 1].z], p1: [chain[i].x, chain[i].y, chain[i].z], a, channel: true, rail: true, el: mainEl(proj) });
       const last = chain[chain.length - 1],
         prev = chain[chain.length - 2] || rail.o;
-      let ex = last.x - prev.x,
-        ey = last.y - prev.y;
-      const l = Math.hypot(ex, ey) || 1;
+      const ex = last.x - prev.x,
+        ey = last.y - prev.y,
+        ez = last.z - prev.z;
+      const l = Math.hypot(ex, ey, ez) || 1;
       const a2 = a * fall(rail.r) * Math.exp(-path / X.railLen);
       const sk = new Set([...skip, ...chain]);
-      trace(W, proj, last.x, last.y, [ex / l, ey / l], a2, true, sk, depth + 1);
+      trace(W, proj, [last.x, last.y, last.z], [ex / l, ey / l, ez / l], a2, true, sk, depth + 1);
     }
   }
   const mainEl = (proj) => ELS.reduce((best, el) => (Math.abs(proj.shows[el]) * (el === "M" ? 0.01 : el === "C" ? 1e4 : 1) > Math.abs(proj.shows[best] || 0) * (best === "M" ? 0.01 : best === "C" ? 1e4 : 1) ? el : best), "M");
@@ -288,10 +295,11 @@
       const isl = islandOf(W, b);
       if (isl.planted) continue; // bolted down: the land takes it (nothing slides)
       const n = faceNormal(b);
-      const dir = gS > 0 ? [-n[0], -n[1]] : n; // toward the squeezed face
+      const dir = gS > 0 ? [-n[0], -n[1], -n[2]] : n; // toward the squeezed face
       const v = X.slideK * Math.abs(gS);
       const dx = dir[0] * v * LAB.DT,
-        dy = dir[1] * v * LAB.DT;
+        dy = dir[1] * v * LAB.DT,
+        dz = dir[2] * v * LAB.DT;
       let m = 0,
         dPE = 0;
       for (const o of isl.bodies) {
@@ -299,16 +307,18 @@
         m += o.m;
         dPE += (o.m - (W.air ? LAB.AIR.rho * o.V : 0)) * LAB.gravityAt(W, o.x, o.y) * o.rate * o.rate * dy;
       }
-      const cost = X.slideCost * m * Math.hypot(dx, dy);
+      const cost = X.slideCost * m * Math.hypot(dx, dy, dz);
       if (!LAB.pay(W, b, "S", cost + dPE)) continue;
       W.loss.slide += cost;
       for (const o of isl.bodies) {
         if (o.fixed) continue;
         o.x += dx;
         o.y += dy;
+        o.z += dz;
         o.wake = true;
       }
       b.sliding = v;
+      b.slideDir = dir;
     }
   }
   function turnWind(W) {
@@ -347,7 +357,7 @@
       if (!r.spec.pitch) continue;
       let P = 0;
       if (W.sing && (W.sing === true || W.sing.has?.(r.id))) P += X.singPower;
-      const u = W.wind ? Math.abs(LAB.windAt(W, r.x, r.y)) : 0;
+      const u = W.wind ? Math.abs(LAB.windAt(W, r.x, r.y, r.z)) : 0;
       P += X.windReed * u * u * u;
       r.soundP = P;
       if (P <= 0) continue;
@@ -369,7 +379,7 @@
       if (!b.osc || !b.e.S) continue;
       const sp = Math.exp(X.k.S * b.e.S * b.osc.A),
         sm = Math.exp(-X.k.S * b.e.S * b.osc.A);
-      const swept = b.area0 * b.depth * (sp * sp * sp - sm * sm * sm);
+      const swept = b.vol0 * (sp * sp * sp - sm * sm * sm);
       const head = Math.max(0.05, pump.to.floor + pump.to.level - (pump.from.floor + pump.from.level));
       const rho = 1000,
         gg = LAB.gravityAt(W, b.x, b.y);
@@ -399,7 +409,7 @@
       if (!p.store) p.store = [];
       let inP = 0;
       for (const l of lamps) {
-        const r = Math.hypot(l.x - p.x, l.y - p.y);
+        const r = Math.hypot(l.x - p.x, l.y - p.y, l.z - p.z);
         inP += l.lightP * Math.min(0.5, (2 * p.hw) / (Math.PI * Math.max(r, 0.1)));
       }
       p.lightIn = (p.lightIn || 0) + inP * dt;
@@ -495,9 +505,9 @@
   /* ── containers: the room inside ── */
   LAB.store = function (W, box, b) {
     if (!box.spec.container || b === box || b.fixed) return false;
-    const room = box.area0 * box.spec.container * box.room;
-    const used = box.contents.reduce((a, o) => a + o.area0 * o.s * o.s, 0);
-    if (used + b.area0 * b.s * b.s > room) return false;
+    const room = box.vol0 * box.spec.container * box.room;
+    const used = box.contents.reduce((a, o) => a + o.V, 0);
+    if (used + b.V > room) return false;
     for (const j of W.joints.slice()) if (j.A === b || j.B === b) LAB.removeJoint(W, j);
     W.bodies = W.bodies.filter((o) => o !== b);
     if (W.grab && W.grab.b === b) W.grab = null;
@@ -511,11 +521,14 @@
     if (!b) return null;
     LAB.massProps(box);
     const n = faceNormal(box);
-    b.x = box.x + n[0] * (box.hh + 0.6);
-    b.y = box.y + n[1] * (box.hh + 0.6);
+    const out = box.hh + Math.max(...LAB.extent(b)) + 0.25;
+    b.x = box.x + n[0] * out;
+    b.y = box.y + n[1] * out;
+    b.z = box.z + n[2] * out;
     b.vx = box.vx;
     b.vy = box.vy;
-    b.w = 0;
+    b.vz = box.vz;
+    b.wx = b.wy = b.wz = 0;
     W.bodies.push(b);
     box.wake = true;
     return b;
@@ -523,12 +536,12 @@
   function rooms(W) {
     for (const box of W.bodies) {
       if (!box.spec.container || !box.contents.length) continue;
-      const room = box.area0 * box.spec.container * box.room;
-      let used = box.contents.reduce((a, o) => a + o.area0 * o.s * o.s, 0);
+      const room = box.vol0 * box.spec.container * box.room;
+      let used = box.contents.reduce((a, o) => a + o.V, 0);
       while (used > room * 1.0001 && box.contents.length) {
         // the room shrinks round what it holds: crushed. What it held is not lost (the Ledger): to the ambient
         const o = box.contents.pop();
-        used -= o.area0 * o.s * o.s;
+        used -= o.V;
         for (const el of ELS) W.ambient[el] += o.e[el];
         if (o.crystal) for (const el of ELS) W.ambient[el] += o.crystal.el === "O" || o.crystal.el === el ? o.crystal.store : 0;
         const E = LAB.energyOf(W, o, o.m, o.I, o.V, o.rate, 0);
