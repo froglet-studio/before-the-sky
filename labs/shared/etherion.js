@@ -45,13 +45,14 @@
     shedThreshold: 0.15, // below this strain a crystal holds
     k: { M: 0.03, S: 0.012, T: 0.012, C: 2e-6 },
     clamp: { M: [0.001, 50], S: [0.25, 4], T: [0.02, 20] },
-    maxRate: { M: 3, S: 0.6, T: 6, C: 1e-3 }, // the most a property moves per second (log-factor; C in coulombs/s)
-    leak: { M: 0.003, C: 0.01, S: 0.003, T: 0.005 }, // fraction per second at leakRefC
+    maxRate: { M: 3, S: 0.6, T: 6, C: 0.02 }, // the most a property moves per second (log-factor; C in coulombs/s)
+    leak: { M: 0.003, C: 0.003, S: 0.003, T: 0.003 }, // fraction per second at leakRefC
     leakRefC: 15,
-    leakDoubleC: 10, // heat is noise: the leak doubles every 10 °C
-    leakDoor: 2, // × 2^(open × leakDoor): acid lets an infusion out, base holds it
+    leakDoubleC: 10, // heat is noise: the leak doubles every 10 °C…
+    leakHeatMax: 4, // …up to this many times (the noise saturates; past it, an infusion is annealed only slowly)
+    leakDoor: 1, // × 2^(open × leakDoor): acid lets an infusion out, base holds it
     doorBits: 6, // an element's door is 2^(open × doorBits), open from −1 (base) to +1 (acid)
-    diffusion: 0.4, // Downhill for infusion itself, across a joint, per second
+    diffusion: 0.02, // Downhill for infusion itself, across a joint, per second
   };
 
   /* Every handle on every element (the laws' interaction calculator). `law` names the law it comes from. */

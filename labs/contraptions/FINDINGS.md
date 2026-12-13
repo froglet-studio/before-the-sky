@@ -1,3 +1,54 @@
+# Lab 1 findings, round 2 (13 December 2026)
+
+Round 2 runs all five etherion laws in full, lets elements convert, and builds every worked device in the Atlas (16
+scenes, each with bars). The rules are shared with the vessel kits lab in `labs/shared/etherion.js`. Round 1's findings
+follow below and still hold.
+
+## What the full laws needed
+
+- **Faces, not one strain per part.** Each part has two faces. Tension stretches both; bending stretches one and
+  squeezes the other. A part shows the mean of its faces, and the difference between them is a gradient that drives
+  the space slide, a bar's voltage and the direction of a line. Bending had to be its own handle: the strain battery,
+  skip bow, windbreak and sluice all run on one face against the other.
+- **Clamps are the handle, and every clamp has a mirror.** A tension or bending clamp sets the strain on the part it
+  holds and puts the opposite strain on what holds it, scaled by their sections. One crank therefore makes two products
+  (the press-cellar's jar ages ×0.1 while its frame ages ×9.7; the tension pile's strings go + while its frame goes −).
+  This is the Ledger law's mirror, and it was the single most useful mechanic in the round.
+- **A clamped part ignores its load.** Without this, a hung Mass part is stretched by its own weight and runs away
+  (round 1's warning). With it, what a clamp sets is what the part shows, which makes devices predictable.
+- **Strain is a store, and the store pays.** Winding a clamp stores elastic energy (½Kσ² per face). A rise in what a
+  part shows is paid from that store first, then by the crank while it turns, and only then in units. Easing the clamp
+  gives the energy back. This closes the energy account exactly (the hammer's crank work equals its lift within 1%)
+  and means devices run on work, not on burning infusion.
+- **Lines need a single rule for Mass.** Mass projected along a line adds weight *downward* on the target and the
+  same force upward on the projector, whatever the beam's angle, so momentum is kept and the weight lamp is pushed
+  back exactly as hard as its block is pressed. Lodestones narrow a beam into a channel; joined lodestones carry it
+  round corners as a rail.
+- **Doors are exponential.** A washed part's door opens heat or charge by 2¹² to 2¹⁶, so acid and base read as on and
+  off in play (the heat rod passes ≥ 1000× in acid vs base) while staying one continuous number.
+- **Circuits must be solved implicitly.** Face charges at game capacitances are tiny and stiff; an explicit step
+  misallocated energy. A backward-Euler solve of the face network (4 substeps) is exact enough to balance the books.
+- **Heat needs a ceiling on leaks.** Infusion leaks faster when hot; uncapped, a forge's rods emptied in seconds.
+  Leak is capped at 4× and doubled by an open door.
+
+## Conversion
+
+Elements convert, one unit for one, by a tunable table in the shared rules (Charge shed into Mass-laid matter turns its
+Mass into Charge; Space shed into Mass turns it into Space). The ledger balances by total units and tracks net
+conversion per element. This is provisional: the vessel kits lab is putting the same question to Garrett.
+
+## Calls for Garrett
+
+1. **The heavy-coat pays when you ease it, not as you climb.** Squeezed plates shed weight going up; easing them at the
+   top costs the weight's potential energy at that height. That follows round 1's open call on where height is
+   measured from, and is the clearest place to feel the answer.
+2. **Conversion**: is one-for-one between any two elements right, and which pairs should convert at all?
+3. **The Time door** (a washed part's fluidity) is not yet used by any device.
+
+## Cost
+
+Sixteen device scenes run in real time in the browser; the whole bar set (101) takes about 20 s in Node.
+
 # Lab 1 findings, round 1 (13 December 2026)
 
 What the contraptions lab says the engine should do, and which ENGINE.md questions it answers. Every claim here is

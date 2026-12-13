@@ -84,7 +84,8 @@
       nextId: 1,
       rng: LAB.rng(o.seed || 1),
       ambient: { M: 0, C: 0, S: 0, T: 0 }, // Ledger: where leaked and spent units go
-      work: { motor: 0, winch: 0, wind: 0, ether: 0, player: 0 },
+      work: { motor: 0, winch: 0, wind: 0, ether: 0, player: 0, lines: 0, sound: 0, forge: 0 },
+      loss: { heat: 0, light: 0, slide: 0, air: 0 }, // energy that left as heat or light (the bars count it)
       unexplained: 0,
       events: [],
       grab: null,
@@ -133,18 +134,31 @@
       strainSet: 0, // a strain built into the part (bent into a frame, squeezed in a vice)
       strain: 0, // σ the etherion layer reads, −1 (squeezed) … +1 (stretched)
       axial: 0,
+      moment: 0,
+      bendRaw: 0,
+      bend: 0, // the bend σ the etherion layer reads: the + face shows strain + bend, the − face strain − bend
+      bank: 0, // J: elastic energy a tensioner stored in this part, which pays for what its infusion shows
+      open: 0, // door: −1 base … +1 acid
+      temp: W.tempC ?? 15, // °C
+      age: 0, // s on its own clock
+      qf: [0, 0], // free charge on the + and − faces, C
+      qb: [0, 0], // bound charge the infusion shows on each face, C
+      ext: { S: 1, T: 1 }, // what a field line projects onto this part
+      room: 1, // a container's inside, × its outline (Space shown inside, not out)
+      contents: [],
       changed: false,
       tag: extra.tag || "",
+      spec,
     };
     b.area0 = b.shape === "circle" ? Math.PI * b.r * b.r : 4 * b.hw * b.hh;
     b.m0 = mat.density * b.area0 * b.depth;
-    if (extra.mass) b.m0 = extra.mass;
+    if (extra.mass || spec.mass) b.m0 = extra.mass || spec.mass;
     massProps(b);
     W.bodies.push(b);
     return b;
   };
   function massProps(b) {
-    b.m = b.m0 * b.fM;
+    b.m = b.m0 * b.fM + (b.contents ? b.contents.reduce((a, o) => a + o.m, 0) : 0); // contents keep their weight
     const s2 = b.s * b.s;
     b.I = b.shape === "circle" ? 0.5 * b.m * b.r * b.r * s2 : (b.m * (b.hw * b.hw + b.hh * b.hh) * s2) / 3;
     b.invM = b.fixed ? 0 : 1 / b.m;
@@ -154,8 +168,14 @@
   LAB.massProps = massProps;
   LAB.removeBody = function (W, b) {
     // Ledger: what a removed body held goes to the ambient, never nowhere
-    for (const el of LAB.ELEMENTS) W.ambient[el] += b.e[el];
-    if (b.crystal) W.ambient[b.crystal.el] += b.crystal.store;
+    const drop = (o) => {
+      for (const el of LAB.ELEMENTS) {
+        W.ambient[el] += o.e[el];
+        if (o.crystal && (o.crystal.el === el || o.crystal.el === "O")) W.ambient[el] += o.crystal.store;
+      }
+      for (const c of o.contents || []) drop(c);
+    };
+    drop(b);
     W.bodies = W.bodies.filter((o) => o !== b);
     W.joints = W.joints.filter((j) => j.A !== b && j.B !== b);
     if (W.grab && W.grab.b === b) W.grab = null;
@@ -211,6 +231,9 @@
     const j = {
       id: W.nextId++,
       kind,
+      mech: d.mech || kind,
+      set: o.set || 0, // a tensioner's strain (+ stretch, − squeeze, or the bend)
+      setMax: o.setMax ?? 1,
       A,
       B,
       la: toLocal(A, o.ax ?? x, o.ay ?? y),
@@ -230,10 +253,10 @@
       unbreakable: !!o.unbreakable,
       land: null,
     };
-    if (kind === "rope") {
+    if (kind === "rope" || kind === "wire") {
       const pa = toWorld(A, j.la[0], j.la[1]);
       const pb = B ? toWorld(B, j.lb[0], j.lb[1]) : j.lb;
-      j.L = o.length ?? Math.hypot(pa[0] - pb[0], pa[1] - pb[1]);
+      j.L = o.length ?? Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) * (kind === "wire" ? 1.5 : 1) + (kind === "wire" ? 1 : 0);
     }
     if (!B) {
       const wx = j.lb[0],
@@ -265,7 +288,7 @@
     const pb = j.B ? toWorld(j.B, j.lb[0], j.lb[1]) : j.lb;
     return [pa, pb];
   };
-  const joined = (W, a, b) => W.joints.some((j) => (j.A === a && j.B === b) || (j.A === b && j.B === a));
+  const joined = (W, a, b) => W.joints.some((j) => j.mech !== "none" && ((j.A === a && j.B === b) || (j.A === b && j.B === a)));
 
   /* ── the solver's two primitives ── */
   // a positional correction: moves the point rA on A and rB on B (world offsets) to remove the vector (dx, dy) = pA − pB
@@ -336,7 +359,27 @@
     const l = Math.hypot(rx, ry);
     if (l < 1e-6) return;
     b.axial += (fx * rx + fy * ry) / l;
+    // bending: the moment of the forces on the long axis's + half is the moment the part carries at its middle
+    if (b.shape !== "box") return;
+    const c = Math.cos(b.a),
+      s = Math.sin(b.a);
+    const lx = rx * c + ry * s,
+      ly = -rx * s + ry * c;
+    const along = b.hw >= b.hh ? lx : ly;
+    if (along > 1e-6) b.moment += rx * fy - ry * fx;
   }
+  function momentFrom(b, tau, x, y) {
+    if (!b || b.shape !== "box") return;
+    const rx = x - b.x,
+      ry = y - b.y;
+    const c = Math.cos(b.a),
+      s = Math.sin(b.a);
+    const lx = rx * c + ry * s,
+      ly = -rx * s + ry * c;
+    const along = b.hw >= b.hh ? lx : ly;
+    if (along > 1e-6) b.moment += tau;
+  }
+  LAB.strainFrom = strainFrom;
 
   /* ── contacts ── */
   function collideCircleCircle(A, B, out) {
@@ -594,9 +637,12 @@
       const bb = aabb(b);
       const h = bb[3] - bb[1];
       if (h < 1) continue;
-      const down = (x - bb[2]) * Math.sign(W.wind);
+      const down = (W.wind > 0 ? x - bb[2] : bb[0] - x);
       const L = 6 * h;
-      if (down > 0 && down < L && y > bb[1] - 0.2 && y < bb[3]) u *= 0.15 + (0.85 * down) / L;
+      if (!(down > 0 && down < L && y > bb[1] - 0.2 && y < bb[3])) continue;
+      // a porous lattice lets most of the wind through, unless a space gradient turns it (ether.js sets windBlock)
+      const block = b.spec && b.spec.porous ? (b.windBlock ?? 1 - b.spec.porous) : 0.85;
+      u *= 1 - block * (1 - down / L);
     }
     return u;
   }
@@ -617,7 +663,8 @@
         ry = -b.vy;
       const sp = Math.hypot(rx, ry);
       if (sp > 1e-6) {
-        const A = 2 * projectedHalf(b, rx / sp, ry / sp) * b.depth * b.s;
+        let A = 2 * projectedHalf(b, rx / sp, ry / sp) * b.depth * b.s;
+        if (b.spec && b.spec.porous) A *= Math.max(0.1, Math.abs(b.windBlock ?? 1 - b.spec.porous)); // a lattice is mostly holes
         const k = 0.5 * AIR.rho * AIR.cd * A * sp * r2;
         fx += k * rx;
         fy += k * ry;
@@ -642,7 +689,7 @@
         const d = Math.hypot(qs[i].x - qs[j].x, qs[i].y - qs[j].y);
         if (d < LAB.ETHER.coulombRange && d > 0.05) E += (k * qs[i].q * qs[j].q) / d;
       }
-    return E;
+    return E + (LAB.energyExtra ? LAB.energyExtra(W) : 0);
   };
 
   /* ── the step ── */
@@ -650,7 +697,7 @@
     const h = DT / SUB;
     const h2 = h * h;
     const E0 = LAB.energy(W);
-    const work0 = W.work.motor + W.work.winch + W.work.wind;
+    const work0 = W.work.motor + W.work.winch + W.work.wind + W.work.lines;
     const bodies = W.bodies;
     // winches and motors take the crank (an input, or a scripted value in a bar)
     for (const j of W.joints) {
@@ -669,6 +716,12 @@
       b.fx = 0;
       b.fy = 0;
     }
+    for (const b of bodies) {
+      b.lfx = 0;
+      b.lfy = 0;
+    }
+    // Lines, Downhill and the rest that act on bodies before they move (fields.js)
+    if (LAB.fieldsPre) LAB.fieldsPre(W);
     const qs = bodies.filter((b) => b.q !== 0);
     for (let i = 0; i < qs.length; i++)
       for (let k = i + 1; k < qs.length; k++) {
@@ -706,7 +759,7 @@
         if (!A.fixed && !B.fixed) near.push([A, B]);
       }
     // a body welded or hinged into the land is planted in it: it does not also collide with it (the two would fight)
-    const planted = new Set(W.joints.filter((j) => !j.B && j.kind !== "rope").map((j) => j.A));
+    const planted = new Set(W.joints.filter((j) => !j.B && j.mech !== "rope" && j.mech !== "none").map((j) => j.A));
     // sleep: an island (bodies joined, or touching last step) that has all been still for a while stops simulating
     // until something wakes it: a touch from a moving body, the hand, a joint made or cut, a crank, an etherion change
     sleepIslands(W, near);
@@ -718,6 +771,7 @@
     const dyn = bodies.filter((b) => !b.fixed && !b.asleep);
     for (const b of bodies) {
       b.axial = 0;
+      b.moment = 0;
       b.changedPaid = false;
     }
     pairs = pairs.filter(([A, B]) => !((A.fixed || A.asleep) && (B.fixed || B.asleep)));
@@ -748,8 +802,8 @@
         b.v0x = b.vx;
         b.v0y = b.vy;
         b.w0 = b.w;
-        const fx = fields[i][0] + b.fx,
-          fy = fields[i][1] + b.fy;
+        const fx = fields[i][0] + b.fx + b.lfx,
+          fy = fields[i][1] + b.fy + b.lfy;
         b.vx += (fx / b.m) * h;
         b.vy += (fy / b.m) * h;
         b.px = b.x;
@@ -778,6 +832,7 @@
           const j = W.joints[(it + sub) & 1 ? W.joints.length - 1 - k : k];
           const A = j.A,
             B = j.B;
+          if (j.mech === "none") continue;
           if (A.asleep && (!B || B.asleep || B.fixed)) continue;
           const [pa, pb] = LAB.jointPoints(j);
           const rAx = pa[0] - A.x,
@@ -789,7 +844,7 @@
           const len = Math.hypot(dx, dy);
           let dl = 0;
           const at = j.compliance / h2;
-          if (j.kind === "rope") {
+          if (j.mech === "rope") {
             if (len > j.L) dl = correct(A, B, dx, dy, rAx, rAy, rBx, rBy, at, len - j.L, j.lam);
           } else dl = correct(A, B, dx, dy, rAx, rAy, rBx, rBy, at, len, j.lam);
           if (dl) {
@@ -801,7 +856,7 @@
             strainFrom(A, (dl * nx) / h2, (dl * ny) / h2, pa[0], pa[1]);
             strainFrom(B, (-dl * nx) / h2, (-dl * ny) / h2, pb[0], pb[1]);
           }
-          if (j.kind === "weld") {
+          if (j.mech === "weld") {
             const c = (B ? B.a : 0) - A.a - j.ref;
             const w = (A.invI || 0) + (B ? B.invI || 0 : 0);
             if (w > 0 && Math.abs(c) > 1e-12) {
@@ -809,6 +864,9 @@
               A.a -= dla * (A.invI || 0);
               if (B) B.a += dla * (B.invI || 0);
               j.lamA += dla;
+              // the weld's torque bends what it holds, if it holds it off-centre (a cantilever)
+              momentFrom(A, -dla / h2, pa[0], pa[1]);
+              if (B) momentFrom(B, dla / h2, pb[0], pb[1]);
             }
           }
         }
@@ -816,7 +874,7 @@
         const f = Math.hypot(j.fx, j.fy);
         j.lamSum += f * h2;
         j.lamASum += Math.abs(j.lamA);
-        if (j.kind === "rope") j.lastF = f;
+        if (j.mech === "rope") j.lastF = f;
       }
       // contacts
       const contacts = [];
@@ -999,7 +1057,7 @@
       // joint damping (velocity level): the shiver of a rigid loop and the bounce of a rope die away
       for (const j of W.joints) {
         const k = Math.min(1, (LAB.JOINTS[j.kind].damping || 0) * h);
-        if (!k) continue;
+        if (!k || j.mech === "none") continue;
         const A = j.A,
           B = j.B;
         const [pa, pb] = LAB.jointPoints(j);
@@ -1009,7 +1067,7 @@
           rBy = B ? pb[1] - B.y : 0;
         let rvx = A.vx - A.w * rAy - (B ? B.vx - B.w * rBy : 0);
         let rvy = A.vy + A.w * rAx - (B ? B.vy + B.w * rBx : 0);
-        if (j.kind === "rope") {
+        if (j.mech === "rope") {
           const dx = pa[0] - pb[0],
             dy = pa[1] - pb[1];
           const len = Math.hypot(dx, dy);
@@ -1019,7 +1077,7 @@
           rvy = (vn * dy) / len;
         }
         impulse(A, B, -rvx * k, -rvy * k, rAx, rAy, rBx, rBy);
-        if (j.kind === "weld") {
+        if (j.mech === "weld") {
           const wr = A.w - (B ? B.w : 0);
           const w = (A.invI || 0) + (B ? B.invI || 0 : 0);
           if (w) {
@@ -1046,6 +1104,7 @@
       }
       for (let i = 0; i < dyn.length; i++) {
         const b = dyn[i];
+        if (b.lfx || b.lfy) W.work.lines += (b.lfx * b.vx + b.lfy * b.vy) * h; // a field line's work (paid in ether)
         if (W.air) {
           // the work of the air (wind in, drag out), counted for the energy bar; gravity and buoyancy are in E
           const g = LAB.gravityAt(W, b.x, b.y) * b.rate * b.rate;
@@ -1073,8 +1132,12 @@
       j.torque = j.lamASum / h2 / SUB;
       let why = "";
       if (!j.unbreakable && j.force > j.rating) why = "force";
-      else if (!j.unbreakable && j.kind === "weld" && j.torque > j.torqueRating) why = "torque";
+      else if (!j.unbreakable && j.mech === "weld" && j.torque > j.torqueRating) why = "torque";
       else if (j.land && landH(W.land, j.lb[0]) < j.lb[1] - LAB.LAND_ANCHOR_DIG) why = "land";
+      else if (j.mech === "none") {
+        const [pa, pb] = LAB.jointPoints(j);
+        if (Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) > j.L) why = "stretched";
+      }
       if (why) {
         LAB.removeJoint(W, j);
         W.events.push({ t: W.t, type: "break", joint: j.id, kind: j.kind, why, force: j.force });
@@ -1087,13 +1150,18 @@
         continue;
       }
       const mat = MATERIALS[b.mat];
-      const section = (b.shape === "circle" ? 2 * R(b) : 2 * Math.min(HW(b), HH(b))) * b.depth * b.s;
+      const t = b.shape === "circle" ? 2 * R(b) : 2 * Math.min(HW(b), HH(b));
+      const section = t * b.depth * b.s;
       b.strainRaw = Math.max(-1, Math.min(1, b.axial / SUB / (mat.strength * section)));
+      // bending stress at the faces, 6M / (depth t²); + means the + face (local +y, or +x on a tall part) stretched
+      const sign = b.hw >= b.hh ? -1 : 1;
+      b.bendRaw = b.shape === "box" ? Math.max(-1, Math.min(1, (sign * 6 * b.moment) / SUB / (mat.strength * b.depth * b.s * t * t))) : 0;
     }
     const E1 = LAB.energy(W);
     W.lastDE = E1 - E0;
-    W.lastWork = W.work.motor + W.work.winch + W.work.wind - work0;
+    W.lastWork = W.work.motor + W.work.winch + W.work.wind + W.work.lines - work0;
     if (LAB.etherStep) LAB.etherStep(W, DT, E1 - E0 - W.lastWork);
+    if (LAB.fieldsPost) LAB.fieldsPost(W, DT);
     W.t += DT;
     W.steps++;
   };

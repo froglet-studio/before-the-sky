@@ -92,7 +92,7 @@
     },
     {
       id: "battery",
-      name: "Strain battery",
+      name: "Crystal cell",
       note: "Crank up (d-pad up) to lift the weight: the crystal is stretched and fills the cell welded to it. Crank down to rest: the cell holds. Squeeze the crystal (LB) to draw it back.",
       build(o = {}) {
         const W = LAB.makeWorld({ g: o.g ?? 1, seed: 3, land: { height: () => 0 } });
@@ -107,72 +107,6 @@
         const wt = LAB.addBody(W, P.weight, 0, 0.3, 0, { mass: 300, tag: "weight" });
         LAB.addJoint(W, "rope", wt, cr, 0, 0.6, { bx: 0, by: 2.9, length: 2.5 });
         W.parts = { crystal: cr, cell, weight: wt, winch: W.joints[W.joints.length - 2] };
-        return W;
-      },
-    },
-    {
-      id: "lift",
-      name: "Tensegrity lift",
-      note: "Two reed struts held apart by cables. Stretch the Mass crystal (RB) to infuse the struts, cut it free (B), then crank the cables tight (d-pad up): squeezed, the struts lose their mass and the frame floats.",
-      build(o = {}) {
-        const W = LAB.makeWorld({ g: o.g ?? 1, seed: 5, land: { height: () => 0 } });
-        W.vessel = LAB.makeVessel(W, -10, 1.2);
-        const a = 3.6,
-          b = 1.4;
-        const len = Math.hypot(a, b);
-        const ang = Math.atan2(b, a);
-        const cy = 1.9;
-        const strut = { shape: "box", hw: len, hh: 0.5, depth: 3, mat: "reed" };
-        const s1 = LAB.addBody(W, strut, 0, cy, ang, { group: 7, tag: "strut" });
-        const s2 = LAB.addBody(W, strut, 0, cy, -ang, { group: 7, tag: "strut" });
-        const tip = (s, sx) => LAB.toWorld(s, sx * len * 0.98, 0);
-        const [p1a, p1b] = [tip(s1, -1), tip(s1, 1)]; // lower left, upper right
-        const [p2a, p2b] = [tip(s2, -1), tip(s2, 1)]; // upper left, lower right
-        const cable = (A, pa, B, pb, extra = {}) =>
-          LAB.addJoint(W, "rope", A, B, 0, 0, {
-            ax: pa[0],
-            ay: pa[1],
-            bx: pb[0],
-            by: pb[1],
-            rating: 30,
-            compliance: 2e-6,
-            ...extra,
-          });
-        const top = cable(s2, p2a, s1, p1b);
-        cable(s1, p1a, s2, p2b);
-        cable(s1, p1a, s2, p2a);
-        const right = cable(s1, p1b, s2, p2b, { winch: { rate: 0.05, min: 2 * b - 0.4, max: 2 * b + 0.1 } });
-        const cr = LAB.addBody(W, P.crystalM, 0, cy + 0.65, 0, { group: 7 });
-        LAB.addJoint(W, "hinge", cr, s1, 0, cy + 0.35, { rating: 50 });
-        LAB.addJoint(W, "hinge", cr, s2, 0, cy + 0.35, { rating: 50 });
-        const load = LAB.addBody(W, P.weight, p1a[0], 0.3, 0, { mass: 10, tag: "payload" });
-        LAB.addJoint(W, "rope", load, s1, p1a[0], 0.6, { bx: p1a[0], by: p1a[1], length: p1a[1] - 0.6 + 0.3 });
-        W.parts = { s1, s2, crystal: cr, winch: right, top, load };
-        return W;
-      },
-    },
-    {
-      id: "hammer",
-      name: "Strain hammer",
-      note: "A Mass-infused head on a swinging arm. At rest it is light to lift; in the swing the arm stretches it and it lands heavy. Crank (d-pad) to swing; compare the stakes it drives.",
-      build(o = {}) {
-        const W = LAB.makeWorld({ g: o.g ?? 1, seed: 9, land: { height: () => 0 } });
-        W.vessel = LAB.makeVessel(W, -10, 1.2);
-        // a fixed post with an overhang; the pivot hangs over open ground
-        LAB.addBody(W, { shape: "box", hw: 0.2, hh: 2.3, depth: 0.5, mat: "stone" }, -4.6, 2.3, 0, { fixed: true, kind: "frame" });
-        const post = LAB.addBody(W, { shape: "box", hw: 2.4, hh: 0.15, depth: 0.5, mat: "stone" }, -2.3, 4.75, 0, { fixed: true, kind: "frame" });
-        const py = 4.6;
-        const arm = LAB.addBody(W, { shape: "box", hw: 1.5, hh: 0.1, depth: 0.2, mat: "timber" }, 0, py + 1.5, Math.PI / 2, { tag: "arm" });
-        const head = LAB.addBody(W, { shape: "box", hw: 0.4, hh: 0.4, depth: 0.5, mat: "felt" }, 0, py + 3.4, 0, { tag: "head" });
-        const pivot = LAB.addJoint(W, "hinge", arm, post, 0, py, { unbreakable: true });
-        LAB.addJoint(W, "weld", head, arm, 0, py + 3.0, { rating: 200 });
-        if (o.infuse !== false) head.e.M = o.infuse ?? 320; // infused at build time (a crystal did it earlier)
-        LAB.addBody(W, { shape: "box", hw: 0.6, hh: 0.4, depth: 0.6, mat: "stone" }, -1.15, 0.4, 0, { fixed: true, kind: "frame" });
-        const stake = LAB.addBody(W, { shape: "box", hw: 0.5, hh: 0.4, depth: 0.6, mat: "rock" }, -0.95, 1.2, 0, { tag: "stake" });
-        W.parts = { arm, head, pivot, stake, post };
-        // a gentle nudge off the top
-        arm.w = -0.3;
-        head.vx = 1.0;
         return W;
       },
     },

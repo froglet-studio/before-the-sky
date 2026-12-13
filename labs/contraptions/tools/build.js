@@ -9,7 +9,7 @@ const js = order.map((f) => `/* ── ${f} ── */\n${fs.readFileSync(path.jo
 for (const f of order) new Function(fs.readFileSync(path.join(root, "src", f), "utf8")); // a syntax check
 let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 html = html
-  .replace(/\s*<script src="src\/[^"]+"><\/script>/g, "")
+  .replace(/\s*<script src="[^"]+"><\/script>/g, "")
   .replace("<!--SCRIPTS-->", () => `<script>\n${js.replace(/<\/script/gi, "<\\/script")}\n</script>`);
 const out = path.join(root, "dist");
 fs.mkdirSync(out, { recursive: true });

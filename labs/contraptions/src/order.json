@@ -1,1 +1,1 @@
-["data.js", "physics.js", "ether.js", "scenes.js"]
+["../../shared/etherion.js", "data.js", "physics.js", "ether.js", "fields.js", "scenes.js", "devices.js"]

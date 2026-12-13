@@ -26,15 +26,19 @@ const pct = (v) => (v * 100).toFixed(3) + "%";
    only by the work of cranks, motors, wind and what the etherion paid for */
 function watch(W) {
   const L0 = LAB.ledger(W);
+  const c0 = { ...(W.conv || { M: 0, C: 0, S: 0, T: 0 }) };
   const E0 = LAB.energy(W);
   const w0 = { ...W.work, paid: W.paid || 0 };
   const st = { ledgerOk: true, worst: 0, scale: 0 };
   st.check = () => {
     const L = LAB.ledger(W);
-    for (const el of LAB.ELEMENTS) if (L[el] !== L0[el]) st.ledgerOk = false;
+    // conversion (shared rules) moves units between elements one for one: every element balances once it is counted
+    const cv = W.conv || { M: 0, C: 0, S: 0, T: 0 };
+    for (const el of LAB.ELEMENTS) if (L[el] - cv[el] !== L0[el] - c0[el]) st.ledgerOk = false;
     const E = LAB.energy(W);
     const explained =
-      W.work.motor - w0.motor + (W.work.winch - w0.winch) + (W.work.wind - w0.wind) + ((W.paid || 0) - w0.paid);
+      W.work.motor - w0.motor + (W.work.winch - w0.winch) + (W.work.wind - w0.wind) + ((W.paid || 0) - w0.paid) +
+      (W.work.player - w0.player) + (W.work.sound - w0.sound);
     st.worst = Math.max(st.worst, E - E0 - explained);
     st.scale = Math.max(st.scale, Math.abs(E0), Math.abs(E));
   };
@@ -209,58 +213,11 @@ for (const kind of ["rope", "weld", "hinge"]) {
   const before = crystal.crystal.store;
   run(W, 4, each);
   const back = crystal.crystal.store - before;
-  bar("strain battery: cranking the weight up fills the cell (≥ 400 of 600)", charged >= 400, `${charged}`);
-  bar("strain battery: at rest the cell holds ≥ 85% for 20 s (every infusion leaks)", held >= 0.85 * charged, `${held}/${charged}`);
-  bar("strain battery: a squeeze draws ≥ 95% of the cell back into the crystal", back >= 0.95 * held, `${back}/${held}`);
-  bar("strain battery: the ledger balances at every step", st.ledgerOk);
-  energyBar("strain battery", st);
-}
-{
-  // Tensegrity lift: crank the cables tight, stretch the crystal to infuse the struts, cut it free; squeezed, the
-  // struts shed their mass and the frame floats with a payload
-  const W = scene("lift");
-  const { s1, crystal, winch, load } = W.parts;
-  const st = watch(W);
-  const each = (i) => i % 12 === 0 && st.check();
-  run(W, 1, each);
-  winch.crank = 1;
-  run(W, 6, each);
-  winch.crank = 0;
-  crystal.strainSet = 1;
-  run(W, 6, each);
-  crystal.strainSet = 0;
-  for (const j of W.joints.slice()) if (j.A === crystal || j.B === crystal) LAB.removeJoint(W, j);
-  const y0 = s1.y,
-    l0 = load.y;
-  run(W, 12, each);
-  bar("tensegrity lift: it floats with its payload (both up ≥ 5 m in 12 s)", s1.y - y0 >= 5 && load.y - l0 >= 5, `frame +${(s1.y - y0).toFixed(1)} m, payload +${(load.y - l0).toFixed(1)} m`);
-  bar("tensegrity lift: no cable parts", W.events.length === 0, W.events.map((e) => e.kind + " " + e.why).join(", "));
-  bar("tensegrity lift: the ledger balances at every step", st.ledgerOk);
-  energyBar("tensegrity lift", st);
-}
-{
-  // Strain hammer: light at the top of the swing, heavy at the bottom; paid for in Mass, and it hits harder
-  const hit = (infuse) => {
-    const W = scene("hammer", { infuse });
-    const { head, stake } = W.parts;
-    const st = watch(W);
-    let v = 0,
-      minM = Infinity,
-      maxM = 0;
-    run(W, 4, (i) => {
-      v = Math.max(v, -stake.vx);
-      if (head.y > 7) minM = Math.min(minM, head.m);
-      maxM = Math.max(maxM, head.m);
-      if (i % 12 === 0) st.check();
-    });
-    return { v, minM, maxM, st, W };
-  };
-  const plain = hit(false),
-    inf = hit(320);
-  bar("strain hammer: drives the stake ≥ 2× as fast as the same head uninfused", inf.v >= 2 * plain.v, `${inf.v.toFixed(2)} vs ${plain.v.toFixed(2)} m/s`);
-  bar("strain hammer: lighter at the top than at rest, heavier at the bottom", inf.minM < 0.6 * inf.W.parts.head.m0 && inf.maxM > 2 * inf.W.parts.head.m0, `${inf.minM.toFixed(0)} … ${inf.maxM.toFixed(0)} kg (rest ${inf.W.parts.head.m0.toFixed(0)} kg)`);
-  bar("strain hammer: the ledger balances at every step", inf.st.ledgerOk);
-  energyBar("strain hammer", inf.st);
+  bar("crystal cell: cranking the weight up fills the cell (≥ 400 of 600)", charged >= 400, `${charged}`);
+  bar("crystal cell: at rest the cell holds ≥ 85% for 20 s (every infusion leaks)", held >= 0.85 * charged, `${held}/${charged}`);
+  bar("crystal cell: a squeeze draws ≥ 95% of the cell back into the crystal", back >= 0.95 * held, `${back}/${held}`);
+  bar("crystal cell: the ledger balances at every step", st.ledgerOk);
+  energyBar("crystal cell", st);
 }
 {
   // Space: runtime size change. A Space-infused block stretched in the hand grows and lifts what rests on it; the lift
@@ -358,6 +315,9 @@ for (const kind of ["rope", "weld", "hinge"]) {
   const med = t[t.length >> 1];
   bar("one step of the Toybox (18 bodies, 12 substeps) under 1 ms (median)", med < 1, `${med.toFixed(3)} ms`);
 }
+
+/* ── 6. round 2: every worked device ── */
+require("./devices.js")(LAB, { bar, run, scene, watch, energyBar });
 
 console.log(`\n${count - fails}/${count} contraptions-lab bars pass`);
 process.exit(fails ? 1 : 0);
