@@ -39,6 +39,7 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Player (Game.exe's host) | `engine/src/Koto.Player` | Runtime, Platform | M5: `PlayerHost.Run`: opens `data.kpak`, runs the startup scene at 120 Hz, writes a `.kreport` on exit and on a crash (with a minidump on Windows) |
 | Net | `engine/src/Koto.Net` | Sim | M6 (first slice): connections over UDP or an in-memory network, snapshots, interest grid, prediction, lag compensation, land sync, world store, sessions |
 | Open world | `engine/src/Koto.World` | Koto.Math | M9 (spikes): streaming scheduler, camera-relative positions, server-region handoff. See [M9.md](M9.md) |
+| Service | `engine/src/Koto.Service` | base library (and hashing) only | M10 (spikes): fleet scaling rule, server lifecycle, health rule, matchmaker, save queue, session tokens, rate limit. See [M10.md](M10.md) |
 | Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
 | Game | `game/scripts/Game.csproj` | Koto.Sim, Koto.Runtime | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS. M5: the game's module and its first ECS systems (`game/scripts/Play`) |
 
