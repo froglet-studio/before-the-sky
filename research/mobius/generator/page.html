@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basis fractal explorer</title>
+<meta name="claude:search" content="A fractal generator with one set of sliders for any fractal: each map is its fixed point, its conformal part (the Möbius eigenvalue: zoom and twist) and its anti-conformal part (the affine complement: squash and mirror), with an optional second fixed point that makes it a Möbius map. Presets give the slider positions of 20 classic fractals: Cantor set and dust, Sierpinski triangle and carpet, Vicsek, Koch curve and snowflake, Heighway, twin and golden dragons, Lévy C curve, pentaflake, Barnsley fern, a fractal tree, Indra's pearls, the Apollonian gasket, and the z^d + c family (Mandelbrot set, Douady rabbit, burning ship, tricorn). Deep zoom, colour, draggable fixed points.">
+<style>
+:root{color-scheme:dark;--bg:#0f1214;--panel:#181c20;--ink:#ecebe6;--dim:#a3a7a6;--line:#2b3136;--acc:#ff6b4a;--sup:#4fc1c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+h1{font:600 22px/1.2 Georgia,serif;margin:0 0 4px}
+.sub{color:var(--dim);font-size:14px;margin:0 0 10px;max-width:78ch}
+.stage{position:relative}
+canvas{display:block;width:100%;aspect-ratio:1/1;background:#07090a;border-radius:8px;touch-action:none;cursor:grab}
+.hud{position:absolute;left:10px;top:10px;font:12.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(7,9,10,.72);padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre}
+.panel{background:var(--panel);border-radius:8px;padding:14px;max-height:calc(100vh - 32px);overflow:auto}
+@media(max-width:900px){.panel{max-height:none}}
+.panel h2{font:600 13px system-ui;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}
+.panel h2:first-child{margin-top:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:var(--ink);background:#232a2f;border:1px solid var(--line);border-radius:6px;min-height:34px;padding:0 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#160b07;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+.sl{display:grid;grid-template-columns:6.4em minmax(0,1fr) 3.8em;gap:6px;align-items:center;font-size:12.5px;color:var(--dim);margin:1px 0}
+.sl b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
+.map{background:#11151a;border-radius:6px;padding:6px 8px;margin-top:6px;border-left:4px solid #555}
+.map header{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:2px}
+.map header button{min-height:26px;padding:0 8px;font-size:12px}
+.grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+.read{font:12px/1.45 ui-monospace,Menlo,monospace;background:#0c0f11;border-radius:6px;padding:8px;margin-top:8px;white-space:pre-wrap}
+.note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px}
+.warn{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="app">
+<div>
+  <h1>Basis fractal explorer</h1>
+  <p class="sub">One set of sliders for any fractal. A fractal of this kind is a few maps, and each map is six numbers in its own eigen coordinates: its fixed point <b>q</b>, its conformal part <b>A</b> (the Möbius eigenvalue: how much it zooms and turns each step) and its anti-conformal part <b>B</b> (the affine complement: squash and mirror). Give a map a second fixed point <b>p</b> and it becomes a Möbius map, inversion included. Pick a classic to see its slider positions, then move them. Scroll to zoom, drag to pan, drag a coloured dot to move a fixed point.</p>
+  <div class="stage">
+    <canvas id="cv" width="720" height="720" aria-label="fractal"></canvas>
+    <div class="hud" id="hud"></div>
+  </div>
+</div>
+<div class="panel">
+  <h2>Classic fractals</h2>
+  <select id="preset" aria-label="classic fractal"></select>
+  <p class="note" id="pnote"></p>
+  <div class="row" style="margin-top:8px"><button id="reset">Reset view</button><button id="rand">Random maps</button><button id="add">Add map</button></div>
+
+  <div id="mapsUI">
+    <h2>The vector</h2>
+    <div class="read" id="vec"></div>
+    <p class="note warn" id="warn"></p>
+    <div id="maps"></div>
+  </div>
+
+  <div id="quadUI" hidden>
+    <h2>z &rarr; z<sup>d</sup> + c</h2>
+    <p class="note">This family is not a set of maps: each point is iterated until it escapes. It has its own sliders. Near its Misiurewicz points it is self-similar in the limit, zooming by the cycle's multiplier each turn.</p>
+    <div class="row" style="margin-top:6px" id="qmode"><button data-v="m" aria-pressed="true">Over c (Mandelbrot)</button><button data-v="j" aria-pressed="false">Over z (Julia)</button></div>
+    <div class="row" style="margin-top:6px" id="qvar"><button data-v="plain" aria-pressed="true">z<sup>d</sup></button><button data-v="conj">conj(z)<sup>d</sup></button><button data-v="ship">(|x|+i|y|)<sup>d</sup></button></div>
+    <div class="sl" style="margin-top:6px"><span>power d</span><input type="range" id="qd" min="2" max="8" step="1"><b id="qdV"></b></div>
+    <div class="sl"><span>c real</span><input type="range" id="qcx" min="-2" max="1" step="0.0005"><b id="qcxV"></b></div>
+    <div class="sl"><span>c imag</span><input type="range" id="qcy" min="-1.5" max="1.5" step="0.0005"><b id="qcyV"></b></div>
+    <div class="sl"><span>iterations</span><input type="range" id="qit" min="50" max="4000" step="10"><b id="qitV"></b></div>
+  </div>
+
+  <h2>Colour</h2>
+  <div class="row"><select id="pal" style="flex:1"><option>Ember</option><option>Ocean</option><option>Aurora</option><option>Opal</option><option>Mono</option></select></div>
+  <div class="sl"><span>shift</span><input type="range" id="cph" min="0" max="1" step="0.01" value="0"><b id="cphV"></b></div>
+  <label class="chk"><input type="checkbox" id="glow" checked> glow (thickens thin curves)</label>
+  <label class="chk"><input type="checkbox" id="hand" checked> show fixed points</label>
+</div>
+</div>
+<script>
+const PRESETS = /*PRESETS*/null;
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), cx = cv.getContext("2d"), W = cv.width, H = cv.height;
+
+/* palettes */
+const PAL = {
+  Ember: ["#07060a", "#3b0f2b", "#8f1d2c", "#e2531d", "#f6b23c", "#fff3c4", "#7fd1c9", "#1b4e6b", "#07060a"],
+  Ocean: ["#040a12", "#0b2f52", "#1478a8", "#5fd2d8", "#f1f6e8", "#e0a34e", "#7a3b2e", "#1b1530", "#040a12"],
+  Aurora: ["#05070d", "#173a2c", "#2fa06c", "#b4f08a", "#f4f1c2", "#c07fe6", "#4b2a8c", "#101633", "#05070d"],
+  Opal: ["#0a0a12", "#28356e", "#5c8fd6", "#b5e3ee", "#fbe9f2", "#e79bc0", "#8d4a8f", "#2b1a3d", "#0a0a12"],
+  Mono: ["#050505", "#3a3a3a", "#9a9a9a", "#f0f0f0", "#9a9a9a", "#3a3a3a", "#050505"],
+};
+let LUT;
+function buildLUT(name) {
+  const st = PAL[name].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  LUT = new Uint8Array(1024 * 3);
+  for (let i = 0; i < 1024; i++) { const x = i / 1024 * (st.length - 1), a = Math.floor(x), f = x - a, b = Math.min(a + 1, st.length - 1);
+    for (let c = 0; c < 3; c++) LUT[i * 3 + c] = st[a][c] + (st[b][c] - st[a][c]) * f; }
+}
+function lut(x) { x = ((x % 1) + 1) % 1; const k = Math.min(1023, Math.floor(x * 1024)) * 3; return [LUT[k], LUT[k + 1], LUT[k + 2]]; }
+function mapColour(i, n) { // bright part of the palette, spread over the maps
+  const c = lut(0.3 + 0.55 * (n > 1 ? i / (n - 1) : 0.5) + +$("cph").value);
+  const m = Math.max(c[0], c[1], c[2], 1), s = 235 / m; return [c[0] * s, c[1] * s, c[2] * s].map((v) => Math.max(40, v));
+}
+
+/* ---------- state ---------- */
+let engine = "maps";
+let maps = [];          // {q:[x,y], A:[re,im], B:[re,im], p:null|[x,y]}
+let group = false;      // maps come in inverse pairs: never apply a map straight after its inverse
+let quad = { d: 2, variant: "plain", julia: false, c: [0, 0], it: 600 };
+let view = { c: [0, 0], s: 1.5 }; // centre, half-width
+let presetView = null;
+
+const toPx = (x, y) => [(x - view.c[0]) / (2 * view.s) * W + W / 2, H / 2 - (y - view.c[1]) / (2 * view.s) * W];
+const toZ = (px, py) => [view.c[0] + (px - W / 2) / W * 2 * view.s, view.c[1] - (py - H / 2) / W * 2 * view.s];
+
+/* ---------- maps ---------- */
+function affine(m) { // x' = a x + b y + e, y' = c x + d y + f
+  const [Ar, Ai] = m.A, [Br, Bi] = m.B, a = Ar + Br, b = -Ai + Bi, c = Ai + Bi, d = Ar - Br;
+  return [a, b, c, d, m.q[0] - a * m.q[0] - b * m.q[1], m.q[1] - c * m.q[0] - d * m.q[1]];
+}
+function applyMob(m, x, y) { // T(z) = (z - q)/(z - p);  T(g z) = A T + B conj T
+  const zr = x - m.q[0], zi = y - m.q[1], wr = x - m.p[0], wi = y - m.p[1], den = wr * wr + wi * wi || 1e-300;
+  const tr = (zr * wr + zi * wi) / den, ti = (zi * wr - zr * wi) / den;
+  const Wr = m.A[0] * tr - m.A[1] * ti + m.B[0] * tr + m.B[1] * ti, Wi = m.A[0] * ti + m.A[1] * tr + m.B[1] * tr - m.B[0] * ti;
+  // z' = (q - p W)/(1 - W)
+  const nr = m.q[0] - (m.p[0] * Wr - m.p[1] * Wi), ni = m.q[1] - (m.p[0] * Wi + m.p[1] * Wr), dr = 1 - Wr, di = -Wi, dd = dr * dr + di * di || 1e-300;
+  return [(nr * dr + ni * di) / dd, (ni * dr - nr * di) / dd];
+}
+const norm = (m) => Math.hypot(...m.A) + Math.hypot(...m.B); // operator norm of the linear part
+function detectGroup() {
+  const inv = maps.map(() => -1), close = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6 * (1 + Math.hypot(...a));
+  maps.forEach((m, i) => maps.forEach((n, j) => { if (i !== j && m.p && n.p && close(m.q, n.p) && close(m.p, n.q) && close(m.A, n.A)) inv[i] = j; }));
+  return inv;
+}
+
+/* ---------- rendering: maps ---------- */
+let acc, accR, accG, accB, job = 0, stats = "";
+function clearAcc() { acc = new Float32Array(W * H); accR = new Float32Array(W * H); accG = new Float32Array(W * H); accB = new Float32Array(W * H); }
+function plot(x, y, col, wgt) {
+  const px = (x - view.c[0]) / (2 * view.s) * W + W / 2, py = H / 2 - (y - view.c[1]) / (2 * view.s) * W;
+  if (!(px >= 0 && px < W && py >= 0 && py < H)) return;
+  const i = (py | 0) * W + (px | 0); acc[i] += wgt; accR[i] += col[0] * wgt; accG[i] += col[1] * wgt; accB[i] += col[2] * wgt;
+}
+function hull(pts) { // monotone chain
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function invariantHull(pts) { // grow the hull until every map sends it inside itself: a true bound for the attractor
+  const F = maps.map(affine); let K = hull(pts.slice());
+  for (let it = 0; it < 400; it++) {
+    const all = K.slice(); for (const a of F) for (const p of K) all.push([a[0] * p[0] + a[1] * p[1] + a[4], a[2] * p[0] + a[3] * p[1] + a[5]]);
+    const K2 = hull(all), grew = K2.length !== K.length || K2.some((p, i) => Math.hypot(p[0] - K[i][0], p[1] - K[i][1]) > 1e-12 * (1 + Math.abs(p[0]) + Math.abs(p[1])));
+    K = K2; if (!grew) break;
+  }
+  return K;
+}
+function seedPoints(n) { // a random walk onto the attractor
+  const out = [], mob = maps.some((m) => m.p), inv = group ? detectGroup() : null, aff = maps.map(affine);
+  const wts = maps.map((m) => m.p ? 1 : Math.max(Math.abs(m.A[0] ** 2 + m.A[1] ** 2 - m.B[0] ** 2 - m.B[1] ** 2), 1e-2)), tot = wts.reduce((s, w) => s + w, 0);
+  let x = 0.1, y = 0.1, last = -1;
+  for (let k = 0; k < n + 60; k++) {
+    let i; do { let u = Math.random() * tot; i = 0; while (i < maps.length - 1 && u > wts[i]) { u -= wts[i]; i++; } } while (inv && last >= 0 && inv[last] === i);
+    const m = maps[i];
+    if (m.p) [x, y] = applyMob(m, x, y); else { const a = aff[i]; const nx = a[0] * x + a[1] * y + a[4]; y = a[2] * x + a[3] * y + a[5]; x = nx; }
+    last = i; if (k >= 60 && isFinite(x) && isFinite(y)) out.push([x, y]);
+  }
+  return out;
+}
+function renderMaps() {
+  const my = ++job; clearAcc();
+  if (!maps.length) { paintMaps(); return; }
+  group = group && detectGroup().some((j) => j >= 0);
+  const cols = maps.map((m, i) => mapColour(i, maps.length));
+  const allAff = maps.every((m) => !m.p), contract = maps.every((m) => norm(m) < 0.995);
+  const allMob = maps.every((m) => m.p && mag(m.B) < 1e-9) && maps.every((m) => mag(m.A) < 0.999);
+  if (allAff && contract) dfs(my, cols); else if (allMob) mobDfs(my, cols); else chaos(my, cols);
+}
+function dfs(my, cols) { // deterministic descent: every copy until it is a pixel, pruned by the view
+  const pts = seedPoints(6000); if (!pts.length) return;
+  const H0 = invariantHull(pts), ce = H0.reduce((s, p) => [s[0] + p[0] / H0.length, s[1] + p[1] / H0.length], [0, 0]);
+  const F = maps.map(affine), n = maps.length, px = 2 * view.s / W;
+  const x0 = view.c[0] - view.s - px, x1 = view.c[0] + view.s + px, y0 = view.c[1] - view.s - px, y1 = view.c[1] + view.s + px;
+  const st = [[1, 0, 0, 1, 0, 0, -1]]; let pops = 0, leaves = 0, cut = false;
+  const step = () => {
+    if (my !== job) return;
+    let budget = 400000;
+    while (st.length && budget-- > 0) {
+      const [a, b, c, d, e, f, col] = st.pop(); pops++;
+      let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+      for (const p of H0) { const X = a * p[0] + b * p[1] + e, Y = c * p[0] + d * p[1] + f; if (X < mnx) mnx = X; if (X > mxx) mxx = X; if (Y < mny) mny = Y; if (Y > mxy) mxy = Y; }
+      if (mxx < x0 || mnx > x1 || mxy < y0 || mny > y1) continue;
+      if (Math.max(mxx - mnx, mxy - mny) < px * 0.9) { plot(a * ce[0] + b * ce[1] + e, c * ce[0] + d * ce[1] + f, cols[col], 1); leaves++; continue; }
+      if (st.length > 3e6) { cut = true; continue; }
+      for (let i = 0; i < n; i++) { const g = F[i];
+        st.push([a * g[0] + b * g[2], a * g[1] + b * g[3], c * g[0] + d * g[2], c * g[1] + d * g[3], a * g[4] + b * g[5] + e, c * g[4] + d * g[5] + f, col < 0 ? i : col]); }
+    }
+    stats = `exact descent: ${leaves.toLocaleString()} copies drawn${st.length ? " (drawing...)" : ""}${cut ? ", some cut" : ""}`;
+    paintMaps();
+    if (st.length) requestAnimationFrame(step);
+  };
+  step();
+}
+// Möbius maps as 2x2 complex matrices: g = T^-1 diag(A, 1) T with T = [[1, -q], [1, -p]]
+const cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], ca = (a, b) => [a[0] + b[0], a[1] + b[1]], cs = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const cdv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1] || 1e-300; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+function matOf(m) {
+  const { q, p, A } = m, one = [1, 0];
+  // T^-1 diag(A,1) T, with T^-1 = [[-p, q], [-1, 1]] / (q - p)
+  const pA = cm(p, A), a = cs(q, pA), b = cs(cm(pA, q), cm(p, q)), c = cs(one, A), d = cs(cm(A, q), p);
+  return [a, b, c, d];
+}
+const mmul = (X, Y) => [ca(cm(X[0], Y[0]), cm(X[1], Y[2])), ca(cm(X[0], Y[1]), cm(X[1], Y[3])), ca(cm(X[2], Y[0]), cm(X[3], Y[2])), ca(cm(X[2], Y[1]), cm(X[3], Y[3]))];
+const mapply = (X, z) => cdv(ca(cm(X[0], z), X[1]), ca(cm(X[2], z), X[3]));
+function mobDfs(my, cols) { // exact descent over words, for Möbius maps (and groups, without backtracking)
+  const G = maps.map(matOf), n = maps.length, inv = group ? detectGroup() : null, Q = maps.map((m) => m.q), px = 2 * view.s / W;
+  const x0 = view.c[0] - view.s, x1 = view.c[0] + view.s, y0 = view.c[1] - view.s, y1 = view.c[1] + view.s;
+  const st = G.map((g, i) => [g, i, i, 1]); let leaves = 0, cut = false;
+  const step = () => {
+    if (my !== job) return;
+    let budget = 150000;
+    while (st.length && budget-- > 0) {
+      const [w, last, col, depth] = st.pop();
+      let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+      for (let k = 0; k < n; k++) { if (inv && inv[last] === k) continue; const z = mapply(w, Q[k]);
+        if (z[0] < mnx) mnx = z[0]; if (z[0] > mxx) mxx = z[0]; if (z[1] < mny) mny = z[1]; if (z[1] > mxy) mxy = z[1]; }
+      const ext = Math.max(mxx - mnx, mxy - mny);
+      if (!isFinite(ext)) continue;
+      if (mxx + ext + px < x0 || mnx - ext - px > x1 || mxy + ext + px < y0 || mny - ext - px > y1) continue;
+      if (ext < px * 0.35 || depth > 300) { const z = mapply(w, Q[last]); plot(z[0], z[1], cols[col], 1); leaves++; continue; }
+      if (st.length > 2e6) { cut = true; continue; }
+      for (let k = 0; k < n; k++) { if (inv && inv[last] === k) continue; st.push([mmul(w, G[k]), k, col, depth + 1]); }
+    }
+    stats = `exact descent over words: ${leaves.toLocaleString()} drawn${st.length ? " (drawing...)" : ""}${cut ? ", some cut" : ""}`;
+    paintMaps();
+    if (st.length) requestAnimationFrame(step);
+  };
+  step();
+}
+function chaos(my, cols) { // random walk, for Möbius maps and maps that stretch
+  const inv = group ? detectGroup() : null, aff = maps.map(affine), n = maps.length;
+  const wts = maps.map((m) => m.p ? 1 : Math.max(Math.abs(m.A[0] ** 2 + m.A[1] ** 2 - m.B[0] ** 2 - m.B[1] ** 2), 1e-3));
+  const tot = wts.reduce((s, w) => s + w, 0), cum = []; wts.reduce((s, w, i) => (cum[i] = (s + w) / tot), 0);
+  const K = 4000, X = new Float64Array(K), Y = new Float64Array(K), L = new Int32Array(K).fill(-1);
+  for (let k = 0; k < K; k++) { X[k] = Math.random() - 0.5; Y[k] = Math.random() - 0.5; }
+  let total = 0, round = 0;
+  const step = () => {
+    if (my !== job) return;
+    for (let r = 0; r < 40; r++, round++) for (let k = 0; k < K; k++) {
+      let i, u; do { u = Math.random(); i = 0; while (i < n - 1 && u > cum[i]) i++; } while (inv && L[k] >= 0 && inv[L[k]] === i);
+      const m = maps[i]; let x = X[k], y = Y[k];
+      if (m.p) [x, y] = applyMob(m, x, y); else { const a = aff[i]; const nx = a[0] * x + a[1] * y + a[4]; y = a[2] * x + a[3] * y + a[5]; x = nx; }
+      if (!isFinite(x) || !isFinite(y) || Math.abs(x) > 1e8) { x = Math.random() - 0.5; y = Math.random() - 0.5; L[k] = -1; X[k] = x; Y[k] = y; continue; }
+      X[k] = x; Y[k] = y; L[k] = i; if (round > 30) { plot(x, y, cols[i], 1); total++; }
+    }
+    stats = `random walk: ${(total / 1e6).toFixed(1)} M points${total < 2.4e7 ? " (adding...)" : ""}`;
+    paintMaps();
+    if (total < 2.4e7) requestAnimationFrame(step);
+  };
+  step();
+}
+function paintMaps() {
+  const img = cx.createImageData(W, H), d = img.data, glow = $("glow").checked;
+  let A = acc, R = accR, G = accG, B = accB;
+  if (glow) { const bl = (s) => { const o = new Float32Array(W * H);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x;
+        o[i] = s[i] * 2 + (s[i - 1] + s[i + 1] + s[i - W] + s[i + W]) * 0.6 + (s[i - W - 1] + s[i - W + 1] + s[i + W - 1] + s[i + W + 1]) * 0.3; }
+      return o; }; A = bl(A); R = bl(R); G = bl(G); B = bl(B); }
+  let mx = 0; for (let i = 0; i < A.length; i++) if (A[i] > mx) mx = A[i];
+  const L = Math.log(1 + mx) || 1;
+  for (let i = 0; i < A.length; i++) {
+    const q = i * 4; if (!A[i]) { d[q] = 7; d[q + 1] = 9; d[q + 2] = 10; d[q + 3] = 255; continue; }
+    const br = Math.pow(Math.log(1 + A[i]) / L, 0.45) * 1.05;
+    d[q] = Math.min(255, R[i] / A[i] * br + 7); d[q + 1] = Math.min(255, G[i] / A[i] * br + 9); d[q + 2] = Math.min(255, B[i] / A[i] * br + 10); d[q + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0); overlay();
+}
+
+/* ---------- rendering: z^d + c ---------- */
+function renderQuad() {
+  const my = ++job, img = cx.createImageData(W, H), d = img.data, { d: dg, variant, julia, it } = quad, [cr, ci] = quad.c, ld = Math.log(dg);
+  let y = 0;
+  const step = () => {
+    if (my !== job) return;
+    const t0 = performance.now();
+    for (; y < H && performance.now() - t0 < 30; y++) for (let x = 0; x < W; x++) {
+      const [px, py] = toZ(x + 0.5, y + 0.5);
+      let zr = julia ? px : 0, zi = julia ? py * (variant === "ship" ? -1 : 1) : 0; const flip = variant === "ship" ? -1 : 1, ar = julia ? cr : px, ai = julia ? ci : py * flip;
+      let n = 0, r2 = 0;
+      for (; n < it; n++) {
+        if (variant === "conj") zi = -zi; else if (variant === "ship") { zr = Math.abs(zr); zi = Math.abs(zi); }
+        let wr = zr, wi = zi; for (let k = 1; k < dg; k++) { const t = wr * zr - wi * zi; wi = wr * zi + wi * zr; wr = t; }
+        zr = wr + ar; zi = wi + ai; r2 = zr * zr + zi * zi; if (r2 > 1e6) break;
+      }
+      const q = (y * W + x) * 4;
+      if (n >= it) { d[q] = 6; d[q + 1] = 7; d[q + 2] = 9; }
+      else { const nu = n + 1 - Math.log(Math.log(r2) / 2) / ld; const c = lut(Math.sqrt(Math.max(nu, 0)) * 0.11 + +$("cph").value); d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; }
+      d[q + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0); stats = y < H ? "drawing..." : ""; overlay();
+    if (y < H) requestAnimationFrame(step);
+  };
+  step();
+}
+
+/* ---------- overlay, readouts ---------- */
+function overlay() {
+  if (engine === "maps" && $("hand").checked) maps.forEach((m, i) => {
+    const c = mapColour(i, maps.length), col = `rgb(${c.map((v) => v | 0)})`;
+    const [x, y] = toPx(...m.q); cx.fillStyle = col; cx.strokeStyle = "#07090a"; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = "#07090a"; cx.font = "bold 10px system-ui"; cx.textAlign = "center"; cx.fillText(i + 1, x, y + 3.5);
+    if (m.p) { const [u, v] = toPx(...m.p); cx.strokeStyle = col; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(u, v, 8, 0, 7); cx.stroke(); }
+  });
+  $("hud").textContent = `zoom ${(1.5 / view.s).toExponential(1)}   half-width ${view.s.toExponential(2)}\n${stats}`;
+}
+const deg = (v) => Math.atan2(v[1], v[0]) * 180 / Math.PI, mag = (v) => Math.hypot(v[0], v[1]);
+function vecText() {
+  if (engine === "quad") return "";
+  const f = (v) => (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4);
+  return maps.map((m, i) => `map ${i + 1}: q = (${f(m.q[0])}, ${f(m.q[1])})\n  A = ${mag(m.A).toFixed(4)} at ${deg(m.A).toFixed(1)}°   B = ${mag(m.B) < 5e-5 ? "0" : mag(m.B).toFixed(4) + " at " + deg(m.B).toFixed(1) + "°"}\n  p = ${m.p ? `(${f(m.p[0])}, ${f(m.p[1])})` : "infinity"}`).join("\n") +
+    `\n${maps.length} maps = ${maps.length * (6)} numbers${maps.some((m) => m.p) ? ` (+2 for each finite p)` : ""}${group ? "\nmaps paired with their inverses: a group" : ""}`;
+}
+
+/* ---------- map cards ---------- */
+let qRange = [-2, 2, -2, 2];
+function setQRange() { const s = view.s * 1.6; qRange = [view.c[0] - s, view.c[0] + s, view.c[1] - s, view.c[1] + s]; }
+function slider(label, min, max, stepv, val, fmt, on) {
+  const w = document.createElement("div"); w.className = "sl";
+  w.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${stepv}"><b></b>`;
+  const inp = w.querySelector("input"), out = w.querySelector("b"); inp.value = val; out.textContent = fmt(+inp.value);
+  inp.oninput = () => { out.textContent = fmt(+inp.value); on(+inp.value); };
+  inp.setAttribute("aria-label", label); return w;
+}
+function mapUI() {
+  const box = $("maps"); box.innerHTML = "";
+  maps.forEach((m, i) => {
+    const c = mapColour(i, maps.length), el = document.createElement("div"); el.className = "map"; el.style.borderLeftColor = `rgb(${c.map((v) => v | 0)})`;
+    el.innerHTML = `<header><span>Map ${i + 1}</span><button>Remove</button></header>`;
+    el.querySelector("button").onclick = () => { maps.splice(i, 1); group = false; mapUI(); schedule(); };
+    const f3 = (v) => v.toFixed(3), fd = (v) => v.toFixed(1) + "°";
+    const span = qRange[1] - qRange[0], st = span / 2000;
+    const lo = (v, a) => Math.min(a, v), hi = (v, a) => Math.max(a, v);
+    const g = (t) => { const d = document.createElement("div"); d.className = "grp"; d.textContent = t; el.appendChild(d); };
+    g("fixed point q");
+    el.appendChild(slider("q x", lo(m.q[0], qRange[0]), hi(m.q[0], qRange[1]), st, m.q[0], f3, (v) => { m.q[0] = v; schedule(); }));
+    el.appendChild(slider("q y", lo(m.q[1], qRange[2]), hi(m.q[1], qRange[3]), st, m.q[1], f3, (v) => { m.q[1] = v; schedule(); }));
+    g("conformal part A: zoom and turn");
+    el.appendChild(slider("size |A|", 0, 1.2, 0.001, mag(m.A), f3, (v) => { const t = Math.atan2(m.A[1], m.A[0]); m.A = [v * Math.cos(t), v * Math.sin(t)]; schedule(); }));
+    el.appendChild(slider("turn", -180, 180, 0.1, deg(m.A), fd, (v) => { const r = mag(m.A), t = v * Math.PI / 180; m.A = [r * Math.cos(t), r * Math.sin(t)]; schedule(); }));
+    g("anti-conformal part B: squash and mirror");
+    el.appendChild(slider("size |B|", 0, 1.2, 0.001, mag(m.B), f3, (v) => { const t = Math.atan2(m.B[1], m.B[0]); m.B = [v * Math.cos(t), v * Math.sin(t)]; schedule(); }));
+    el.appendChild(slider("axis", -180, 180, 0.1, deg(m.B), fd, (v) => { const r = mag(m.B), t = v * Math.PI / 180; m.B = [r * Math.cos(t), r * Math.sin(t)]; schedule(); }));
+    const ck = document.createElement("label"); ck.className = "chk";
+    ck.innerHTML = `<input type="checkbox" ${m.p ? "checked" : ""}> second fixed point p (a Möbius map)`;
+    ck.querySelector("input").onchange = (e) => { m.p = e.target.checked ? [m.q[0] + view.s * 1.2, m.q[1] + view.s * 0.4] : null; group = false; mapUI(); schedule(); };
+    el.appendChild(ck);
+    if (m.p) {
+      el.appendChild(slider("p x", lo(m.p[0], qRange[0]), hi(m.p[0], qRange[1]), st, m.p[0], f3, (v) => { m.p[0] = v; schedule(); }));
+      el.appendChild(slider("p y", lo(m.p[1], qRange[2]), hi(m.p[1], qRange[3]), st, m.p[1], f3, (v) => { m.p[1] = v; schedule(); }));
+    }
+    box.appendChild(el);
+  });
+}
+function readouts() {
+  $("vec").textContent = vecText();
+  const bad = maps.map((m, i) => (!m.p && norm(m) >= 0.995 ? i + 1 : 0)).filter(Boolean);
+  $("warn").textContent = bad.length ? `Map ${bad.join(", ")} stretches some direction (|A| + |B| ≥ 1), so the exact descent is off and the picture uses the random walk; it may not settle.` : "";
+}
+
+/* ---------- presets ---------- */
+function fitView(robust) { // frame the attractor: its extent from a random walk (1% to 99% for groups, whose walks stray)
+  group = robust; let pts = seedPoints(30000);
+  if (!robust && maps.every((m) => !m.p && norm(m) < 0.995)) pts = invariantHull(pts); const xs = pts.map((p) => p[0]).sort((a, b) => a - b), ys = pts.map((p) => p[1]).sort((a, b) => a - b);
+  const k = robust ? Math.floor(pts.length * 0.01) : 0, x0 = xs[k], x1 = xs[xs.length - 1 - k], y0 = ys[k], y1 = ys[ys.length - 1 - k];
+  return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0, 1e-9) / 2 * 1.12];
+}
+function loadPreset(name) {
+  const P = PRESETS[name]; $("pnote").textContent = P.note;
+  if (P.kind === "maps") {
+    engine = "maps"; maps = P.maps.map((m) => ({ q: m.q.slice(), A: m.A.slice(), B: m.B.slice(), p: m.p ? m.p.slice() : null })); group = !!P.group;
+  } else { engine = "quad"; quad = { d: P.d, variant: P.variant, julia: P.julia, c: P.c.slice(), it: 600 }; }
+  presetView = P.kind === "maps" && !P.group ? fitView(false) : P.view; group = !!P.group; view = { c: [presetView[0], presetView[1]], s: presetView[2] }; setQRange(); syncUI(); schedule();
+}
+function syncUI() {
+  $("mapsUI").hidden = engine !== "maps"; $("quadUI").hidden = engine !== "quad"; $("rand").hidden = $("add").hidden = engine !== "maps";
+  if (engine === "maps") mapUI();
+  else {
+    $("qd").value = quad.d; $("qcx").value = quad.c[0]; $("qcy").value = quad.c[1]; $("qit").value = quad.it;
+    document.querySelectorAll("#qmode button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "j") === quad.julia)));
+    document.querySelectorAll("#qvar button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === quad.variant)));
+    qVals();
+  }
+}
+function qVals() { $("qdV").textContent = quad.d; $("qcxV").textContent = quad.c[0].toFixed(4); $("qcyV").textContent = quad.c[1].toFixed(4); $("qitV").textContent = quad.it; }
+
+let pending = false;
+function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; readouts(); if (engine === "maps") renderMaps(); else renderQuad(); }); }
+
+/* ---------- controls ---------- */
+$("preset").innerHTML = Object.keys(PRESETS).map((k, i) => `<option value="${k}">${i + 1}. ${k}</option>`).join("");
+$("preset").onchange = (e) => loadPreset(e.target.value);
+$("reset").onclick = () => { if (presetView) { view = { c: [presetView[0], presetView[1]], s: presetView[2] }; schedule(); } };
+$("rand").onclick = () => { presetView = null;
+  const n = 2 + ((Math.random() * 4) | 0); group = false;
+  maps = Array.from({ length: n }, () => { const a = 0.3 + Math.random() * 0.4, b = Math.random() * Math.min(0.25, 0.9 - a), ta = (Math.random() * 2 - 1) * Math.PI, tb = Math.random() * 2 * Math.PI;
+    return { q: [(Math.random() * 2 - 1) * view.s * 0.8 + view.c[0], (Math.random() * 2 - 1) * view.s * 0.8 + view.c[1]], A: [a * Math.cos(ta), a * Math.sin(ta)], B: [b * Math.cos(tb), b * Math.sin(tb)], p: null }; });
+  presetView = fitView(false); view = { c: [presetView[0], presetView[1]], s: presetView[2] };
+  $("pnote").textContent = "Random maps: the slider positions below are all there is to it."; setQRange(); mapUI(); schedule();
+};
+$("add").onclick = () => { if (maps.length >= 9) return; group = false; maps.push({ q: [view.c[0] + view.s * 0.5, view.c[1]], A: [0.4, 0], B: [0, 0], p: null }); mapUI(); schedule(); };
+document.querySelectorAll("#qmode button").forEach((b) => b.onclick = () => { quad.julia = b.dataset.v === "j"; view = quad.julia ? { c: [0, 0], s: 1.6 } : { c: [-0.5, 0], s: 1.6 }; syncUI(); schedule(); });
+document.querySelectorAll("#qvar button").forEach((b) => b.onclick = () => { quad.variant = b.dataset.v; syncUI(); schedule(); });
+$("qd").oninput = (e) => { quad.d = +e.target.value; qVals(); schedule(); };
+$("qcx").oninput = (e) => { quad.c[0] = +e.target.value; qVals(); schedule(); };
+$("qcy").oninput = (e) => { quad.c[1] = +e.target.value; qVals(); schedule(); };
+$("qit").oninput = (e) => { quad.it = +e.target.value; qVals(); schedule(); };
+$("pal").onchange = (e) => { buildLUT(e.target.value); if (engine === "maps") mapUI(); schedule(); };
+$("cph").oninput = (e) => { $("cphV").textContent = (+e.target.value).toFixed(2); if (engine === "maps") mapUI(); schedule(); };
+$("glow").onchange = () => engine === "maps" ? paintMaps() : null;
+$("hand").onchange = () => schedule();
+
+/* pan, zoom, drag fixed points */
+let drag = null;
+const evPx = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+cv.addEventListener("pointerdown", (e) => {
+  const [x, y] = evPx(e); cv.setPointerCapture(e.pointerId);
+  if (engine === "maps" && $("hand").checked) for (let i = maps.length - 1; i >= 0; i--) {
+    for (const key of ["q", "p"]) { if (!maps[i][key]) continue; const [u, v] = toPx(...maps[i][key]); if (Math.hypot(u - x, v - y) < 11) { drag = { i, key }; return; } }
+  }
+  drag = { pan: [x, y], c0: view.c.slice() };
+});
+cv.addEventListener("pointermove", (e) => {
+  if (!drag) return; const [x, y] = evPx(e);
+  if (drag.pan) { view.c = [drag.c0[0] - (x - drag.pan[0]) / W * 2 * view.s, drag.c0[1] + (y - drag.pan[1]) / W * 2 * view.s]; schedule(); return; }
+  const m = maps[drag.i], z = toZ(x, y);
+  if (group) { // keep the inverse paired: its fixed points swap
+    const inv = detectGroup()[drag.i]; if (inv >= 0) { const o = maps[inv]; if (drag.key === "q") o.p = z.slice(); else o.q = z.slice(); }
+  }
+  m[drag.key] = z; schedule();
+});
+cv.addEventListener("pointerup", () => { if (drag && !drag.pan && engine === "maps") mapUI(); drag = null; });
+cv.addEventListener("wheel", (e) => {
+  e.preventDefault(); const [x, y] = evPx(e), z = toZ(x, y), f = Math.exp(e.deltaY * 0.0015);
+  view.s = Math.max(view.s * f, 1e-13); view.c = [z[0] + (view.c[0] - z[0]) * view.s / (view.s / f) , z[1] + (view.c[1] - z[1]) * view.s / (view.s / f)]; schedule();
+}, { passive: false });
+
+window.__gx = { loadPreset, get view() { return view; }, set view(v) { view = v; }, schedule, get maps() { return maps; }, get stats() { return stats; } };
+buildLUT("Ember"); $("cphV").textContent = "0.00";
+$("preset").value = "Barnsley fern"; loadPreset("Barnsley fern");
+</script>
+</body>
+</html>

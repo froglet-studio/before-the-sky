@@ -234,6 +234,20 @@ distance-estimate picture gave the same law for d = 2, but for d ≥ 3 its deriv
 like a power law, r^(1−β)); the Green's function picture removed it. That failure and the others are recorded in
 `NOTE.md`.
 
+### The generator: one set of sliders for any fractal, and the 20 classics
+
+`generator/index.html` (`python3 presets.py && python3 build.py` there) writes every map in its own eigen
+coordinates: fixed point q, conformal part A (the Möbius eigenvalue: zoom and turn per step) and anti-conformal part B
+(the affine complement: squash and mirror), six numbers a map; a second fixed point p makes it a Möbius map. Presets
+give the slider positions of 20 classics: Cantor set and dust, Sierpinski triangle and carpet, Vicsek, Koch curve and
+snowflake, Heighway, twin and golden dragons, Lévy C, pentaflake, Barnsley fern, a fractal tree, Indra's pearls
+(Grandma's recipe, 1.87 ± 0.1i), the Apollonian gasket (three loxodromic Möbius maps of one curvilinear triangle), and
+the z^d + c family (Mandelbrot, Douady rabbit, burning ship, tricorn), which is not a set of maps and has its own
+sliders. Affine sets are drawn by exact descent bounded by an invariant convex hull (grown until every map sends it
+inside itself; a hull from random-walk points alone misses the fern's tip), so zoom goes to about 1e-12; Möbius sets
+by descent over reduced words. Checks: the 7-map snowflake tiling matches the level-4 snowflake on 99.3% of samples
+(the rest is the polygon's level); the Apollonian maps send 99%+ of the triangle into their corners.
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
@@ -323,6 +337,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
+| `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
 | `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |
 | `explorer/` | the escape-time explorer (`python3 build.py` there inlines the special points) |
 | `affine.py` | conformal / anti-conformal split, the fern's transfer operator and its eigenvalue-1 eigenvector |
