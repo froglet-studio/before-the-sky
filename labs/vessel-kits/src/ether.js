@@ -75,9 +75,12 @@
       const z = s.z / s.n;
       if (rx.convert) {
         const [from, to] = rx.convert;
+        // conserved, one unit for one (Garrett 2026-12-13: effects convert; the Ledger still balances): what the
+        // cell has no room for stays as it was
         for (const k of s.cells) {
-          E.f[to][k] = Math.min(R.cap, E.f[to][k] + E.f[from][k]);
-          E.f[from][k] = 0;
+          const moved = Math.min(E.f[from][k], R.cap - E.f[to][k]);
+          E.f[to][k] += moved;
+          E.f[from][k] -= moved;
         }
       }
       if (rx.spend) for (const k of s.cells) E.f[rx.spend][k] = 0;

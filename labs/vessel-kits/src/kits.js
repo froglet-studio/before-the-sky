@@ -65,6 +65,7 @@
       // a vessel crossing ground holding both Mass and Space is thrown up (folded matter springs back)
       spring: { need: 0.3, kick: 11, gap: 1.0 },
       // incoming element onto ground holding another: what happens. Read "C>M" as "Charge poured onto Mass".
+      // `convert` moves units one for one (conserved: the Ledger balances), up to what a cell holds.
       reactions: {
         "C>M": { name: "Live rock", text: "Charge turns Mass-laid matter into charged ground", convert: ["M", "C"] },
         "S>M": { name: "Hollow", text: "Space hollows Mass-laid matter: ground you float over", convert: ["M", "S"] },

@@ -378,14 +378,24 @@ for (const v of VESSELS) {
     const m0 = Ether.total(L).M;
     Ether.pour(L, "C", D(L, 256, 160, 6), 1);
     const t = Ether.total(L);
-    yes("Live rock (Charge onto Mass): the Mass turns to Charge", t.M === 0 && t.C >= m0 * 1.5 && L.ledger.reactions["C>M"] === 1, JSON.stringify(t));
+    yes("Live rock (Charge onto Mass): the Mass turns to Charge, up to what a cell holds", t.C >= m0 * 1.5 - 1e-3 && L.ledger.reactions["C>M"] === 1, JSON.stringify(t));
+  }
+  {
+    // conversion is conserved: Charge poured onto Mass at half strength turns every unit of Mass into Charge
+    const L = lab();
+    const cells = D(L, 256, 160, 6);
+    Ether.pour(L, "M", cells, 0.6);
+    const before = Ether.total(L).M + cells.length * 0.4;
+    Ether.pour(L, "C", cells, 0.4);
+    const t = Ether.total(L);
+    bar("conversion conserves units (Charge + Mass after, against Mass + Charge poured)", (t.C + t.M) / before, 0.999, 0.9999, "", (v2, f) => Math.abs(v2 - 1) <= 1 - f);
   }
   {
     const L = lab();
     Ether.pour(L, "M", D(L, 256, 160, 6), 1);
     Ether.pour(L, "S", D(L, 256, 160, 6), 1);
     const t = Ether.total(L);
-    yes("Hollow (Space onto Mass): the Mass turns to Space", t.M === 0 && t.S > 0 && L.ledger.reactions["S>M"] === 1, JSON.stringify(t));
+    yes("Hollow (Space onto Mass): the Mass turns to Space, up to what a cell holds", t.S > t.M && L.ledger.reactions["S>M"] === 1, JSON.stringify(t));
   }
   for (const [key, el, want] of [["M>C", "M", "pushed out"], ["S>C", "S", "dragged in"]]) {
     const L = lab();

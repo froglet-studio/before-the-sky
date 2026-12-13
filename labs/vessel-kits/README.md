@@ -79,7 +79,7 @@ fade is exact.
 | **Time** | Rigs crawl at 30% speed, and other fields under it fade 90% slower. |
 | **Mass and Space together** | A spring pad: a vessel that rolls onto it is thrown up at 11 m/s. |
 
-**Reactions.** When a cast pours one element onto ground that already holds another, they react. The "Reactions
+**Reactions.** When a cast pours one element onto ground that already holds another, they react. A conversion moves units one for one (Garrett, 13 Dec 2026: effects convert, and the Ledger still balances), up to what a cell can hold; a bar checks the sum. The "Reactions
 found" list on the page lights each one the first time you set it off.
 
 | Pour | Onto | Reaction | What happens |
