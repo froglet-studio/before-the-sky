@@ -23,6 +23,9 @@ a crystal in your hand. You solve the land by building contraptions out of what 
 exact and learnable, and you break its rules only with Terminal gadgets, which are magic items. Nobody mines, nobody
 grinds, and nobody manages an inventory. **G** for every part; the wording is **P**.
 
+**It is a planetside game, constrained to Tumult's land, air and sea** **G** (Garrett, 2026-12-13). Nothing in it
+goes to space: the sky is the ceiling, which is what the title says. Space travel is Cosmic Shore's.
+
 ## 2. What changed on 13 December 2026
 
 The handoff (12 December) said Before the Sky "stands alone" and should not lean on the HyperSea games for names or
@@ -163,7 +166,8 @@ Windrift's rule that "it is all inventory" for pets and vehicles **S** is the op
 
 ## 8. The world: more realistic than space
 
-Cosmic Shore is faster than light; Before the Sky is "a more realistic world" **G**. The Atlas's Tumult world model
+Cosmic Shore is faster than light; Before the Sky is "a more realistic world" **G**, played on Tumult's land, in its
+air and on its sea, never above it **G**. The Atlas's Tumult world model
 **S** gives the numbers that make it real, and the ones a physics engine feels:
 
 - **Gravity changes with latitude**, from about 10 g at the poles to 0.1 g at the rim; about 1 g near latitude 22.
