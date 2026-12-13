@@ -148,6 +148,15 @@ code{font-size:14px;overflow-wrap:anywhere}
 <p class="note">Each row shows the picture over the band, then its self-similar part, then its self-dissimilar part (grey is zero). Shares count only what is not constant along the spiral; a picture with no structure puts about 1/M = 25% there, and smooth ones less, which is why each share is set against surrogates with the same power spectrum.</p>
 </div></section>
 
+<section class="band alt"><div class="wrap">
+<h2>The two bases, written out: together they span everything</h2>
+<p id="basLede"></p>
+<div class="fern" id="basPics"></div>
+<div class="scroll"><table class="stack" id="basCheck"></table></div>
+<div class="scroll"><table class="stack" id="basRows"></table></div>
+<p class="note">The atoms are drawn in the plane over the fern's 8-turn band around its tip, real parts (white positive, teal negative). A truly self-similar function repeats forever, so it is not square-integrable on the whole spiral; closing the band into M turns is what makes the self-similar functions a subspace with an orthogonal complement. On the open spiral the same atoms are Mellin frequencies.</p>
+</div></section>
+
 <section class="band"><div class="wrap">
 <h2>The fern test: one leaf made bigger falls out as the self-dissimilar part</h2>
 <p id="fernLede"></p>
@@ -507,6 +516,14 @@ function render() {
     $("fernLede").textContent = Fn.lede;
     $("fernPics").innerHTML = Fn.pics.map(([src, cap]) => `<figure><img alt="${esc(cap)}" src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
     $("fernBars").innerHTML = Fn.rows.map((r) => `<div class="bar ${r.cls || ""}"><span>${esc(r.name)}</span><i style="width:${(100 * r.v).toFixed(1)}%"></i><span>${pct(r.v)}</span></div>`).join("");
+  }
+  const Bs = D.basis;
+  if (Bs) {
+    $("basLede").textContent = Bs.lede;
+    $("basPics").innerHTML = Bs.pics.map(([src, cap]) => `<figure><img alt="${esc(cap)}" src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
+    $("basCheck").innerHTML = `<tr><th>check</th><th>result</th></tr>` + Bs.check.map((r) => `<tr><td data-h="check">${esc(r[0])}</td><td data-h="result">${esc(r[1])}</td></tr>`).join("");
+    const H = ["picture", "self-similar energy", "dissimilar energy", "self-similar atoms for 90%", "dissimilar atoms for 90%"];
+    $("basRows").innerHTML = `<tr>${H.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>` + Bs.rows.map((r) => `<tr>${r.map((c, i) => `<td data-h="${esc(H[i])}">${esc(c)}</td>`).join("")}</tr>`).join("");
   }
   const Fu = D.further;
   if (Fu) {

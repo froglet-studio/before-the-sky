@@ -1,0 +1,1 @@
+{"dimension": 192, "atoms": 192, "self_similar_atoms": 48, "dissimilar_atoms": 144, "orthonormality_error": 1.904234428863736e-15, "rank": 192, "eigen_error": 1.5354252977349354e-15, "floquet_error": 1.5418442411334997e-15, "split_match_error": 3.0357660829594124e-16, "parseval_error": 0.0, "note": "M = 2 with g = -z reduces to even/odd (decompose.py check)"}

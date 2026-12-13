@@ -142,6 +142,21 @@ self-similar part (invariant under all of them) is still well defined. Its compl
 measure that every map preserves (on a limit set, the Patterson-Sullivan measure). That is the next step toward
 splitting a hierarchy level by level. The statistical kind needs its own operator acting on spectra, not on pictures.
 
+### The two bases, written out
+
+`basis.py` writes out both bases that the split uses. On a band of M turns closed into a torus, every atom
+exp(2 pi i (n s + l t)) is an eigenvector of the map, with eigenvalue exp(2 pi i n/M). The atoms with n = M n' are
+self-similar (eigenvalue 1). The rest are self-dissimilar, in M − 1 kinds j = n mod M, and each one is a self-similar
+atom times the turn character exp(2 pi i j s): the same pattern, its phase stepping j/M of a cycle per turn (the
+Bloch or Floquet form). Checks on a 192-dimensional band (M = 4): orthonormal to 2e-15, rank 192 of 192 (so complete),
+eigenvalues exact to 2e-15, the Floquet factorisation exact to 2e-15, and the same split as `decompose.split` to
+3e-16. On the fern's 8-turn band, 12,288 self-similar and 86,016 dissimilar atoms span all 98,304 dimensions. The fern
+is 98.7% self-similar, and 82 points of that are constant along the spiral. Enlarging one leaf moves 7.0 points into
+the dissimilar atoms, spread over all seven kinds, as an edit confined to one turn must be. A function that repeats
+forever is not square-integrable on the open spiral, so the self-similar subspace exists only once the band is closed.
+On the open spiral the same atoms are Mellin frequencies, and the self-similar ones form the lattice
+tau·a + l·phi in 2 pi Z.
+
 ### The fern test (`fern.py`), Garrett's next step: does a bigger leaf fall out as self-dissimilar?
 
 Barnsley's fern is four affine maps. The main one, f1(z) = (0.85 - 0.04i) z + 1.6i, is a similarity (a Möbius map
@@ -264,6 +279,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
+| `basis.py` | the two bases written out, their checks, the fern expanded in them, atom pictures |
 | `NOTE.md`, `deep.py` | the rate-law note; deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
 | `mis_enum.py`, `mandel_rate.py`, `mandel_law.py`, `mandel_blind.py` | the 106 points, the rate law, the blind map and point finding |
 | `mandel.py` | Misiurewicz points and the Mandelbrot split (the 16-turn run was by hand, `turns = 16` for c = -1.5437) |

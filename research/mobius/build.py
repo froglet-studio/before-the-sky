@@ -241,7 +241,29 @@ def main():
                                 f"{100 * v['flat_corr']:.0f}% / {100 * v['flat_julia']:.0f}%"] for k, v in ls.items()]
         further["ex"] = s2["examples"]
         further["curves_m"] = None
-    data = {"further": further, "mandel": mandel, "fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
+    bs, bc = load("basis.json"), load("basis_check.json")
+    basis = None
+    if bs and bc:
+        f, e = bs["fern"], bs["edited"]
+        basis = {"pics": bs["pics"],
+                 "check": [["atoms", f"{bc['atoms']} on a {bc['dimension']}-dimensional test band (M = 4): {bc['self_similar_atoms']} self-similar, {bc['dissimilar_atoms']} dissimilar"],
+                           ["orthonormal", f"{bc['orthonormality_error']:.0e}"], ["complete (rank)", f"{bc['rank']} of {bc['dimension']}"],
+                           ["eigenvalues exact", f"{bc['eigen_error']:.0e}"], ["dissimilar = similar x turn character", f"{bc['floquet_error']:.0e}"],
+                           ["same split as before", f"{bc['split_match_error']:.0e}"], ["energy kept (Parseval)", f"{bc['parseval_error']:.0e}"]],
+                 "rows": [["fern", f"{100 * f['class_share'][0]:.1f}%", f"{100 * (1 - f['class_share'][0]):.1f}%", f"{f['atoms_90']['similar']}", f"{f['atoms_90']['dissimilar']}"],
+                          ["fern, one leaf 1.5x", f"{100 * e['class_share'][0]:.1f}%", f"{100 * (1 - e['class_share'][0]):.1f}%", f"{e['atoms_90']['similar']}", f"{e['atoms_90']['dissimilar']}"]],
+                 "lede": (f"Both bases, written out. Every atom is an eigenvector of the map. The self-similar atoms have eigenvalue 1, and the "
+                          f"dissimilar atoms have the other M-th roots of unity, so they split into M - 1 kinds. Each dissimilar atom is a "
+                          f"self-similar atom times a turn character: the same pattern, with its phase stepping by j/M of a cycle "
+                          f"from one turn to the next. That is the Bloch or Floquet form of a periodic system, and for M = 2 and the "
+                          f"map -z it is even and odd, cosine and sine. On the fern's 8-turn band, {f['similar_atoms']:,} self-similar "
+                          f"and {f['dissimilar_atoms']:,} dissimilar atoms span all {f['similar_atoms'] + f['dissimilar_atoms']:,} "
+                          f"dimensions. The fern's energy is {100 * f['class_share'][0]:.1f}% self-similar ({100 * f['flow_share']:.0f} points of it "
+                          "in the atoms that are constant along the spiral), and "
+                          f"{f['atoms_90']['similar']} self-similar atoms carry 90% of it. The enlarged leaf moves "
+                          f"{100 * (f['class_share'][0] - e['class_share'][0]):.1f} points of energy into the dissimilar atoms, spread "
+                          "over all seven kinds, as an edit confined to one turn must be.")}
+    data = {"basis": basis, "further": further, "mandel": mandel, "fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
             "inverse": {"rows": inv_rows, "lede": inv_lede}, "dial": dial, "dialNote": dial_note, "verdict": verdict}
     html = open("page.html").read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
     open("index.html", "w").write(html)
