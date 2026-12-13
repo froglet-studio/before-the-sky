@@ -1,0 +1,27 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "871a0a03-b16a-4e53-abd5-932f0f44c9b5",
+  "settings": {
+    "seed": 3,
+    "gravityField": { "guid": "a2f90e1e-4376-44d1-8ef7-343d8880303c", "path": "test-scenes/earth.gfield" },
+    "land": { "guid": "6e80c395-10c7-45c1-9d79-3b4538b2a009", "path": "test-scenes/yard.kland" }
+  },
+  "entities": [
+    {
+      "id": "b5cd4f8c-cf61-4b93-8f4b-779004168f4f",
+      "name": "Ball",
+      "components": {
+        "Transform": { "position": [0, 4, 3] },
+        "RigidBody": { "shape": "sphere", "radius": 0.4, "material": { "guid": "7947e719-395c-4a42-9037-0c5d47110bea", "path": "test-scenes/rock.kphys" } }
+      }
+    }
+  ],
+  "prefabInstances": [
+    {
+      "id": "82f8427e-fd52-48c4-8bf2-fa79a4aacf31",
+      "prefab": { "guid": "4f7c5204-b98b-430a-8d26-ac9196db4797", "path": "test-scenes/crate.kprefab" },
+      "transform": { "position": [0, 3, 0] }
+    }
+  ]
+}

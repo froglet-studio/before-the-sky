@@ -91,9 +91,24 @@ The judge's outputs, written into the run folder: `report.md` and `verdict.json`
 each criterion's `status` and `findings`). Bars: `engine/tests/Koto.NetTest.Tests` validates the plan, the bots and
 every kind of line a rehearsal writes against these schemas.
 
+## Physics files (M4)
+
+`Koto.Core.Physics.PhysicsFiles` reads these; `PhysicsScene.Build` turns a scene's entities into a physics world.
+
+| Extension | Schema | Holds |
+|---|---|---|
+| `.kphys` | `kphys.schema.json` | Read as a `PhysMaterial` (density kg/m³, stiffness and yield and break in Pa, friction, restitution, viscosity) |
+| `.gfield` | `gfield.schema.json` | Gravity and wind: `uniform`, `latitude` (strength runs geometrically from `poleG` to `rimG` along z) or `grid` (one value per cell, held or `smooth`) |
+| `.kland` | `kland.schema.json` | Land: column count, cell size, origin, bedrock, material layers bottom up, materials by reference, and the edit log (`dig`, `fill`, `raise`, as `box` or `ellipsoid`) replayed in order |
+
+A `RigidBody` component holds: `shape` (`box` or `sphere`), `halfExtents` or `radius` (default: from the transform's
+scale), `mass` (default: from the material's density) or `static: true`, `material` (an asset reference to a
+`.kphys`), `clockRate`, `sizeScale` and `dragArea`. Test files: `earth.gfield`, `slope.gfield`, `yard.kland`,
+`drop.kscene` in `game/test-scenes/`.
+
 ## Later formats
 
-`.kgraph` (operator graphs), `.gfield` (gravity and wind field), `.kland` (land chunks), `.meta` (import sidecar),
+`.kgraph` (operator graphs), `.meta` (import sidecar),
 `.krep` (replay), `.kreport` (session report), `.kpak` (cooked build data) and the net protocol get their schemas or
 layouts in the milestone that first reads them.
 
