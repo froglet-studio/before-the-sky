@@ -6,6 +6,7 @@
     <Project Path="engine/src/Koto.Editor/Koto.Editor.csproj" />
     <Project Path="engine/src/Koto.Gpu/Koto.Gpu.csproj" />
     <Project Path="engine/src/Koto.Math/Koto.Math.csproj" />
+    <Project Path="engine/src/Koto.Net/Koto.Net.csproj" />
     <Project Path="engine/src/Koto.Platform/Koto.Platform.csproj" />
     <Project Path="engine/src/Koto.Render/Koto.Render.csproj" />
     <Project Path="engine/src/Koto.Sim/Koto.Sim.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="engine/editor/KotoEditor/KotoEditor.csproj" />
   </Folder>
   <Folder Name="/engine/samples/">
+    <Project Path="engine/samples/NetSandbox/Koto.NetSandbox.csproj" />
     <Project Path="engine/samples/Triangle/Koto.Triangle.csproj" />
   </Folder>
   <Folder Name="/engine/tests/">
@@ -21,6 +23,7 @@
     <Project Path="engine/tests/Koto.Core.Tests/Koto.Core.Tests.csproj" />
     <Project Path="engine/tests/Koto.Editor.Tests/Koto.Editor.Tests.csproj" />
     <Project Path="engine/tests/Koto.Gpu.Tests/Koto.Gpu.Tests.csproj" />
+    <Project Path="engine/tests/Koto.Net.Tests/Koto.Net.Tests.csproj" />
     <Project Path="engine/tests/Koto.Formats.Tests/Koto.Formats.Tests.csproj" />
     <Project Path="engine/tests/Koto.Render.Tests/Koto.Render.Tests.csproj" />
     <Project Path="engine/tests/Koto.Sim.Tests/Koto.Sim.Tests.csproj" />

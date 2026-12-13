@@ -34,7 +34,7 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Platform, GPU | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: depth, compute, storage buffers, texture arrays |
 | Renderer | `engine/src/Koto.Render` | Core, Gpu | M3 (first slice): render graph, clustered forward+ lights, PBR, sun cascades, sky and SH ambient, height fog, bloom, AgX, glTF meshes |
 | Physics | `Koto.Physics` | Sim | M4 |
-| Net | `Koto.Net` | Core | M6 |
+| Net | `engine/src/Koto.Net` | Sim | M6 (first slice): connections over UDP or an in-memory network, snapshots, interest grid, prediction, lag compensation, land sync, world store, sessions |
 | Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
 | Game | `game/scripts/Game.csproj` | Koto.Sim | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS |
 
@@ -101,6 +101,46 @@ Not in this slice (the rest of M3): GTAO, SSR, froxel fog and light shafts, TAA,
 specular from a real sky cubemap, textures, custom WGSL and Krieger graph materials, skinning, skin and fur, liquid
 and deforming-mesh drawing, the lit scene view in the editor, the pipeline disk cache and hot reload, GPU timestamps,
 and the week-18 gate frame.
+
+## Networking (M6)
+
+`Koto.Net` is the server-authoritative layer: clients send inputs, never state; the server runs the game and sends
+each client what matters to it. It is built bottom up, each piece with bars:
+
+| Piece | What it does |
+|---|---|
+| `Transport/` | `IDatagramTransport` moves datagrams only. `SimNetwork` is an in-memory network on a virtual clock that injects round trip, jitter and loss from a seeded stream (every bar runs on it, so sessions replay exactly); `UdpTransport` is plain UDP. `Connection` adds sequence numbers, acks (latest + 32 bits in every packet), a round-trip estimate, and an ordered reliable stream that fragments and resends. Inputs and snapshots are unreliable and never resent |
+| `Replication/` | `EntityState` is the quantized truth (mm, mm/s, smallest-three rotation, two game fields). `DeltaCodec` writes a state against a baseline the client has *acknowledged*, as a field mask and zigzag varints |
+| `Interest/` | `InterestGrid`: 64 m cells; a query visits only the cells a circle touches |
+| `Prediction/` | `PlayerInput` (axes, buttons, aim, and the view time for lag comp), `Predictor` (predict with the game's own step, compare with the server's state for that tick, replay on a mismatch, smooth small corrections), `InputBuffer` (the server's per-client queue), `Interpolator` (others drawn 100 ms in the past) |
+| `LagComp/` | `HitboxHistory`: 250 ms of hit spheres; the rewind time is the server's estimate from its own measured round trip, and the client's claim is used only within a tolerance of it |
+| `Land/` | `IChunkWorld` (land the game implements: deterministic edits, chunk hashes, save and load), `EditCommand`, `ChunkCodec` (DEFLATE), `WorldStore` (edit log plus snapshots on disk) |
+| `Session/` | `ServerSession` and `ClientSession` put it together; the game plugs in through `IServerGame` and `IClientGame` |
+
+Each server tick: read packets, take each client's input for this tick (repeat its last one if it did not arrive),
+step the game, record hitboxes, then send each client whose turn it is (30 a second, staggered) a snapshot: removals
+first, then the client's own entity, then relevant things by priority accumulator until the client's share of
+256 kbit/s is used. Reliable data (land edits, chunk fixes, the join sync) rides along, and in extra packets up to
+the 512 kbit/s peak.
+
+A client runs one round trip plus a few ticks ahead of the server, so its input for tick T arrives before the server
+runs T. Each snapshot says how early the client's newest input arrived; the client runs an extra tick when it is too
+close and holds one when too far. Its controlled entity's state for tick T is compared with what it predicted for T:
+equal is the normal case, and a difference (a gust, a hit) means take the server's state and replay.
+
+Land edits are requests: the server checks them (`IServerGame.AllowEdit`), applies them, appends them to the world
+store, and sends them to every client as commands in the reliable stream, so every copy applies the same edits in the
+same order. Once a second each client gets hashes for recently edited chunks plus a few others in turn; a mismatch
+gets that one chunk, compressed. A joining client gets every chunk that differs from fresh land, then plays.
+
+`engine/samples/NetSandbox` (`KotoNetSandbox`) is a small non-canon game on the layer (hover vessels, a diggable
+heightfield, hitscan) with autopilot bots, and the load test: `KotoNetSandbox --bots 64 --drones 400 --seconds 60
+--rtt 120 --loss 2 --fire-every 60` prints a JSON report (bandwidth p95 and peak, starvation, corrections a second,
+hits with and without lag compensation, desynced chunks, join time, server tick time). `--udp` runs it on loopback.
+
+Not in this slice: GameNetworkingSockets (encryption, congestion control, Steam relay) behind `IDatagramTransport`;
+`Game.exe --server` and the editor's play-as-host (they need M5's runtime); `net.*` MCP tools; line-of-sight in
+relevance; liquid height deltas (M4's liquid); rollback for melee; splitting the world across servers.
 
 ## Bars
 

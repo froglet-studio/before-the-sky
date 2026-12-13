@@ -72,3 +72,20 @@ layouts in the milestone that first reads them.
 `engine/tests/Koto.Formats.Tests` loads every schema, validates every Koto file under `game/` against its schema,
 checks that ids are unique, and checks that each file in its `invalid/` folder is rejected. Add a schema and a
 valid test file and an invalid one together.
+
+## Network protocol and world store (M6)
+
+Not files people edit, but formats that must stay stable between a server and its clients, and across restarts.
+
+**Datagrams** (at most 1,200 bytes) start with `"KT"` (0x544B, little-endian), the protocol version (1), and a type:
+connect request (client nonce), challenge (nonce, token), challenge response (nonce, token), accept (nonce, salt,
+client id), deny (reason), data (salt, then a connection packet), disconnect (salt). A connection packet is: sequence
+(u16), has-ack (u8), ack (u16), ack bits (u32), reliable records (count, then id u16, more-fragments u8, length-
+prefixed bytes), then the unreliable payload: a snapshot (tick, snapshot id, own entity, input slack, removals, then
+entity records of id + 1, baseline age and a delta, ending in 0) or inputs (newest tick, count, then each input
+newest first). Numbers are LEB128 varints (zigzag when signed) unless a width is given.
+
+**World store** (a folder): `edits.log` is a run of records (edit sequence as a varint, then the edit: op u8, x, y,
+z, radius, amount as zigzag varints, millimetres). `world.snap` is `"KSNP"`, the sequence of the last edit it
+includes, a count, then per chunk its x and z and its bytes compressed with DEFLATE. Opening loads the snapshot, then
+replays log records after its sequence; a torn record at the end is dropped.
