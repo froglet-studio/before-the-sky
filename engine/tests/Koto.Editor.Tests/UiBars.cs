@@ -12,6 +12,7 @@ namespace Koto.Editor.Tests;
 /// entity.set, and Ctrl+Z takes it back. Input goes in the way the window feeds it. Layout bars need no GPU; the
 /// drawing bar skips without one unless KOTO_REQUIRE_GPU=1.
 /// </summary>
+[Collection("ImGui")]
 public class UiBars
 {
     private const int W = 1600;

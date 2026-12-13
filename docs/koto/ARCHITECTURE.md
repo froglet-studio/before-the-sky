@@ -31,10 +31,11 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Commands | `engine/src/Koto.Commands` | base library | M0: `ICommand`, `CommandBus` (undo, redo, journal), `CompositeCommand`, `CommandRegistry`. M2: journal authors |
 | Formats | `engine/schemas` | — | M0: JSON Schemas for `.kotoproj`, `.kscene`, `.kprefab`, `.kmat`, `.kphys` |
 | Core (ECS) | `engine/src/Koto.Core` | Koto.Sim | M1: `World` (entities, sparse-set components, ordered queries), scene and prefab read, write and load |
-| Platform, GPU, renderer | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu`, `Koto.Render` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: renderer |
+| Platform, GPU | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: depth, compute, storage buffers, texture arrays |
+| Renderer | `engine/src/Koto.Render` | Core, Gpu | M3 (first slice): render graph, clustered forward+ lights, PBR, sun cascades, sky and SH ambient, height fog, bloom, AgX, glTF meshes |
 | Physics | `Koto.Physics` | Sim | M4 |
 | Net | `Koto.Net` | Core | M6 |
-| Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
+| Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
 | Game | `game/scripts/Game.csproj` | Koto.Sim | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS |
 
 Arrows only point down: a lower layer never references a higher one.
@@ -61,10 +62,45 @@ Edits to a prefab's entities are stored as overrides on its instance, in the sce
 
 Every tool in [TOOLS.md](TOOLS.md) is one function, called by the UI (author `user`) and by the MCP server (author
 `claude`) alike. The UI is Dear ImGui with docking (Hexa.NET.ImGui), drawn by a small wgpu renderer in `Koto.Gpu`.
-The scene view is a wireframe preview until the renderer lands in M3.
+The scene view is still a wireframe preview; `view.render` draws the open scene with the M3 renderer for Claude and
+for golden frames, and the lit scene view comes next.
 
 `KotoEditor.exe` runs windowed, `--headless` (MCP only), or `--screenshot out.png` (one frame, then exit). Run it with
 `--help` for the flags.
+
+## The renderer (M3)
+
+`Koto.Render` draws a `RenderScene` (camera, draws, local lights, environment), which `SceneExtract` builds from a
+loaded world's `MeshRenderer`, `Light`, `Camera` and `Environment` components (see [FORMATS.md](FORMATS.md)). The
+same runtime renderer serves the editor (`view.render`), and later `Game.exe`; the sim never sees it.
+
+Each frame is planned by a **render graph** (`Graph/RenderGraph.cs`): passes declare what they create, read and write;
+the graph drops passes whose output nothing needs (turn bloom off and its nine passes go), keeps the rest in the
+order they were added, and lets transients that are never alive at once share one GPU resource. A pass that touches a
+resource it did not declare throws, which is the debug check the spec asks for.
+
+The frame today:
+
+| Pass | What it does |
+|---|---|
+| `shadows` | The sun's 4 cascades (2048² each, a depth array). Each cascade fits a sphere around its slice of the view and snaps to whole texels, so edges don't swim |
+| `depth-prepass` | Depth only, so the lit pass shades each pixel once |
+| `light-cull` | Compute: bins up to 512 point and spot lights into a 16×9×24 cluster grid (exponential depth slices), up to 127 per cluster |
+| `opaque` | PBR (GGX, height-correlated Smith, Schlick; Lambert weighted by what the gloss leaves), sun with 3×3 PCF and slope-scaled normal offset, the pixel's cluster lights, SH9 sky irradiance and split-sum sky reflections, emissive, exponential height fog; then the sky (and sun disk) where nothing was drawn |
+| `bloom-down-0..4`, `bloom-up-3..0` | 13-tap downsample (Karis average on the first), tent upsample |
+| `tonemap` | Exposure, bloom mix, AgX with a little more contrast and saturation (the look) |
+
+Every piece of maths the GPU runs has a **CPU twin** in C# (`ClusterGrid`, `ShadowCascades`, `Brdf`, `SkyModel`,
+`AgX`). Bars check the twins' properties without a GPU, then check the GPU against the twins: the compute pass's
+cluster lists match `ClusterGrid.Build` (except where float rounding sits exactly on a box edge), and the shader's
+BRDF matches `Brdf.Evaluate` to 1e-3. Frame bars draw `game/test-scenes/lit-yard.kscene` and compare two frames that
+differ in one thing (shadows on and off, lights on and off, bloom on and off), so they hold on any adapter, the
+software one included. Moods are presets on `EnvironmentSettings`: noon, dusk, storm and night.
+
+Not in this slice (the rest of M3): GTAO, SSR, froxel fog and light shafts, TAA, shadowed local lights, prefiltered
+specular from a real sky cubemap, textures, custom WGSL and Krieger graph materials, skinning, skin and fur, liquid
+and deforming-mesh drawing, the lit scene view in the editor, the pipeline disk cache and hot reload, GPU timestamps,
+and the week-18 gate frame.
 
 ## Bars
 
