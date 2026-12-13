@@ -131,7 +131,7 @@ explained by the contraption rules, it should be obvious it is a Terminal thing.
 |---|---|---|---|
 | **Mass** | Adds material to the landscape: a ramp, some liquid, or the terrain itself deformed into a ramp | Upheaval raises a ramp; Quake throws foes | Liquids, and material that stays |
 | **Time** | Enhances the vessel's own maneuvering | Still freezes foes; Rewind returns you | Still has to become a manoeuvre; Rewind already is one |
-| **Space** | Subtracts material from the environment | Fold jumps you 30 m ahead; Blink Strike rams | A rework: digging, cutting and removing |
+| **Space** | Subtracts material from the environment (in Cosmic Shore Space also reduces an enemy's mass) | Fold jumps you 30 m ahead; Blink Strike rams | A rework: digging, cutting and removing |
 | **Charge** | Attacks other vehicles and lifeforms | Arc, Overload | Fits |
 
 **P:** the prototype's casts were chosen before this kit existed, so two of the four (Time's Still and Space's Fold)
@@ -180,10 +180,10 @@ These need Garrett's yes or no. Each is also a finding in the Froglet Atlas.
 
 1. **"Stands alone" (handoff, 12 Dec) and shared structure (13 Dec).** Read here as: own identity, shared structure.
    *Proposed answer:* keep both, as section 2 says.
-2. **Space on land subtracts.** In Cosmic Shore, Space is *reach* (further, wider, longer range) on every hull
-   (`law:element-grammar`). On land Garrett makes it *removal*. Mass (substance), Time (tempo) and Charge (the strike)
-   agree with Cosmic Shore. *Proposed answer:* keep Garrett's land meaning and widen the grammar: Space is *room*, so
-   on land it makes room by taking matter away. The physics agrees: compressed space is less room.
+2. **Space on land subtracts. Answered (Garrett, 2026-12-13).** In Cosmic Shore, Space is reach (further, wider,
+   longer range) and is also tied to the player's ability to reduce an enemy's mass. Subtracting material on land is
+   that same meaning, so Space agrees with Cosmic Shore like the other three elements: Mass is substance, Time is
+   tempo, Charge is the strike, and Space is reach and taking matter away.
 3. **Two etherion physics on file.** Notion's Codex v4 (April 2026) has heat *lock* an energized state and cold unlock
    it, and keeps cells like inertial memory and microstate shift. The Atlas's Etherion Laws (proposal, November 2026)
    drop those and have heat *shake infusions loose* and cold hold them. A contraption game has to pick one, because
