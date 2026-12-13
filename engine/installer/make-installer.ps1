@@ -47,6 +47,7 @@ function Copy-Tree([string]$from, [string]$to) {
         }
     }
 }
+New-Item -ItemType Directory -Force -Path $project | Out-Null
 foreach ($f in 'Directory.Build.props', 'Directory.Packages.props', 'global.json', '.editorconfig', 'LICENSE') {
     Copy-Item (Join-Path $root $f) (Join-Path $project $f)
 }
@@ -55,7 +56,7 @@ Copy-Tree 'engine/schemas' 'engine/schemas'
 New-Item -ItemType Directory -Force -Path (Join-Path $project 'engine/native/win-x64') | Out-Null
 Copy-Item $wgpu (Join-Path $project 'engine/native/win-x64/wgpu_native.dll')
 Copy-Item (Join-Path $root 'engine/native/win-x64/VERSION') (Join-Path $project 'engine/native/win-x64/VERSION')
-foreach ($d in Get-ChildItem (Join-Path $root 'game') -Directory | Where-Object { $_.Name -ne 'tests' }) {
+foreach ($d in Get-ChildItem (Join-Path $root 'game') -Directory | Where-Object { $_.Name -notin 'tests', 'Library', 'Builds', 'bin', 'obj' }) {
     Copy-Tree "game/$($d.Name)" "game/$($d.Name)"
 }
 Get-ChildItem (Join-Path $root 'game') -File | ForEach-Object { Copy-Item $_.FullName (Join-Path $project "game/$($_.Name)") }
