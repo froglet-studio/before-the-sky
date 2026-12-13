@@ -102,7 +102,7 @@ public static partial class EditorTools
         return o;
     }
 
-    private static string TextHash(string text)
+    internal static string TextHash(string text)
     {
         ulong h = 14695981039346656037UL;
         foreach (byte b in System.Text.Encoding.UTF8.GetBytes(text))

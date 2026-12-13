@@ -32,7 +32,7 @@ public sealed unsafe partial class EditorUi
     {
         (Vector2 min, Vector2 size) = SceneRect;
         Matrix4x4 vp = ed.Camera.View * ed.Camera.Projection(size.X / System.Math.Max(1, size.Y));
-        return Project(SceneMath.WorldPosition(ed.Scene, id, ed.Preview), vp, min, size);
+        return Project(SceneMath.WorldPosition(ed.Scene, id, ed.ViewTransforms), vp, min, size);
     }
 
     private void SceneView()
@@ -67,7 +67,7 @@ public sealed unsafe partial class EditorUi
             Vector2 mouse = ImGui.GetMousePos();
             foreach (Guid id in ed.Scene.Roots.SelectMany(ed.Scene.Subtree))
             {
-                Matrix4x4 world = SceneMath.World(ed.Scene, id, ed.Preview);
+                Matrix4x4 world = SceneMath.World(ed.Scene, id, ed.ViewTransforms);
                 EntityPlace place = ed.Scene.Place(id);
                 bool sel = ed.Selected == id;
                 Vector4 c = sel ? new Vector4(1f, 0.82f, 0.45f, 1) : place.Origin == EntityOrigin.Scene ? new Vector4(0.70f, 0.72f, 0.76f, 0.9f) : Theme.Prefab with { W = 0.9f };
@@ -94,7 +94,7 @@ public sealed unsafe partial class EditorUi
                 }
             }
 
-            if (hover is Guid h && ed.Selected != h && Project(SceneMath.WorldPosition(ed.Scene, h, ed.Preview), vp, min, size) is Vector2 hp)
+            if (hover is Guid h && ed.Selected != h && Project(SceneMath.WorldPosition(ed.Scene, h, ed.ViewTransforms), vp, min, size) is Vector2 hp)
             {
                 dl.AddText(hp + new Vector2(8, -18), Theme.U32(new Vector4(0.9f, 0.9f, 0.9f, 0.8f)), ed.Scene.NameOf(h));
             }
@@ -217,7 +217,7 @@ public sealed unsafe partial class EditorUi
 
     private bool Gizmo(Matrix4x4 view, Matrix4x4 proj, Vector2 min, Vector2 size)
     {
-        if (ed.Selected is not Guid id || !ed.Scene.Contains(id))
+        if (ed.Selected is not Guid id || !ed.Scene.Contains(id) || ed.Play.Active)
         {
             gizmoWasUsing = false;
             gizmoOver = false;

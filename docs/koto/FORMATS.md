@@ -78,9 +78,32 @@ scale), `mass` (default: from the material's density) or `static: true`, `materi
 
 ## Later formats
 
-`.kgraph` (operator graphs), `.meta` (import sidecar),
-`.krep` (replay), `.kreport` (session report), `.kpak` (cooked build data) and the net protocol get their schemas or
+`.kgraph` (operator graphs), `.meta` (import sidecar), `.krep` (replay) and the net protocol get their schemas or
 layouts in the milestone that first reads them.
+
+## Builds (M5)
+
+**`data.kpak`** is the cooked data a build ships beside its exe (`Koto.Runtime.PackLayout`). Little-endian:
+
+| Offset | Size | What |
+|---|---|---|
+| 0 | 4 | `KPAK` |
+| 4 | 4 | layout version, `1` |
+| 8 | 8 | manifest offset |
+| 16 | 8 | manifest length |
+| 24 | ... | blobs, each 16-byte aligned |
+| manifest offset | manifest length | UTF-8 JSON manifest |
+
+The manifest: `format` (`koto.pack/1`), `project`, `version`, `startupScene`, `cooker`, `build`, `entries` (each
+`path`, `guid`, `kind`, `blob`, `size`) and `blobs` (SHA-256 hex to `[offset, length]`). Blobs are named by the hash
+of their bytes, so identical assets are stored once, and every read checks the bytes against the hash. The reader
+loads prefabs by GUID first, like the editor. M5 cooks Koto's text formats to compact JSON without `$schema` and
+copies imported files as they are; GPU-ready textures and meshes come with the renderer.
+
+**`.kreport`** (`kreport.schema.json`, `koto.report/0`) is a session report: app, project, version, build id,
+`outcome` (`ok`, `error` or `crash`), exit code, start and end times, machine, runtime (`nativeAot`, framework, and
+the .NET installs found on the machine, which a clean PC has none of), scene, ticks, final state hash, the last 200 log
+lines, the error with its stack, and the minidump beside it when there is one.
 
 ## Bars
 

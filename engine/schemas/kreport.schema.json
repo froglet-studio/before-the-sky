@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kreport.schema.json",
+  "title": "Koto session report (.kreport)",
+  "description": "Written by Game.exe (and later the server) on every exit and on a crash: what ran, on what machine and runtime, how far it got, and how it ended.",
+  "type": "object",
+  "required": ["format", "app", "project", "outcome", "exitCode", "started", "ended", "machine", "runtime", "ticks", "log"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "koto.report/0" },
+    "app": { "type": "string", "description": "Game, Server or KotoEditor" },
+    "project": { "type": "string" },
+    "version": { "type": "string" },
+    "build": { "type": "string", "description": "The build id from the pack, empty for editor runs" },
+    "outcome": { "enum": ["ok", "error", "crash"] },
+    "exitCode": { "type": "integer" },
+    "started": { "type": "string", "format": "date-time" },
+    "ended": { "type": "string", "format": "date-time" },
+    "machine": {
+      "type": "object",
+      "required": ["os", "arch", "cpus"],
+      "properties": {
+        "os": { "type": "string" },
+        "arch": { "type": "string" },
+        "cpus": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["nativeAot", "framework", "dotnetInstalls"],
+      "properties": {
+        "nativeAot": { "type": "boolean", "description": "Compiled ahead of time: no JIT and no .NET runtime loaded" },
+        "framework": { "type": "string" },
+        "dotnetInstalls": { "type": "array", "items": { "type": "string" }, "description": "The .NET installs found on the machine; a clean PC has none" }
+      }
+    },
+    "scene": { "type": ["string", "null"] },
+    "ticks": { "type": "integer", "minimum": 0 },
+    "hash": { "type": ["string", "null"] },
+    "log": { "type": "array", "items": { "type": "string" } },
+    "error": {
+      "type": "object",
+      "required": ["type", "message", "stack"],
+      "properties": {
+        "type": { "type": ["string", "null"] },
+        "message": { "type": "string" },
+        "stack": { "type": "string" }
+      }
+    },
+    "minidump": { "type": "string", "description": "The .dmp file beside the report (Windows)" }
+  }
+}

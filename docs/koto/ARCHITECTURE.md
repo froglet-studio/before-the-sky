@@ -34,10 +34,13 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Platform, GPU | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: depth, compute, storage buffers, texture arrays |
 | Renderer | `engine/src/Koto.Render` | Core, Gpu | M3 (first slice): render graph, clustered forward+ lights, PBR, sun cascades, sky and SH ambient, height fog, bloom, AgX, glTF meshes |
 | Physics | `engine/src/Koto.Physics` | Koto.Sim, Koto.Math | M4: one XPBD solver for rigid bodies, joints, soft and plastic material; land you dig and fill; shallow water and splash particles; gravity field, clock rate, size; effects and the energy layer. See [PHYSICS.md](PHYSICS.md) |
+| Runtime | `engine/src/Koto.Runtime` | Core | M5: game modules (`IGameModule`, `ISystem`, `GameRegistry`), `GameRuntime` (systems stepped on a world per tick, module swaps that keep data, state hash), random streams by purpose, `data.kpak` reader and writer, session and crash reports. NativeAOT-safe (`IsAotCompatible`) |
+| Player (Game.exe's host) | `engine/src/Koto.Player` | Runtime, Platform | M5: `PlayerHost.Run`: opens `data.kpak`, runs the startup scene at 120 Hz, writes a `.kreport` on exit and on a crash (with a minidump on Windows) |
 | Net | `Koto.Net` | Core | M6 |
+| Open world | `engine/src/Koto.World` | Koto.Math | M9 (spikes): streaming scheduler, camera-relative positions, server-region handoff. See [M9.md](M9.md) |
 | Service | `engine/src/Koto.Service` | base library (and hashing) only | M10 (spikes): fleet scaling rule, server lifecycle, health rule, matchmaker, save queue, session tokens, rate limit. See [M10.md](M10.md) |
 | Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
-| Game | `game/scripts/Game.csproj` | Koto.Sim | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS |
+| Game | `game/scripts/Game.csproj` | Koto.Sim, Koto.Runtime | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS. M5: the game's module and its first ECS systems (`game/scripts/Play`) |
 
 Arrows only point down: a lower layer never references a higher one.
 
@@ -66,8 +69,34 @@ Every tool in [TOOLS.md](TOOLS.md) is one function, called by the UI (author `us
 The scene view is still a wireframe preview; `view.render` draws the open scene with the M3 renderer for Claude and
 for golden frames, and the lit scene view comes next.
 
-`KotoEditor.exe` runs windowed, `--headless` (MCP only), or `--screenshot out.png` (one frame, then exit). Run it with
-`--help` for the flags.
+`KotoEditor.exe` runs windowed, `--headless` (MCP only), `--screenshot out.png` (one frame, then exit) or
+`--build` (build the game, then exit). Run it with `--help` for the flags.
+
+## Play, scripts and builds (M5)
+
+- **Game code** is a module: one type in the scripts assembly, named by `[assembly: KotoGameModule(typeof(...))]`,
+  that registers systems (run in order, once per 120 Hz tick) and component types (with their JSON read and write).
+  Systems keep no state of their own; state lives in components, so code can be swapped and the data stays.
+- **Play** (`Koto.Editor/Play`) loads the open scene into a new world and runs a `GameRuntime` on it. The scene the
+  editor edits is never touched; scene commands and undo are refused until Stop. Stop throws the copy away and checks
+  that the scene's hash is what it was before Play (bar E7); values kept with `play.keep` are then written back as
+  ordinary `entity.set` commands, so one undo takes each back. Game code that throws pauses play and logs the tick.
+- **Scripts** (`Koto.Editor/Scripts`) are compiled in the editor by Roslyn (C# 14, the SDK's implicit usings, against
+  the base library and Koto.Math, Sim, Core and Runtime only) and loaded into a collectible `AssemblyLoadContext`.
+  Every Play loads a fresh context, so statics start clean; a reload while playing swaps the module between ticks
+  (typed components go back to JSON and come back as the new types) and unloads the old context. The editor counts
+  live contexts; more than the one in use means something holds old code (an event, a static cache, a delegate).
+- **Cook** (`Koto.Editor/Build/Cooker`) turns each asset into its shipped form and packs it into `data.kpak`, content
+  addressed (see [FORMATS.md](FORMATS.md)). Each cooked asset is cached under a hash of its bytes, its `.meta`, its
+  kind and the cooker's version, so only what changed re-cooks.
+- **Build** (`Koto.Editor/Build/BuildRunner`) compiles the scripts, cooks, writes a generated project whose Program is
+  `return Koto.Player.PlayerHost.Run(args, new TheModule());`, publishes it with NativeAOT (AOT warnings are errors)
+  into one exe, copies the exe and the pack to `Builds/<target>-<rid>/`, and smoke-runs it headless with no .NET on
+  its PATH. NativeAOT does not cross-compile between OSes: Windows builds are made on Windows.
+- **Reports:** Game.exe writes a session report (`.kreport`) in `reports/` beside it on every exit, and on a crash
+  the report plus a minidump. `report.last` reads the newest.
+
+`game/Library/` (cook cache, generated build projects) and `game/Builds/` are ignored by git.
 
 ## The renderer (M3)
 
