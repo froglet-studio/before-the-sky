@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Before the Sky — contraptions lab</title>
+    <meta name="claude:search" content="A side-view physics sandbox for building contraptions: grab beams, blocks, wheels and crystals, weld, hinge or rope them to each other, the ground or a small buggy, and watch joints break at their rated load. Stretching a crystal infuses nearby parts, which then change weight, size, clock speed or charge when stretched or squeezed. Includes a strain battery, a floating tensegrity frame and a swinging hammer. Gamepad, keyboard and mouse.">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0d1b2a;
+        color: #e8eef5;
+        font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      #view {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+      }
+      #hud {
+        position: fixed;
+        left: 16px;
+        top: 12px;
+        right: 16px;
+        pointer-events: none;
+        text-shadow: 0 1px 2px #000;
+      }
+      #hud .title {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      #hud .title span {
+        font-size: 13px;
+        font-weight: 400;
+        opacity: 0.7;
+        margin-left: 8px;
+      }
+      #hud .note {
+        max-width: min(640px, calc(100vw - 520px));
+        opacity: 0.85;
+        margin: 2px 0 8px;
+      }
+      #hud .read,
+      #hud .tools,
+      #hud .ledger {
+        font-size: 13px;
+        opacity: 0.9;
+      }
+      #hud i {
+        font-style: normal;
+        margin-right: 6px;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        top: 38%;
+        transform: translateX(-50%);
+        font-size: 18px;
+        font-weight: 600;
+        padding: 6px 14px;
+        background: rgba(0, 0, 0, 0.45);
+        border-radius: 8px;
+        transition: opacity 0.4s;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #help {
+        position: fixed;
+        right: 12px;
+        top: 12px;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 12px;
+        line-height: 1.45;
+        max-width: 470px;
+      }
+      #help.hide {
+        display: none;
+      }
+      #help table {
+        border-collapse: collapse;
+      }
+      #help td {
+        padding: 0 10px 0 0;
+        vertical-align: top;
+      }
+      #help td:first-child {
+        white-space: nowrap;
+        opacity: 0.75;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hud"></div>
+    <div id="toast"></div>
+    <div id="help">
+      <table>
+        <tr><td>RT / LT · D / A</td><td>drive / reverse (Shift brakes)</td></tr>
+        <tr><td>RS · mouse</td><td>move the hand</td></tr>
+        <tr><td>A · click · Space</td><td>grab or drop a part; on empty air, make the chosen part</td></tr>
+        <tr><td>X · right-click · J</td><td>join what the hand holds to what it touches (a part, the vessel, the land)</td></tr>
+        <tr><td>B · K</td><td>cut the joint nearest the hand</td></tr>
+        <tr><td>RB / LB · E / Q</td><td>stretch / squeeze the part (a stretched crystal infuses what it touches)</td></tr>
+        <tr><td>d-pad ↑↓ · W / S</td><td>crank the winch nearest the hand</td></tr>
+        <tr><td>d-pad ←→ · Z / C · 1 2 3</td><td>turn what you hold, or choose weld, hinge or rope</td></tr>
+        <tr><td>Y · Tab</td><td>choose the part to make</td></tr>
+        <tr><td>R3 / L3 · G / T</td><td>dig / raise the land at the hand</td></tr>
+        <tr><td>Start · N &nbsp; View · R</td><td>next scene · start the scene again</td></tr>
+        <tr><td>hold View · H</td><td>show or hide these controls</td></tr>
+      </table>
+    </div>
+    <!--SCRIPTS-->
+    <script src="src/data.js"></script>
+    <script src="src/physics.js"></script>
+    <script src="src/ether.js"></script>
+    <script src="src/scenes.js"></script>
+    <script src="src/ui.js"></script>
+  </body>
+</html>

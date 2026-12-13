@@ -6,7 +6,9 @@
     "check": "node checks/all.js",
     "build": "node tools/build.js",
     "dev": "node tools/serve.js",
-    "play": "node checks/play.js"
+    "play": "node checks/play.js",
+    "lab:contraptions": "node labs/contraptions/checks/bars.js",
+    "lab:contraptions:build": "node labs/contraptions/tools/build.js"
   },
   "keywords": [],
   "author": "",
