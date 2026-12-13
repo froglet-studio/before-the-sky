@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The editor: project and asset database, the open scene, its commands and tools, the MCP server, the Claude panel
+    and the Dear ImGui UI. Runs with a window (KotoEditor.exe) or headless (bars, CI, long Claude runs).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Editor</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Hexa.NET.ImGui" />
+    <PackageReference Include="Hexa.NET.ImGuizmo" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Commands\Koto.Commands.csproj" />
+    <ProjectReference Include="..\Koto.Core\Koto.Core.csproj" />
+    <ProjectReference Include="..\Koto.Gpu\Koto.Gpu.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koto.Editor.Tests" />
+  </ItemGroup>
+</Project>

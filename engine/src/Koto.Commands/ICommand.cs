@@ -20,3 +20,13 @@ public interface ICommand
     /// <summary>Reverts exactly what <see cref="Do"/> applied.</summary>
     void Undo();
 }
+
+/// <summary>
+/// A command that hands something back once done, such as the GUID of the entity it made. The MCP server returns it
+/// as the tool call's result.
+/// </summary>
+public interface ICommandResult
+{
+    /// <summary>The result of the last <see cref="ICommand.Do"/>, as JSON, or null.</summary>
+    System.Text.Json.Nodes.JsonNode? Result { get; }
+}
