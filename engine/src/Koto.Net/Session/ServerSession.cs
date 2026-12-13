@@ -260,6 +260,10 @@ public sealed class ServerSession : IDisposable
         _byAddress.Clear();
     }
 
+    /// <summary>The player key a connected client gave (0: anonymous or not connected).</summary>
+    /// <param name="clientId">The client.</param>
+    public ulong KeyOf(int clientId) => _byId.TryGetValue(clientId, out var r) ? r.Key : 0;
+
     /// <summary>The entity a player (a person or an AI) controls (0: none).</summary>
     /// <param name="playerId">The player.</param>
     public uint EntityOfPlayer(int playerId) => EntityOf(playerId);

@@ -41,11 +41,13 @@ public sealed class ListenHost : IDisposable
     /// <param name="game">The game, as a client runs it.</param>
     /// <param name="land">That player's copy of the land, fresh from the seed.</param>
     /// <param name="playerKey">Who the player is, so a dropped seat can be reclaimed.</param>
+    /// <param name="wrap">Wraps the player's port (to inject latency and loss with a <see cref="ConditionedTransport"/>).</param>
     /// <returns>The client.</returns>
-    public ClientSession JoinLocal(IClientGame game, IChunkWorld? land = null, ulong playerKey = 0)
+    public ClientSession JoinLocal(IClientGame game, IChunkWorld? land = null, ulong playerKey = 0, Func<IDatagramTransport, IDatagramTransport>? wrap = null)
     {
         var port = _transport.OpenLocal();
-        var client = new ClientSession(port, port.Server, game, Server.Config, land, nonce: (ulong)(-port.LocalAddress.Value)) { PlayerKey = playerKey };
+        IDatagramTransport link = wrap is null ? port : wrap(port);
+        var client = new ClientSession(link, port.Server, game, Server.Config, land, nonce: (ulong)(-port.LocalAddress.Value)) { PlayerKey = playerKey };
         Local ??= client;
         return client;
     }

@@ -24,8 +24,9 @@ public enum Driver
 /// </summary>
 public sealed class PlayCopy
 {
-    internal PlayCopy(int index, string name, ClientSession session, IChunkWorld? land, NetMatch.Switch driver, ClientLog? log)
+    internal PlayCopy(int index, string name, ClientSession session, IChunkWorld? land, NetMatch.Switch driver, ClientLog? log, ConditionedTransport link)
     {
+        Link = link;
         Index = index;
         Name = name;
         Session = session;
@@ -52,6 +53,9 @@ public sealed class PlayCopy
     /// <summary>Its log, when the match writes logs.</summary>
     public ClientLog? Log { get; }
 
+    /// <summary>Its link to the host: set <see cref="ConditionedTransport.Conditions"/> to add latency, jitter and loss.</summary>
+    public ConditionedTransport Link { get; }
+
     internal NetMatch.Switch Switch { get; }
 }
 
@@ -71,11 +75,16 @@ public sealed class NetMatch : IDisposable
     private readonly HostSettings _settings;
     private readonly string? _logDir;
     private readonly List<PlayCopy> _copies = [];
+    private const ulong CopyKey = 0x10CA1000UL;
     private readonly Dictionary<int, string> _aiNames = [];
+    private readonly Dictionary<int, string> _personNames = [];
     private readonly Dictionary<int, ScriptedAi> _ai = [];
     private readonly Dictionary<int, long> _shotIds = [];
     private readonly ServerLog? _serverLog;
     private readonly IServerGame _game;
+    private readonly WorldStore? _store;
+    private readonly bool _resume;
+    private double _now;
     private uint _seed = 1;
     private string? _joiningAi;
 
@@ -87,20 +96,25 @@ public sealed class NetMatch : IDisposable
     /// <param name="startedBy">mcp, editor or cli, for the server's hello line.</param>
     /// <param name="plan">The test plan's name, if one is running.</param>
     /// <param name="app">The host's app: KotoEditor or Game.</param>
-    public NetMatch(INetGameKit kit, HostSettings settings, IDatagramTransport? outside = null, string? logDir = null, string startedBy = "editor", string? plan = null, string app = "KotoEditor")
+    /// <param name="storeDir">The host's save folder for the land (null: not kept; a restart starts fresh).</param>
+    /// <param name="serverLogName">The server log's name (server, or server-2 after a restart).</param>
+    /// <param name="resume">The host reopened after a restart: copies' logs go on in their files.</param>
+    public NetMatch(INetGameKit kit, HostSettings settings, IDatagramTransport? outside = null, string? logDir = null, string startedBy = "editor", string? plan = null, string app = "KotoEditor", string? storeDir = null, string serverLogName = "server", bool resume = false)
     {
+        _resume = resume;
         _kit = kit;
         _settings = settings;
         _logDir = logDir;
         var (game, land) = kit.CreateServer();
         _game = game;
         ServerLand = land;
-        Host = new ListenHost(outside, game, kit.Config);
+        _store = storeDir is null ? null : new WorldStore(storeDir);
+        Host = new ListenHost(outside, game, kit.Config, _store);
         Host.Server.PersonSeats = System.Math.Max(1, settings.PersonSeats);
         if (logDir is not null)
         {
             Directory.CreateDirectory(logDir);
-            _serverLog = new ServerLog(Open("server"), Host.Server, land, NameOf, new LogIdentity { App = app, Human = true }, startedBy, plan);
+            _serverLog = new ServerLog(Open(serverLogName), Host.Server, land, NameOf, new LogIdentity { App = app, Human = true }, startedBy, plan);
         }
 
         kit.OnShots(game, OnShot);
@@ -149,8 +163,10 @@ public sealed class NetMatch : IDisposable
 
     /// <summary>Add an extra local copy (at most <see cref="MaxExtraCopies"/>). A bot drives it until it has focus.</summary>
     /// <param name="app">Game (a copy) or KotoEditor.</param>
+    /// <param name="bot">The .kbot its bot plays (null: <see cref="CopyBot"/>).</param>
+    /// <param name="name">Its name in logs (null: copy and its number).</param>
     /// <returns>The copy.</returns>
-    public PlayCopy AddCopy(string app = "Game")
+    public PlayCopy AddCopy(string app = "Game", string? bot = null, string? name = null)
     {
         if (_copies.Count > MaxExtraCopies)
         {
@@ -158,19 +174,20 @@ public sealed class NetMatch : IDisposable
         }
 
         int index = _copies.Count;
-        string name = index == 0 ? "host" : $"copy{index}";
+        name ??= index == 0 ? _settings.Seats[0].Name : FreePersonSeat() ?? $"copy{index}";
         uint seed = _seed++;
         var (game, land) = _kit.CreateClient(seed);
         ClientLog? log = null;
-        var sw = new Switch(game, this, index, name, seed);
-        var session = Host.JoinLocal(sw, land, playerKey: 0x10CA1000UL + (ulong)index);
+        var sw = new Switch(game, this, index, name, seed) { Bot = bot };
+        ConditionedTransport? cond = null;
+        var session = Host.JoinLocal(sw, land, playerKey: CopyKey + (ulong)index, wrap: port => cond = new ConditionedTransport(port, () => _now, seed));
         if (_logDir is not null)
         {
-            log = new ClientLog(Open(name), session, land, new LogIdentity { Participant = name, App = app, Human = index == Focus, Link = "local" }, _kit.Config.TickHz);
+            log = new ClientLog(Open(name, _resume), session, land, new LogIdentity { Participant = name, App = app, Human = index == Focus, Link = "local" }, _kit.Config.TickHz, hello: !_resume);
         }
 
         sw.Log = log;
-        var copy = new PlayCopy(index, name, session, land, sw, log);
+        var copy = new PlayCopy(index, name, session, land, sw, log, cond!);
         _copies.Add(copy);
         sw.Driver = index == Focus ? Driver.Person : Driver.Bot;
         return copy;
@@ -225,6 +242,7 @@ public sealed class NetMatch : IDisposable
             return;
         }
 
+        _now = now;
         Host.Server.RunTick(now);
         _serverLog?.AfterTick();
         foreach (var c in _copies)
@@ -245,12 +263,45 @@ public sealed class NetMatch : IDisposable
         }
 
         _serverLog?.Dispose();
+        _store?.Dispose();
     }
 
-    /// <summary>A player's name: its seat for an AI, its copy's name for a local copy, else p and its id.</summary>
+    /// <summary>
+    /// A player's name: its seat for an AI, its copy's name for a local copy, and for someone joining from outside the
+    /// next person seat on the host page that nobody has taken (then p and its id).
+    /// </summary>
     /// <param name="id">The player id.</param>
-    public string NameOf(int id) =>
-        _aiNames.TryGetValue(id, out var n) ? n : id < 0 && _joiningAi is not null ? _joiningAi : _copies.FirstOrDefault(c => c.Session.ClientId == id)?.Name ?? $"p{id}";
+    public string NameOf(int id)
+    {
+        if (_aiNames.TryGetValue(id, out var n) || _personNames.TryGetValue(id, out n))
+        {
+            return n;
+        }
+
+        if (id < 0)
+        {
+            return _joiningAi ?? $"ai{-id}";
+        }
+
+        ulong key = Host.Server.KeyOf(id);
+        if (key is >= CopyKey and < CopyKey + 4 && (int)(key - CopyKey) < _copies.Count)
+        {
+            n = _copies[(int)(key - CopyKey)].Name;
+        }
+        else
+        {
+            n = FreePersonSeat() ?? $"p{id}";
+        }
+
+        _personNames[id] = n;
+        return n;
+    }
+
+    private string? FreePersonSeat()
+    {
+        var taken = _personNames.Values.Concat(_copies.Select(c => c.Name)).ToHashSet();
+        return _settings.Seats.Skip(1).FirstOrDefault(s => s.Kind == SeatKind.Person && !taken.Contains(s.Name))?.Name;
+    }
 
     private ScriptedAi MakeAi(int id, string name, string? bot)
     {
@@ -282,8 +333,8 @@ public sealed class NetMatch : IDisposable
         _serverLog?.Hit(shot, NameOf(shooter), hit is { } h ? $"target-{h}" : null, hit is not null);
     }
 
-    private NetLogWriter Open(string participant) =>
-        new(new StreamWriter(Path.Combine(_logDir!, participant + NetLog.Extension), append: false));
+    private NetLogWriter Open(string participant, bool append = false) =>
+        new(new StreamWriter(Path.Combine(_logDir!, participant + NetLog.Extension), append));
 
     /// <summary>A copy's game: prediction from the game, input from the person's pad or a bot.</summary>
     internal sealed class Switch(IClientGame game, NetMatch match, int index, string name, uint seed) : IClientGame
@@ -294,6 +345,8 @@ public sealed class NetMatch : IDisposable
 
         public ClientLog? Log { get; set; }
 
+        public string? Bot { get; init; }
+
         public EntityState Predict(EntityState state, PlayerInput input) => game.Predict(state, input);
 
         public PlayerInput Sample(uint tick, ClientSession client)
@@ -303,9 +356,10 @@ public sealed class NetMatch : IDisposable
                 return match.Pad?.Invoke(tick, client) ?? new PlayerInput(tick, 0, 0, 0, 0, 0, (long)System.Math.Round(client.ViewTick * 256));
             }
 
+            string? script = Bot ?? match.CopyBot;
             _bot ??= new ScriptedClient(
                 game,
-                new BotBrain(match.CopyBot is null ? BotScripts.Wander() : BotScripts.Load(match.CopyBot), seed * 7919u + (uint)index, match._kit.Config.TickHz),
+                new BotBrain(script is null ? BotScripts.Wander() : BotScripts.Load(script), seed * 7919u + (uint)index, match._kit.Config.TickHz),
                 match._kit.Controls,
                 name,
                 Log);

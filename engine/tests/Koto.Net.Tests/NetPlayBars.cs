@@ -99,7 +99,7 @@ public class NetPlayBars
         }
 
         var names = Directory.GetFiles(dir).Select(Path.GetFileName).Order().ToArray();
-        Assert.Equal(["copy1.knetlog", "copy2.knetlog", "copy3.knetlog", "host.knetlog", "server.knetlog"], names);
+        Assert.Equal(["host.knetlog", "p2.knetlog", "p3.knetlog", "p4.knetlog", "server.knetlog"], names);
         var host = NetLog.Parse(File.ReadAllText(Path.Combine(dir, "host.knetlog")));
         Assert.Equal("local", host[0].Link);
         Assert.Contains(host, e => e.E == "net" && e.DownKbps > 0);

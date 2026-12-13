@@ -186,12 +186,18 @@ public sealed class ClientLog : IBotLog, IDisposable
     /// <param name="land">The client's land (null: none).</param>
     /// <param name="me">Who this client is.</param>
     /// <param name="tickHz">The sim rate.</param>
-    public ClientLog(NetLogWriter writer, ClientSession client, IChunkWorld? land, LogIdentity me, int tickHz = 120)
+    /// <param name="hello">Write the hello line (false when the log goes on after the host restarted).</param>
+    public ClientLog(NetLogWriter writer, ClientSession client, IChunkWorld? land, LogIdentity me, int tickHz = 120, bool hello = true)
     {
         _w = writer;
         _client = client;
         _land = land;
         _tickHz = tickHz;
+        if (!hello)
+        {
+            return;
+        }
+
         _w.Write(new NetEvent
         {
             E = "hello",
