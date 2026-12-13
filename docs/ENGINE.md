@@ -78,7 +78,9 @@ and **Space subtracts** it (cut, dig, remove). Contraptions need materials with 
 ### F5. The etherion layer
 
 Under the rigid-body physics, a second, exact, fictional physics (VISION 5.1, 5.2). The Atlas's Etherion Laws are the
-proposed rules (Garrett has three calls open on them; VISION 9.3 asks which of two models to build on). In engine terms:
+rules Before the Sky builds on, **provisionally** (Garrett, 2026-12-13: "we will refine the etherion physics as we
+use it"; VISION 9.3). Keep every law and rate as data behind a bar, so refining them is tuning, not a rewrite. In engine
+terms:
 
 - **Energization is state on a body.** Each body (or piece of material) carries how energized it is in each of the four
   elements, M C S T, and that state leaks back toward zero over time (every infusion leaks).
@@ -169,7 +171,7 @@ Each phase ends when its bars pass. Earlier phases are the ones that are hard to
 
 | Phase | Builds | Exit bars |
 |---|---|---|
-| **0. Decide** | Answers to VISION section 9; the land representation (F3); how Time works per body (F5); language and platform | Written down in this file |
+| **0. Decide** | The land representation (F3); how Time works per body (F5); language and platform | Written down in this file |
 | **1. Core sim and land** | F1, F2, F3; one vessel driving on land that can be added to and taken from; the prototype's physics bars ported | Determinism hash; free fall; rest sag; top speed; brake hold; no free energy; the dig-and-fill budget |
 | **2. A vessel kit** | F7's four-slot kit on two very different vessels; crystals as fuel; Cosmic Shore-style looks | Each slot does its element's job on land (VISION 6); a Space ability can cut what a Mass ability built |
 | **3. On foot** | Getting out; a person with basics and Physical faces; carrying a crystal; one pet that follows and rides | Mount and dismount in under a second; the pet never gets lost (an autopilot bar) |

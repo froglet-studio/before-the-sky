@@ -176,26 +176,27 @@ That alone gives the game regions that play differently without a single new rul
 
 ## 9. Where the new direction meets older decisions
 
-These need Garrett's yes or no. Each is also a finding in the Froglet Atlas.
+Garrett answered all of these on 2026-12-13 ("this all looks good. we will refine the etherion physics as we use it.
+do what feels right and consistent for now"). Each is also a finding in the Froglet Atlas.
 
-1. **"Stands alone" (handoff, 12 Dec) and shared structure (13 Dec).** Read here as: own identity, shared structure.
-   *Proposed answer:* keep both, as section 2 says.
-2. **Space on land subtracts. Answered (Garrett, 2026-12-13).** In Cosmic Shore, Space is reach (further, wider,
-   longer range) and is also tied to the player's ability to reduce an enemy's mass. Subtracting material on land is
-   that same meaning, so Space agrees with Cosmic Shore like the other three elements: Mass is substance, Time is
-   tempo, Charge is the strike, and Space is reach and taking matter away.
-3. **Two etherion physics on file.** Notion's Codex v4 (April 2026) has heat *lock* an energized state and cold unlock
-   it, and keeps cells like inertial memory and microstate shift. The Atlas's Etherion Laws (proposal, November 2026)
-   drop those and have heat *shake infusions loose* and cold hold them. A contraption game has to pick one, because
-   players will learn it. *Proposed answer:* build on the five laws, which are smaller and checkable, and keep the
-   Codex's wilder cells (luck, temporal drift) as Terminal-gadget effects, where breaking the physics is the point.
-4. **Terminal gadgets and the Ledger.** The laws say hard limits bind every tier, the Terminal included (it cannot make
-   etherions; every infusion leaks). Garrett says gadgets do not follow the contraption rules. *Proposed answer:*
-   gadgets ignore the *contraption* rules but still pay in crystals, so the one law they keep is that nothing is free.
-5. **Inventory.** Windrift treats pets and pocket vehicles as inventory (Garrett, 2026-11-21); Before the Sky wants near
-   zero inventory. *Proposed answer:* a pet or a vessel is a companion you have, not an item you carry, in both games.
-6. **Who owns a character that moves between games.** Today Windrift owns the pilots it makes and Cosmic Shore keeps a
-   copy. With a third game on the link, one place has to be the truth (see `ENGINE.md`, section 6).
+1. **"Stands alone" and shared structure. Decided.** The game keeps its own identity (name, feel, heroes) and shares
+   Cosmic Shore's structure (places, elements, domains, factions, vessel cues), as section 2 says.
+2. **Space on land subtracts. Decided.** In Cosmic Shore, Space is reach (further, wider, longer range) and is also
+   tied to the player's ability to reduce an enemy's mass. Subtracting material on land is that same meaning, so all
+   four elements agree with Cosmic Shore: Mass is substance, Time is tempo, Charge is the strike, and Space is reach
+   and taking matter away.
+3. **Which etherion physics. Provisional, to be refined in use.** Notion's Codex v4 (April 2026) has heat lock an
+   energized state and keeps cells like inertial memory and microstate shift; the Atlas's Etherion Laws (November
+   2026) drop those and have heat shake infusions loose. Before the Sky builds on **the five laws** (Ledger, Stretch
+   and squeeze, Downhill, Lines, Doors), which are smaller and checkable, and keeps the Codex's wilder cells (luck,
+   temporal drift, inertial memory) as **Terminal-gadget effects**, where breaking the physics is the point. Expect
+   the laws to change as contraptions are built and played; the engine keeps them as data and bars (ENGINE F5), so a
+   change is a tuning pass, not a rewrite.
+4. **Terminal gadgets and the Ledger. Decided.** Gadgets ignore the contraption rules but always pay in crystals, so
+   the one law they keep is that nothing is free.
+5. **Inventory. Decided.** A pet or a vessel is a companion you have, not an item you carry.
+6. **Who owns a character that moves between games. Direction set.** One place has to be the truth: Froglet's shared
+   account, with each game reading and writing through it (ENGINE F8). How Windrift moves to it is Shombith's call.
 
 ## 10. Sources
 
