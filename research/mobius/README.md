@@ -202,6 +202,23 @@ have |rho| near 1 or lie on the real line. `mandel_blind.py locate`: a grid of 1
 of -0.2282 + 1.1151i scores the best self-match at the true point both times, 0.9% against 32% for the next centre.
 The score is 4% at 1e-6 off the point and 35% at 3e-5 off, so precision is set by how deep the window looks.
 
+### The rate law, deep: r·ln(1/r), its cause, and the same on z³+c and z⁴+c
+
+`NOTE.md` is the write-up, with a derivation sketch. `deep.py` zooms by perturbation about an exactly preperiodic
+reference orbit, to radius 1e-30. It agrees with double precision to 0.01% where both run. The picture is the Green's
+function over its own scaling (no derivative).
+
+| degree | points | amplitude/r growth, as measured | slope left after the drift correction | slope, wrong sign (predicted 2) | flat after correction / Julia |
+|---|---|---|---|---|---|
+| 2 | 106 | 219% | 0.00 | 2.04 | 78% / 90% |
+| 3 | 180 | 211% | 0.01 | 2.05 | 67% / 64% |
+| 4 | 101 | 216% | 0.01 | 2.03 | 47% / 61% |
+
+The correction samples at δ = δ' exp(−k δ' rho'(c0)/rho0), with k = ln(1/|δ'|)/ln|rho0|. It has no free number. The
+distance-estimate picture gave the same law for d = 2, but for d ≥ 3 its derivative added a spurious growth (it looked
+like a power law, r^(1−β)); the Green's function picture removed it. That failure and the others are recorded in
+`NOTE.md`.
+
 ## Is it new? What we can claim
 
 A literature pass found every ingredient in print: the Reynolds operator (averaging over a group), Zabrodsky's
@@ -215,8 +232,9 @@ What we did not find, and claim with care:
 - One exact orthogonal split for any loxodromic map (any two fixed points, any complex multiplier), reducing to
   even/odd and cosine/sine; Fourier–Mellin is the case p = infinity, q = 0.
 - Locating an edit inside a self-similar fractal from its one map: the fern's leaf, 14 of 14.
-- A measured convergence rate for Tan Lei's similarity: r·ln(1/r) on the Mandelbrot set against r on its Julia
-  sets, across 106 points (abs(rho)^2 a turn at the first four is the same law from close up).
+- A measured convergence rate for Tan Lei's similarity: r·ln(1/r) on M_2, M_3 and M_4 against r on their Julia sets,
+  across 387 points to radius 1e-30. The cause is the multiplier drift, confirmed by a parameter-free correction that
+  removes the term (and doubles it with the wrong sign).
 - Recovering the map (75 of 79) and the point (2 of 2, exact on a 121-centre grid) from the picture alone.
 - Speed: with the map known the split is one FFT, O(N log N), against O(N^2) or worse for fractal-coding searches.
   Finding the map is still a search, and fitting maps to a fractal failed here (0 of 7).
@@ -246,6 +264,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
+| `NOTE.md`, `deep.py` | the rate-law note; deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
 | `mis_enum.py`, `mandel_rate.py`, `mandel_law.py`, `mandel_blind.py` | the 106 points, the rate law, the blind map and point finding |
 | `mandel.py` | Misiurewicz points and the Mandelbrot split (the 16-turn run was by hand, `turns = 16` for c = -1.5437) |
 | `decompose.py`, `decompose_figs.py` | the self-similar / self-dissimilar split, its checks, the scan, the page's pictures |

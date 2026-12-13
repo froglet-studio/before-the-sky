@@ -222,6 +222,25 @@ def main():
                               "of 121 centres finds both test points exactly, at 0.9% against 32% for the next best centre. "
                               "The sharpness is set by the window's inner radius: one millionth off the point the score is "
                               "already 4%, and 0.00003 off it is 35%.")}
+    ls = load("law_summary.json")
+    if further and ls:
+        s2 = ls["2"]
+        further["law"] = ("Deep zoom by perturbation reaches radius 1e-30 at all 106 points (preperiod plus period up to 7), and it "
+                          "agrees with ordinary double precision to 0.01% where both run. The Julia sets, the calibration where the "
+                          "theory says the error is O(r), stay flat. The Mandelbrot set's deviation over r grows by a median "
+                          f"{100 * s2['raw_growth']:.0f}% from radius 0.001 to the floor, along a straight line in ln(1/r) (a line "
+                          f"fits to {100 * s2['lin_resid']:.0f}%, a constant leaves {100 * s2['const_resid']:.0f}%). So the deviation is r·ln(1/r), not r.")
+        further["why"] = ("The cause, derived and then tested with no fitted number: k = ln(1/r)/ln|rho| zooms deep, the parameter set "
+                          "has compounded k multipliers of the cycle continued to c, rho(c), rather than rho itself. Undoing exactly "
+                          "that in the coordinates removes the whole ln(1/r) slope: a median "
+                          f"{s2['corr_slope']:.2f} of it is left. Undoing it with the wrong sign multiplies it by {s2['wrong_slope']:.2f}, "
+                          "where the derivation predicts 2. The same holds for z³+c and z⁴+c (table). The picture here is the "
+                          "Green's function over its own scaling. The distance-estimate picture used first gave the same law for "
+                          "z²+c, but for higher degrees its derivative added a growth of its own that was not in the set.")
+        further["deg_rows"] = [[k, str(v["n"]), f"{100 * v['raw_growth']:.0f}%", f"{v['corr_slope']:.2f}", f"{v['wrong_slope']:.2f}",
+                                f"{100 * v['flat_corr']:.0f}% / {100 * v['flat_julia']:.0f}%"] for k, v in ls.items()]
+        further["ex"] = s2["examples"]
+        further["curves_m"] = None
     data = {"further": further, "mandel": mandel, "fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
             "inverse": {"rows": inv_rows, "lede": inv_lede}, "dial": dial, "dialNote": dial_note, "verdict": verdict}
     html = open("page.html").read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
