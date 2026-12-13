@@ -38,7 +38,8 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Runtime | `engine/src/Koto.Runtime` | Core | M5: game modules (`IGameModule`, `ISystem`, `GameRegistry`), `GameRuntime` (systems stepped on a world per tick, module swaps that keep data, state hash), random streams by purpose, `data.kpak` reader and writer, session and crash reports. NativeAOT-safe (`IsAotCompatible`). Play: `Input/` (devices to actions through the project's input map, sampled once per tick so a press is seen by exactly one tick) and `View/` (`IGameView`, `ViewFrame`, `MeshBuilder`, `Hud`: what a game draws, as plain data) |
 | Present | `engine/src/Koto.Present` | Runtime, Render | Draws a game's `ViewFrame` (meshes, lights, glTF assets by GUID with a fallback, day time) through the renderer, then its HUD with a baked font (Chakra Petch, OFL). Shared by the editor's Game panel, `play.screen` and Game.exe |
 | Player (Game.exe's host) | `engine/src/Koto.Player` | Runtime, Platform, Present (Gpu only for its window's surface) | M5: `PlayerHost.Run`: opens `data.kpak`, runs the startup scene at 120 Hz, writes a `.kreport` on exit and on a crash (with a minidump on Windows). Now draws the game's view in its window, reads keys and XInput pads, Esc pauses, F11 shows frame stats; `--screenshot` draws one frame headless |
-| Net | `engine/src/Koto.Net` | Sim | M6 (first slice): connections over UDP or an in-memory network, snapshots, interest grid, prediction, lag compensation, land sync, world store, sessions |
+| Net | `engine/src/Koto.Net` | Sim | M6: connections over UDP or an in-memory network, snapshots, interest grid, prediction, lag compensation, land sync, world store, sessions; player hosting (listen server), the relay, host-owned AI players and held seats |
+| Net play | `engine/src/Koto.NetPlay` | Net, NetTest | M6: the host page (seats), AI players and test bots that play `.kbot` scripts, the M7 logs, local play with up to three copies and focus-based frame pacing, and the sandbox game |
 | Open world | `engine/src/Koto.World` | Koto.Math | M9 (spikes): streaming scheduler, camera-relative positions, server-region handoff. See [M9.md](M9.md) |
 | Service | `engine/src/Koto.Service` | base library (and hashing) only | M10 (spikes): fleet scaling rule, server lifecycle, health rule, matchmaker, save queue, session tokens, rate limit. See [M10.md](M10.md) |
 | Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
@@ -165,14 +166,49 @@ store, and sends them to every client as commands in the reliable stream, so eve
 same order. Once a second each client gets hashes for recently edited chunks plus a few others in turn; a mismatch
 gets that one chunk, compressed. A joining client gets every chunk that differs from fresh land, then plays.
 
-`engine/samples/NetSandbox` (`KotoNetSandbox`) is a small non-canon game on the layer (hover vessels, a diggable
+`Koto.NetPlay/Sandbox` is a small non-canon game on the layer (hover vessels, a diggable
 heightfield, hitscan) with autopilot bots, and the load test: `KotoNetSandbox --bots 64 --drones 400 --seconds 60
 --rtt 120 --loss 2 --fire-every 60` prints a JSON report (bandwidth p95 and peak, starvation, corrections a second,
 hits with and without lag compensation, desynced chunks, join time, server tick time). `--udp` runs it on loopback.
+`engine/samples/NetSandbox` (`KotoNetSandbox`) is the load test program.
 
-Not in this slice: GameNetworkingSockets (encryption, congestion control, Steam relay) behind `IDatagramTransport`;
-`Game.exe --server` and the editor's play-as-host (they need M5's runtime); `net.*` MCP tools; line-of-sight in
-relevance; liquid height deltas (M4's liquid); rollback for melee; splitting the world across servers.
+### Player hosting (the Cosmic Shore way)
+
+There is no dedicated server to run: one player's game, the editor or Game.exe, hosts. `ListenHost` runs the
+`ServerSession` and the host's own player in one process; the host's player is an ordinary client on an in-process
+port (`HostTransport`), so it predicts and sends inputs like anyone, with no delay. Everyone else joins through a
+relay (`Relay/`): the host asks a `RelayServer` for a room and gets a six-letter code, players join with the code, and
+the relay passes datagrams between them without reading them, so nobody opens a port and the host stays the
+authority. `KotoRelay` (engine/tools) is the relay program for a small VM. On a LAN a host can take players straight
+on a UDP port.
+
+- **AI players** belong to the host: `ServerSession.AddAi` gives one a negative player id and the server asks its
+  `IAiPilot` for an input each tick, running it through the same game code as a person's input, so its character is
+  replicated to everyone like any other. No extra copies or connections.
+- **Seats:** the host page (`HostSettings`) makes each seat a person, an AI or open. `PersonSeats` turns away extra
+  people as full.
+- **Drops:** a person whose connection drops (no goodbye) keeps their seat: `SeatHolder` puts an AI on their
+  character under their own player id until they connect again with the same `PlayerKey`, and then steps aside. A
+  person who leaves on purpose frees the seat.
+- **No host migration:** when the host leaves, every client is told goodbye (`ClientSession.HostClosed`) and the match
+  ends; the game takes everyone back to the menu.
+
+`Koto.NetPlay` puts it together for the editor and tools. `NetMatch` hosts the page's seats: AI seats play `.kbot`
+scripts (`ScriptedAi`, `BotBrain` behind `IBotHost` over the server's world), and up to three extra local copies test
+multiplayer on one PC. One copy has focus: the person's pad drives it and it draws at 60 fps; bots drive the others
+(`ScriptedClient`, over their own connections) and they draw at 30 fps or not at all (`FramePacer`); every copy still
+runs all 120 ticks. Switching focus hands the pad over and puts a bot on the copy left behind. With a log folder the
+host writes the server log (role server, not dedicated) and each copy a client log with link local (FORMATS.md).
+`ConditionedTransport` puts latency and loss on a copy's link. Each game supplies an `INetGameKit` (its server and
+client halves and `IBotControls`, which turn a bot's intent into pad input); the sandbox's is `SandboxKit`.
+
+The 64-connection load test is the only place bot *connections* are used: `KotoNetSandbox --load RELAY:PORT/CODE --bots
+64` opens them all from one headless process. `KotoNetSandbox --host` hosts headless and `--relay-serve` runs a relay.
+
+Not yet: GameNetworkingSockets (encryption, congestion control) behind `IDatagramTransport` (relay traffic is not
+encrypted yet); `Game.exe --host`, `--join CODE` and `--bot` for the real game (the sandbox hosts from the editor and
+`KotoNetSandbox` today); a host-page screen in the game's own UI; line-of-sight in relevance; liquid height deltas
+(M4's liquid); rollback for melee; splitting the world across servers.
 
 ## Bars
 

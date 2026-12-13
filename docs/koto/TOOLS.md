@@ -112,6 +112,27 @@ While playing, scene commands, `undo.*`, `scene.new` and `scene.open` are refuse
 
 Saving a script while the editor runs recompiles it at once; while playing, the new code swaps in.
 
+## Tools (M6: multiplayer)
+
+The editor hosts a listen server (the host's game is the server, as in Cosmic Shore). Its own player is copy 0; up to
+three extra local copies test multiplayer on one PC; AI players run inside the host; people over the internet join
+through a relay by room code. None of these change the scene, so they are not commands.
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `net.session_start` | action | Host: people and AI seats (or a `.knettest` plan's roster), extra copies, a relay or LAN port, logs |
+| `play.clients` | action | Test alone: the editor's player plus 1 to 3 bot-driven copies; focused copy 60 fps, others `background_fps` (0: no drawing) |
+| `net.session_stop` | action | The host quits: everyone is told, the match ends, logs close |
+| `net.state` | query | Seats, players (AI and held seats marked), copies (phase, driver, fps, round trip, corrections), room code, run folder |
+| `net.step` | action | Run session ticks now, without waiting on real time |
+| `net.focus` | action | Hand the pad and 60 fps to another copy; the copy left behind gets a bot |
+| `net.client_spawn` | action | Add bot-driven copies playing a `.kbot` (3 copies at most) |
+| `net.ai_add`, `net.ai_remove` | action | Fill or close an AI seat |
+| `net.conditions` | action | Latency, jitter and loss on a copy's link |
+| `net.server_restart` | action | The host quits and reopens from its save; copies rejoin their seats (M7 recovery) |
+| `net.logs_collect` | action | List the run's `.knetlog` files, or copy them to a folder |
+| `nettest.judge` | action | Judge a run against its plan; writes `report.md` and `verdict.json` |
+
 ## Later
 
 | Area | Tools | Milestone |
@@ -119,11 +140,8 @@ Saving a script while the editor runs recompiles it at once; while playing, the 
 | `graph.*` | get, edit_node, connect, render | M3 (Krieger graphs to WGSL, after the renderer's first slice) |
 | `physics.*` | get, set, step, debug_draw, bars | M4 |
 | `test.*`, `profile.*` | run bars from the editor, frame and tick profiles | after M5 |
-| `play.clients` | play as a host with N clients (each a Game.exe the editor launches) | M6 |
-| `net.*` | session_start, client_spawn, conditions, stats, hashes, server restart, collect logs | M6 |
-| `nettest.judge` | judge a run folder against a `.knettest` plan and return the verdict (wraps `nettest judge`) | M7, once `net.*` lands |
+| `net.*` on the game itself | host and join with the real game's scenes instead of the sandbox | M7, once the game runs in Koto |
 
-Until then the judge is a command-line tool, `engine/tools/KotoNetTest` (`nettest judge`, `nettest rehearse`), which
-Claude runs from a shell. It changes no scene or asset, so it is not a command.
+The judge is also a command-line tool, `engine/tools/KotoNetTest` (`nettest judge`, `nettest rehearse`).
 
 Add tools here as they land, with one line each on what they do.

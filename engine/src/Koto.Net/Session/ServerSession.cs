@@ -29,6 +29,10 @@ public sealed class ServerSession : IDisposable
     private readonly Dictionary<long, Remote> _byAddress = [];
     private readonly SortedDictionary<int, Remote> _byId = [];
     private readonly List<int> _ids = [];
+    private readonly SortedDictionary<int, (IAiPilot Pilot, uint Entity)> _ai = [];
+    private readonly List<int> _players = [];
+    private readonly List<ReplicatedEntity> _lastWorld = [];
+    private readonly Dictionary<ulong, int> _held = [];
     private readonly ServerTick _tick;
     private readonly HitboxHistory _hitboxes;
     private readonly InterestGrid _grid;
@@ -61,6 +65,7 @@ public sealed class ServerSession : IDisposable
         _tick = new ServerTick(this);
         _hitboxes = new HitboxHistory(_cfg.LagCompTicks);
         _grid = new InterestGrid(_cfg.CellSize);
+        PersonSeats = _cfg.MaxClients;
         if (store is not null && game.Land is { } land)
         {
             EditSeq = store.Restore(land, _dirty);
@@ -80,8 +85,88 @@ public sealed class ServerSession : IDisposable
     /// <summary>Rates and limits.</summary>
     public NetConfig Config => _cfg;
 
-    /// <summary>Connected clients, by id.</summary>
+    /// <summary>Connected clients (people), by id.</summary>
     public IReadOnlyList<int> ClientIds => _ids;
+
+    /// <summary>AI players the host owns, by id (negative numbers, so they never clash with clients).</summary>
+    public IReadOnlyCollection<int> AiIds => _ai.Keys;
+
+    /// <summary>Every player in the game: AI players first, then clients.</summary>
+    public IReadOnlyList<int> PlayerIds => _players;
+
+    /// <summary>How many people may connect. The host page sets it from its person seats; more are refused as full.</summary>
+    public int PersonSeats { get; set; }
+
+    /// <summary>
+    /// What takes over a person's seat when their connection drops (null: the seat closes and their character goes).
+    /// It gets the seat's player id. The AI keeps the same id and character until the person connects again with the
+    /// same <see cref="ClientSession.PlayerKey"/> and takes them back. A person who leaves on purpose frees the seat.
+    /// </summary>
+    public Func<int, IAiPilot>? SeatHolder { get; set; }
+
+    /// <summary>Seats an AI is holding for a dropped person, by player id.</summary>
+    public IReadOnlyCollection<int> HeldSeats => _held.Values;
+
+    /// <summary>Raised when an AI takes over a dropped person's seat (the player id).</summary>
+    public event Action<int>? SeatHeld;
+
+    /// <summary>Raised when a person takes their held seat back (the player id).</summary>
+    public event Action<int>? SeatReclaimed;
+
+    /// <summary>Raised when a player joins: its id, and whether it is an AI.</summary>
+    public event Action<int, bool>? Joined;
+
+    /// <summary>Raised when a player leaves: its id and why.</summary>
+    public event Action<int, LeaveReason>? Left;
+
+    /// <summary>Add an AI player the host owns. It joins the game at once, like a client that never lags.</summary>
+    /// <param name="pilot">What decides its inputs.</param>
+    /// <returns>Its player id (negative).</returns>
+    public int AddAi(IAiPilot pilot)
+    {
+        int id = -1;
+        while (_ai.ContainsKey(id))
+        {
+            id--;
+        }
+
+        uint entity = _game.OnJoin(id);
+        _ai[id] = (pilot, entity);
+        RebuildPlayers();
+        Joined?.Invoke(id, true);
+        return id;
+    }
+
+    /// <summary>Remove an AI player (its seat closed, or a person takes it).</summary>
+    /// <param name="id">Its player id.</param>
+    public bool RemoveAi(int id)
+    {
+        if (!_ai.Remove(id))
+        {
+            return false;
+        }
+
+        foreach (var (key, seat) in _held)
+        {
+            if (seat == id)
+            {
+                _held.Remove(key);
+                break;
+            }
+        }
+
+        RebuildPlayers();
+        _game.OnLeave(id);
+        Left?.Invoke(id, LeaveReason.Removed);
+        return true;
+    }
+
+    private void RebuildPlayers()
+    {
+        _players.Clear();
+        _players.AddRange(_ai.Keys.Where(k => k < 0).OrderByDescending(k => k));
+        _players.AddRange(_ai.Keys.Where(k => k > 0).Concat(_byId.Keys).Order());
+    }
 
     /// <summary>Chunks that differ from fresh land.</summary>
     public IReadOnlyCollection<ChunkKey> DirtyChunks => _dirty;
@@ -121,6 +206,12 @@ public sealed class ServerSession : IDisposable
             _tick.Inputs[r.Id] = r.Inputs.Take(Tick);
         }
 
+        foreach (var (id, ai) in _ai)
+        {
+            var self = _entityById.TryGetValue(ai.Entity, out var e) ? e.State : default;
+            _tick.Inputs[id] = ai.Pilot.Think(new AiView(Tick, self, _lastWorld)) with { Tick = Tick };
+        }
+
         _game.Step(_tick);
 
         _entities.Clear();
@@ -139,6 +230,8 @@ public sealed class ServerSession : IDisposable
         }
 
         _hitboxes.Record(Tick, boxes);
+        _lastWorld.Clear();
+        _lastWorld.AddRange(_entities);
 
         foreach (var r in _byId.Values.ToList())
         {
@@ -167,12 +260,28 @@ public sealed class ServerSession : IDisposable
         _byAddress.Clear();
     }
 
-    internal uint EntityOf(int clientId) => _byId.TryGetValue(clientId, out var r) ? r.Entity : 0;
+    /// <summary>The player key a connected client gave (0: anonymous or not connected).</summary>
+    /// <param name="clientId">The client.</param>
+    public ulong KeyOf(int clientId) => _byId.TryGetValue(clientId, out var r) ? r.Key : 0;
+
+    /// <summary>The entity a player (a person or an AI) controls (0: none).</summary>
+    /// <param name="playerId">The player.</param>
+    public uint EntityOfPlayer(int playerId) => EntityOf(playerId);
+
+    internal uint EntityOf(int clientId) =>
+        _byId.TryGetValue(clientId, out var r) ? r.Entity : _ai.TryGetValue(clientId, out var ai) ? ai.Entity : 0;
 
     internal uint? Shoot(int clientId, PlayerInput input, Vec3d origin, Vec3d dir, double maxDistance, bool compensate)
     {
         if (!_byId.TryGetValue(clientId, out var r))
         {
+            // An AI player lives on the server: it sees the present, so nothing is rewound.
+            if (_ai.TryGetValue(clientId, out var ai))
+            {
+                Stats.Shots++;
+                return _hitboxes.Raycast((long)(Tick - 1) << 8, origin, dir, maxDistance, ai.Entity);
+            }
+
             return null;
         }
 
@@ -181,6 +290,22 @@ public sealed class ServerSession : IDisposable
             ? _hitboxes.RewindTo(Tick - 1, r.Conn.RoundTrip, _cfg.InterpolationTicks, input.ViewTick, _cfg.LagCompToleranceTicks, _cfg.TickHz)
             : (long)(Tick - 1) << 8;
         return _hitboxes.Raycast(at, origin, dir, maxDistance, r.Entity);
+    }
+
+    /// <summary>A land edit an AI player (or the host's own code) asks for, checked by the game like a client's.</summary>
+    /// <param name="playerId">Who asks.</param>
+    /// <param name="edit">The edit.</param>
+    /// <returns>True if the game allowed it and it was applied.</returns>
+    public bool RequestEdit(int playerId, in EditCommand edit)
+    {
+        if (_game.Land is null || !_game.AllowEdit(playerId, edit))
+        {
+            Stats.EditsRefused++;
+            return false;
+        }
+
+        ApplyEdit(edit);
+        return true;
     }
 
     internal void ApplyEdit(in EditCommand edit)
@@ -310,15 +435,23 @@ public sealed class ServerSession : IDisposable
                 {
                     ulong nonce = rd.U64();
                     ulong token = rd.U64();
+                    ulong key = rd.Remaining >= 8 ? rd.U64() : 0;
                     if (version != NetLayer.ProtocolVersion || token != Token(from, nonce))
                     {
                         throw new WireException("bad token");
                     }
 
                     _w.Clear();
+                    if (known is null && key != 0 && _byId.Values.FirstOrDefault(o => o.Key == key) is { } stale)
+                    {
+                        // The same person from a new address (their old link has not timed out yet): hold, then reclaim.
+                        Drop(stale, timedOut: true);
+                    }
+
                     if (known is null)
                     {
-                        if (_byId.Count >= _cfg.MaxClients)
+                        bool reclaim = key != 0 && _held.ContainsKey(key);
+                        if (!reclaim && _byId.Count + _held.Count >= System.Math.Min(_cfg.MaxClients, PersonSeats))
                         {
                             Header(_w, PacketType.Deny);
                             _w.U8((byte)DenyReason.Full);
@@ -326,7 +459,7 @@ public sealed class ServerSession : IDisposable
                             return;
                         }
 
-                        known = Admit(from, now);
+                        known = Admit(from, now, key);
                     }
 
                     WriteAccept(_w, known, nonce);
@@ -390,18 +523,39 @@ public sealed class ServerSession : IDisposable
         w.VarU((ulong)r.Id);
     }
 
-    private Remote Admit(NetAddress from, double now)
+    private Remote Admit(NetAddress from, double now, ulong key)
     {
-        int id = _nextClientId++;
-        var r = new Remote(id, from, Next32() | 1, now, new InputBuffer(i => _game.Validate(id, i)));
+        int heldId = 0;
+        bool reclaim = key != 0 && _held.Remove(key, out heldId);
+        int id = reclaim ? heldId : _nextClientId++;
+        var r = new Remote(id, from, Next32() | 1, now, new InputBuffer(i => _game.Validate(id, i))) { Key = key };
         r.Conn.Touch(now);
         _byAddress[from.Value] = r;
         _byId[id] = r;
         _ids.Clear();
         _ids.AddRange(_byId.Keys);
-        r.Entity = _game.OnJoin(id);
+        if (reclaim)
+        {
+            // The AI that held the seat steps aside: same player id, same character, no leave or join for the game.
+            r.Entity = _ai[id].Entity;
+            _ai.Remove(id);
+        }
+        else
+        {
+            r.Entity = _game.OnJoin(id);
+        }
+
+        RebuildPlayers();
         r.Info.Entity = r.Entity;
         r.Info.JoinedAt = now;
+        if (reclaim)
+        {
+            SeatReclaimed?.Invoke(id);
+        }
+        else
+        {
+            Joined?.Invoke(id, false);
+        }
 
         // Welcome, then every chunk that differs from fresh land, then the edit sequence they bring the client to.
         // Edits made after this point follow in the same ordered stream.
@@ -450,7 +604,19 @@ public sealed class ServerSession : IDisposable
             Stats.TimedOut++;
         }
 
+        if (timedOut && r.Key != 0 && SeatHolder is { } holder && r.Entity != 0)
+        {
+            // A drop, not a goodbye: an AI plays the character until the person comes back.
+            _ai[r.Id] = (holder(r.Id), r.Entity);
+            _held[r.Key] = r.Id;
+            RebuildPlayers();
+            SeatHeld?.Invoke(r.Id);
+            return;
+        }
+
+        RebuildPlayers();
         _game.OnLeave(r.Id);
+        Left?.Invoke(r.Id, timedOut ? LeaveReason.TimedOut : LeaveReason.Left);
     }
 
     private bool RateOk(Remote r, ref int counter, int perSecond, double now)
@@ -807,6 +973,8 @@ public sealed class ServerSession : IDisposable
         public int Id { get; } = id;
 
         public NetAddress Address { get; } = address;
+
+        public ulong Key { get; init; }
 
         public uint Salt { get; } = salt;
 

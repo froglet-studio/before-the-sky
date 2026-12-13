@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    KotoRelay: the relay players join a host through, by room code, so nobody opens a port. It only passes datagrams
+    between a host and its room. Publish it for a small free VM, for example:
+    dotnet publish engine/tools/KotoRelay -c Release -r linux-arm64 -p:PublishAot=true
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Koto.Relay</RootNamespace>
+    <AssemblyName>KotoRelay</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Koto.Net\Koto.Net.csproj" />
+  </ItemGroup>
+</Project>

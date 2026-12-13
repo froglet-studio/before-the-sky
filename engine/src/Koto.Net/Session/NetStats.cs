@@ -63,4 +63,10 @@ public sealed class ClientStats
 
     /// <summary>Packets dropped as malformed.</summary>
     public long BadPackets { get; internal set; }
+
+    /// <summary>Datagram bytes sent (payload, without UDP and IP headers).</summary>
+    public long BytesSent { get; internal set; }
+
+    /// <summary>Datagram bytes received from the server.</summary>
+    public long BytesReceived { get; internal set; }
 }

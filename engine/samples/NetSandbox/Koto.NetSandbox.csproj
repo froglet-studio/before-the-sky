@@ -7,6 +7,6 @@
     <AssemblyName>KotoNetSandbox</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Koto.Net\Koto.Net.csproj" />
+    <ProjectReference Include="..\..\src\Koto.NetPlay\Koto.NetPlay.csproj" />
   </ItemGroup>
 </Project>

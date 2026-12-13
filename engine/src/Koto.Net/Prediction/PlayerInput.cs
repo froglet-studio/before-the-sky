@@ -16,6 +16,12 @@ namespace Koto.Net.Prediction;
 /// <param name="ViewTick">What the player saw, server ticks × 256.</param>
 public readonly record struct PlayerInput(uint Tick, short MoveX, short MoveY, ushort Buttons, ushort AimYaw, short AimPitch, long ViewTick)
 {
+    /// <summary>
+    /// The client's own id for a shot fired on this tick (0: none), counted per player. The server echoes it in its
+    /// verdict, so a lost fire input leaves a gap rather than shifting every later shot's id.
+    /// </summary>
+    public uint Shot { get; init; }
+
     /// <summary>The aim as a unit vector (yaw about +y from +z, pitch up).</summary>
     public Koto.Math.Vec3d AimDirection
     {
@@ -46,6 +52,7 @@ public readonly record struct PlayerInput(uint Tick, short MoveX, short MoveY, u
         w.U16(AimYaw);
         w.VarS(AimPitch);
         w.VarS(ViewTick - ((long)Tick << 8));
+        w.VarU(Shot);
     }
 
     internal static PlayerInput Read(ref ByteReader r, uint tick)
@@ -56,7 +63,9 @@ public readonly record struct PlayerInput(uint Tick, short MoveX, short MoveY, u
         ushort yaw = r.U16();
         int pitch = r.VarS32();
         long view = r.VarS() + ((long)tick << 8);
+        ulong shot = r.VarU();
         return new PlayerInput(tick, (short)System.Math.Clamp(mx, -32767, 32767), (short)System.Math.Clamp(my, -32767, 32767),
-            (ushort)System.Math.Min(buttons, ushort.MaxValue), yaw, (short)System.Math.Clamp(pitch, -16384, 16384), view);
+            (ushort)System.Math.Min(buttons, ushort.MaxValue), yaw, (short)System.Math.Clamp(pitch, -16384, 16384), view)
+        { Shot = (uint)System.Math.Min(shot, uint.MaxValue) };
     }
 }

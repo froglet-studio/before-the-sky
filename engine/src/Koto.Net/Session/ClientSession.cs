@@ -100,6 +100,15 @@ public sealed class ClientSession : IDisposable
     /// <summary>Where joining stands.</summary>
     public ClientPhase Phase { get; private set; } = ClientPhase.Connecting;
 
+    /// <summary>
+    /// Who this player is, across reconnects (0: anonymous). A player who drops and connects again with the same key
+    /// takes back their seat and character from the AI that held it.
+    /// </summary>
+    public ulong PlayerKey { get; init; }
+
+    /// <summary>True when the host said goodbye (it closed the game), not just went silent.</summary>
+    public bool HostClosed { get; private set; }
+
     /// <summary>Why the server refused, if it did.</summary>
     public DenyReason? Denied { get; private set; }
 
@@ -126,6 +135,9 @@ public sealed class ClientSession : IDisposable
 
     /// <summary>Round trip to the server, seconds.</summary>
     public double RoundTrip => _conn.RoundTrip;
+
+    /// <summary>Data packets sent, and how many of them the server has acknowledged (their ratio is the loss).</summary>
+    public (long Sent, long Acked) Packets => (_conn.PacketsSent, _conn.PacketsAcked);
 
     /// <summary>The client's own tick (ahead of the server's).</summary>
     public uint Tick => _tick;
@@ -170,9 +182,10 @@ public sealed class ClientSession : IDisposable
                 if (_token != 0)
                 {
                     _w.U64(_token);
+                    _w.U64(PlayerKey);
                 }
 
-                _transport.Send(_server, _w.Span);
+                SendRaw();
             }
 
             return;
@@ -233,7 +246,7 @@ public sealed class ClientSession : IDisposable
         ServerSession.Header(_w, PacketType.Data);
         _w.U32(_salt);
         _conn.WritePacket(_w, _payload.Span, now, NetLayer.MaxDatagram - 64 - _payload.Length);
-        _transport.Send(_server, _w.Span);
+        SendRaw();
     }
 
     /// <summary>Say goodbye to the server.</summary>
@@ -244,10 +257,16 @@ public sealed class ClientSession : IDisposable
             _w.Clear();
             ServerSession.Header(_w, PacketType.Disconnect);
             _w.U32(_salt);
-            _transport.Send(_server, _w.Span);
+            SendRaw();
         }
 
         Phase = ClientPhase.Disconnected;
+    }
+
+    private void SendRaw()
+    {
+        Stats.BytesSent += _w.Length;
+        _transport.Send(_server, _w.Span);
     }
 
     private void StepOnce()
@@ -265,6 +284,8 @@ public sealed class ClientSession : IDisposable
             {
                 continue;
             }
+
+            Stats.BytesReceived += data.Length;
 
             try
             {
@@ -318,6 +339,7 @@ public sealed class ClientSession : IDisposable
                 if (rd.U32() == _salt)
                 {
                     Phase = ClientPhase.Disconnected;
+                    HostClosed = true;
                 }
 
                 return;

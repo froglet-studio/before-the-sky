@@ -66,6 +66,7 @@ public sealed unsafe partial class EditorUi
         [ClaudeWindow] = true,
         [PlayWindow] = true,
         [GameWindow] = true,
+        [NetWindow] = true,
     };
 
     /// <summary>Draws the running game into a texture for the Game panel: width, height, seconds; null when there is nothing to show.</summary>
@@ -123,6 +124,11 @@ public sealed unsafe partial class EditorUi
         if (Open[GameWindow])
         {
             GamePanel(dt);
+        }
+
+        if (Open[NetWindow])
+        {
+            NetPanel();
         }
 
         if (Claude is not null && Open[ClaudeWindow])
@@ -381,6 +387,7 @@ public sealed unsafe partial class EditorUi
             ImGuiP.DockBuilderDockWindow(ConsoleWindow, bottom);
             ImGuiP.DockBuilderDockWindow(HistoryWindow, bottom);
             ImGuiP.DockBuilderDockWindow(PlayWindow, bottom);
+            ImGuiP.DockBuilderDockWindow(NetWindow, bottom);
             ImGuiP.DockBuilderDockWindow(InspectorWindow, rightTop);
             ImGuiP.DockBuilderDockWindow(ClaudeWindow, rightBottom);
             ImGuiP.DockBuilderFinish(id);

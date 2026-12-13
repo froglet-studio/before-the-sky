@@ -55,6 +55,7 @@ public sealed class EditorApp : IDisposable
     {
         ed.Dispatcher.Pump();
         ed.Play.Advance(dt);
+        ed.Net.Advance(dt);
         Host.Frame(width, height, dt, () => Ui.Draw(dt));
     }
 

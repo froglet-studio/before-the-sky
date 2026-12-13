@@ -5,7 +5,7 @@ using Koto.Net.Replication;
 using Koto.Net.Session;
 using Koto.Sim;
 
-namespace Koto.Samples.NetSandbox;
+namespace Koto.NetPlay.Sandbox;
 
 /// <summary>
 /// An autopilot player: drives toward random waypoints, digs and raises land now and then, and shoots at the
