@@ -74,6 +74,43 @@
         prow.rotation.set(0, 0, Math.PI / 2);
         prow.position.set(0, -hy * 0.1, hz + 0.2);
         parts.push(prow);
+      } else if (id === "strider") {
+        // a tall box cab riding high, with a roof bar of lights and side skirts
+        const body = new THREE.Mesh(new THREE.BoxGeometry(hx * 1.7, hy * 1.4, hz * 1.9), hull);
+        body.position.y = hy * 0.3;
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(hx * 1.4, hy * 1.3, hz * 0.8), hull);
+        cab.position.set(0, hy * 1.5, hz * 0.15);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(hx * 1.5, 0.12, 0.2), glowMat(v.look.trim, 3));
+        bar.position.set(0, hy * 2.2, hz * 0.45);
+        parts.push(body, cab);
+        root.add(bar);
+        for (const sd of [-1, 1]) {
+          const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.1, hy * 0.6, hz * 1.6), hull);
+          skirt.position.set(sd * hx * 0.9, -hy * 0.3, 0);
+          parts.push(skirt);
+        }
+      } else if (id === "runner") {
+        // an open frame: a low tub, a roll cage of lit tubes, a wing at the back
+        const tub = new THREE.Mesh(new THREE.BoxGeometry(hx * 1.5, hy * 0.9, hz * 1.8), hull);
+        parts.push(tub);
+        const cage = new THREE.Group();
+        const tube = (a, b) => {
+          const d = new THREE.Vector3().subVectors(b, a);
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, d.length(), 6), glowMat(v.look.trim, 1.8));
+          m.position.copy(a).addScaledVector(d, 0.5);
+          m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+          cage.add(m);
+        };
+        const P = (x, y, z) => new THREE.Vector3(x, y, z);
+        for (const sd of [-1, 1]) {
+          tube(P(sd * hx * 0.7, hy * 0.4, hz * 0.5), P(sd * hx * 0.5, hy * 2.2, 0));
+          tube(P(sd * hx * 0.5, hy * 2.2, 0), P(sd * hx * 0.6, hy * 0.4, -hz * 0.6));
+        }
+        tube(P(-hx * 0.5, hy * 2.2, 0), P(hx * 0.5, hy * 2.2, 0));
+        root.add(cage);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(hx * 1.9, 0.06, 0.5), hull);
+        wing.position.set(0, hy * 1.8, -hz * 0.9);
+        parts.push(wing);
       } else {
         // a narrow dart: a flattened wedge with swept fins
         const geo = new THREE.ConeGeometry(1, hz * 2.3, 4);
@@ -244,6 +281,31 @@
         }
         if (e.t === "down") burstFx(e.x, e.y + 2, e.z, "#ff4a5a");
         if (e.t === "take") burstFx(e.x, e.y + 3, e.z, col(e.el));
+        if (e.t === "react") {
+          const [a, b] = e.key.split(">");
+          const y = L.land.h(e.x, e.z);
+          ringFx(e.x, y, e.z, col(a), e.burst || 10);
+          ringFx(e.x, y + 0.2, e.z, col(b), (e.burst || 10) * 0.6);
+          burstFx(e.x, y + 1.5, e.z, col(a));
+          if (e.burst) {
+            // a column of light where the blast went off
+            const m = new THREE.Mesh(
+              new THREE.CylinderGeometry(e.burst * 0.12, e.burst * 0.25, 30, 24, 1, true),
+              new THREE.MeshBasicMaterial({ color: col(a), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+            );
+            m.position.set(e.x, y + 15, e.z);
+            addFx(m, 0.7, (f, k) => {
+              f.mesh.material.opacity = 0.3 * (1 - k);
+              f.mesh.scale.set(1 + k, 1, 1 + k);
+            });
+          }
+        }
+        if (e.t === "spring") ringFx(e.x, e.y - 1, e.z, "#ffffff", 8);
+        if (e.t === "fold") {
+          boltFx([e.from, e.to], col(e.el || "S"));
+          burstFx(e.from[0], e.from[1], e.from[2], col(e.el || "S"));
+          burstFx(e.to[0], e.to[1], e.to[2], col(e.el || "S"));
+        }
       }
     }
 
@@ -261,9 +323,131 @@
       for (const id of Object.keys(K().vessels)) vessels[id] = buildVessel(id);
       for (let i = 0; i < L.rigs.length; i++) rigs.push(buildRig());
       for (const s of L.spires) spires.push(buildSpire(s.el));
+      overlay = buildOverlay(land);
+      trail = buildTrail();
       world = scene.children.filter((o) => !before.has(o));
       cam.ready = false;
+      seenVersion = -1;
     }
+
+    /* ── etherion on the ground: a glowing skin over the land, each cell lit in the colours of its fields ── */
+    let overlay = null;
+    let seenVersion = -1;
+    let lit = new Set();
+    const ELCOL = {};
+    for (const el of ["C", "M", "S", "T"]) ELCOL[el] = new THREE.Color(K().elements[el].colour);
+    function buildOverlay(land) {
+      const N = land.n;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(N * N * 3);
+      for (let j = 0; j < N; j++)
+        for (let i = 0; i < N; i++) {
+          const k = j * N + i;
+          pos[k * 3] = i * land.cell;
+          pos[k * 3 + 1] = land.hts[k] + 0.15;
+          pos[k * 3 + 2] = j * land.cell;
+        }
+      const idx = new Uint32Array((N - 1) * (N - 1) * 6);
+      let n = 0;
+      for (let j = 0; j < N - 1; j++)
+        for (let i = 0; i < N - 1; i++) {
+          const a = j * N + i;
+          idx.set([a, a + N, a + 1, a + 1, a + N, a + N + 1], n);
+          n += 6;
+        }
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(N * N * 3), 3));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 2;
+      scene.add(mesh);
+      return mesh;
+    }
+    function updateOverlay(L, dirty) {
+      const geo = overlay.geometry;
+      const N = L.land.n;
+      if (dirty) {
+        const pos = geo.attributes.position.array;
+        const [i0, j0, i1, j1] = dirty;
+        for (let j = Math.max(0, j0 - 1); j <= Math.min(N - 1, j1 + 1); j++)
+          for (let i = Math.max(0, i0 - 1); i <= Math.min(N - 1, i1 + 1); i++) pos[(j * N + i) * 3 + 1] = L.land.hts[j * N + i] + 0.15;
+        geo.attributes.position.needsUpdate = true;
+      }
+      if (L.ether.version === seenVersion) return;
+      seenVersion = L.ether.version;
+      const col = geo.attributes.color.array;
+      for (const k of lit) col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = 0;
+      const now = new Set(L.ether.list);
+      const f = L.ether.f;
+      for (const k of now) {
+        let r = 0;
+        let g2 = 0;
+        let b = 0;
+        for (const el of ["C", "M", "S", "T"]) {
+          const v = Math.min(1, f[el][k]) * 0.85;
+          r += ELCOL[el].r * v;
+          g2 += ELCOL[el].g * v;
+          b += ELCOL[el].b * v;
+        }
+        col[k * 3] = r;
+        col[k * 3 + 1] = g2;
+        col[k * 3 + 2] = b;
+      }
+      lit = now;
+      geo.attributes.color.needsUpdate = true;
+    }
+
+    /* ── light trails from the vessel's back corners (Cosmic Shore's cue), brighter while a cast is live ── */
+    let trail = null;
+    const TRAIL = 48;
+    function buildTrail() {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(TRAIL * 2 * 3), 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(TRAIL * 2 * 3), 3));
+      const idx = [];
+      for (let i = 0; i < TRAIL - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      geo.setIndex(idx);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return { mesh, pts: [] };
+    }
+    const tcol = new THREE.Color();
+    function updateTrail(L) {
+      const c = L.craft;
+      const v = vessels[L.vessel];
+      const [hx, hy, hz] = v.spec.half;
+      const at = (x) => {
+        const r = TO.Q.rot(c.q, [x, -hy * 0.2, -hz]);
+        return [c.p[0] + r[0], c.p[1] + r[1], c.p[2] + r[2]];
+      };
+      trail.pts.unshift([at(-hx * 0.9), at(hx * 0.9)]);
+      if (trail.pts.length > TRAIL) trail.pts.pop();
+      const pos = trail.mesh.geometry.attributes.position.array;
+      const col = trail.mesh.geometry.attributes.color.array;
+      const live = L.fx.clamp > 0 || L.fx.surge > 0;
+      tcol.set(live ? K().elements.T.colour : K().vessels[L.vessel].look.glow);
+      const speed = Math.min(1, TO.V.len(c.v) / 20);
+      for (let i = 0; i < TRAIL; i++) {
+        const p = trail.pts[Math.min(i, trail.pts.length - 1)];
+        const fade = (1 - i / TRAIL) * speed * (live ? 1.6 : 0.8);
+        for (let s2 = 0; s2 < 2; s2++) {
+          pos.set(p[s2], (i * 2 + s2) * 3);
+          col[(i * 2 + s2) * 3] = tcol.r * fade;
+          col[(i * 2 + s2) * 3 + 1] = tcol.g * fade;
+          col[(i * 2 + s2) * 3 + 2] = tcol.b * fade;
+        }
+      }
+      trail.mesh.geometry.attributes.position.needsUpdate = true;
+      trail.mesh.geometry.attributes.color.needsUpdate = true;
+    }
+
+    /* the Harpoon's line, while it holds */
+    const tether = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: K().elements.C.colour }));
+    tether.frustumCulled = false;
+    scene.add(tether);
 
     const q = new THREE.Quaternion();
     let time = 0;
@@ -271,7 +455,9 @@
       time += dt;
       if (L !== lab) attach(L);
       events(L);
+      updateOverlay(L, land.dirty && land.dirty.slice());
       LV.update(null, time, dt);
+      overlay.material.opacity = 0.85 + Math.sin(time * 6) * 0.15;
       const c = L.craft;
       for (const [id, v] of Object.entries(vessels)) {
         v.root.visible = id === L.vessel;
@@ -302,6 +488,14 @@
           });
           addFx(ghost, 0.35, (f, k) => f.mesh.traverse((o) => o.material && (o.material.opacity = 0.35 * (1 - k))));
         }
+      }
+      updateTrail(L);
+      tether.visible = !!L.tether;
+      if (L.tether) {
+        const r = L.rigs[L.tether.id];
+        const p = tether.geometry.attributes.position.array;
+        p.set([c.p[0], c.p[1] + 0.5, c.p[2], r.x, r.y + 2, r.z]);
+        tether.geometry.attributes.position.needsUpdate = true;
       }
       L.rigs.forEach((r, i) => {
         const m = rigs[i];
@@ -336,7 +530,7 @@
       if (!cam.ready) cam.yaw = yaw;
       cam.yaw += TO.wrapAngle(yaw - cam.yaw) * Math.min(1, dt * 3.5);
       const a = cam.yaw + lx * Math.PI * 0.9;
-      const dist = L.vessel === "hauler" ? 13 : 11;
+      const dist = { hauler: 13, strider: 13, racer: 11, runner: 11 }[L.vessel] || 12;
       const hgt = 4.6 + ly * 4;
       const want = new THREE.Vector3(c.p[0] - Math.sin(a) * dist, c.p[1] + hgt, c.p[2] - Math.cos(a) * dist);
       want.y = Math.max(want.y, land.h(want.x, want.z) + 1.5);

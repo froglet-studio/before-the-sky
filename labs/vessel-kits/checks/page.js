@@ -45,8 +45,11 @@ const shots = process.argv[2];
   const moved = await page.evaluate(() => Math.hypot(...window.__lab.L.craft.v));
   yes("RT drives", moved > 3, `${moved.toFixed(1)} m/s`);
   await page.waitForTimeout(800);
-  const want = { hauler: ["causeway", "lance", "bore", "clamp"], racer: ["kicker", "bolt", "scoop", "surge"] };
-  for (const v of ["hauler", "racer"]) {
+  // the tanks are the pilot's, shared across vessels: four vessels' casts need more than three of each, so free them
+  await tap(13);
+  yes("d-pad down frees the crystals", await page.evaluate(() => window.__lab.L.free));
+  const want = { hauler: ["causeway", "lance", "bore", "clamp"], racer: ["kicker", "bolt", "scoop", "surge"], strider: ["walls", "overload", "sinkhole", "rewind"], runner: ["pillar", "harpoon", "blink", "pivot"] };
+  for (const v of ["hauler", "racer", "strider", "runner"]) {
     const now = await page.evaluate(() => window.__lab.L.vessel);
     yes(`A swapped to the ${v}`, now === v, now);
     await page.evaluate(() => (window.__lab.casts.length = 0));

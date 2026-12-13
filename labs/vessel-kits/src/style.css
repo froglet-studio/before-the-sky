@@ -36,3 +36,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1238; col
 #toast.on { opacity: 1; }
 #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #1a1238; font-size: 18px; letter-spacing: 0.2em; }
 @media (max-width: 760px) { #kittext { display: none; } .slot { width: 76px; padding: 6px; } .slot .name { font-size: 13px; } }
+#rx { margin-top: 12px; font-size: 12px; display: grid; gap: 3px; justify-items: end; }
+#rx .rxh { opacity: 0.7; letter-spacing: 0.08em; }
+#rx .rx { opacity: 0.35; display: flex; align-items: center; gap: 3px; }
+#rx .rx.on { opacity: 1; }
+#rx .rx i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+#rx .rx i + i { margin-right: 5px; }

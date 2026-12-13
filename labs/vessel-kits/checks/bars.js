@@ -95,7 +95,8 @@ console.log("vessel kits lab bars (PROVISIONAL rates in labs/vessel-kits/src/kit
   bar(`top speed differs (${top[a].toFixed(1)} vs ${top[b].toFixed(1)} m/s)`, Math.abs(top[a] - top[b]) / Math.max(top[a], top[b]) * 100, 10, 20, "%", atLeast);
   const ids = VESSELS.map((v) => ELS.map((e) => KITS.vessels[v].kit[e] && KITS.vessels[v].kit[e].id));
   yes("every vessel fills all four slots", ids.every((k) => k.every(Boolean)), ids.map((k) => k.join("/")).join("  "));
-  yes("no ability shared between the two kits", ids[0].every((x) => !ids[1].includes(x)));
+  const all = ids.flat();
+  yes(`no ability shared between the ${ids.length} kits`, new Set(all).size === all.length);
 }
 
 /* 4. Each slot does its element's job, and only its job.

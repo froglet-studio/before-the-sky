@@ -230,10 +230,10 @@
           M: {
             id: "pillar",
             name: "Pillar",
-            text: "A column of rock shoots up under you: instant height, and a tower left behind.",
+            text: "A column of rock shoots up under you and pops you into the air. The tower stays.",
             r: 3,
             rise: 4.5,
-            dur: 0.15,
+            dur: 0.4,
           },
           T: {
             id: "pivot",

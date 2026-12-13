@@ -69,9 +69,74 @@
         out.look.y = Math.abs(gp.axes[3] || 0) > 0.2 ? gp.axes[3] : 0;
       }
       for (const [i, act] of Object.entries(PADACT)) if (b[i] && !padPrev[i]) queued.push(act);
+      if (b.some((x, i) => x && !padPrev[i])) audio();
       padPrev = b;
     }
     return out;
+  }
+
+  /* ── sound: a few synthesized voices, one per element, so nothing is fetched ── */
+  let ac = null;
+  function audio() {
+    if (!ac) {
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        return null;
+      }
+    }
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    return ac;
+  }
+  addEventListener("pointerdown", audio);
+  addEventListener("keydown", audio);
+  function tone(f0, f1, dur, type, vol, noise) {
+    const a = ac;
+    if (!a || a.state !== "running") return;
+    const t = a.currentTime;
+    const g2 = a.createGain();
+    g2.gain.setValueAtTime(vol, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    g2.connect(a.destination);
+    if (noise) {
+      const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = a.createBufferSource();
+      src.buffer = buf;
+      const bp = a.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(f0, t);
+      bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      src.connect(bp).connect(g2);
+      src.start(t);
+      return;
+    }
+    const o = a.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.connect(g2);
+    o.start(t);
+    o.stop(t + dur);
+  }
+  const VOICE = {
+    M: () => (tone(90, 40, 0.5, "sine", 0.5), tone(400, 120, 0.35, "", 0.25, true)),
+    C: () => (tone(3000, 800, 0.25, "", 0.35, true), tone(880, 1760, 0.12, "square", 0.08)),
+    S: () => (tone(1200, 90, 0.45, "", 0.3, true), tone(600, 150, 0.4, "triangle", 0.15)),
+    T: () => (tone(440, 1320, 0.4, "sine", 0.15), tone(660, 1980, 0.5, "sine", 0.1)),
+  };
+  function rumble(strong, weak, ms) {
+    const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
+    for (const gp of pads) {
+      const a = gp && gp.vibrationActuator;
+      if (!a || !a.playEffect) continue;
+      try {
+        a.playEffect("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {});
+      } catch (e) {
+        /* not every pad rumbles */
+      }
+    }
   }
 
   /* ── the HUD ── */
@@ -90,6 +155,16 @@
       .join("");
   }
   buildHud();
+  const RX = K.ether.reactions;
+  $("rx").innerHTML =
+    `<div class="rxh">Reactions found</div>` +
+    Object.entries(RX)
+      .map(([key, r]) => {
+        const [a, b] = key.split(">");
+        return `<div class="rx" id="rx-${key.replace(">", "")}" title="${r.text}"><i style="background:${K.elements[a].colour}"></i><i style="background:${K.elements[b].colour}"></i>${r.name}</div>`;
+      })
+      .join("");
+  const found = new Set();
   let toastT = 0;
   function toast(s) {
     $("toast").textContent = s;
@@ -125,8 +200,26 @@
     for (const e of L.events) {
       if (e.t === "no") toast(e.why);
       if (e.t === "take") toast(`+1 ${K.elements[e.el].name} crystal`);
-      if (e.t === "swap") toast(`${K.vessels[e.vessel].name}: a new kit of four`);
-      if (e.t === "cast") g.__lab.casts.push(e.id);
+      if (e.t === "swap") toast(`${K.vessels[e.vessel].name}: ${K.vessels[e.vessel].text}`);
+      if (e.t === "cast") {
+        g.__lab.casts.push(e.id);
+        if (VOICE[e.el]) VOICE[e.el]();
+        rumble(e.el === "M" ? 0.8 : 0.3, e.el === "C" ? 0.9 : 0.4, 180);
+      }
+      if (e.t === "react") {
+        toast(`${e.name}: ${e.text}`);
+        const [a2, b2] = e.key.split(">");
+        if (VOICE[a2]) VOICE[a2]();
+        if (VOICE[b2]) setTimeout(VOICE[b2], 90);
+        rumble(1, 1, 320);
+        if (!found.has(e.key)) {
+          found.add(e.key);
+          const el = $("rx-" + e.key.replace(">", ""));
+          if (el) el.classList.add("on");
+        }
+      }
+      if (e.t === "spring") (tone(180, 720, 0.35, "sine", 0.3), rumble(0.6, 0.2, 150));
+      if (e.t === "down") tone(300, 60, 0.4, "sawtooth", 0.12);
     }
     toastT -= dt;
     if (toastT <= 0) $("toast").classList.remove("on");
