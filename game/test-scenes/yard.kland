@@ -1,0 +1,20 @@
+{
+  "$schema": "../../engine/schemas/kland.schema.json",
+  "format": "koto.land/0",
+  "id": "6e80c395-10c7-45c1-9d79-3b4538b2a009",
+  "size": [64, 64],
+  "cell": 1,
+  "origin": [-32, -32],
+  "bedrock": -20,
+  "layers": [
+    { "thickness": 18, "material": 0 },
+    { "thickness": 2, "material": 1 }
+  ],
+  "materials": [
+    { "guid": "7947e719-395c-4a42-9037-0c5d47110bea", "path": "test-scenes/rock.kphys" }
+  ],
+  "edits": [
+    { "op": "dig", "form": "box", "center": [10, 0, 0], "halfExtents": [2, 1.5, 8] },
+    { "op": "raise", "form": "ellipsoid", "center": [-10, 0, 0], "halfExtents": [4, 1, 4], "material": 1 }
+  ]
+}

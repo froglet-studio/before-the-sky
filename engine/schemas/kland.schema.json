@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kland.schema.json",
+  "title": "Koto land (.kland)",
+  "description": "Land you add to and take from: a layered heightfield of columns, built from its size and layers, then its edit log replayed in order. Metres.",
+  "type": "object",
+  "required": ["format", "id", "size"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.land/0" },
+    "id": { "$ref": "common.schema.json#/$defs/guid" },
+    "size": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2, "description": "Columns along x and z" },
+    "cell": { "type": "number", "exclusiveMinimum": 0, "description": "Column width; must divide the 32 m chunk" },
+    "origin": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "[x, z] of the land's corner" },
+    "bedrock": { "type": "number", "description": "The lowest height; nothing digs below it" },
+    "layers": {
+      "description": "Material layers above the bedrock, bottom up",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["thickness", "material"],
+        "properties": { "thickness": { "type": "number", "exclusiveMinimum": 0 }, "material": { "type": "integer", "minimum": 0, "maximum": 255 } },
+        "additionalProperties": false
+      }
+    },
+    "materials": { "description": "Material index to its .kphys", "type": "array", "items": { "$ref": "common.schema.json#/$defs/assetRef" } },
+    "edits": {
+      "description": "The edit log, applied in order",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["op", "center", "halfExtents"],
+        "properties": {
+          "op": { "enum": ["dig", "fill", "raise"] },
+          "form": { "enum": ["box", "ellipsoid"] },
+          "center": { "$ref": "common.schema.json#/$defs/vec3" },
+          "halfExtents": { "$ref": "common.schema.json#/$defs/vec3" },
+          "material": { "type": "integer", "minimum": 0, "maximum": 255 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

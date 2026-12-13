@@ -17,6 +17,8 @@ public class SchemaBars
         [".kprefab"] = "kprefab.schema.json",
         [".kmat"] = "kmat.schema.json",
         [".kphys"] = "kphys.schema.json",
+        [".gfield"] = "gfield.schema.json",
+        [".kland"] = "kland.schema.json",
     };
 
     private static readonly string Root = FindRoot();
