@@ -90,15 +90,26 @@ dotnet run --project engine/tools/KotoNetTest -- rehearse game/nettest/m7.knette
 A rehearsal is synthetic: it writes the logs a passing (or deliberately broken) run would write, so the format, the
 judge and the report are tested before M6 exists. Its report says so at the top. `nettest faults` lists the faults.
 
+## Decided
+
+- **Where the server runs (Shombith, Dec 13):** on a free cloud server when there is one; otherwise on a player's
+  own PC. The proposal: Oracle Cloud's Always Free Ampere A1 (2 ARM cores, 12 GB, 10 TB of outbound data a month).
+  Google's free e2-micro allows only 1 GB of outbound data a month, which a 64-bot load test spends in minutes. An
+  Oracle A1 server needs a `linux-arm64` server build target, and Oracle may reclaim an Always Free server that sits
+  idle for a week. Fallback: the game installs with a server program (`Game.exe --server`, or a separate server exe)
+  that anyone can run on their own PC. The official M7 run still uses a Linux server, as criterion 1 asks.
+- **Several players on one PC (Shombith, Dec 13):** like Unity's Multiplayer Play Mode, the editor's play mode
+  starts a host plus N clients on one PC for everyday tests (`play.clients`, M6). Anyone with the game joins a
+  server by its address.
+
 ## Open questions
 
-- **Where the Linux server runs:** a Linux PC on the LAN, WSL2 on PC A, or a small cloud VM. A cloud VM makes every
-  player an internet player; WSL2 makes the server share PC A's CPU.
 - **Which PCs and networks:** the plan needs three client PCs, two of them reaching the server over the internet.
   Who plays on B and C?
 - **Five clients on PC A at 60 fps:** two editors and three Game.exe on one minimum-spec PC won't all hold 60 fps.
-  Either spread the bots to more PCs, run bots without rendering, or count criterion 5 for people's clients only.
-  The plan file holds the roster, so this is a data change.
+  Either spread the bots to more PCs, run bots without rendering and count criterion 5 for people's clients only
+  (Claude's recommendation), or drop criterion 5 for this run. The plan file holds the roster, so this is a data
+  change.
 - **"Corrected more than once a second":** the judge reads it as "no one-second window has more than one correction".
   A looser reading is "at most one per second on average".
 - **Minimum GPU:** criterion 5 needs it named (the spec suggests RTX 2060 or RX 6600 class).
