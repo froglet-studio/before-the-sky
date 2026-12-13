@@ -230,6 +230,32 @@
     geo.computeVertexNormals();
   }
 
+  // the arena's edge, drawn: a faint wall of force from the ground to the sky
+  function buildEdge() {
+    const N = RULES.arena.n;
+    const e = TO.LL.World.EDGE;
+    const L = N - 1 - 2 * e;
+    const mat = new THREE.MeshBasicMaterial({
+      color: "#bfe8ff",
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    for (const [x, z, ry] of [
+      [N / 2 - 0.5, e, 0],
+      [N / 2 - 0.5, N - 1 - e, 0],
+      [e, N / 2 - 0.5, Math.PI / 2],
+      [N - 1 - e, N / 2 - 0.5, Math.PI / 2],
+    ]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 120), mat);
+      m.position.set(x, 50, z);
+      m.rotation.y = ry;
+      scene.add(m);
+    }
+  }
+  buildEdge();
+
   function buildCraft() {
     const g0 = new THREE.Group();
     const body = new THREE.Mesh(
@@ -327,7 +353,7 @@
       else if (a === "hop") hop = true;
       else if (a === "heavier" || a === "lighter") {
         const c = W.craft;
-        c.p[0] = TO.clamp(c.p[0] + (a === "heavier" ? -16 : 16), 12, 116);
+        c.p[0] = TO.clamp(c.p[0] + (a === "heavier" ? -16 : 16), 8, 119);
         c.p[1] = W.land.ground(c.p[0], 99, c.p[2]) + 1.5;
         c.v = [0, 0, 0];
       } else TO.LL.World.cast(W, a);
@@ -373,6 +399,8 @@
     drawHud();
     renderer.render(scene, camera);
   }
+  // for the screenshot script and the console: the live world
+  g.LAB = { world: () => W, scene };
   start("strata");
   document.getElementById("loading").remove();
   requestAnimationFrame(frame);

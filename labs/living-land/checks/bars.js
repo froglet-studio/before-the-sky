@@ -341,6 +341,48 @@ for (const kind of KINDS)
       );
   }
 
+/* ── 5b. nothing leaves the arena: hops and ramps at 0.1 g clear any rim of earth, so the edge is a wall of force ── */
+{
+  const x = xAtG(0.1);
+  const W = World.make({
+    kind: "strata",
+    seed: 1,
+    foes: 24,
+    start: [x, 0, 64],
+    yaw: Math.PI / 2,
+  });
+  let out = 0;
+  let under = 0;
+  const lo = World.EDGE - 0.01;
+  const hi = W.land.n - 1 - World.EDGE + 0.01;
+  for (let s = 0; s < 120 * 40; s++) {
+    if (s % 600 === 300) World.cast(W, "ramp");
+    World.step(
+      W,
+      { throttle: 1, steer: Math.sin(s / 500) * 0.4, hop: s % 240 === 0 },
+      DT,
+    );
+    for (const p of [W.craft.p, ...W.foes.map((f) => f.p)])
+      if (p[0] < lo || p[0] > hi || p[2] < lo || p[2] > hi) out++;
+    const c = W.craft;
+    if (c.p[1] < W.land.ground(c.p[0], c.p[1] + 1, c.p[2]) - 1.5) under++;
+  }
+  bar(
+    "40 s of hops and ramps at 0.1 g: steps anything spent outside the arena",
+    out,
+    "",
+    "0",
+    (v) => v === 0,
+  );
+  bar(
+    "same: steps the craft spent deep inside the land",
+    under,
+    "",
+    "0",
+    (v) => v === 0,
+  );
+}
+
 /* ── 6. gravity: one field, read by the craft, the foes and the water ── */
 for (const gE of [10, 1, 0.1]) {
   const x = xAtG(gE);

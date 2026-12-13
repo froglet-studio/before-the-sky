@@ -182,11 +182,36 @@
     if (input.hop && c.air < 0.05) c.v[1] += W.rules.hop;
     TO.Craft.step(c, W.surf, input, dt);
     TO.G = G;
+    // the arena's edge: a wall of force, as high as the sky (strikingly aphysical: at 0.1 g a hop clears any
+    // rim of earth, so the edge cannot be earth). It stops what crosses it and gives back a little bounce.
+    keepIn(W, c.p, c.v, 0.3);
+    // never under the land: if the craft ends up deep inside solid ground, lift it out on top
+    const under = land.ground(c.p[0], c.p[1] + 1, c.p[2]);
+    if (c.p[1] < under - 1.5 || c.p[1] < -5) {
+      c.p[1] = land.ground(c.p[0], 999, c.p[2]) + 1.5;
+      c.v = [0, 0, 0];
+      c.w = [0, 0, 0];
+    }
     // the roof of a tunnel (the prototype's craft knows only floors)
     const roof = land.ceil(c.p[0], c.p[1], c.p[2]);
     if (c.p[1] + 0.85 > roof) {
       c.p[1] = roof - 0.85;
       if (c.v[1] > 0) c.v[1] = 0;
+    }
+  }
+
+  /** Hold a point inside the arena's wall of force (EDGE m in from the last column). */
+  const EDGE = 4;
+  function keepIn(W, p, v, bounce) {
+    const hi = W.land.n - 1 - EDGE;
+    for (const a of [0, 2]) {
+      if (p[a] < EDGE) {
+        p[a] = EDGE;
+        if (v[a] < 0) v[a] = -v[a] * bounce;
+      } else if (p[a] > hi) {
+        p[a] = hi;
+        if (v[a] > 0) v[a] = -v[a] * bounce;
+      }
     }
   }
 
@@ -238,6 +263,7 @@
         f.v[0] *= 1 - 2 * dt;
         f.v[2] *= 1 - 2 * dt;
       }
+      keepIn(W, f.p, f.v, 0.3);
       const roof = land.ceil(f.p[0], f.p[1], f.p[2]);
       if (f.p[1] + F.r > roof) {
         f.p[1] = roof - F.r;
@@ -320,6 +346,7 @@
   }
 
   TO.LL.World = {
+    EDGE,
     make,
     cast,
     castAt,
