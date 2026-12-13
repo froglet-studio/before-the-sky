@@ -65,6 +65,7 @@ public sealed unsafe partial class EditorUi
         [HistoryWindow] = true,
         [ClaudeWindow] = true,
         [PlayWindow] = true,
+        [NetWindow] = true,
     };
 
     /// <summary>Set when the person asks to quit (File, Exit).</summary>
@@ -114,6 +115,11 @@ public sealed unsafe partial class EditorUi
         if (Open[PlayWindow])
         {
             PlayPanel();
+        }
+
+        if (Open[NetWindow])
+        {
+            NetPanel();
         }
 
         if (Claude is not null && Open[ClaudeWindow])
@@ -371,6 +377,7 @@ public sealed unsafe partial class EditorUi
             ImGuiP.DockBuilderDockWindow(ConsoleWindow, bottom);
             ImGuiP.DockBuilderDockWindow(HistoryWindow, bottom);
             ImGuiP.DockBuilderDockWindow(PlayWindow, bottom);
+            ImGuiP.DockBuilderDockWindow(NetWindow, bottom);
             ImGuiP.DockBuilderDockWindow(InspectorWindow, rightTop);
             ImGuiP.DockBuilderDockWindow(ClaudeWindow, rightBottom);
             ImGuiP.DockBuilderFinish(id);
