@@ -173,7 +173,56 @@ def main():
                            f"At the slow point c = -1.5437 (|rho| = 1.68) seven turns are not deep enough; with {dp['turns']} turns the ratio "
                            f"climbs {dp['ratios'][-1]}, {dp['ratios'][len(dp['ratios']) // 2]}, {dp['ratios'][0]} toward "
                            f"{dp['predicted_ratio']:.2f}.") if dp else ""}
-    data = {"mandel": mandel, "fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
+    further = None
+    lw, bl, lc = load("mandel_law.json"), load("mandel_blind.json"), load("mandel_locate.json")
+    if lw and bl and lc:
+        import io as _io, base64 as _b64
+        from PIL import Image as _Im
+        def curves(key):
+            out = []
+            for o in lw:
+                f = o[key]
+                if f and f["n"] >= 5:
+                    a0 = f["a"][-1]
+                    out.append([[round(x, 3) for x in f["L"]], [round(y / a0, 4) for y in f["a"]]])
+            return out
+        def grow(key):
+            g = [o[key]["rel_change"] for o in lw if o[key]]
+            return len(g), sum(1 for x in g if x > 0.05), float(np.median(g))
+        nm_, gm_, mm_ = grow("mandel"); nj_, gj_, mj_ = grow("julia")
+        rl = [o["mandel"]["resid_lin"] for o in lw if o["mandel"]]; rc = [o["mandel"]["resid_const"] for o in lw if o["mandel"]]
+        ok = sum(r["mandel"]["ok"] for r in bl); k1 = sum(r["mandel"]["ok"] and r["mandel"]["k"] == 1 for r in bl)
+        errs = sorted(r["mandel"]["err"] for r in bl if r["mandel"]["ok"])
+        heat = []
+        for g in lc:
+            G = np.array(g["grid"]); t = np.clip(G / 0.4, 0, 1)
+            rgb = np.array([79, 193, 198]) * (1 - t[..., None]) + np.array([10, 12, 14]) * t[..., None]
+            im = _Im.fromarray(rgb[::-1].astype(np.uint8)).resize((220, 220), _Im.NEAREST)
+            b = _io.BytesIO(); im.save(b, "PNG")
+            heat.append(["data:image/png;base64," + _b64.b64encode(b.getvalue()).decode(),
+                         f"centres within 0.001 of {g['c0'][0]:.4f} + {g['c0'][1]:.4f}i: best {100 * g['best']:.1f}% at the true point, next {100 * g['next_best']:.0f}%"])
+        further = {"curves_m": curves("mandel"), "curves_j": curves("julia"),
+                   "law": (f"Across all {len(lw)} Misiurewicz points with preperiod plus period up to 7, the deviation behaves two different ways. "
+                           f"On the Julia sets (the calibration, where Koenigs' theorem says the error is O(r)) the deviation divided by r "
+                           f"stays flat: it changes by a median {100 * mj_:.0f}% from the outer turns to the inner ones. On the Mandelbrot set "
+                           f"it grows inward at {gm_} of {nm_} points, by a median {100 * mm_:.0f}%. A straight line in ln(1/r) fits that "
+                           f"growth to {100 * float(np.median(rl)):.0f}% (a constant leaves {100 * float(np.median(rc)):.0f}%). So the "
+                           "Mandelbrot set converges to its Julia shape like r·ln(1/r), slower than its Julia set does. "
+                           "It holds at three line thicknesses (0.005, 0.02, 0.08)."),
+                   "why": ("A likely cause: the cycle's multiplier depends on c. Each zoom by rho compounds a small error in it, and "
+                           "there are ln(1/r)/ln|rho| zooms between the outer turns and the depth r, which gives the extra ln(1/r). "
+                           "The growth rate correlates with the predicted strength |rho'(c0)|/(|rho| ln|rho|), Spearman 0.54. "
+                           "That supports the explanation but does not prove it. It is a conjecture with numbers behind it, not a theorem."),
+                   "blind": (f"The map can also be recovered blind. Given only the picture about a point, the split's self-dissimilar energy "
+                             f"for every zoom-and-twist is one FFT per zoom. The best shift is rho or a power of it at {ok} of {len(bl)} "
+                             f"points (rho itself at {k1}), with a median error of {errs[len(errs) // 2]:.4f} in log terms. The four misses "
+                             "have |rho| near 1, or lie on the real line, where the picture is almost a line."),
+                   "heat": heat,
+                   "locate": ("The point can be found blind too. Scored by the best self-match of the picture centred there, a grid "
+                              "of 121 centres finds both test points exactly, at 0.9% against 32% for the next best centre. "
+                              "The sharpness is set by the window's inner radius: one millionth off the point the score is "
+                              "already 4%, and 0.00003 off it is 35%.")}
+    data = {"further": further, "mandel": mandel, "fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
             "inverse": {"rows": inv_rows, "lede": inv_lede}, "dial": dial, "dialNote": dial_note, "verdict": verdict}
     html = open("page.html").read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
     open("index.html", "w").write(html)

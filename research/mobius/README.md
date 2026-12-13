@@ -177,6 +177,31 @@ Deep in, the dissimilar energy falls by abs(rho)^2 a turn, as a first-order (O(r
 three fast points. At -1.5437 seven turns are not deep enough: with 16 turns the ratio climbs 1.35, 2.11, 2.51 toward
 2.82. Both controls stay at 35 to 50%, so the fall is the set's, not the band's.
 
+### Further: the rate law across 106 points, and finding the map blind
+
+`mis_enum.py` finds every Misiurewicz point with preperiod m >= 2 and m + p <= 7 in the upper half plane (106,
+Newton from a grid, each checked for exact preperiod and period). `mandel_rate.py` measures neighbouring-turn
+dissimilarity for each, from radius 0.01 to 1e-8 (deeper, double precision in c - c0 sets a noise floor), on the
+Mandelbrot set and, as the calibration, on its Julia set about the cycle point (Koenigs: error O(r), a theorem).
+`mandel_law.py` divides the amplitude sqrt(share) by r:
+
+| | points | amplitude/r grows inward (> 5%) | median growth, outer to inner | fit: line in ln(1/r) | fit: constant |
+|---|---|---|---|---|---|
+| Julia (calibration) | 84 | 40% | 3% | 0.8% | 2% |
+| Mandelbrot | 86 | 85 of 86 | 71% | 4.8% | 27% |
+
+So the Julia sets converge like r, as they must, and the Mandelbrot set like r·ln(1/r). The growth holds at line
+thicknesses 0.005, 0.02 and 0.08 (17 of 18 points each). Proposed cause, not proved: the cycle multiplier rho(c)
+drifts with c, and the drift compounds over ln(1/r)/ln|rho| zooms. The growth correlates with
+|rho'(c0)|/(|rho| ln|rho|) at Spearman 0.54. No published rate was found: Tan Lei (1990), Kawahira (arXiv
+1907.13488) and arXiv 2509.07266 state the similarity as a limit only.
+
+`mandel_blind.py recover`: from the picture alone (log-polar, radius 1e-7 to 1e-2), the zoom-and-twist with the least
+self-dissimilar energy (one FFT per zoom) is rho or a power of it at 75 of 79 points (rho itself at 42); the misses
+have |rho| near 1 or lie on the real line. `mandel_blind.py locate`: a grid of 121 centres within 0.001 of c = i and
+of -0.2282 + 1.1151i scores the best self-match at the true point both times, 0.9% against 32% for the next centre.
+The score is 4% at 1e-6 off the point and 35% at 3e-5 off, so precision is set by how deep the window looks.
+
 ## Is it new? What we can claim
 
 A literature pass found every ingredient in print: the Reynolds operator (averaging over a group), Zabrodsky's
@@ -190,7 +215,9 @@ What we did not find, and claim with care:
 - One exact orthogonal split for any loxodromic map (any two fixed points, any complex multiplier), reducing to
   even/odd and cosine/sine; Fourier–Mellin is the case p = infinity, q = 0.
 - Locating an edit inside a self-similar fractal from its one map: the fern's leaf, 14 of 14.
-- A measured convergence rate for Tan Lei's similarity: abs(rho)^2 a turn in energy at four points.
+- A measured convergence rate for Tan Lei's similarity: r·ln(1/r) on the Mandelbrot set against r on its Julia
+  sets, across 106 points (abs(rho)^2 a turn at the first four is the same law from close up).
+- Recovering the map (75 of 79) and the point (2 of 2, exact on a 121-centre grid) from the picture alone.
 - Speed: with the map known the split is one FFT, O(N log N), against O(N^2) or worse for fractal-coding searches.
   Finding the map is still a search, and fitting maps to a fractal failed here (0 of 7).
 
@@ -219,6 +246,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
+| `mis_enum.py`, `mandel_rate.py`, `mandel_law.py`, `mandel_blind.py` | the 106 points, the rate law, the blind map and point finding |
 | `mandel.py` | Misiurewicz points and the Mandelbrot split (the 16-turn run was by hand, `turns = 16` for c = -1.5437) |
 | `decompose.py`, `decompose_figs.py` | the self-similar / self-dissimilar split, its checks, the scan, the page's pictures |
 | `targets.py` | Landfall's terrain targets, copied unchanged from TumultTTG PR 204 (`prototypes/landfall/research/basis-evo`) |
@@ -229,4 +257,5 @@ invariant measure (Patterson–Sullivan) and is not built.
 Run: `pip install numpy`, then `node make_creatures.js`, `python3 calibrate.py`, `python3 terrain.py calib`,
 `python3 terrain.py controls`, `python3 terrain.py search 1 30` (about 40 min on 4 cores), `python3 curves.py --limit`
 (about 15 min), `python3 dial.py dial`, `python3 dial.py inverse 4 fractal 7 _fractal`, `python3 decompose.py check`,
-`python3 decompose.py scan` (about 10 min), `python3 decompose_figs.py`, `python3 fern.py`, `python3 mandel.py` (about 5 min), `python3 build.py`.
+`python3 decompose.py scan` (about 10 min), `python3 decompose_figs.py`, `python3 fern.py`, `python3 mandel.py` (about 5 min), `python3 mis_enum.py 7`, `python3 mandel_rate.py` (1 min), `python3 mandel_law.py`,
+`python3 mandel_blind.py recover` (5 min), `python3 mandel_blind.py locate` (5 min), `python3 build.py`.

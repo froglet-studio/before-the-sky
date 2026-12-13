@@ -166,13 +166,25 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div></section>
 
 <section class="band"><div class="wrap">
+<h2>Further: a rate law across 106 points, and finding the map blind</h2>
+<p id="furLaw"></p>
+<svg id="furChart" width="100%" height="300" role="img" aria-label="deviation over r against depth"></svg>
+<p class="note">Each line is one point: the deviation divided by r, relative to its outermost value, against depth ln(1/r). Amber is the Mandelbrot set, teal its Julia set.</p>
+<p id="furWhy"></p>
+<p id="furBlind"></p>
+<div class="mand" id="furHeat"></div>
+<p id="furLocate"></p>
+</div></section>
+
+<section class="band"><div class="wrap">
 <h2>Is it new? What we can claim</h2>
 <p>A literature pass (about 40 sources) found every ingredient in print. Averaging over a symmetry group to get the invariant part is the Reynolds operator; measuring how far a shape is from a symmetry is Zabrodsky's continuous symmetry measure; straightening a symmetry into a translation is Segman and Zeevi's canonical coordinates, and for scaling it is Fourier–Mellin and Sornette's discrete scale invariance; Ammari, Chow and Han (2026) split signals by dilation alone, Floquet style. Removing a periodic texture to leave the defect is an old inspection method, and fractal coding has been used to find defects (an ORNL patent).</p>
 <p>What we did not find anywhere, and so claim carefully:</p>
 <ul>
 <li><b>One projection for any loxodromic map.</b> Rotation, scaling and spiral self-similarity about any two points, with an exact orthogonal complement, checked to 1e-16 and reducing to even/odd and cosine/sine. Fourier–Mellin is the case p = infinity, q = 0.</li>
 <li><b>Locating an edit inside a self-similar fractal.</b> The fern's enlarged leaf, 14 of 14, with no learning and no model of the fern beyond its one map.</li>
-<li><b>A measured rate for Tan Lei's similarity.</b> The theorem says the Mandelbrot set converges to its Julia set's shape at a Misiurewicz point; we found no published rate. Here the dissimilar energy falls by |rho|^2 per turn at four points (within 13% at the three fast ones).</li>
+<li><b>A measured rate for Tan Lei's similarity, and it is not the Julia rate.</b> The theorem says the Mandelbrot set converges to its Julia set's shape at a Misiurewicz point; we found no published rate (Tan Lei 1990, Kawahira 2019 and a 2025 paper on correspondences all state it as a limit only). Across 106 points the Julia sets converge like r, and the Mandelbrot set like r·ln(1/r), at 85 of 86 measurable points. The first four points' |rho|^2 per turn is the same law seen from close up.</li>
+<li><b>Finding the map and the point blind.</b> rho (or a power) from the picture alone at 75 of 79 points; the point itself from a grid of centres, exact, at 0.9% against 32%.</li>
 <li><b>Speed.</b> Once the map is known the split is one FFT, O(N log N), against O(N^2) or worse for fractal-coding searches. Finding the map is still a search, and the inverse problem (fit maps to a fractal) failed here, 0 of 7.</li>
 </ul>
 <p>What we do not claim: terrain against its surrogates is a sanity check, not a result, since fractal noise is Gaussian and its surrogates are the same thing. The split is exact on the band's grid; resampling a picture into the band is approximate. A split for a whole group (many maps at once) would need its invariant measure (Patterson–Sullivan) and is not built.</p>
@@ -495,6 +507,12 @@ function render() {
     $("fernPics").innerHTML = Fn.pics.map(([src, cap]) => `<figure><img alt="${esc(cap)}" src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
     $("fernBars").innerHTML = Fn.rows.map((r) => `<div class="bar ${r.cls || ""}"><span>${esc(r.name)}</span><i style="width:${(100 * r.v).toFixed(1)}%"></i><span>${pct(r.v)}</span></div>`).join("");
   }
+  const Fu = D.further;
+  if (Fu) {
+    $("furLaw").textContent = Fu.law; $("furWhy").textContent = Fu.why; $("furBlind").textContent = Fu.blind; $("furLocate").textContent = Fu.locate;
+    $("furHeat").innerHTML = Fu.heat.map(([src, cap]) => `<figure><img alt="${esc(cap)}" src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
+    drawFur();
+  }
   const Mb = D.mandel;
   if (Mb) {
     $("mandelLede").textContent = Mb.lede;
@@ -505,6 +523,22 @@ function render() {
       Mb.rows.map((r) => `<tr>${r.map((c, i) => `<td data-h="${esc(H[i])}">${esc(c)}</td>`).join("")}</tr>`).join("");
   }
   $("dialNote").textContent = D.dialNote;
+}
+function drawFur() {
+  const svg = $("furChart"); if (!D || !D.further) return;
+  const W = svg.clientWidth || 900, H = 300, L = 48, R = 16, T = 12, B = 40;
+  const all = D.further.curves_m.concat(D.further.curves_j);
+  const xs = all.flatMap((c) => c[0]), ys = all.flatMap((c) => c[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.min(4, Math.max(...ys));
+  const X = (x) => L + (W - L - R) * (x - x0) / (x1 - x0), Y = (y) => T + (H - T - B) * (1 - Math.min(y, y1) / y1);
+  const path = (c) => c[0].map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)},${Y(c[1][i]).toFixed(1)}`).join("");
+  let g = "";
+  for (let y = 0; y <= y1; y += 1) g += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="#2a2e33"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end" fill="#8b9096" font-size="12">${y}</text>`;
+  for (let x = Math.ceil(x0); x <= x1; x += 2) g += `<text x="${X(x)}" y="${H - 18}" text-anchor="middle" fill="#8b9096" font-size="12">${x}</text>`;
+  g += `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle" fill="#8b9096" font-size="12">depth ln(1/r)</text>`;
+  g += D.further.curves_j.map((c) => `<path d="${path(c)}" fill="none" stroke="#4fc1c6" stroke-opacity="0.55" stroke-width="1.2"/>`).join("");
+  g += D.further.curves_m.map((c) => `<path d="${path(c)}" fill="none" stroke="#e0a43a" stroke-opacity="0.55" stroke-width="1.2"/>`).join("");
+  svg.innerHTML = g;
 }
 function drawDial() {
   const svg = $("dial"); if (!D) return;
