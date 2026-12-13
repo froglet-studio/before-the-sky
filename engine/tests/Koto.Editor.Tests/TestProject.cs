@@ -13,9 +13,12 @@ public sealed class TestProject : IDisposable
         Dir = Path.Combine(Path.GetTempPath(), "koto-editor-" + Guid.NewGuid().ToString("N")[..10]);
         string scenes = Path.Combine(Dir, "test-scenes");
         Directory.CreateDirectory(scenes);
-        foreach (string f in Directory.GetFiles(Path.Combine(Root, "game", "test-scenes")))
+        string source = Path.Combine(Root, "game", "test-scenes");
+        foreach (string f in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
         {
-            File.Copy(f, Path.Combine(scenes, Path.GetFileName(f)));
+            string to = Path.Combine(scenes, Path.GetRelativePath(source, f));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(f, to);
         }
 
         File.WriteAllText(Path.Combine(Dir, "Test.kotoproj"), """

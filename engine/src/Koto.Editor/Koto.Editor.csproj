@@ -21,6 +21,7 @@
     <ProjectReference Include="..\Koto.Core\Koto.Core.csproj" />
     <ProjectReference Include="..\Koto.Gpu\Koto.Gpu.csproj" />
     <ProjectReference Include="..\Koto.Runtime\Koto.Runtime.csproj" />
+    <ProjectReference Include="..\Koto.Render\Koto.Render.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Koto.Editor.Tests" />

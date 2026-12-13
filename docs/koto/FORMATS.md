@@ -42,6 +42,25 @@ path, value), `removedEntities` and `addedEntities`. Changing the prefab changes
 Test files: `game/test-scenes/` has a nested prefab (`crate-stack.kprefab`), a variant (`crate-heavy.kprefab`) and a
 scene that uses both with overrides, a removal and an addition (`stacks.kscene`).
 
+## What the renderer reads (M3)
+
+Four components, on any entity; fields left out take the defaults shown.
+
+| Component | Fields |
+|---|---|
+| `MeshRenderer` | `mesh`: `"koto:cube"`, `"koto:plane"`, `"koto:sphere"`, or an asset reference to a `.gltf`/`.glb`; `material` (one `.kmat` reference) or `materials` (one per submesh); without either, the glTF's own materials; `castShadows` (true) |
+| `Light` | `type`: `point`, `spot` or `directional`; `color` ([1, 1, 1], linear); `intensity` (1); `range` (10 m, the light is zero beyond); `innerAngle`, `outerAngle` (20°, 30°, spots). It shines down the entity's -Z. A directional light replaces the environment's sun |
+| `Camera` | `fov` (60°, vertical), `near` (0.1), `far` (500). Looks down the entity's -Z. The first one is the scene's camera |
+| `Environment` | `preset`: `noon`, `dusk`, `storm` or `night`, then any of `sunDirection`, `sunColor`, `zenith`, `horizon`, `ground`, `sunGlow`, `fogColor`, `fogDensity`, `fogHeightFalloff`, `ambient`, `exposure`, `bloom` |
+
+A `.kmat` drawn by the built-in lit model names `"shader": "shaders/lit.wgsl"` (or `koto:lit`) and sets `baseColor`
+(linear RGBA), `roughness`, `metallic`, `emissive` and `emissiveStrength`. Textures and custom shaders come later.
+
+glTF 2.0 meshes (`.gltf` with base64 or side-file buffers, or `.glb`) carry a `.meta` sidecar with their GUID. The
+importer bakes every node of the default scene into one mesh with its transforms, one submesh per triangle primitive,
+reads the metallic-roughness factors and `KHR_materials_emissive_strength`, and rebuilds flat normals when a
+primitive has none. Test assets: `game/test-scenes/meshes/beacon.gltf`, `materials/*.kmat`, `lit-yard.kscene`.
+
 ## Later formats
 
 `.kgraph` (operator graphs), `.gfield` (gravity and wind field), `.kland` (land chunks), `.meta` (import sidecar),

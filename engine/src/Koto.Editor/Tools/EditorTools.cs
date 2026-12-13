@@ -22,6 +22,7 @@ public static partial class EditorTools
         ViewTools(ed);
         PlayTools(ed);
         BuildTools(ed);
+        RenderTools(ed);
     }
 
     /// <summary>A GUID as text.</summary>

@@ -1,6 +1,7 @@
 using System.Numerics;
 using Koto.Editor.Model;
 using Koto.Gpu;
+using Koto.Render;
 
 namespace Koto.Editor.Ui;
 
@@ -12,6 +13,7 @@ namespace Koto.Editor.Ui;
 public sealed class EditorApp : IDisposable
 {
     private readonly EditorSession ed;
+    private SceneRenderer? scene;
 
     /// <summary>Put the editor's UI together.</summary>
     /// <param name="editor">The editor.</param>
@@ -25,6 +27,13 @@ public sealed class EditorApp : IDisposable
         if (renderer is not null)
         {
             ed.Screenshot = Screenshot;
+            ed.RenderFrame = (s, options, w, h) =>
+            {
+                scene ??= new SceneRenderer(renderer.Gpu);
+                scene.Options = options;
+                byte[] px = scene.RenderToPixels(s, w, h, out FrameStats stats);
+                return (px, stats);
+            };
         }
     }
 
@@ -61,5 +70,9 @@ public sealed class EditorApp : IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose() => Host.Dispose();
+    public void Dispose()
+    {
+        scene?.Dispose();
+        Host.Dispose();
+    }
 }

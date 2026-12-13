@@ -29,6 +29,7 @@ public class CommandBars
         Assert.Null(ed.Scene.LoadError);
         Assert.Equal(3, ed.Assets.All.Count(a => a.Kind == AssetKind.Prefab));
         Assert.Equal(Directory.GetFiles(Path.Combine(p.Dir, "test-scenes"), "*.kscene").Length, ed.Assets.All.Count(a => a.Kind == AssetKind.Scene));
+        Assert.Contains(ed.Assets.All, a => a.Kind == AssetKind.Imported && a.Path.EndsWith("beacon.gltf", StringComparison.Ordinal));
         Assert.Contains(ed.Assets.All, a => a.Kind == AssetKind.Material);
         Assert.False(ed.Scene.Dirty);
         JsonObject info = Json(ed.Run("project.info"));

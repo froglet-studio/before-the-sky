@@ -138,6 +138,10 @@ public sealed class EditorSession : IDisposable
     /// <summary>Draws the editor into pixels (set by the UI host when a GPU is open): width, height to PNG bytes.</summary>
     public Func<int, int, byte[]>? Screenshot { get; set; }
 
+    /// <summary>Draws a scene with the M3 renderer (set by the UI host when a GPU is open): RGBA pixels and the
+    /// frame's stats.</summary>
+    public Func<Koto.Render.Frame.RenderScene, Koto.Render.RenderOptions, int, int, (byte[] Rgba, Koto.Render.FrameStats Stats)>? RenderFrame { get; set; }
+
     /// <summary>Raised after another scene is opened or made.</summary>
     public event Action? SceneOpened;
 
