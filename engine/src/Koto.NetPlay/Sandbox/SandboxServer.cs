@@ -5,7 +5,7 @@ using Koto.Net.Replication;
 using Koto.Net.Session;
 using Koto.Sim;
 
-namespace Koto.Samples.NetSandbox;
+namespace Koto.NetPlay.Sandbox;
 
 /// <summary>
 /// The sandbox on the server: one vessel per client, optional gusts (pushes only the server knows about, so
@@ -35,6 +35,9 @@ public sealed class SandboxServer(SandboxLand land, uint seed = 11) : IServerGam
 
     /// <summary>The same shots judged with no rewind: how many would have hit.</summary>
     public int HitsUncompensated { get; private set; }
+
+    /// <summary>Called for each shot with the shooter and what it hit after rewinding (null: a miss).</summary>
+    public Action<int, uint?>? ShotJudged { get; set; }
 
     /// <summary>Gusts applied.</summary>
     public int Gusts { get; private set; }
@@ -111,6 +114,7 @@ public sealed class SandboxServer(SandboxLand land, uint seed = 11) : IServerGam
                 HitsUncompensated++;
             }
 
+            ShotJudged?.Invoke(client, hit);
             if (hit is uint target && _vessels.TryGetValue(target, out var ts))
             {
                 HitsCompensated++;

@@ -1,6 +1,7 @@
 using Koto.Net.Land;
 using Koto.Net.Session;
 using Koto.Net.Transport;
+using Koto.NetPlay.Sandbox;
 using Koto.Samples.NetSandbox;
 
 namespace Koto.Net.Tests;

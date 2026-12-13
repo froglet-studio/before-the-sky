@@ -1,5 +1,6 @@
 using Koto.Math;
 using Koto.Net.Interest;
+using Koto.NetPlay.Sandbox;
 using Koto.Samples.NetSandbox;
 using Koto.Sim;
 

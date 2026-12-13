@@ -2,6 +2,7 @@ using Koto.Net.Land;
 using Koto.Net.Session;
 using Koto.Net.Transport;
 using Koto.Net.Wire;
+using Koto.NetPlay.Sandbox;
 using Koto.Samples.NetSandbox;
 using Koto.Sim;
 

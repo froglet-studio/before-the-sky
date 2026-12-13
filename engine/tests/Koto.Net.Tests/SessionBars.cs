@@ -1,6 +1,7 @@
 using Koto.Math;
 using Koto.Net.LagComp;
 using Koto.Net.Transport;
+using Koto.NetPlay.Sandbox;
 using Koto.Samples.NetSandbox;
 
 namespace Koto.Net.Tests;

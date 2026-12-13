@@ -3,7 +3,7 @@ using Koto.Net.Prediction;
 using Koto.Net.Replication;
 using Koto.Net.Wire;
 
-namespace Koto.Samples.NetSandbox;
+namespace Koto.NetPlay.Sandbox;
 
 /// <summary>
 /// A hover vessel: steer turns it, throttle pulls its velocity toward a top speed along its heading. Integer state

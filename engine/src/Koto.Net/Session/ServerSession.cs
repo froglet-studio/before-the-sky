@@ -288,6 +288,22 @@ public sealed class ServerSession : IDisposable
         return _hitboxes.Raycast(at, origin, dir, maxDistance, r.Entity);
     }
 
+    /// <summary>A land edit an AI player (or the host's own code) asks for, checked by the game like a client's.</summary>
+    /// <param name="playerId">Who asks.</param>
+    /// <param name="edit">The edit.</param>
+    /// <returns>True if the game allowed it and it was applied.</returns>
+    public bool RequestEdit(int playerId, in EditCommand edit)
+    {
+        if (_game.Land is null || !_game.AllowEdit(playerId, edit))
+        {
+            Stats.EditsRefused++;
+            return false;
+        }
+
+        ApplyEdit(edit);
+        return true;
+    }
+
     internal void ApplyEdit(in EditCommand edit)
     {
         if (_game.Land is not { } land)

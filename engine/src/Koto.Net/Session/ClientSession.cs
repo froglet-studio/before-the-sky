@@ -136,6 +136,9 @@ public sealed class ClientSession : IDisposable
     /// <summary>Round trip to the server, seconds.</summary>
     public double RoundTrip => _conn.RoundTrip;
 
+    /// <summary>Data packets sent, and how many of them the server has acknowledged (their ratio is the loss).</summary>
+    public (long Sent, long Acked) Packets => (_conn.PacketsSent, _conn.PacketsAcked);
+
     /// <summary>The client's own tick (ahead of the server's).</summary>
     public uint Tick => _tick;
 
@@ -182,7 +185,7 @@ public sealed class ClientSession : IDisposable
                     _w.U64(PlayerKey);
                 }
 
-                _transport.Send(_server, _w.Span);
+                SendRaw();
             }
 
             return;
@@ -243,7 +246,7 @@ public sealed class ClientSession : IDisposable
         ServerSession.Header(_w, PacketType.Data);
         _w.U32(_salt);
         _conn.WritePacket(_w, _payload.Span, now, NetLayer.MaxDatagram - 64 - _payload.Length);
-        _transport.Send(_server, _w.Span);
+        SendRaw();
     }
 
     /// <summary>Say goodbye to the server.</summary>
@@ -254,10 +257,16 @@ public sealed class ClientSession : IDisposable
             _w.Clear();
             ServerSession.Header(_w, PacketType.Disconnect);
             _w.U32(_salt);
-            _transport.Send(_server, _w.Span);
+            SendRaw();
         }
 
         Phase = ClientPhase.Disconnected;
+    }
+
+    private void SendRaw()
+    {
+        Stats.BytesSent += _w.Length;
+        _transport.Send(_server, _w.Span);
     }
 
     private void StepOnce()
@@ -275,6 +284,8 @@ public sealed class ClientSession : IDisposable
             {
                 continue;
             }
+
+            Stats.BytesReceived += data.Length;
 
             try
             {

@@ -8,6 +8,7 @@
     <Project Path="engine/src/Koto.Math/Koto.Math.csproj" />
     <Project Path="engine/src/Koto.Net/Koto.Net.csproj" />
     <Project Path="engine/src/Koto.NetTest/Koto.NetTest.csproj" />
+    <Project Path="engine/src/Koto.NetPlay/Koto.NetPlay.csproj" />
     <Project Path="engine/src/Koto.Physics/Koto.Physics.csproj" />
     <Project Path="engine/src/Koto.Platform/Koto.Platform.csproj" />
     <Project Path="engine/src/Koto.Player/Koto.Player.csproj" />

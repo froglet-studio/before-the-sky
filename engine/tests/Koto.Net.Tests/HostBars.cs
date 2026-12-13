@@ -2,6 +2,7 @@ using Koto.Math;
 using Koto.Net.Relay;
 using Koto.Net.Session;
 using Koto.Net.Transport;
+using Koto.NetPlay.Sandbox;
 using Koto.Samples.NetSandbox;
 
 namespace Koto.Net.Tests;

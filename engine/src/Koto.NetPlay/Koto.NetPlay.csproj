@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Playing together (M6 for M7): the host page (each seat a person, an AI or open), AI players and test bots that play
+    .kbot scripts, the M7 net test logs, local play with up to three extra copies and focus-based frame pacing, and the
+    sandbox game the editor and the load test both run. Above Koto.Net and Koto.NetTest; no window, GPU or editor.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.NetPlay</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Net\Koto.Net.csproj" />
+    <ProjectReference Include="..\Koto.NetTest\Koto.NetTest.csproj" />
+  </ItemGroup>
+</Project>

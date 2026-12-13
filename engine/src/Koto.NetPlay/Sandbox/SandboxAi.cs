@@ -3,7 +3,7 @@ using Koto.Net.Prediction;
 using Koto.Net.Session;
 using Koto.Sim;
 
-namespace Koto.Samples.NetSandbox;
+namespace Koto.NetPlay.Sandbox;
 
 /// <summary>
 /// An AI player the host owns: drives to random waypoints and shoots the nearest vessel in range. It runs on the
