@@ -18,7 +18,8 @@
   const E = (g.ETHERION = g.ETHERION || {});
   E.elements = ["M", "C", "S", "T"];
   E.names = { M: "Mass", C: "Charge", S: "Space", T: "Time", O: "Omni" };
-  E.colors = { M: "#f2b13c", C: "#4fb6ff", S: "#b07cff", T: "#4fe3a0", O: "#ffffff" };
+  // the prototype's HUD colours (src/ui/style.css), which players already know
+  E.colors = { M: "#e0533d", C: "#f2c14e", S: "#5ec8d8", T: "#b07cf0", O: "#ffffff" };
   // what each element is (the four plain meanings, already the game's stats)
   E.meaning = {
     M: "how much substance: weight and inertia",
