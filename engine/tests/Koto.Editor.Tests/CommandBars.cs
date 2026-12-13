@@ -20,6 +20,8 @@ public class CommandBars
 
     private static Guid Id(ToolOutput o, string key = "id") => Guid.Parse((string)o.Json![key]!);
 
+    private static int Files(TestProject p, string pattern) => Directory.GetFiles(p.Dir, pattern, SearchOption.AllDirectories).Length;
+
     [Fact]
     public void TheProjectOpensWithItsAssetsAndStartupScene()
     {
@@ -27,8 +29,8 @@ public class CommandBars
         using EditorSession ed = p.Open();
         Assert.Equal("test-scenes/crates.kscene", ed.Scene.Path);
         Assert.Null(ed.Scene.LoadError);
-        Assert.Equal(3, ed.Assets.All.Count(a => a.Kind == AssetKind.Prefab));
-        Assert.Equal(4, ed.Assets.All.Count(a => a.Kind == AssetKind.Scene));
+        Assert.Equal(Files(p, "*.kprefab"), ed.Assets.All.Count(a => a.Kind == AssetKind.Prefab));
+        Assert.Equal(Files(p, "*.kscene"), ed.Assets.All.Count(a => a.Kind == AssetKind.Scene));
         Assert.Contains(ed.Assets.All, a => a.Kind == AssetKind.Imported && a.Path.EndsWith("beacon.gltf", StringComparison.Ordinal));
         Assert.Contains(ed.Assets.All, a => a.Kind == AssetKind.Material);
         Assert.False(ed.Scene.Dirty);

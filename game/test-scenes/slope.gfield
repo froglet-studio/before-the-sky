@@ -1,0 +1,7 @@
+{
+  "$schema": "../../engine/schemas/gfield.schema.json",
+  "format": "koto.gfield/0",
+  "id": "e1150d57-c70c-4562-bb1c-d72a6d65173c",
+  "kind": "latitude",
+  "latitude": { "poleZ": -500, "rimZ": 500, "poleG": 98.1, "rimG": 0.981, "poleWind": 2, "rimWind": 30 }
+}

@@ -6,6 +6,7 @@
     <Project Path="engine/src/Koto.Editor/Koto.Editor.csproj" />
     <Project Path="engine/src/Koto.Gpu/Koto.Gpu.csproj" />
     <Project Path="engine/src/Koto.Math/Koto.Math.csproj" />
+    <Project Path="engine/src/Koto.Physics/Koto.Physics.csproj" />
     <Project Path="engine/src/Koto.Platform/Koto.Platform.csproj" />
     <Project Path="engine/src/Koto.Render/Koto.Render.csproj" />
     <Project Path="engine/src/Koto.Sim/Koto.Sim.csproj" />
@@ -23,6 +24,7 @@
     <Project Path="engine/tests/Koto.Editor.Tests/Koto.Editor.Tests.csproj" />
     <Project Path="engine/tests/Koto.Gpu.Tests/Koto.Gpu.Tests.csproj" />
     <Project Path="engine/tests/Koto.Formats.Tests/Koto.Formats.Tests.csproj" />
+    <Project Path="engine/tests/Koto.Physics.Tests/Koto.Physics.Tests.csproj" />
     <Project Path="engine/tests/Koto.Render.Tests/Koto.Render.Tests.csproj" />
     <Project Path="engine/tests/Koto.Sim.Tests/Koto.Sim.Tests.csproj" />
     <Project Path="engine/tests/Koto.Ultra.Tests/Koto.Ultra.Tests.csproj" />
