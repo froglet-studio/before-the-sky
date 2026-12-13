@@ -16,7 +16,7 @@ and a number in the plan file, so a threshold changes in the plan, not in code.
 | 2 | Each player drives or walks, digs and raises; liquid fills the trench; a three-joint contraption breaks under load; a 0.4x body runs beside normal ones | Every player logged `dig`, `raise` and `drive` or `walk`; the server logged `trench_filled`, `contraption_broke` with 3 joints, and a `clock_probe` whose distance ratio is 0.4 within 2% | `act` |
 | 3 | Two clients at 120 ms round trip and 2% loss; their shots at moving targets land when they looked like hits | Two clients had those conditions injected and measured them (median RTT, mean loss); each fired at least 20 shots that looked like hits; the server counted at least 95% of them | `hello.conditions`, `net`, `shot` (client), `hit` (server) |
 | 4 | 30 minutes with no desync: every chunk hash matches on all eight; no client corrected more than once a second | Main session at least 30 min; every client hash equals the server's for the same tick and chunk; no client goes over 60 s without a hash (time away excused); no second with more than one correction | `hash`, `net.corrections` |
-| 5 | 60 fps at 1080p on the minimum GPU for every client | Each client's merged frame-time histogram has p95 at most 16.7 ms, at 1920x1080, on a GPU flagged minimum spec | `frames`, `hello` |
+| 5 | 60 fps at 1080p on the minimum GPU for every client | Each person's client (bots, as background copies, are not counted): its merged frame-time histogram has p95 at most 16.7 ms, at 1920x1080, on a GPU flagged minimum spec | `frames`, `hello` |
 | 6 | The server restarts mid-session and the world comes back with every edit; a dropped client rejoins within 10 s | World hash at `restart down` equals `restart up`; every player back within 10 s of `up`; at least one deliberate drop, back within 10 s | `restart`, `drop`, `join` |
 | 7 | The same server then holds 64 bot clients within the bandwidth budget | 64 bots joined in the load phase, 64 connected at once, for 5 min; the busiest bot averages at most 256 kbit/s down and no second goes over 512 | `phase load`, `join`, `net.downKbps` |
 | 8 | Claude started the session through MCP, collected every report and wrote the test report | The server says it was started by `mcp`; every planned player left a log; the report is the judge's output, which Claude runs | `hello.startedBy` |
@@ -25,19 +25,22 @@ A criterion is PASS, FAIL, or NO EVIDENCE (a step was skipped or not logged). On
 
 ## Who plays (the plan's roster)
 
+Each person plays one copy on their own PC: the editor in play mode or a Game.exe the editor built, which behave the
+same over the internet. Bots run as extra background copies on a PC (the editor's "play with N clients", see below).
+
 | Id | App | Player | PC | Link | Notes |
 |---|---|---|---|---|---|
 | p1 | KotoEditor | person | A | LAN | Shombith, in play mode |
-| p2 | KotoEditor | bot | A | LAN | editor play mode on autopilot (`m7-player.kbot`) |
-| p3 | Game.exe | person | A | LAN | |
-| p4 | Game.exe | person | B | internet | |
-| p5 | Game.exe | person | C | internet | 120 ms, 10 ms jitter, 2% loss injected |
-| p6 | Game.exe | bot | B | internet | 120 ms, 2% loss; the gunner bot (`m7-gunner.kbot`) |
-| p7, p8 | Game.exe | bot | A | LAN | `m7-player.kbot` |
-| server | Game.exe --server | | Linux box | | dedicated, headless |
+| p2 | KotoEditor | person | B | internet | a second person in the editor |
+| p3, p7, p8 | Game.exe | bot | A | LAN | background copies on A, `m7-player.kbot` |
+| p4 | Game.exe | person | C | internet | |
+| p5 | Game.exe | person | D | internet | 120 ms, 10 ms jitter, 2% loss injected |
+| p6 | Game.exe | bot | B | internet | background copy on B; 120 ms, 2% loss; the gunner bot (`m7-gunner.kbot`) |
+| server | Game.exe --server | | cloud or a PC | | dedicated, headless |
 
-Four people (p1, p3, p4, p5), four bots. Three client PCs, B and C over the internet. Bots exist so a run doesn't need
-eight people, and so criterion 3 always gets its 20 shots.
+Four people on four PCs, four bots. Three PCs reach the server over the internet. Bots exist so a run doesn't need
+eight people, and so criterion 3 always gets its 20 shots. No PC runs more than one editor and three copies
+(`maxEditorsPerMachine`, `maxClientsPerMachine`); criterion 5 counts only the copies people play (`peopleOnly`).
 
 ## The scene
 
@@ -52,8 +55,9 @@ as JSON until M4 and M6 type them; their fields are a first guess for those mile
 
 1. Build: `KotoEditor --build` for win-x64 (players) and linux-x64 (server). Copy Game.exe to PCs B and C.
 2. Start: Claude calls `net.session_start` with `game/nettest/m7.knettest` (criterion 8). The server writes
-   `phase main`; the editor starts p1 and p2 in play mode; bots p6 to p8 start from the plan.
-3. People join (p3 on A, p4 on B, p5 on C). Claude applies p5's and p6's conditions (`net.conditions`).
+   `phase main`; p1 starts play mode in the editor on A, which also starts bots p3, p7 and p8 as background copies.
+3. People join: p2 (editor on B, which also starts bot p6), p4 on C, p5 on D. Claude applies p5's and p6's
+   conditions (`net.conditions`).
 4. Minutes 0 to 10: everyone drives or walks, digs the trench and raises the ramp. When the trench is dug, the liquid
    source opens. Drop the weight on the contraption. The clock probes are pushed at the start.
 5. Minutes 10 to 20: p5 and p6 shoot at the targets (at least 20 hits each that look right on screen).
@@ -98,18 +102,17 @@ judge and the report are tested before M6 exists. Its report says so at the top.
   Oracle A1 server needs a `linux-arm64` server build target, and Oracle may reclaim an Always Free server that sits
   idle for a week. Fallback: the game installs with a server program (`Game.exe --server`, or a separate server exe)
   that anyone can run on their own PC. The official M7 run still uses a Linux server, as criterion 1 asks.
-- **Several players on one PC (Shombith, Dec 13):** like Unity's Multiplayer Play Mode, the editor's play mode
-  starts a host plus N clients on one PC for everyday tests (`play.clients`, M6). Anyone with the game joins a
-  server by its address.
+- **Playing with people vs testing on one PC (Shombith, Dec 13):** playing with others needs no extra copies: each
+  person runs one editor or one built Game.exe, and anyone with the game joins a server by its address. Testing a
+  multiplayer feature alone is different: like Unity's Multiplayer Play Mode, the editor starts you plus up to three
+  more copies on your PC (`play.clients`, M6; at most one editor and three copies), each optionally a bot account.
+  The copy you control gets the GPU at 60 fps; background copies drop to about 30 fps or stop drawing; switching
+  to a copy hands it the 60 fps and hands the one you left to its bot.
 
 ## Open questions
 
 - **Which PCs and networks:** the plan needs three client PCs, two of them reaching the server over the internet.
   Who plays on B and C?
-- **Five clients on PC A at 60 fps:** two editors and three Game.exe on one minimum-spec PC won't all hold 60 fps.
-  Either spread the bots to more PCs, run bots without rendering and count criterion 5 for people's clients only
-  (Claude's recommendation), or drop criterion 5 for this run. The plan file holds the roster, so this is a data
-  change.
 - **"Corrected more than once a second":** the judge reads it as "no one-second window has more than one correction".
   A looser reading is "at most one per second on average".
 - **Minimum GPU:** criterion 5 needs it named (the spec suggests RTX 2060 or RX 6600 class).

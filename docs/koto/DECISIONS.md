@@ -98,3 +98,4 @@ One line per decision, newest last. Who decided, and why when it isn't obvious.
 - 2026-12-13 · M10 · Matchmaking: ping is a hard cap that never widens; skill widens with waiting, and a pair must fit both tickets' windows.
 - 2026-12-13 · M10 · Saves are whole snapshots: the queue keeps only the newest per player, and the backend keeps the highest per-player sequence, so retries are safe and an outage can't grow the queue past the player count.
 - 2026-12-13 · M10 · Session tokens are our own small HMAC-SHA256 format (`v1|player|region|expiry`), not JWT: one algorithm, no header to downgrade, no package. Servers verify offline, so joins survive a backend outage.
+- 2026-12-13 · M7 prep · (Shombith) Each person plays one copy, editor or built Game.exe. Bots run as background copies, at most one editor and three copies per PC; the copy a person controls gets 60 fps and background copies throttle. Criterion 5 counts only people's copies.

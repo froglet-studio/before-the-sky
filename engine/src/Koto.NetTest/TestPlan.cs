@@ -160,6 +160,14 @@ public sealed class RosterRule
     /// <summary>Client PCs that reach the server over the internet, at least.</summary>
     [JsonPropertyName("minInternetMachines")]
     public int MinInternetMachines { get; set; } = 2;
+
+    /// <summary>Editors on one PC, at most.</summary>
+    [JsonPropertyName("maxEditorsPerMachine")]
+    public int MaxEditorsPerMachine { get; set; } = 1;
+
+    /// <summary>Clients of any kind on one PC, at most (an editor and its copies).</summary>
+    [JsonPropertyName("maxClientsPerMachine")]
+    public int MaxClientsPerMachine { get; set; } = 4;
 }
 
 /// <summary>Criterion 2: the world is used.</summary>
@@ -244,6 +252,10 @@ public sealed class FrameRule
     /// <summary>Every client runs on the minimum spec GPU.</summary>
     [JsonPropertyName("minSpecGpu")]
     public bool MinSpecGpu { get; set; } = true;
+
+    /// <summary>Check only clients a person plays; bots run without drawing.</summary>
+    [JsonPropertyName("peopleOnly")]
+    public bool PeopleOnly { get; set; } = true;
 }
 
 /// <summary>Criterion 6: restart and rejoin.</summary>

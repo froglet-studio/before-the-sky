@@ -55,6 +55,31 @@ public class JudgeBars
     }
 
     [Fact]
+    public void TwoEditorsOnOnePcFailTheRoster()
+    {
+        TestPlan crowded = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        crowded.Participants.Single(p => p.Id == "p2").Machine = "A";
+        Verdict v = Judge.Decide(crowded, NetRun.FromLogs(Rehearsal.Run(crowded).Select(kv => (kv.Key, kv.Value))));
+        Assert.Equal(Status.Fail, v.Criteria[0].Status);
+        Assert.Contains(v.Criteria[0].Findings, f => f.StartsWith("FAIL: PC A runs 2 editor(s) and 5 clients", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SlowBotsDoNotCountWhenOnlyPeopleAreChecked()
+    {
+        TestPlan plan = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        var logs = Rehearsal.Run(plan, Fault.SlowFrames).Select(kv => (kv.Key, kv.Value)).ToList();
+        Assert.Equal(Status.Fail, Judge.Decide(plan, NetRun.FromLogs(logs)).Criteria[4].Status);
+
+        // the same slow client, made a bot, is no longer checked
+        plan.Participants[1].Human = false;
+        plan.Participants[1].Bot = "bots/m7-player.kbot";
+        plan.Roster.MinHumans = 3;
+        var botLogs = Rehearsal.Run(plan, Fault.SlowFrames).Select(kv => (kv.Key, kv.Value)).ToList();
+        Assert.Equal(Status.Pass, Judge.Decide(plan, NetRun.FromLogs(botLogs)).Criteria[4].Status);
+    }
+
+    [Fact]
     public void AMissingStepIsNoEvidenceNotAPass()
     {
         Verdict v = Judged(Fault.NoTrench);

@@ -106,6 +106,12 @@ public static class Judge
         f.Check(machines >= r.MinMachines, $"{machines} client PCs (want at least {r.MinMachines})");
         int internet = main.Where(c => c.Hello.Link == "internet").Select(c => c.Hello.Machine).Distinct().Count();
         f.Check(internet >= r.MinInternetMachines, $"{internet} PCs over the internet (want at least {r.MinInternetMachines})");
+        foreach (IGrouping<string?, ParticipantLog> pc in main.GroupBy(c => c.Hello.Machine).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            int eds = pc.Count(c => c.Hello.App == "KotoEditor");
+            f.Check(eds <= r.MaxEditorsPerMachine && pc.Count() <= r.MaxClientsPerMachine,
+                $"PC {pc.Key} runs {eds} editor(s) and {pc.Count()} clients (want at most {r.MaxEditorsPerMachine} and {r.MaxClientsPerMachine})");
+        }
         return f.Result(1, "Eight players on one dedicated Linux server");
     }
 
@@ -310,7 +316,12 @@ public static class Judge
     {
         var f = new Findings();
         FrameRule r = plan.Frames;
-        foreach (ParticipantLog c in run.MainClients)
+        if (r.PeopleOnly)
+        {
+            f.Note("only people's clients are checked; bots run without drawing");
+        }
+
+        foreach (ParticipantLog c in run.MainClients.Where(c => !r.PeopleOnly || c.Hello.Human == true))
         {
             NetEvent h = c.Hello;
             if (r.Resolution.Length == 2)

@@ -57,7 +57,9 @@
         "gameClients": { "$ref": "#/$defs/count" },
         "minHumans": { "$ref": "#/$defs/count" },
         "minMachines": { "$ref": "#/$defs/count" },
-        "minInternetMachines": { "$ref": "#/$defs/count" }
+        "minInternetMachines": { "$ref": "#/$defs/count" },
+        "maxEditorsPerMachine": { "$ref": "#/$defs/count" },
+        "maxClientsPerMachine": { "$ref": "#/$defs/count" }
       }
     },
     "gameplay": {
@@ -98,7 +100,8 @@
       "properties": {
         "p95Ms": { "type": "number", "exclusiveMinimum": 0 },
         "resolution": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
-        "minSpecGpu": { "type": "boolean" }
+        "minSpecGpu": { "type": "boolean" },
+        "peopleOnly": { "type": "boolean", "description": "Check only clients a person plays; bots run without drawing." }
       }
     },
     "recovery": {
