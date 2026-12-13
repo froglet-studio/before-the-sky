@@ -24,7 +24,7 @@ node labs/vessel-kits/build.js        # → labs/vessel-kits/dist/index.html (on
 | **LB** | U | **Time** |
 | RB | Space | handbrake |
 | A | Tab or Q | swap vessel |
-| View | R | put back on its wheels |
+| View | R | flip back over (it also rights itself after 1.5 s on its roof) |
 | d-pad ↓ | F | free crystals on or off |
 | Start | Backspace | a new lab (the next seed) |
 
@@ -78,6 +78,7 @@ Every bar passed in round 1:
 | Hauler drives up its Causeway, all wheels down | ≥ 2 m | 2.4 m |
 | Ledger: one crystal per cast; an empty tank refuses; a refused cast changes nothing; spires give and regrow | yes | yes |
 | A kit follows its vessel across swaps (law:sovereign-kit) | yes | yes |
+| On its roof: seconds until it's back on its wheels by itself | ≤ 3 s | 2.2 s; View (R) rights it at once |
 | Page: RT drives; Y X B LB fire all four slots on both vessels; A swaps; no console errors | yes | yes |
 
 ## Findings, round 1

@@ -121,7 +121,7 @@
     $("free").style.display = L.free ? "" : "none";
     $("speed").textContent = `${Math.round(TO.V.len(L.craft.v) * 3.6)} km/h`;
     $("ledger").textContent = `cast ${Object.values(L.ledger.casts).reduce((a, b) => a + b, 0)} · built ${Math.round(L.ledger.added)} m³ · cut ${Math.round(L.ledger.removed)} m³ · hits ${L.ledger.dmg}`;
-    $("hint").textContent = usingPad ? "RT drive · LT brake · A swap vessel · View right · d-pad ↓ free crystals · Start new lab" : "W/S drive · A/D steer · I J L U cast · Q swap · R right · F free crystals · Backspace new lab";
+    $("hint").textContent = usingPad ? "RT drive · LT brake · A swap vessel · View flip back over · d-pad ↓ free crystals · Start new lab" : "W/S drive · A/D steer · I J L U cast · Q swap · R flip back over · F free crystals · Backspace new lab";
     for (const e of L.events) {
       if (e.t === "no") toast(e.why);
       if (e.t === "take") toast(`+1 ${K.elements[e.el].name} crystal`);

@@ -538,9 +538,10 @@
     L.fx.clamp = Math.max(0, L.fx.clamp - dt);
     L.fx.surge = Math.max(0, L.fx.surge - dt);
 
-    // a vessel on its roof for two seconds is put back on its wheels
-    L.upside = c.flipped && c.air < 0.2 ? L.upside + dt : 0;
-    if (L.upside > 2) {
+    // a vessel on its roof or side, all but still, for 1.5 s is put back on its wheels (no wheel touches there,
+    // so its air time keeps counting: speed is the test, not air)
+    L.upside = c.flipped && TO.V.len(c.v) < 3 ? L.upside + dt : 0;
+    if (L.upside > 1.5) {
       TO.Craft.right(c, L.land);
       L.upside = 0;
     }

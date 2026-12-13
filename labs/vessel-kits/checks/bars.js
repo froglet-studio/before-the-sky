@@ -263,5 +263,22 @@ for (const v of VESSELS) {
   yes("Mass follows the vessel across swaps", ids.join(",") === "causeway,kicker,causeway,kicker", ids.join(","));
 }
 
+/* 9. A vessel left on its roof rights itself, and the View button rights it at once. */
+for (const v of VESSELS) {
+  const L = proving(v, 120);
+  L.craft.q = [0, 0, 1, 0];
+  L.craft.p[1] = 22.5;
+  let t = null;
+  run(L, {}, 6, (i) => t === null && !L.craft.flipped && (t = i * DT));
+  bar(`${v} on its roof: seconds until it is back on its wheels`, t === null ? 99 : t, 3, 2, " s", atMost);
+  const R = proving(v, 120);
+  R.craft.q = [0, 0, 1, 0];
+  R.craft.p[1] = 22.5;
+  run(R, {}, 0.5);
+  Lab.step(R, { act: "right" }, DT);
+  run(R, {}, 0.5);
+  yes(`${v}: the right button puts it back on its wheels`, !R.craft.flipped);
+}
+
 console.log(fails ? `${fails} lab bars failed` : "all vessel kits lab bars passed");
 process.exit(fails ? 1 : 0);
