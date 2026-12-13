@@ -58,6 +58,9 @@ code{font-size:14px;overflow-wrap:anywhere}
 .figrow img{width:100%;border-radius:4px;display:block}
 .figrow span{font-size:14px;color:var(--dim)}
 @media(max-width:600px){.figrow{grid-template-columns:repeat(3,minmax(0,1fr))}.figrow span{grid-column:1/-1}}
+.fern{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0}
+.fern figure{margin:0}.fern img{width:100%;border-radius:4px;display:block}.fern figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+@media(max-width:700px){.fern{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -145,6 +148,14 @@ code{font-size:14px;overflow-wrap:anywhere}
 </div></section>
 
 <section class="band"><div class="wrap">
+<h2>The fern test: one leaf made bigger falls out as the self-dissimilar part</h2>
+<p id="fernLede"></p>
+<div class="fern" id="fernPics"></div>
+<div class="bars" id="fernBars"></div>
+<p class="note">The fern's main map carries each leaf pair onto the next one up, so the fern is drawn in that map's own coordinates (the band of 8 turns about its tip) where it repeats exactly. In the dissimilar pictures white is extra, teal is missing. The linear filter is the orthogonal split; the median of the 8 turns is a non-linear filter that leaves no ghost.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
 <h2>Calibration first</h2>
 <div class="scroll"><table class="stack" id="calTable"></table></div>
 <p class="note">Code and every number: <code>research/mobius/</code> in froglet-studio/before-the-sky. Terrain targets and the DCT baseline come from the Landfall basis study (TumultTTG PR 204); outlines from the eigen body plans corpus (PR 205).</p>
@@ -454,6 +465,12 @@ function render() {
     $("splitBars").innerHTML = S.rows.map((r) => `<div class="bar ${r.cls}"><span>${esc(r.name)}</span><i style="width:${(100 * r.v).toFixed(1)}%"></i><span>${pct(r.v)}</span></div>`).join("");
     $("splitFigs").innerHTML = `<div class="figrow"><span></span><span>picture</span><span>self-similar</span><span>self-dissimilar</span></div>` +
       S.figs.map((f) => `<div class="figrow"><span>${esc(f.name)}<br>${pct(f.share)} similar on this band</span>${f.pics.map((src) => `<img alt="" src="${src}">`).join("")}</div>`).join("");
+  }
+  const Fn = D.fern;
+  if (Fn) {
+    $("fernLede").textContent = Fn.lede;
+    $("fernPics").innerHTML = Fn.pics.map(([src, cap]) => `<figure><img alt="${esc(cap)}" src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
+    $("fernBars").innerHTML = Fn.rows.map((r) => `<div class="bar ${r.cls || ""}"><span>${esc(r.name)}</span><i style="width:${(100 * r.v).toFixed(1)}%"></i><span>${pct(r.v)}</span></div>`).join("");
   }
   $("dialNote").textContent = D.dialNote;
 }

@@ -120,7 +120,29 @@ def main():
                       "statistically self-similar (its power law), and that lives in the spectrum, which the surrogates keep; "
                       "this split sees only exact self-similarity.")
         split = {"check": split_check, "rows": srows, "lede": split_lede, "figs": figs}
-    data = {"split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
+    fr = load("fern.json")
+    fern = None
+    if fr:
+        P = fr["pics"]
+        pl = fr["picture_leaf"]
+        n = len(fr["trials"])
+        fern = {"pics": [[P["fern"], f"fern, {pl['side']} leaf {pl['leaf']} made 1.5x"], [P["band"], "in the map's band"],
+                         [P["lin_sim"], "self-similar (linear)"], [P["lin_dis"], "self-dissimilar (linear)"],
+                         [P["med_sim"], "self-similar (median)"], [P["med_dis"], "self-dissimilar (median)"]],
+                "rows": [{"name": "Found, linear", "v": fr["linear_found_rate"], "cls": "win"},
+                         {"name": "Found, median", "v": fr["median_found_rate"], "cls": "win"},
+                         {"name": "On the leaf, linear", "v": fr["linear_on_leaf_median"]},
+                         {"name": "On the leaf, median", "v": fr["median_on_leaf_median"]},
+                         {"name": "Unedited fern, dissimilar", "v": fr["plain_linear_dissimilar_share"]}],
+                "lede": (f"Yes. Barnsley's fern is invariant under its main map, a spiral toward the tip, so one map is enough. Each of the "
+                         f"{n} leaves in the band was made 1.5 times bigger in turn. The leaf whose own cells hold the most self-dissimilar "
+                         f"energy was the edited one {round(fr['linear_found_rate'] * n)} times out of {n} with the linear split and "
+                         f"{round(fr['median_found_rate'] * n)} of {n} with the median. Of the dissimilar energy, a median "
+                         f"{100 * fr['linear_on_leaf_median']:.0f}% (linear) and {100 * fr['median_on_leaf_median']:.0f}% (median) lies on "
+                         f"the edited leaf; the rest is the linear filter's faint ghost on the other turns and where the bigger leaf "
+                         f"overlaps its neighbours. The unedited fern has {100 * fr['plain_linear_dissimilar_share']:.1f}% "
+                         "dissimilar energy, the chaos game's sampling noise.")}
+    data = {"fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
             "inverse": {"rows": inv_rows, "lede": inv_lede}, "dial": dial, "dialNote": dial_note, "verdict": verdict}
     html = open("page.html").read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
     open("index.html", "w").write(html)

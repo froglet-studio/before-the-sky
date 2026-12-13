@@ -142,6 +142,22 @@ self-similar part (invariant under all of them) is still well defined. Its compl
 measure that every map preserves (on a limit set, the Patterson-Sullivan measure). That is the next step toward
 splitting a hierarchy level by level. The statistical kind needs its own operator acting on spectra, not on pictures.
 
+### The fern test (`fern.py`), Garrett's next step: does a bigger leaf fall out as self-dissimilar?
+
+Barnsley's fern is four affine maps. The main one, f1(z) = (0.85 - 0.04i) z + 1.6i, is a similarity (a Möbius map
+with p at infinity), and it carries each leaf pair onto the next one up. So the fern, drawn in f1's own band of
+8 turns about the tip, repeats exactly, and one map is enough. Each of the 14 leaves in the band was made 1.5 times
+bigger in turn:
+
+| | linear split (orthogonal) | median of the 8 turns (non-linear) |
+|---|---|---|
+| edited leaf found (most dissimilar energy per cell) | 14 of 14 | 14 of 14 |
+| share of the dissimilar energy on the edited leaf (median) | 70% | 83% |
+
+The unedited fern has 1.3% dissimilar energy, which is the chaos game's sampling noise. The linear split leaves a
+faint ghost (-1/8 of the edit) on every other turn; the median does not. Both lose some energy where the bigger leaf
+overlaps its neighbours.
+
 ## What this means for our games
 
 - **Not a terrain basis.** Keep Before the Sky's land as it is. If land ever needs coding (streaming, edits over the
@@ -162,6 +178,7 @@ splitting a hierarchy level by level. The statistical kind needs its own operato
 | `terrain.py` | orbit dictionaries, controls, the eigen-data search (`calib`, `controls`, `search SEED GENS`) |
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
+| `fern.py` | the fern test |
 | `decompose.py`, `decompose_figs.py` | the self-similar / self-dissimilar split, its checks, the scan, the page's pictures |
 | `targets.py` | Landfall's terrain targets, copied unchanged from TumultTTG PR 204 (`prototypes/landfall/research/basis-evo`) |
 | `creatures.js`, `make_creatures.js` | the eigen body plans corpus, copied from TumultTTG PR 205, and the 30 outlines used here |
