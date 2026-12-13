@@ -109,11 +109,11 @@ public sealed class PlannedParticipant
     [JsonPropertyName("id")]
     public string Id { get; set; } = "";
 
-    /// <summary>KotoEditor or Game.</summary>
+    /// <summary>KotoEditor or Game for a connected client; AI for a player the server owns and runs.</summary>
     [JsonPropertyName("app")]
     public string App { get; set; } = "Game";
 
-    /// <summary>A person plays it; otherwise a bot runs <see cref="Bot"/>.</summary>
+    /// <summary>A person plays it; otherwise <see cref="Bot"/> drives it (on the server for an AI player).</summary>
     [JsonPropertyName("human")]
     public bool Human { get; set; }
 
@@ -137,7 +137,7 @@ public sealed class PlannedParticipant
 /// <summary>Criterion 1: who is in the session.</summary>
 public sealed class RosterRule
 {
-    /// <summary>Players in the main session.</summary>
+    /// <summary>Players in the main session: connected clients plus the server's AI players.</summary>
     [JsonPropertyName("players")]
     public int Players { get; set; } = 8;
 

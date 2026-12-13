@@ -7,16 +7,16 @@
   "participants": [
     { "id": "p1", "app": "KotoEditor", "human": true, "machine": "A", "link": "lan" },
     { "id": "p2", "app": "KotoEditor", "human": true, "machine": "B", "link": "internet" },
-    { "id": "p3", "app": "Game", "human": false, "machine": "A", "link": "lan", "bot": "bots/m7-player.kbot" },
-    { "id": "p4", "app": "Game", "human": true, "machine": "C", "link": "internet" },
-    { "id": "p5", "app": "Game", "human": true, "machine": "D", "link": "internet",
+    { "id": "p3", "app": "Game", "human": true, "machine": "C", "link": "internet",
       "conditions": { "rttMs": 120, "jitterMs": 10, "lossPct": 2 } },
-    { "id": "p6", "app": "Game", "human": false, "machine": "B", "link": "internet", "bot": "bots/m7-gunner.kbot",
+    { "id": "p4", "app": "Game", "human": true, "machine": "D", "link": "internet",
       "conditions": { "rttMs": 120, "jitterMs": 10, "lossPct": 2 } },
-    { "id": "p7", "app": "Game", "human": false, "machine": "A", "link": "lan", "bot": "bots/m7-player.kbot" },
-    { "id": "p8", "app": "Game", "human": false, "machine": "A", "link": "lan", "bot": "bots/m7-player.kbot" }
+    { "id": "ai1", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-player.kbot" },
+    { "id": "ai2", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-player.kbot" },
+    { "id": "ai3", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-gunner.kbot" },
+    { "id": "ai4", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-player.kbot" }
   ],
-  "roster": { "players": 8, "editorClients": 2, "gameClients": 6, "minHumans": 4, "minMachines": 3, "minInternetMachines": 2,
+  "roster": { "players": 8, "editorClients": 2, "gameClients": 2, "minHumans": 4, "minMachines": 3, "minInternetMachines": 2,
     "maxEditorsPerMachine": 1, "maxClientsPerMachine": 4 },
   "gameplay": {
     "everyPlayer": ["dig", "raise"],

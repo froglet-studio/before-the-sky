@@ -93,13 +93,33 @@ public static class Rehearsal
 
         PlannedParticipant[] players = [.. plan.Participants.Take(fault == Fault.MissingPlayer ? plan.Participants.Count - 1 : plan.Participants.Count)];
         var logs = new List<Log>();
-        string dropped = players.Length > 4 ? players[4].Id : players[^1].Id;
+        PlannedParticipant[] clients = [.. players.Where(p => p.App != "AI")];
+        string dropped = clients.Length > 2 ? clients[2].Id : clients[^1].Id;
+        for (int i = 0; i < players.Length; i++)
+        {
+            PlannedParticipant p = players[i];
+            if (p.App != "AI")
+            {
+                continue;
+            }
+
+            server.Add(new NetEvent { E = "join", T = 2 + (i * 0.5), Who = p.Id, Ai = true });
+            server.Add(new NetEvent { E = "act", T = 60 + i, Kind = i % 2 == 0 ? "drive" : "walk", Who = p.Id });
+            server.Add(new NetEvent { E = "act", T = 120 + i, Kind = "dig", Who = p.Id });
+            server.Add(new NetEvent { E = "act", T = 180 + i, Kind = "raise", Who = p.Id });
+        }
+
         double dropAt = mainEnd * 0.55;
         double backAfter = fault == Fault.LateRejoin ? 20 : 6;
 
         for (int i = 0; i < players.Length; i++)
         {
             PlannedParticipant p = players[i];
+            if (p.App == "AI")
+            {
+                continue;
+            }
+
             var log = new Log(p.Id);
             logs.Add(log);
             double join = 2 + (i * 0.5);

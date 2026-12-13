@@ -63,11 +63,21 @@ public class JudgeBars
         {
             plan.Participants[i].Human = true;
             plan.Participants[i].Bot = null;
+            plan.Participants[i].App = i < 2 ? "KotoEditor" : "Game";
+            plan.Participants[i].Link = "internet";
             plan.Participants[i].Machine = pcs[i];
         }
 
         Verdict v = Judge.Decide(plan, NetRun.FromLogs(Rehearsal.Run(plan).Select(kv => (kv.Key, kv.Value))));
         Assert.True(v.Passed, Explain(v));
+    }
+
+    [Fact]
+    public void AiPlayersCountAsSeatsAndMustPlay()
+    {
+        Verdict v = Judged(Fault.None);
+        Assert.Contains(v.Criteria[0].Findings, f => f.Contains("4 connected, 4 AI run by the server", StringComparison.Ordinal));
+        Assert.Contains(v.Criteria[1].Findings, f => f.StartsWith("ok: ai3 did", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -77,7 +87,7 @@ public class JudgeBars
         crowded.Participants.Single(p => p.Id == "p2").Machine = "A";
         Verdict v = Judge.Decide(crowded, NetRun.FromLogs(Rehearsal.Run(crowded).Select(kv => (kv.Key, kv.Value))));
         Assert.Equal(Status.Fail, v.Criteria[0].Status);
-        Assert.Contains(v.Criteria[0].Findings, f => f.StartsWith("FAIL: PC A runs 2 editor(s) and 5 clients", StringComparison.Ordinal));
+        Assert.Contains(v.Criteria[0].Findings, f => f.StartsWith("FAIL: PC A runs 2 editor(s) and 2 clients", StringComparison.Ordinal));
     }
 
     [Fact]

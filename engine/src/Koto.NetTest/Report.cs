@@ -55,6 +55,11 @@ public static class Report
             sb.Append(Inv, $"| {p.Id} | {h.App} | {(h.Human == true ? "person" : "bot")} | {h.Machine} | {h.Link} | {h.Gpu}{(h.MinSpecGpu == true ? " (min spec)" : "")} | {injected} |\n");
         }
 
+        foreach (string id in run.MainAi)
+        {
+            sb.Append(Inv, $"| {id} | AI on the server | bot | | | | |\n");
+        }
+
         int bots = run.LoadClients.Count();
         if (bots > 0)
         {

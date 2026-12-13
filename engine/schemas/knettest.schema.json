@@ -37,7 +37,7 @@
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-          "app": { "enum": ["KotoEditor", "Game"] },
+          "app": { "enum": ["KotoEditor", "Game", "AI"], "description": "AI: a player the server owns and runs; no connection or window." },
           "human": { "type": "boolean" },
           "machine": { "type": "string", "minLength": 1 },
           "link": { "enum": ["local", "lan", "internet"] },

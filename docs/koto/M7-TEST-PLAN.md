@@ -16,7 +16,7 @@ and a number in the plan file, so a threshold changes in the plan, not in code.
 | 2 | Each player drives or walks, digs and raises; liquid fills the trench; a three-joint contraption breaks under load; a 0.4x body runs beside normal ones | Every player logged `dig`, `raise` and `drive` or `walk`; the server logged `trench_filled`, `contraption_broke` with 3 joints, and a `clock_probe` whose distance ratio is 0.4 within 2% | `act` |
 | 3 | Two clients at 120 ms round trip and 2% loss; their shots at moving targets land when they looked like hits | Two clients had those conditions injected and measured them (median RTT, mean loss); each fired at least 20 shots that looked like hits; the server counted at least 95% of them | `hello.conditions`, `net`, `shot` (client), `hit` (server) |
 | 4 | 30 minutes with no desync: every chunk hash matches on all eight; no client corrected more than once a second | Main session at least 30 min; every client hash equals the server's for the same tick and chunk; no client goes over 60 s without a hash (time away excused); no second with more than one correction | `hash`, `net.corrections` |
-| 5 | 60 fps at 1080p on the minimum GPU for every client | Each person's client (bots, as background copies, are not counted): its merged frame-time histogram has p95 at most 16.7 ms, at 1920x1080, on a GPU flagged minimum spec | `frames`, `hello` |
+| 5 | 60 fps at 1080p on the minimum GPU for every client | Each person's client (with `peopleOnly`, any bot client is not counted): its merged frame-time histogram has p95 at most 16.7 ms, at 1920x1080, on a GPU flagged minimum spec | `frames`, `hello` |
 | 6 | The server restarts mid-session and the world comes back with every edit; a dropped client rejoins within 10 s | World hash at `restart down` equals `restart up`; every player back within 10 s of `up`; at least one deliberate drop, back within 10 s | `restart`, `drop`, `join` |
 | 7 | The same server then holds 64 bot clients within the bandwidth budget | 64 bots joined in the load phase, 64 connected at once, for 5 min; the busiest bot averages at most 256 kbit/s down and no second goes over 512 | `phase load`, `join`, `net.downKbps` |
 | 8 | Claude started the session through MCP, collected every report and wrote the test report | The server says it was started by `mcp`; every planned player left a log; the report is the judge's output, which Claude runs | `hello.startedBy` |
@@ -25,24 +25,25 @@ A criterion is PASS, FAIL, or NO EVIDENCE (a step was skipped or not logged). On
 
 ## Who plays (the plan's roster)
 
-Each person plays one copy on their own PC: the editor in play mode or a Game.exe the editor built, which behave the
-same over the internet. Bots run as extra background copies on a PC (the editor's "play with N clients", see below).
+The host chooses the seats on a host page: people or AI. Each person plays one copy on their own PC, either the
+editor in play mode or a Game.exe the editor built (the two behave the same over the internet). AI players are owned
+and run by the server, inside the game like any other character, and synced to everyone; they need no window, copy
+or connection. They play `.kbot` scripts through the same `BotBrain`, hosted on the server.
 
 | Id | App | Player | PC | Link | Notes |
 |---|---|---|---|---|---|
 | p1 | KotoEditor | person | A | LAN | Shombith, in play mode |
 | p2 | KotoEditor | person | B | internet | a second person in the editor |
-| p3, p7, p8 | Game.exe | bot | A | LAN | background copies on A, `m7-player.kbot` |
-| p4 | Game.exe | person | C | internet | |
-| p5 | Game.exe | person | D | internet | 120 ms, 10 ms jitter, 2% loss injected |
-| p6 | Game.exe | bot | B | internet | background copy on B; 120 ms, 2% loss; the gunner bot (`m7-gunner.kbot`) |
+| p3 | Game.exe | person | C | internet | 120 ms, 10 ms jitter, 2% loss injected |
+| p4 | Game.exe | person | D | internet | 120 ms, 10 ms jitter, 2% loss injected |
+| ai1, ai2, ai4 | AI | server | | | `m7-player.kbot` |
+| ai3 | AI | server | | | `m7-gunner.kbot` |
 | server | Game.exe --server | | cloud or a PC | | dedicated, headless |
 
-Bots are optional: each seat is a person or a bot, and a run with eight people and no bots passes the same way.
-Bots only fill seats when fewer people are free, move the extra copies when one person tests alone, and stand in
-for the 64 players of the load test. This roster has four people on four PCs and four bots. Three PCs reach the server over the internet. Bots exist so a run doesn't need
-eight people, and so criterion 3 always gets its 20 shots. No PC runs more than one editor and three copies
-(`maxEditorsPerMachine`, `maxClientsPerMachine`); criterion 5 counts only the copies people play (`peopleOnly`).
+Four people on four PCs, four AI players. Seats are the host's choice: eight people and no AI passes the same way.
+p3 and p4 are the two lagged shooters for criterion 3. The 64-player load test (criterion 7) is the one place that
+needs real connections, because it measures each connection's bandwidth: one headless program with no windows opens
+all 64 bot connections.
 
 ## The scene
 
@@ -58,15 +59,16 @@ as JSON until M4 and M6 type them; their fields are a first guess for those mile
 1. Build: `KotoEditor --build` for win-x64 (players) and the server (linux-x64, or linux-arm64 on an Oracle A1). Copy
    Game.exe to PCs C and D.
 2. Start: Claude calls `net.session_start` with `game/nettest/m7.knettest` (criterion 8). The server writes
-   `phase main`; p1 starts play mode in the editor on A, which also starts bots p3, p7 and p8 as background copies.
-3. People join: p2 (editor on B, which also starts bot p6), p4 on C, p5 on D. Claude applies p5's and p6's
-   conditions (`net.conditions`).
+   `phase main` and adds the four AI players from the plan; p1 starts play mode in the editor on A.
+3. People join: p2 in the editor on B, p3 on C, p4 on D. Claude applies p3's and p4's conditions
+   (`net.conditions`).
 4. Minutes 0 to 10: everyone drives or walks, digs the trench and raises the ramp. When the trench is dug, the liquid
    source opens. Drop the weight on the contraption. The clock probes are pushed at the start.
-5. Minutes 10 to 20: p5 and p6 shoot at the targets (at least 20 hits each that look right on screen).
-6. Minute ~16: pull p4's network for a few seconds (drop and rejoin).
+5. Minutes 10 to 20: p3 and p4 shoot at the targets (at least 20 hits each that look right on screen).
+6. Minute ~16: pull p3's network for a few seconds (drop and rejoin).
 7. Minute ~23: Claude restarts the server (`net.server_restart`); everyone reconnects.
-8. Play on to minute 31. Everyone leaves; the server writes `phase load`; Claude spawns 64 load bots for 5 minutes.
+8. Play on to minute 31. Everyone leaves; the server writes `phase load`; Claude starts the headless load program with 64
+   bot connections for 5 minutes.
 9. Claude collects every `.knetlog` into one run folder and runs `nettest judge game/nettest/m7.knettest <run>`, then
    reads `report.md` back to the team.
 
@@ -80,9 +82,11 @@ The kit has no transport; M6's net layer plugs into it at three points.
   player starts driving or walking, digs, raises or fills; `shot` per shot and the server's `hit` verdict; the server's
   `join`, `drop`, `leave`, `restart` and `phase` lines; and the server's `trench_filled`, `joint_broke`,
   `contraption_broke` and `clock_probe` lines. `t` is the server's session clock.
-- **Bots:** a client running a `.kbot` implements `IBotHost` (`Observe` from its predicted world, `Apply` as pad input
-  plus its `act` and `shot` lines) and calls `BotRunner.Tick` once per sim tick. `Game.exe --bot <file> --seed <n>`
-  and the editor's play mode both need it.
+- **AI players:** the server owns them. For each, it implements `IBotHost` over the server's world (`Observe`, then
+  `Apply` as that player's input) and calls `BotRunner.Tick` once per tick; it logs `join` with `ai: true` and the
+  player's `act` lines with `who`. The host page chooses how many seats are AI.
+- **Load bots:** a headless program (no window, no rendering) opens many client connections, each running a `.kbot`
+  through `IBotHost` over its own predicted world, and writes one `.knetlog` per connection.
 - **Tools:** `net.session_start` (with a plan), `net.client_spawn` (bots by script), `net.conditions`, a server restart,
   and a way to gather the logs into one folder. A `nettest.judge` MCP tool can then wrap the judge.
 
@@ -108,9 +112,11 @@ judge and the report are tested before M6 exists. Its report says so at the top.
 - **Playing with people vs testing on one PC (Shombith, Dec 13):** playing with others needs no extra copies: each
   person runs one editor or one built Game.exe, and anyone with the game joins a server by its address. Testing a
   multiplayer feature alone is different: like Unity's Multiplayer Play Mode, the editor starts you plus up to three
-  more copies on your PC (`play.clients`, M6; at most one editor and three copies), each optionally a bot account.
+  more copies on your PC (`play.clients`, M6; at most one editor and three copies), to see what each player sees.
   The copy you control gets the GPU at 60 fps; background copies drop to about 30 fps or stop drawing; switching
-  to a copy hands it the 60 fps and hands the one you left to its bot.
+  to a copy hands it the 60 fps and hands the one you left to a bot.
+- **AI players (Shombith, Dec 13):** as in Cosmic Shore, the host owns the AI players; the server runs them in the
+  game and syncs them like any other character. They are not separate copies or connections.
 
 ## Open questions
 

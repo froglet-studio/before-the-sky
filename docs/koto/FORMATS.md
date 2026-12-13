@@ -81,10 +81,10 @@ a `hello`. Kinds:
 | `net` | client, each second | `rttMs`, `lossPct`, `downKbps`, `upKbps`, `corrections` (in that second) |
 | `frames` | client, each second | `hist`: frame times in tenths of a ms (key) to frame counts |
 | `hash` | server and clients, every 10 s | `tick`, `chunk` (a land chunk id, `liquid` or `world`), `value` (hex) |
-| `act` | client: `drive`, `walk`, `dig`, `raise`, `fill`; server: `trench_filled`, `joint_broke`, `contraption_broke` (`joints`), `clock_probe` (`rate`, `distance`, `refDistance`) | `kind` and its fields |
+| `act` | client: `drive`, `walk`, `dig`, `raise`, `fill` (the server writes these for its AI players, with `who`); server: `trench_filled`, `joint_broke`, `contraption_broke` (`joints`), `clock_probe` (`rate`, `distance`, `refDistance`) | `kind` and its fields |
 | `shot` | client | `shot` (id per shooter), `target`, `lookedHit` |
 | `hit` | server | `shot`, `shooter`, `target`, `landed` (after rewinding) |
-| `join`, `drop`, `leave` | server | `who`; `join` has `rejoin`; `drop` is a lost connection, `leave` a clean exit |
+| `join`, `drop`, `leave` | server | `who`; `join` has `rejoin`, and `ai` for an AI player the server runs; `drop` is a lost connection, `leave` a clean exit |
 | `restart` | server | `stage` (down, up) and `value` (the world hash) |
 
 The judge's outputs, written into the run folder: `report.md` and `verdict.json` (`koto.netverdict/0`: `passed` and

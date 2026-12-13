@@ -46,6 +46,7 @@
     "landed": { "type": "boolean" },
     "who": { "type": "string" },
     "rejoin": { "type": "boolean" },
+    "ai": { "type": "boolean" },
     "stage": { "enum": ["down", "up"] }
   },
   "allOf": [

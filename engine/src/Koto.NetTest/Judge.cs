@@ -93,7 +93,8 @@ public static class Judge
         }
 
         ParticipantLog[] main = [.. run.MainClients];
-        f.Check(main.Length == r.Players, $"{main.Length} players in the main session (want {r.Players})");
+        string[] ai = [.. run.MainAi];
+        f.Check(main.Length + ai.Length == r.Players, $"{main.Length + ai.Length} players in the main session: {main.Length} connected, {ai.Length} AI run by the server (want {r.Players})");
         int editor = main.Count(c => c.Hello.App == "KotoEditor");
         int game = main.Count(c => c.Hello.App == "Game");
         f.Check(editor >= r.EditorClients, $"{editor} in KotoEditor play mode (want {r.EditorClients})");
@@ -101,7 +102,7 @@ public static class Judge
         int unbuilt = main.Count(c => c.Hello.App == "Game" && string.IsNullOrEmpty(c.Hello.Build));
         f.Check(unbuilt == 0, $"{unbuilt} Game.exe clients without a build id");
         int humans = main.Count(c => c.Hello.Human == true);
-        f.Check(humans >= r.MinHumans, $"{humans} people, {main.Length - humans} bots (want at least {r.MinHumans} people)");
+        f.Check(humans >= r.MinHumans, $"{humans} people, {main.Length - humans + ai.Length} bots or AI (want at least {r.MinHumans} people)");
         int machines = main.Select(c => c.Hello.Machine).Distinct().Count();
         f.Check(machines >= r.MinMachines, $"{machines} client PCs (want at least {r.MinMachines})");
         int internet = main.Where(c => c.Hello.Link == "internet").Select(c => c.Hello.Machine).Distinct().Count();
@@ -119,9 +120,11 @@ public static class Judge
     {
         var f = new Findings();
         GameplayRule g = plan.Gameplay;
-        foreach (ParticipantLog c in run.MainClients)
+        IEnumerable<(string Id, IEnumerable<NetEvent> Acts)> players = run.MainClients.Select(c => (c.Id, c.Of("act")))
+            .Concat(run.MainAi.Select(id => (id, run.Server.Of("act").Where(e => e.Who == id))));
+        foreach ((string id, IEnumerable<NetEvent> acts) in players)
         {
-            HashSet<string> did = [.. c.Of("act").Select(e => e.Kind ?? "")];
+            HashSet<string> did = [.. acts.Select(e => e.Kind ?? "")];
             string[] missing = [.. g.EveryPlayer.Where(k => !did.Contains(k))];
             bool moved = g.EveryPlayerAnyOf.Count == 0 || g.EveryPlayerAnyOf.Any(did.Contains);
             if (!moved)
@@ -130,14 +133,14 @@ public static class Judge
             }
 
             f.Check(missing.Length == 0, missing.Length == 0
-                ? $"{c.Id} did {string.Join(", ", did.Order(StringComparer.Ordinal))}"
-                : $"{c.Id} never did {string.Join(", ", missing)}");
+                ? $"{id} did {string.Join(", ", did.Order(StringComparer.Ordinal))}"
+                : $"{id} never did {string.Join(", ", missing)}");
         }
 
-        NetEvent[] acts = [.. run.Server.Of("act")];
+        NetEvent[] world = [.. run.Server.Of("act").Where(e => e.Who is null)];
         if (g.TrenchFilled)
         {
-            NetEvent? fill = acts.FirstOrDefault(e => e.Kind == "trench_filled");
+            NetEvent? fill = world.FirstOrDefault(e => e.Kind == "trench_filled");
             if (fill is null)
             {
                 f.Absent("no trench_filled from the server");
@@ -150,7 +153,7 @@ public static class Judge
 
         if (g.ContraptionJoints > 0)
         {
-            NetEvent[] broke = [.. acts.Where(e => e.Kind == "contraption_broke")];
+            NetEvent[] broke = [.. world.Where(e => e.Kind == "contraption_broke")];
             if (broke.Length == 0)
             {
                 f.Absent("no contraption_broke from the server");
@@ -162,7 +165,7 @@ public static class Judge
             }
         }
 
-        NetEvent[] probes = [.. acts.Where(e => e.Kind == "clock_probe" && e.Rate is not null && e.Distance is not null && e.RefDistance > 0)];
+        NetEvent[] probes = [.. world.Where(e => e.Kind == "clock_probe" && e.Rate is not null && e.Distance is not null && e.RefDistance > 0)];
         NetEvent? slow = probes.FirstOrDefault(e => System.Math.Abs(e.Rate!.Value - g.SlowClockRate) < 1e-9);
         if (slow is null)
         {
@@ -465,10 +468,11 @@ public static class Judge
         var f = new Findings();
         string? by = run.Server.Hello.StartedBy;
         f.Check(by == plan.Claude.StartedBy, $"session started by {by ?? "?"} (want {plan.Claude.StartedBy})");
-        string[] missing = [.. plan.Participants.Select(p => p.Id).Where(id => !run.Clients.ContainsKey(id))];
+        HashSet<string> ai = [.. run.MainAi];
+        string[] missing = [.. plan.Participants.Where(p => p.App == "AI" ? !ai.Contains(p.Id) : !run.Clients.ContainsKey(p.Id)).Select(p => p.Id)];
         f.Check(missing.Length == 0, missing.Length == 0
-            ? $"logs collected from the server and all {plan.Participants.Count} planned players"
-            : $"no log from {string.Join(", ", missing)}");
+            ? $"logs collected from the server and every planned client; every planned AI player ran"
+            : $"nothing from {string.Join(", ", missing)}");
         f.Note("this report is the written test report; Claude writes it by running the judge (nettest judge)");
         return f.Result(8, "Claude started it, collected the reports, wrote this");
     }
