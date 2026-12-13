@@ -142,7 +142,38 @@ def main():
                          f"the edited leaf; the rest is the linear filter's faint ghost on the other turns and where the bigger leaf "
                          f"overlaps its neighbours. The unedited fern has {100 * fr['plain_linear_dissimilar_share']:.1f}% "
                          "dissimilar energy, the chaos game's sampling noise.")}
-    data = {"fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
+    mr = load("mandel.json")
+    mandel = None
+    if mr:
+        def nm(c):
+            x, y = c
+            return f"{x:.4f}" + (f" {'+' if y >= 0 else '-'} {abs(y):.4f}i" if abs(y) > 1e-9 else "")
+        def fmt(v):
+            return "flat" if v is None else f"{100 * v:.2g}%" if v < 0.01 else f"{100 * v:.1f}%"
+        mrows = []
+        pics = None
+        for p in mr["points"]:
+            t, tu, op = p["dis"]["true"], p["dis"]["turned"], p["dis"]["off-point"]
+            mrows.append([nm(p["c0"]), f"{p['rho'][0]:.3f}", f"{fmt(t[-1])} to {fmt(t[0])}", f"{fmt(tu[-1])} to {fmt(tu[0])}",
+                          f"{fmt(op[-1])} to {fmt(op[0])}", f"{p['inner_ratio']:.2f}", f"{p['predicted_ratio']:.2f}"])
+            if "pics" in p and abs(p["c0"][1] - 1) < 1e-9:
+                pics = p["pics"]
+        dp = mr.get("deep")
+        ci = next(p for p in mr["points"] if abs(p["c0"][1] - 1) < 1e-9)
+        mandel = {"rows": mrows, "pics": [[pics["zoom"], "the set near c = i (radius 0.05)"], [pics["band"], "unrolled: 7 turns of its map, outer left"],
+                                           [pics["dis"], "self-dissimilar part (white extra, teal missing)"]] if pics else [],
+                  "lede": ("The Mandelbrot set is not invariant under any Möbius map, so there is no exact split for the whole set. But at "
+                           "a Misiurewicz point c0 (a point whose orbit lands on a repelling cycle) Tan Lei proved in 1990 that the set "
+                           "looks more and more like itself as you zoom in, by the cycle's multiplier rho each time. That is a loxodromic "
+                           "map g(c) = c0 + (c - c0)/rho, with its fixed points at c0 and infinity, so the split applies there. Near c = i "
+                           f"the self-dissimilar share of neighbouring turns falls from {100 * ci['dis']['true'][-1]:.1f}% at radius 0.05 "
+                           f"to {fmt(ci['dis']['true'][0])} six turns in. Turn the map by 0.3 radians, or move 0.004 off the point, "
+                           "and it stays near 35 to 50%."),
+                  "deep": (f"Measured rate: deep in, the dissimilar energy falls by |rho|^2 a turn, as a first-order error would. "
+                           f"At the slow point c = -1.5437 (|rho| = 1.68) seven turns are not deep enough; with {dp['turns']} turns the ratio "
+                           f"climbs {dp['ratios'][-1]}, {dp['ratios'][len(dp['ratios']) // 2]}, {dp['ratios'][0]} toward "
+                           f"{dp['predicted_ratio']:.2f}.") if dp else ""}
+    data = {"mandel": mandel, "fern": fern, "split": split, "calib": calib, "terrain": {"rows": rows, "lede": terr_lede}, "curves": {"rows": crow, "lede": curve_lede},
             "inverse": {"rows": inv_rows, "lede": inv_lede}, "dial": dial, "dialNote": dial_note, "verdict": verdict}
     html = open("page.html").read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
     open("index.html", "w").write(html)

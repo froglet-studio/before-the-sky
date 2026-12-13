@@ -60,7 +60,8 @@ code{font-size:14px;overflow-wrap:anywhere}
 @media(max-width:600px){.figrow{grid-template-columns:repeat(3,minmax(0,1fr))}.figrow span{grid-column:1/-1}}
 .fern{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0}
 .fern figure{margin:0}.fern img{width:100%;border-radius:4px;display:block}.fern figcaption{font-size:13px;color:var(--dim);margin-top:4px}
-@media(max-width:700px){.fern{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mand{display:grid;grid-template-columns:1fr 2fr 2fr;gap:8px;margin:12px 0}.mand figure{margin:0}.mand img{width:100%;border-radius:4px;display:block;image-rendering:pixelated}.mand figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+@media(max-width:700px){.mand{grid-template-columns:1fr}.fern{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -153,6 +154,28 @@ code{font-size:14px;overflow-wrap:anywhere}
 <div class="fern" id="fernPics"></div>
 <div class="bars" id="fernBars"></div>
 <p class="note">The fern's main map carries each leaf pair onto the next one up, so the fern is drawn in that map's own coordinates (the band of 8 turns about its tip) where it repeats exactly. In the dissimilar pictures white is extra, teal is missing. The linear filter is the orthogonal split; the median of the 8 turns is a non-linear filter that leaves no ghost.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>The Mandelbrot set: self-similar only at special points, and we can measure how fast</h2>
+<p id="mandelLede"></p>
+<div class="mand" id="mandelPics"></div>
+<div class="scroll"><table class="stack" id="mandelTable"></table></div>
+<p id="mandelDeep"></p>
+<p class="note">The picture is a distance estimate scaled by the distance to c0, so the same shape at every depth draws the same: exp(-DE / (0.02 |c - c0|)). Each turn is compared with the next (the two-turn split: the mean of the two is similar, half the difference is dissimilar). "Flat" means the turns held no structure. The control rows use the same band with a wrong map, so a low share is not an artefact of the band.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Is it new? What we can claim</h2>
+<p>A literature pass (about 40 sources) found every ingredient in print. Averaging over a symmetry group to get the invariant part is the Reynolds operator; measuring how far a shape is from a symmetry is Zabrodsky's continuous symmetry measure; straightening a symmetry into a translation is Segman and Zeevi's canonical coordinates, and for scaling it is Fourier–Mellin and Sornette's discrete scale invariance; Ammari, Chow and Han (2026) split signals by dilation alone, Floquet style. Removing a periodic texture to leave the defect is an old inspection method, and fractal coding has been used to find defects (an ORNL patent).</p>
+<p>What we did not find anywhere, and so claim carefully:</p>
+<ul>
+<li><b>One projection for any loxodromic map.</b> Rotation, scaling and spiral self-similarity about any two points, with an exact orthogonal complement, checked to 1e-16 and reducing to even/odd and cosine/sine. Fourier–Mellin is the case p = infinity, q = 0.</li>
+<li><b>Locating an edit inside a self-similar fractal.</b> The fern's enlarged leaf, 14 of 14, with no learning and no model of the fern beyond its one map.</li>
+<li><b>A measured rate for Tan Lei's similarity.</b> The theorem says the Mandelbrot set converges to its Julia set's shape at a Misiurewicz point; we found no published rate. Here the dissimilar energy falls by |rho|^2 per turn at four points (within 13% at the three fast ones).</li>
+<li><b>Speed.</b> Once the map is known the split is one FFT, O(N log N), against O(N^2) or worse for fractal-coding searches. Finding the map is still a search, and the inverse problem (fit maps to a fractal) failed here, 0 of 7.</li>
+</ul>
+<p>What we do not claim: terrain against its surrogates is a sanity check, not a result, since fractal noise is Gaussian and its surrogates are the same thing. The split is exact on the band's grid; resampling a picture into the band is approximate. A split for a whole group (many maps at once) would need its invariant measure (Patterson–Sullivan) and is not built.</p>
 </div></section>
 
 <section class="band alt"><div class="wrap">
@@ -471,6 +494,15 @@ function render() {
     $("fernLede").textContent = Fn.lede;
     $("fernPics").innerHTML = Fn.pics.map(([src, cap]) => `<figure><img alt="${esc(cap)}" src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
     $("fernBars").innerHTML = Fn.rows.map((r) => `<div class="bar ${r.cls || ""}"><span>${esc(r.name)}</span><i style="width:${(100 * r.v).toFixed(1)}%"></i><span>${pct(r.v)}</span></div>`).join("");
+  }
+  const Mb = D.mandel;
+  if (Mb) {
+    $("mandelLede").textContent = Mb.lede;
+    $("mandelDeep").textContent = Mb.deep;
+    $("mandelPics").innerHTML = Mb.pics.map(([src, cap]) => `<figure><img alt="${esc(cap)}" src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
+    const H = ["Misiurewicz point", "|rho|", "dissimilar, outer to inner", "turned map", "off the point", "ratio a turn, deepest", "|rho|^2"];
+    $("mandelTable").innerHTML = `<tr>${H.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>` +
+      Mb.rows.map((r) => `<tr>${r.map((c, i) => `<td data-h="${esc(H[i])}">${esc(c)}</td>`).join("")}</tr>`).join("");
   }
   $("dialNote").textContent = D.dialNote;
 }

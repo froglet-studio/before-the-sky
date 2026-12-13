@@ -158,6 +158,46 @@ The unedited fern has 1.3% dissimilar energy, which is the chaos game's sampling
 faint ghost (-1/8 of the edit) on every other turn; the median does not. Both lose some energy where the bigger leaf
 overlaps its neighbours.
 
+### The Mandelbrot set
+
+The Mandelbrot set is not invariant under any Möbius map, so it has no exact split as a whole. At a Misiurewicz point
+c0 (its critical orbit lands on a repelling cycle with multiplier rho) Tan Lei (1990) proved the set is asymptotically
+self-similar under g(c) = c0 + (c - c0)/rho, a loxodromic map with fixed points c0 and infinity. `mandel.py` finds four
+such points by Newton's method, draws a scale-normalised distance estimate in each point's band (7 turns from radius
+0.05) and splits each pair of neighbouring turns.
+
+| point | abs(rho) | dissimilar share, outer to inner | map turned 0.3 rad | 0.004 off the point | ratio a turn, deepest | abs(rho)^2 |
+|---|---|---|---|---|---|---|
+| -2 | 4.000 | 0.37% to 4.4e-6% | 51% | 51% to flat | 16.25 | 16.00 |
+| -1.5437 | 1.679 | 18.6% to 2.2% | 34 to 40% | 33 to 53% | 1.82 | 2.82 |
+| i | 5.657 | 7.1% to 8.7e-6% | 35 to 37% | 48% to flat | 36.03 | 32.00 |
+| -0.2282 + 1.1151i | 3.087 | 2.9% to 5.7e-4% | 43 to 44% | 44% to flat | 9.08 | 9.53 |
+
+Deep in, the dissimilar energy falls by abs(rho)^2 a turn, as a first-order (O(r)) error predicts; within 13% at the
+three fast points. At -1.5437 seven turns are not deep enough: with 16 turns the ratio climbs 1.35, 2.11, 2.51 toward
+2.82. Both controls stay at 35 to 50%, so the fall is the set's, not the band's.
+
+## Is it new? What we can claim
+
+A literature pass found every ingredient in print: the Reynolds operator (averaging over a group), Zabrodsky's
+continuous symmetry measure, Segman and Zeevi's canonical coordinates, Fourier–Mellin and Sornette's discrete scale
+invariance, Ammari, Chow and Han's dilation-only Floquet split (arXiv 2608.12728), periodic-texture defect removal
+(Tsai and Hsieh; Aiger and Talbot; Ehret et al., arXiv 1808.02564) and fractal-coding defect detection (US 7218772).
+Tan Lei (1990), Kawahira (arXiv 1907.13488) and later surveys prove asymptotic similarity but give no measured rate.
+
+What we did not find, and claim with care:
+
+- One exact orthogonal split for any loxodromic map (any two fixed points, any complex multiplier), reducing to
+  even/odd and cosine/sine; Fourier–Mellin is the case p = infinity, q = 0.
+- Locating an edit inside a self-similar fractal from its one map: the fern's leaf, 14 of 14.
+- A measured convergence rate for Tan Lei's similarity: abs(rho)^2 a turn in energy at four points.
+- Speed: with the map known the split is one FFT, O(N log N), against O(N^2) or worse for fractal-coding searches.
+  Finding the map is still a search, and fitting maps to a fractal failed here (0 of 7).
+
+Not claimed: terrain against its surrogates is a sanity check (fractal noise is Gaussian, like its surrogates). The
+split is exact on the band grid; resampling into the band is approximate. A whole-group split needs the group's
+invariant measure (Patterson–Sullivan) and is not built.
+
 ## What this means for our games
 
 - **Not a terrain basis.** Keep Before the Sky's land as it is. If land ever needs coding (streaming, edits over the
@@ -179,6 +219,7 @@ overlaps its neighbours.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
+| `mandel.py` | Misiurewicz points and the Mandelbrot split (the 16-turn run was by hand, `turns = 16` for c = -1.5437) |
 | `decompose.py`, `decompose_figs.py` | the self-similar / self-dissimilar split, its checks, the scan, the page's pictures |
 | `targets.py` | Landfall's terrain targets, copied unchanged from TumultTTG PR 204 (`prototypes/landfall/research/basis-evo`) |
 | `creatures.js`, `make_creatures.js` | the eigen body plans corpus, copied from TumultTTG PR 205, and the 30 outlines used here |
@@ -188,4 +229,4 @@ overlaps its neighbours.
 Run: `pip install numpy`, then `node make_creatures.js`, `python3 calibrate.py`, `python3 terrain.py calib`,
 `python3 terrain.py controls`, `python3 terrain.py search 1 30` (about 40 min on 4 cores), `python3 curves.py --limit`
 (about 15 min), `python3 dial.py dial`, `python3 dial.py inverse 4 fractal 7 _fractal`, `python3 decompose.py check`,
-`python3 decompose.py scan` (about 10 min), `python3 decompose_figs.py`, `python3 build.py`.
+`python3 decompose.py scan` (about 10 min), `python3 decompose_figs.py`, `python3 fern.py`, `python3 mandel.py` (about 5 min), `python3 build.py`.
