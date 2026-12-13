@@ -61,7 +61,10 @@ public sealed class WorldStore : IDisposable
             }
         }
 
-        var log = File.ReadAllBytes(LogPath);
+        // Read through the log's own handle: Windows refuses a second open of a file this process holds for writing.
+        var log = new byte[_log.Length];
+        _log.Seek(0, SeekOrigin.Begin);
+        _log.ReadExactly(log);
         var lr = new ByteReader(log);
         var touched = new List<ChunkKey>();
         while (lr.Remaining > 0)
