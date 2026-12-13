@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../engine/schemas/kmat.schema.json",
+  "format": "koto.material/0",
+  "id": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+  "shader": "shaders/lit.wgsl",
+  "parameters": {
+    "baseColor": [
+      0.7,
+      0.08,
+      0.05,
+      1
+    ],
+    "roughness": 0.35
+  }
+}
