@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M6 networking: transport, snapshots, interest, prediction, lag compensation, land sync and the world store.
+       Shared by the game, the dedicated server and the editor's play mode. It never references a window or the GPU. -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Net</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Sim\Koto.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koto.Net.Tests" />
+  </ItemGroup>
+</Project>

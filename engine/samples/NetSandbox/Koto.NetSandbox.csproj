@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M6's sandbox: a tiny non-canon game (hover vessels, diggable heightfield, hitscan) that exercises every layer of
+       Koto.Net, and the bot load test Claude runs (KotoNetSandbox; Program.cs lists its options). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Koto.Samples.NetSandbox</RootNamespace>
+    <AssemblyName>KotoNetSandbox</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Koto.Net\Koto.Net.csproj" />
+  </ItemGroup>
+</Project>
