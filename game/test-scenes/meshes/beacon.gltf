@@ -1,0 +1,195 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "Koto test asset (made by hand for the bars)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "column",
+   "mesh": 0,
+   "children": [
+    1
+   ]
+  },
+  {
+   "name": "crystal",
+   "mesh": 1,
+   "translation": [
+    0,
+    2.6,
+    0
+   ],
+   "scale": [
+    1,
+    1.6,
+    1
+   ]
+  }
+ ],
+ "meshes": [
+  {
+   "name": "column",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "crystal",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 3
+     },
+     "indices": 4,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "stone",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.45,
+     0.42,
+     0.38,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.85
+   }
+  },
+  {
+   "name": "glow",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.2,
+     0.6,
+     1.0,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.2
+   },
+   "emissiveFactor": [
+    0.2,
+    0.6,
+    1.0
+   ],
+   "extensions": {
+    "KHR_materials_emissive_strength": {
+     "emissiveStrength": 6
+    }
+   }
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_materials_emissive_strength"
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 18,
+   "type": "VEC3",
+   "min": [
+    -0.5,
+    0,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    2,
+    0.5
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 18,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 48,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 6,
+   "type": "VEC3",
+   "min": [
+    -0.5,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 24,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 216,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 216,
+   "byteLength": 216,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 432,
+   "byteLength": 96,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 528,
+   "byteLength": 72,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 600,
+   "byteLength": 48,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 648,
+   "uri": "data:application/octet-stream;base64,AAAAPwAAAAAAAACAmpmZPgAAAEAAAACA8wS1PgAAAADzBLW+JDlZPgAAAEAkOVm+MjENJAAAAAAAAAC/PG6pIwAAAECamZm+8wS1vgAAAADzBLW+JDlZvgAAAEAkOVm+AAAAvwAAAAAyMY2kmpmZvgAAAEA8bimk8wS1vgAAAADzBLU+JDlZvgAAAEAkOVk+ysnTpAAAAAAAAAA/WSV+pAAAAECamZk+8wS1PgAAAADzBLU+JDlZPgAAAEAkOVk+AAAAPwAAAAAyMQ0lmpmZPgAAAEA8bqkkwrp+P5vIyz0AAACAwrp+P5vIyz0AAACA+B40P5vIyz34HjS/+B40P5vIyz34HjS/0H2MJJvIyz3Cun6/0H2MJJvIyz3Cun6/+B40v5vIyz34HjS/+B40v5vIyz34HjS/wrp+v5vIyz3QfQylwrp+v5vIyz3QfQyl+B40v5vIyz34HjQ/+B40v5vIyz34HjQ/uLxSpZvIyz3Cun4/uLxSpZvIyz3Cun4/+B40P5vIyz34HjQ/+B40P5vIyz34HjQ/wrp+P5vIyz3QfYwlwrp+P5vIyz3QfYwlAAACAAEAAQACAAMAAgAEAAMAAwAEAAUABAAGAAUABQAGAAcABgAIAAcABwAIAAkACAAKAAkACQAKAAsACgAMAAsACwAMAA0ADAAOAA0ADQAOAA8ADgAQAA8ADwAQABEAAAAAPwAAAAAAAAAAAAAAvwAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAL8AAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAAC/AAACAAQABAACAAEAAQACAAUABQACAAAABAADAAAAAQADAAQABQADAAEAAAADAAUA"
+  }
+ ]
+}

@@ -20,6 +20,7 @@ public static partial class EditorTools
         UndoTools(ed);
         LogTools(ed);
         ViewTools(ed);
+        RenderTools(ed);
     }
 
     /// <summary>A GUID as text.</summary>

@@ -79,6 +79,7 @@ Resources: `koto://scene/active` (the open scene's text), `koto://log/recent`, `
 | `log.read`, `log.clear` | query, action | The editor's log |
 | `view.screenshot` | query | A PNG of the editor now (needs a GPU, or the software adapter) |
 | `view.golden_diff` | query | Compare a screenshot with a golden PNG, or update the golden |
+| `view.render` | query | Draw the open scene with the M3 renderer (scene-view or scene camera, optional mood, shadows and bloom switches): a PNG plus passes run and culled, draws, lights, memory and timings |
 | `view.camera.set` | action | Move the scene view's camera, or frame an entity |
 | `view.select` | action | Select an entity or asset so the person sees it in the inspector |
 | `claude_approve` | (panel) | Claude Code's `--permission-prompt-tool`: waits for Allow or Deny in the Claude panel |
@@ -89,7 +90,7 @@ Resources: `koto://scene/active` (the open scene's text), `koto://log/recent`, `
 
 | Area | Tools | Milestone |
 |---|---|---|
-| `graph.*` | get, edit_node, connect, render | M3 |
+| `graph.*` | get, edit_node, connect, render | M3 (Krieger graphs to WGSL, after the renderer's first slice) |
 | `physics.*` | get, set, step, debug_draw, bars | M4 |
 | `play.*`, `build.*`, `test.*`, `profile.*` | play and builds | M5 |
 | `net.*` | session_start, client_spawn, conditions, stats, hashes | M6 |
