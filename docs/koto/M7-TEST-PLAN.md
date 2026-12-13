@@ -53,7 +53,8 @@ as JSON until M4 and M6 type them; their fields are a first guess for those mile
 
 ## The run sheet
 
-1. Build: `KotoEditor --build` for win-x64 (players) and linux-x64 (server). Copy Game.exe to PCs B and C.
+1. Build: `KotoEditor --build` for win-x64 (players) and the server (linux-x64, or linux-arm64 on an Oracle A1). Copy
+   Game.exe to PCs C and D.
 2. Start: Claude calls `net.session_start` with `game/nettest/m7.knettest` (criterion 8). The server writes
    `phase main`; p1 starts play mode in the editor on A, which also starts bots p3, p7 and p8 as background copies.
 3. People join: p2 (editor on B, which also starts bot p6), p4 on C, p5 on D. Claude applies p5's and p6's
