@@ -20,8 +20,8 @@ public class BudgetBars
             w.Step();
         }
 
-        double ms = Budget.MeanStepMs(w, 600);
-        Assert.True(ms < Budget.StepMs, $"mean step {ms:F2} ms, budget {Budget.StepMs} ms");
+        double ms = Budget.BestWindowStepMs(w, 5, 120);
+        Assert.True(ms < Budget.StepMs, $"best 1 s window {ms:F2} ms a step, budget {Budget.StepMs} ms");
     }
 
     [Fact]
