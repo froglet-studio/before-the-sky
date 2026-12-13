@@ -86,13 +86,23 @@ public static class Judge
         var f = new Findings();
         RosterRule r = plan.Roster;
         NetEvent s = run.Server.Hello;
-        f.Check(s.Os == plan.Server.Os, $"server runs on {s.Os ?? "?"} (want {plan.Server.Os})");
-        if (plan.Server.Dedicated)
+        ParticipantLog[] main = [.. run.MainClients];
+        if (plan.Server.IsHost)
         {
-            f.Check(s.Dedicated == true, "server is dedicated (headless, no player)");
+            f.Check(s.Dedicated != true && s.App is "KotoEditor" or "Game", $"the session is hosted by a player's {s.App ?? "?"}, not a dedicated server");
+            ParticipantLog? own = main.FirstOrDefault(c => c.Hello.Machine == s.Machine && c.Hello.Link == "local");
+            f.Check(own is not null && (plan.Server.Host is null || own.Id == plan.Server.Host),
+                own is null ? $"no player on the host's PC {s.Machine} joined over loopback" : $"{own.Id} hosts on PC {s.Machine} and plays");
+        }
+        else
+        {
+            f.Check(s.Os == plan.Server.Os, $"server runs on {s.Os ?? "?"} (want {plan.Server.Os})");
+            if (plan.Server.Dedicated)
+            {
+                f.Check(s.Dedicated == true, "server is dedicated (headless, no player)");
+            }
         }
 
-        ParticipantLog[] main = [.. run.MainClients];
         string[] ai = [.. run.MainAi];
         f.Check(main.Length + ai.Length == r.Players, $"{main.Length + ai.Length} players in the main session: {main.Length} connected, {ai.Length} AI run by the server (want {r.Players})");
         int editor = main.Count(c => c.Hello.App == "KotoEditor");
@@ -105,7 +115,7 @@ public static class Judge
         f.Check(humans >= r.MinHumans, $"{humans} people, {main.Length - humans + ai.Length} bots or AI (want at least {r.MinHumans} people)");
         int machines = main.Select(c => c.Hello.Machine).Distinct().Count();
         f.Check(machines >= r.MinMachines, $"{machines} client PCs (want at least {r.MinMachines})");
-        int internet = main.Where(c => c.Hello.Link == "internet").Select(c => c.Hello.Machine).Distinct().Count();
+        int internet = main.Where(c => c.Hello.Link is "internet" or "relay").Select(c => c.Hello.Machine).Distinct().Count();
         f.Check(internet >= r.MinInternetMachines, $"{internet} PCs over the internet (want at least {r.MinInternetMachines})");
         foreach (IGrouping<string?, ParticipantLog> pc in main.GroupBy(c => c.Hello.Machine).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
@@ -113,7 +123,7 @@ public static class Judge
             f.Check(eds <= r.MaxEditorsPerMachine && pc.Count() <= r.MaxClientsPerMachine,
                 $"PC {pc.Key} runs {eds} editor(s) and {pc.Count()} clients (want at most {r.MaxEditorsPerMachine} and {r.MaxClientsPerMachine})");
         }
-        return f.Result(1, "Eight players on one dedicated Linux server");
+        return f.Result(1, plan.Server.IsHost ? "Eight players in one player-hosted session" : "Eight players on one dedicated server");
     }
 
     private static CriterionResult Gameplay(TestPlan plan, NetRun run)
@@ -400,7 +410,7 @@ public static class Judge
                 back is null ? $"{d.Who} dropped at {F(d.T)} s and never rejoined" : $"{d.Who} dropped at {F(d.T)} s, back in {F(back.T - d.T)} s (want {F(r.RejoinSeconds, 0)})");
         }
 
-        return f.Result(6, "Server restart keeps the world; rejoin within 10 s");
+        return f.Result(6, plan.Server.IsHost ? "Host reopens from its save with the same world; rejoin within 10 s" : "Server restart keeps the world; rejoin within 10 s");
     }
 
     private static CriterionResult Load(TestPlan plan, NetRun run)

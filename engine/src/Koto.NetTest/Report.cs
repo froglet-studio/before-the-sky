@@ -40,7 +40,9 @@ public static class Report
             sb.Append(Inv, $", load test {Min(run.End - ls)} min");
         }
 
-        sb.Append(Inv, $". Server: {run.Server.Hello.Os ?? "?"}, {(run.Server.Hello.Dedicated == true ? "dedicated" : "not dedicated")}, started by {run.Server.Hello.StartedBy ?? "?"}.\n\n");
+        NetEvent sh = run.Server.Hello;
+        string where = sh.Dedicated == true ? $"dedicated, {sh.Os ?? "?"}" : $"hosted by a player's {sh.App ?? "?"} on PC {sh.Machine ?? "?"}";
+        sb.Append(Inv, $". Server: {where}, started by {sh.StartedBy ?? "?"}.\n\n");
         sb.Append("| # | Criterion | Result |\n|---|---|---|\n");
         foreach (CriterionResult c in v.Criteria)
         {

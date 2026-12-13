@@ -93,13 +93,28 @@ public sealed class AssetLink
 /// <summary>What the server must be.</summary>
 public sealed class ServerSpec
 {
-    /// <summary>The server's operating system.</summary>
+    /// <summary>
+    /// host: one player's game (editor or Game.exe) runs the session and the others join it, through a relay when
+    /// needed (Koto's model, as in Cosmic Shore). dedicated: a headless server with no player of its own.
+    /// </summary>
+    [JsonPropertyName("mode")]
+    public string Mode { get; set; } = "host";
+
+    /// <summary>host mode: the participant whose game hosts.</summary>
+    [JsonPropertyName("host")]
+    public string? Host { get; set; }
+
+    /// <summary>dedicated mode: the server's operating system.</summary>
     [JsonPropertyName("os")]
     public string Os { get; set; } = "linux";
 
-    /// <summary>A dedicated, headless server (not a host in someone's game).</summary>
+    /// <summary>dedicated mode: headless, with no player of its own.</summary>
     [JsonPropertyName("dedicated")]
     public bool Dedicated { get; set; } = true;
+
+    /// <summary>The plan wants a player-hosted session.</summary>
+    [JsonIgnore]
+    public bool IsHost => Mode == "host";
 }
 
 /// <summary>One planned client.</summary>
@@ -121,7 +136,7 @@ public sealed class PlannedParticipant
     [JsonPropertyName("machine")]
     public string Machine { get; set; } = "";
 
-    /// <summary>local, lan or internet.</summary>
+    /// <summary>local (the host's own player), lan, internet, or relay (over the internet through a relay).</summary>
     [JsonPropertyName("link")]
     public string Link { get; set; } = "lan";
 
@@ -157,7 +172,7 @@ public sealed class RosterRule
     [JsonPropertyName("minMachines")]
     public int MinMachines { get; set; } = 3;
 
-    /// <summary>Client PCs that reach the server over the internet, at least.</summary>
+    /// <summary>Client PCs that reach the host over the internet (directly or through a relay), at least.</summary>
     [JsonPropertyName("minInternetMachines")]
     public int MinInternetMachines { get; set; } = 2;
 

@@ -24,7 +24,7 @@ public class FormatBars
         Assert.Equal(plan.Roster.GameClients, plan.Participants.Count(p => p.App == "Game"));
         Assert.True(plan.Participants.Count(p => p.Human) >= plan.Roster.MinHumans);
         Assert.True(plan.Participants.Where(p => p.App != "AI").Select(p => p.Machine).Distinct().Count() >= plan.Roster.MinMachines);
-        Assert.True(plan.Participants.Where(p => p.Link == "internet").Select(p => p.Machine).Distinct().Count() >= plan.Roster.MinInternetMachines);
+        Assert.True(plan.Participants.Where(p => p.Link is "internet" or "relay").Select(p => p.Machine).Distinct().Count() >= plan.Roster.MinInternetMachines);
         Assert.Equal(plan.LagComp.Clients, plan.Participants.Count(p => p.Conditions is { } c && c.RttMs >= plan.LagComp.MinRttMs && c.LossPct >= plan.LagComp.MinLossPct));
         Assert.Equal(plan.Participants.Count, plan.Participants.Select(p => p.Id).Distinct().Count());
         Assert.All(plan.Participants.Where(p => p.App != "AI").GroupBy(p => p.Machine), pc =>

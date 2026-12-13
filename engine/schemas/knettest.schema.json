@@ -27,7 +27,12 @@
     "server": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "os": { "enum": ["linux", "windows"] }, "dedicated": { "type": "boolean" } }
+      "properties": {
+        "mode": { "enum": ["host", "dedicated"], "description": "host: one player's game runs the session and others join, through a relay when needed. dedicated: a headless server." },
+        "host": { "type": "string", "description": "host mode: the participant whose game hosts" },
+        "os": { "enum": ["linux", "windows"] },
+        "dedicated": { "type": "boolean" }
+      }
     },
     "participants": {
       "type": "array",
@@ -40,7 +45,7 @@
           "app": { "enum": ["KotoEditor", "Game", "AI"], "description": "AI: a player the server owns and runs; no connection or window." },
           "human": { "type": "boolean" },
           "machine": { "type": "string", "minLength": 1 },
-          "link": { "enum": ["local", "lan", "internet"] },
+          "link": { "enum": ["local", "lan", "internet", "relay"] },
           "bot": { "type": "string", "pattern": "\\.kbot$" },
           "conditions": { "$ref": "#/$defs/conditions" }
         },

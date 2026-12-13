@@ -49,7 +49,7 @@ public sealed class NetEvent
     [JsonPropertyName("os")]
     public string? Os { get; set; }
 
-    /// <summary>hello: how this client reaches the server: local (same PC), lan or internet.</summary>
+    /// <summary>hello: how this client reaches the server: local (same PC, as the host's own player), lan, internet or relay.</summary>
     [JsonPropertyName("link")]
     public string? Link { get; set; }
 

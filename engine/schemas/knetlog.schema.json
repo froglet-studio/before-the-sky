@@ -16,7 +16,7 @@
     "human": { "type": "boolean" },
     "machine": { "type": "string" },
     "os": { "type": "string" },
-    "link": { "enum": ["local", "lan", "internet"] },
+    "link": { "enum": ["local", "lan", "internet", "relay"] },
     "dedicated": { "type": "boolean" },
     "gpu": { "type": "string" },
     "minSpecGpu": { "type": "boolean" },

@@ -67,7 +67,7 @@ Ready before M6 so the net layer has a target. The plan is in [M7-TEST-PLAN.md](
 
 | Extension | Schema | Holds |
 |---|---|---|
-| `.knettest` | `knettest.schema.json` | A multiplayer test plan: the roster (app, person or bot, PC, link, injected latency and loss) and every criterion's numbers |
+| `.knettest` | `knettest.schema.json` | A multiplayer test plan: who hosts (`server.mode` host or dedicated), the roster (app, person or bot, PC, link, injected latency and loss) and every criterion's numbers |
 | `.kbot` | `kbot.schema.json` | An autopilot script: steps `goto`, `dig`, `raise`, `shoot`, `wander`, `wait`, optionally looping |
 | `.knetlog` | `knetlog.schema.json` (one line) | A net test log: one JSON object per line, written by the server and each client |
 
@@ -76,7 +76,7 @@ a `hello`. Kinds:
 
 | `e` | Written by | Fields |
 |---|---|---|
-| `hello` | every process | `participant`, `role` (server, client), `app` (Server, KotoEditor, Game), `human`, `machine`, `os`, `link` (local, lan, internet), `dedicated`, `gpu`, `minSpecGpu`, `resolution`, `build`, `conditions`; server only: `startedBy` (mcp, editor, cli), `plan` |
+| `hello` | every process | `participant`, `role` (server, client), `app` (Server, KotoEditor, Game), `human`, `machine`, `os`, `link` (local, lan, internet, relay), `dedicated`, `gpu`, `minSpecGpu`, `resolution`, `build`, `conditions`; server only: `startedBy` (mcp, editor, cli), `plan` |
 | `phase` | server | `name`: main or load |
 | `net` | client, each second | `rttMs`, `lossPct`, `downKbps`, `upKbps`, `corrections` (in that second) |
 | `frames` | client, each second | `hist`: frame times in tenths of a ms (key) to frame counts |

@@ -1,6 +1,7 @@
 # Koto Engine: the M7 multiplayer test plan
 
-The prototype is done when this test passes. This page says what the test is, who plays it, what M6 must log, how a
+The prototype is done when this test passes. Koto's multiplayer is player hosted, as in Cosmic Shore: one player's
+game hosts, the others join through a relay, and the host runs the AI players. This page says what the test is, who plays it, what M6 must log, how a
 run is judged, and what is still open. The machine-readable plan is `game/nettest/m7.knettest`; the judge reads a run's
 logs against it and writes the report. Everything here is ready before M6: the scene, the plan, the bots, the log
 format, the judge, the report and a rehearsal that exercises them end to end.
@@ -12,12 +13,12 @@ and a number in the plan file, so a threshold changes in the plan, not in code.
 
 | # | Criterion | How the judge decides it | Evidence (log lines) |
 |---|---|---|---|
-| 1 | Eight players on one dedicated Linux server: two in KotoEditor play mode, six on a built Game.exe, at least four people, at least three PCs, two of them over the internet | Counts the main session's clients by app, person or bot, PC and link; the server's OS and headless flag; every Game.exe has a build id | `hello` from each process |
+| 1 | Eight players in one session hosted by a player's game (the spec said a dedicated Linux server; changed to player hosting, see Decided): people in KotoEditor play mode and on a built Game.exe, AI players run by the host, at least four people, at least three PCs, two of them over the internet or a relay | Counts connected clients by app, person or bot, PC and link, plus the host's AI players; the host is a player's editor or Game.exe whose own player joins over loopback; every Game.exe has a build id; no PC over one editor and three copies | `hello` from each process, the host's `join` lines |
 | 2 | Each player drives or walks, digs and raises; liquid fills the trench; a three-joint contraption breaks under load; a 0.4x body runs beside normal ones | Every player logged `dig`, `raise` and `drive` or `walk`; the server logged `trench_filled`, `contraption_broke` with 3 joints, and a `clock_probe` whose distance ratio is 0.4 within 2% | `act` |
 | 3 | Two clients at 120 ms round trip and 2% loss; their shots at moving targets land when they looked like hits | Two clients had those conditions injected and measured them (median RTT, mean loss); each fired at least 20 shots that looked like hits; the server counted at least 95% of them | `hello.conditions`, `net`, `shot` (client), `hit` (server) |
 | 4 | 30 minutes with no desync: every chunk hash matches on all eight; no client corrected more than once a second | Main session at least 30 min; every client hash equals the server's for the same tick and chunk; no client goes over 60 s without a hash (time away excused); no second with more than one correction | `hash`, `net.corrections` |
 | 5 | 60 fps at 1080p on the minimum GPU for every client | Each person's client (with `peopleOnly`, any bot client is not counted): its merged frame-time histogram has p95 at most 16.7 ms, at 1920x1080, on a GPU flagged minimum spec | `frames`, `hello` |
-| 6 | The server restarts mid-session and the world comes back with every edit; a dropped client rejoins within 10 s | World hash at `restart down` equals `restart up`; every player back within 10 s of `up`; at least one deliberate drop, back within 10 s | `restart`, `drop`, `join` |
+| 6 | The host quits mid-session and reopens it from its save: the world comes back with every edit; a dropped player rejoins within 10 s, AI holding their seat meanwhile | World hash at `restart down` equals `restart up`; every player back within 10 s of `up`; at least one deliberate drop, back within 10 s | `restart`, `drop`, `join` |
 | 7 | The same server then holds 64 bot clients within the bandwidth budget | 64 bots joined in the load phase, 64 connected at once, for 5 min; the busiest bot averages at most 256 kbit/s down and no second goes over 512 | `phase load`, `join`, `net.downKbps` |
 | 8 | Claude started the session through MCP, collected every report and wrote the test report | The server says it was started by `mcp`; every planned player left a log; the report is the judge's output, which Claude runs | `hello.startedBy` |
 
@@ -38,7 +39,7 @@ or connection. They play `.kbot` scripts through the same `BotBrain`, hosted on 
 | p4 | Game.exe | person | D | internet | 120 ms, 10 ms jitter, 2% loss injected |
 | ai1, ai2, ai4 | AI | server | | | `m7-player.kbot` |
 | ai3 | AI | server | | | `m7-gunner.kbot` |
-| server | Game.exe --server | | cloud or a PC | | dedicated, headless |
+| host | p1's KotoEditor | | A | | runs the session; p1 plays on it over loopback |
 
 Four people on four PCs, four AI players. Seats are the host's choice: eight people and no AI passes the same way.
 p3 and p4 are the two lagged shooters for criterion 3. The 64-player load test (criterion 7) is the one place that
@@ -56,9 +57,9 @@ as JSON until M4 and M6 type them; their fields are a first guess for those mile
 
 ## The run sheet
 
-1. Build: `KotoEditor --build` for win-x64 (players) and the server (linux-x64, or linux-arm64 on an Oracle A1). Copy
-   Game.exe to PCs C and D.
-2. Start: Claude calls `net.session_start` with `game/nettest/m7.knettest` (criterion 8). The server writes
+1. Build: `KotoEditor --build` for win-x64. Copy Game.exe to PCs C and D. Start the relay if the PCs can't reach A
+   directly.
+2. Start: Claude calls `net.session_start` with `game/nettest/m7.knettest` (criterion 8). p1's editor hosts; it writes
    `phase main` and adds the four AI players from the plan; p1 starts play mode in the editor on A.
 3. People join: p2 in the editor on B, p3 on C, p4 on D. Claude applies p3's and p4's conditions
    (`net.conditions`).
@@ -66,7 +67,8 @@ as JSON until M4 and M6 type them; their fields are a first guess for those mile
    source opens. Drop the weight on the contraption. The clock probes are pushed at the start.
 5. Minutes 10 to 20: p3 and p4 shoot at the targets (at least 20 hits each that look right on screen).
 6. Minute ~16: pull p3's network for a few seconds (drop and rejoin).
-7. Minute ~23: Claude restarts the server (`net.server_restart`); everyone reconnects.
+7. Minute ~23: the host quits and reopens the session from its save (Claude can do it with a `net.*` tool);
+   everyone reconnects.
 8. Play on to minute 31. Everyone leaves; the server writes `phase load`; Claude starts the headless load program with 64
    bot connections for 5 minutes.
 9. Claude collects every `.knetlog` into one run folder and runs `nettest judge game/nettest/m7.knettest <run>`, then
@@ -103,12 +105,16 @@ judge and the report are tested before M6 exists. Its report says so at the top.
 
 ## Decided
 
-- **Where the server runs (Shombith, Dec 13):** on a free cloud server when there is one; otherwise on a player's
-  own PC. The proposal: Oracle Cloud's Always Free Ampere A1 (2 ARM cores, 12 GB, 10 TB of outbound data a month).
-  Google's free e2-micro allows only 1 GB of outbound data a month, which a 64-bot load test spends in minutes. An
-  Oracle A1 server needs a `linux-arm64` server build target, and Oracle may reclaim an Always Free server that sits
-  idle for a week. Fallback: the game installs with a server program (`Game.exe --server`, or a separate server exe)
-  that anyone can run on their own PC. The official M7 run still uses a Linux server, as criterion 1 asks.
+- **Peer to peer, player hosted (Shombith, Dec 13):** as in Cosmic Shore, one player's game (editor or Game.exe)
+  hosts the session and everyone else joins it, through a relay so nobody opens ports, and there are no servers to
+  rent. The host's own player joins its session over loopback. There is no host migration: when the host leaves, the
+  others return to the menu and the party stays together. When a player drops, AI takes their seat until they
+  reclaim it by player id. The same session code can still run headless as a dedicated server later (the plan's
+  `server.mode: dedicated`), but nothing in M7 needs one.
+- **Relay (Shombith, Dec 13):** a free cloud machine if one fits. Oracle Cloud's Always Free Ampere A1 (2 ARM cores,
+  12 GB, 10 TB of outbound data a month) does; Google's free e2-micro allows only 1 GB a month. Oracle may reclaim an
+  Always Free machine that sits idle for a week. Without a relay, players on the same LAN or with an open port join
+  directly.
 - **Playing with people vs testing on one PC (Shombith, Dec 13):** playing with others needs no extra copies: each
   person runs one editor or one built Game.exe, and anyone with the game joins a server by its address. Testing a
   multiplayer feature alone is different: like Unity's Multiplayer Play Mode, the editor starts you plus up to three

@@ -64,7 +64,7 @@ public class JudgeBars
             plan.Participants[i].Human = true;
             plan.Participants[i].Bot = null;
             plan.Participants[i].App = i < 2 ? "KotoEditor" : "Game";
-            plan.Participants[i].Link = "internet";
+            plan.Participants[i].Link = i == 0 ? "local" : "relay";
             plan.Participants[i].Machine = pcs[i];
         }
 
@@ -78,6 +78,18 @@ public class JudgeBars
         Verdict v = Judged(Fault.None);
         Assert.Contains(v.Criteria[0].Findings, f => f.Contains("4 connected, 4 AI run by the server", StringComparison.Ordinal));
         Assert.Contains(v.Criteria[1].Findings, f => f.StartsWith("ok: ai3 did", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ADedicatedServerFailsAHostedPlan()
+    {
+        TestPlan plan = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        TestPlan dedicated = TestPlan.Read(Repo.Text("nettest/m7.knettest"));
+        dedicated.Server.Mode = "dedicated";
+        dedicated.Server.Os = "linux";
+        var logs = Rehearsal.Run(dedicated).Select(kv => (kv.Key, kv.Value)).ToList();
+        Assert.Equal(Status.Pass, Judge.Decide(dedicated, NetRun.FromLogs(logs)).Criteria[0].Status);
+        Assert.Equal(Status.Fail, Judge.Decide(plan, NetRun.FromLogs(logs)).Criteria[0].Status);
     }
 
     [Fact]
