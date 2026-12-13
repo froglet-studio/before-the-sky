@@ -247,8 +247,10 @@ public static class Program
         app.Ui.Mcp = host;
         ed.Dispatcher.TakeOwnership();
         ed.Watch();
-        win.Resized += (w, h) => surface.Resize(w, h);
-        win.Input += e => Feed(app.Host, e);
+        Action<int, int> resized = (w, h) => surface.Resize(w, h);
+        Action<InputEvent> input = e => Feed(app.Host, e);
+        win.Resized += resized;
+        win.Input += input;
 
         // play mode reads the first XInput pad each frame
         ed.Play.PollDevices = Koto.Player.Devices.PollPad;
@@ -282,6 +284,12 @@ public static class Program
                 Thread.Sleep(16);
             }
         }
+
+        // The window outlives the editor's UI and the GPU surface (they dispose first, in reverse order), and destroying
+        // it still sends focus and size messages: unhook them, or they reach a freed ImGui context (a native assert that
+        // ends the process with 0xC0000409) or a released surface.
+        win.Input -= input;
+        win.Resized -= resized;
 
         // closing must close: if shutting down (a hosted match, Claude, the MCP server, the GPU) ever hangs, the
         // process still ends a few seconds after the window went away. Held in a field: it must outlive this method's
