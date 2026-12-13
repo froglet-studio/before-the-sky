@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../engine/schemas/kbot.schema.json",
+  "format": "koto.bot/0",
+  "name": "Load bot: keep moving, dig now and then",
+  "loop": true,
+  "steps": [
+    { "do": "wander", "seconds": 40, "radius": 50, "mode": "drive" },
+    { "do": "dig", "to": [0, 0, 40], "toward": [0, 0, 44], "strokes": 3, "interval": 1 },
+    { "do": "wander", "seconds": 40, "radius": 50, "mode": "walk" },
+    { "do": "shoot", "targets": "target-", "shots": 5, "interval": 2, "aimError": 0.02 }
+  ]
+}

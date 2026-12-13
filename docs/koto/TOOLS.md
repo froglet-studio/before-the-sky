@@ -93,6 +93,10 @@ Resources: `koto://scene/active` (the open scene's text), `koto://log/recent`, `
 | `graph.*` | get, edit_node, connect, render | M3 (Krieger graphs to WGSL, after the renderer's first slice) |
 | `physics.*` | get, set, step, debug_draw, bars | M4 |
 | `play.*`, `build.*`, `test.*`, `profile.*` | play and builds | M5 |
-| `net.*` | session_start, client_spawn, conditions, stats, hashes | M6 |
+| `net.*` | session_start, client_spawn, conditions, stats, hashes, server restart, collect logs | M6 |
+| `nettest.judge` | judge a run folder against a `.knettest` plan and return the verdict (wraps `nettest judge`) | M7, once `net.*` lands |
+
+Until then the judge is a command-line tool, `engine/tools/KotoNetTest` (`nettest judge`, `nettest rehearse`), which
+Claude runs from a shell. It changes no scene or asset, so it is not a command.
 
 Add tools here as they land, with one line each on what they do.

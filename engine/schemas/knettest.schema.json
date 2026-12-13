@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/knettest.schema.json",
+  "title": "Koto multiplayer test plan (.knettest)",
+  "description": "Who takes part in a multiplayer test and what each of its criteria must reach. The judge (nettest judge) reads a run's .knetlog files against it.",
+  "type": "object",
+  "required": ["format", "name", "participants"],
+  "additionalProperties": false,
+  "$defs": {
+    "conditions": {
+      "type": "object",
+      "required": ["rttMs", "lossPct"],
+      "additionalProperties": false,
+      "properties": {
+        "rttMs": { "type": "number", "minimum": 0 },
+        "jitterMs": { "type": "number", "minimum": 0 },
+        "lossPct": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "count": { "type": "integer", "minimum": 0 }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.nettest/0" },
+    "name": { "type": "string", "minLength": 1 },
+    "scene": { "$ref": "common.schema.json#/$defs/assetRef" },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "os": { "enum": ["linux", "windows"] }, "dedicated": { "type": "boolean" } }
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "app", "human", "machine", "link"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "app": { "enum": ["KotoEditor", "Game"] },
+          "human": { "type": "boolean" },
+          "machine": { "type": "string", "minLength": 1 },
+          "link": { "enum": ["local", "lan", "internet"] },
+          "bot": { "type": "string", "pattern": "\\.kbot$" },
+          "conditions": { "$ref": "#/$defs/conditions" }
+        },
+        "if": { "properties": { "human": { "const": false } } },
+        "then": { "required": ["bot"] }
+      }
+    },
+    "roster": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "players": { "$ref": "#/$defs/count" },
+        "editorClients": { "$ref": "#/$defs/count" },
+        "gameClients": { "$ref": "#/$defs/count" },
+        "minHumans": { "$ref": "#/$defs/count" },
+        "minMachines": { "$ref": "#/$defs/count" },
+        "minInternetMachines": { "$ref": "#/$defs/count" }
+      }
+    },
+    "gameplay": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "everyPlayer": { "type": "array", "items": { "enum": ["drive", "walk", "dig", "raise", "fill"] } },
+        "everyPlayerAnyOf": { "type": "array", "items": { "enum": ["drive", "walk", "dig", "raise", "fill"] } },
+        "trenchFilled": { "type": "boolean" },
+        "contraptionJoints": { "$ref": "#/$defs/count" },
+        "slowClockRate": { "type": "number", "exclusiveMinimum": 0 },
+        "clockTolerance": { "type": "number", "minimum": 0 }
+      }
+    },
+    "lagComp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clients": { "$ref": "#/$defs/count" },
+        "minRttMs": { "type": "number", "minimum": 0 },
+        "minLossPct": { "type": "number", "minimum": 0 },
+        "minShotsEach": { "$ref": "#/$defs/count" },
+        "minLandedShare": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "soak": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minutes": { "type": "number", "minimum": 0 },
+        "maxCorrectionsPerSecond": { "$ref": "#/$defs/count" },
+        "maxHashGapSeconds": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "frames": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "p95Ms": { "type": "number", "exclusiveMinimum": 0 },
+        "resolution": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
+        "minSpecGpu": { "type": "boolean" }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "serverRestart": { "type": "boolean" }, "rejoinSeconds": { "type": "number", "exclusiveMinimum": 0 } }
+    },
+    "load": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bots": { "$ref": "#/$defs/count" },
+        "seconds": { "type": "number", "minimum": 0 },
+        "avgDownKbps": { "type": "number", "exclusiveMinimum": 0 },
+        "peakDownKbps": { "type": "number", "exclusiveMinimum": 0 },
+        "bot": { "type": "string", "pattern": "\\.kbot$" }
+      }
+    },
+    "claude": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "startedBy": { "enum": ["mcp", "editor", "cli"] } }
+    }
+  }
+}
