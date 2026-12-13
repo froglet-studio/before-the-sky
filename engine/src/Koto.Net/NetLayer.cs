@@ -10,7 +10,7 @@ public static class NetLayer
     public const string Layer = "Koto.Net";
 
     /// <summary>The wire protocol's version. A client and server with different versions refuse each other.</summary>
-    public const byte ProtocolVersion = 1;
+    public const byte ProtocolVersion = 2;
 
     /// <summary>The largest datagram Koto sends, in bytes: under every common path MTU.</summary>
     public const int MaxDatagram = 1200;

@@ -100,6 +100,15 @@ public sealed class ClientSession : IDisposable
     /// <summary>Where joining stands.</summary>
     public ClientPhase Phase { get; private set; } = ClientPhase.Connecting;
 
+    /// <summary>
+    /// Who this player is, across reconnects (0: anonymous). A player who drops and connects again with the same key
+    /// takes back their seat and character from the AI that held it.
+    /// </summary>
+    public ulong PlayerKey { get; init; }
+
+    /// <summary>True when the host said goodbye (it closed the game), not just went silent.</summary>
+    public bool HostClosed { get; private set; }
+
     /// <summary>Why the server refused, if it did.</summary>
     public DenyReason? Denied { get; private set; }
 
@@ -170,6 +179,7 @@ public sealed class ClientSession : IDisposable
                 if (_token != 0)
                 {
                     _w.U64(_token);
+                    _w.U64(PlayerKey);
                 }
 
                 _transport.Send(_server, _w.Span);
@@ -318,6 +328,7 @@ public sealed class ClientSession : IDisposable
                 if (rd.U32() == _salt)
                 {
                     Phase = ClientPhase.Disconnected;
+                    HostClosed = true;
                 }
 
                 return;
