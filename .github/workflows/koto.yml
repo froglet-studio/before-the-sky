@@ -59,13 +59,16 @@ jobs:
           foreach ($f in $app, "$proj\BeforeTheSky.kotoproj", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Koto Engine.lnk") {
             if (-not (Test-Path $f)) { throw "missing after install: $f" }
           }
-          $ed = Start-Process $app -ArgumentList '--project', "`"$proj`"" -PassThru
+          # stderr goes to a file, so a native panic's message (wgpu aborts on one) is kept
+          $ed = Start-Process $app -ArgumentList '--project', "`"$proj`"" -RedirectStandardError "$out\editor-stderr.txt" -PassThru
           Start-Sleep -Seconds 20
-          if ($ed.HasExited) { throw "the editor exited by itself with $($ed.ExitCode); see $proj\Library\editor.log" }
+          if ($ed.HasExited) { Get-Content "$out\editor-stderr.txt"; throw "the editor exited by itself with $($ed.ExitCode)" }
           $ed.Refresh()
           if (-not $ed.CloseMainWindow()) { $ed.Kill(); throw 'the editor has no window to close' }
           if (-not $ed.WaitForExit(15000)) { $ed.Kill(); throw 'the editor did not exit within 15 s of its window closing' }
-          Write-Host "the editor closed (exit code $($ed.ExitCode))"
+          Get-Content "$out\editor-stderr.txt" | Select-Object -Last 40
+          if ($ed.ExitCode -ne 0) { throw ('the editor exited with 0x{0:X8} after its window closed' -f $ed.ExitCode) }
+          Write-Host 'the editor closed cleanly (exit code 0)'
           & $app --project $proj --screenshot "$out\installed-editor.png" --mcp off
           if ($LASTEXITCODE -ne 0) { throw "screenshot failed ($LASTEXITCODE)" }
           & $app --project $proj --build --mcp off
@@ -82,6 +85,7 @@ jobs:
             artifacts/installer/KotoSetup.exe
             artifacts/installer/install.log
             artifacts/installer/installed-editor.png
+            artifacts/installer/editor-stderr.txt
           if-no-files-found: warn
 
   # Every green push to main replaces the "koto-latest" pre-release, so KotoSetup.exe always has the same download link:

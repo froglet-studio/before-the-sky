@@ -213,10 +213,13 @@ public static class Program
     private static int Windowed(EditorSession ed, string mcp, Dictionary<string, string?> o)
     {
         // started from the Start menu or Explorer: no console window behind the editor; its log goes to a file instead
-        using StreamWriter? logFile = ConsoleWindow.DetachIfOwn() ? OpenLogFile(ed) : null;
+        // Not disposed here: the session still logs while it shuts down after this method returns, and the process
+        // closes the file when it ends (every line is flushed as it is written).
+        StreamWriter? logFile = ConsoleWindow.DetachIfOwn() ? OpenLogFile(ed) : null;
         if (logFile is not null)
         {
             ed.Log.Echo = logFile;
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => logFile.WriteLine($"[error] editor: crashed: {e.ExceptionObject}");
         }
 
         using var win = new Win32Window($"Koto Editor - {ed.Project.Name}", 1600, 900) { CloseOnRequest = false };
