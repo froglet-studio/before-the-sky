@@ -70,12 +70,45 @@
         x.fillRect(0, i, 128, 5);
       }
     } else if (kind === "tyre") {
-      x.fillStyle = "#777";
+      // a wheel: a dark tread round the middle (chevrons, so its turning shows), a timber hub with spokes at each side
+      x.fillStyle = "#2c2a2a";
       x.fillRect(0, 0, 128, 128);
-      x.fillStyle = "#fff";
-      for (let i = 0; i < 128; i += 16) x.fillRect(i, 0, 8, 128);
-      x.fillStyle = "#ffd76a";
-      x.fillRect(0, 56, 128, 16);
+      x.strokeStyle = "#4b4846";
+      x.lineWidth = 3;
+      for (let i = -16; i < 144; i += 16) {
+        x.beginPath();
+        x.moveTo(i, 40);
+        x.lineTo(i + 10, 64);
+        x.lineTo(i, 88);
+        x.stroke();
+      }
+      for (const y0 of [0, 94]) {
+        x.fillStyle = "#9a7748";
+        x.fillRect(0, y0, 128, 34);
+        x.fillStyle = "#5d4526";
+        for (let i = 0; i < 128; i += 16) x.fillRect(i, y0, 4, 34);
+      }
+      x.fillStyle = "#d9b25a";
+      x.fillRect(0, 33, 128, 3);
+      x.fillRect(0, 92, 128, 3);
+    } else if (kind === "leather") {
+      // a stitched ball: three seams from pole to pole and one round the middle
+      speck(260, 0.07, 4);
+      x.strokeStyle = "rgba(40,20,8,0.55)";
+      x.lineWidth = 2;
+      for (const u of [0, 43, 86]) {
+        x.beginPath();
+        x.moveTo(u + 1, 0);
+        x.lineTo(u + 1, 128);
+        x.stroke();
+      }
+      x.beginPath();
+      x.moveTo(0, 64);
+      x.lineTo(128, 64);
+      x.stroke();
+      x.fillStyle = "rgba(255,240,210,0.7)";
+      for (const u of [0, 43, 86]) for (let y = 4; y < 128; y += 8) x.fillRect(u - 3, y, 8, 1.5);
+      for (let i = 2; i < 128; i += 8) x.fillRect(i, 60, 1.5, 8);
     } else speck(300, 0.05, 4);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -256,7 +289,8 @@
         dry = hex("#a79a58"),
         rock = hex("#8f8676"),
         low = hex("#56683f"),
-        paved = hex("#c9c0ae");
+        paved = hex("#c9c0ae"),
+        kerb = hex("#8d8577");
       const pv = L.paved; // a paved lab floor (looks only): [x0, z0, x1, z1]
       const c = new THREE.Color();
       for (let i = 0; i < L.nx; i++)
@@ -279,6 +313,7 @@
               Z0 = L.z0 + k * L.dx;
             const d = Math.max(pv[0] - X0, X0 - pv[2], pv[1] - Z0, Z0 - pv[3]);
             if (d < 0.5) c.lerp(paved, Math.min(1, (0.5 - d) / 0.5) * (1 - slope));
+            if (d > -0.8 && d < 0.3) c.lerp(kerb, 0.55); // a kerb of darker stone round the yard
           }
           col[a * 3] = c.r;
           col[a * 3 + 1] = c.g;
@@ -289,6 +324,77 @@
       landMesh.geometry.attributes.uv.needsUpdate = true;
       landMesh.geometry.computeVertexNormals();
       landMesh.geometry.computeBoundingSphere();
+      placeScenery();
+    }
+    /* trees along the edges of the land, tufts of grass and stones everywhere off the yard: looks only (nothing here is
+       in the sim), there for scale and for the ground to slide past when you move */
+    let scenery = null;
+    function placeScenery() {
+      const L = W.land;
+      if (!scenery) {
+        const mk = (geo, color, n, o = {}) => {
+          const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: hex(color), roughness: 1, flatShading: true, ...o }), n);
+          m.castShadow = !o.noShadow;
+          m.receiveShadow = true;
+          m.frustumCulled = false;
+          root.add(m);
+          return m;
+        };
+        const trunk = new THREE.CylinderGeometry(0.16, 0.26, 1, 6);
+        trunk.translate(0, 0.5, 0);
+        const crown = new THREE.IcosahedronGeometry(1, 0);
+        const tuft = new THREE.ConeGeometry(0.16, 0.42, 4);
+        tuft.translate(0, 0.2, 0);
+        const stone = new THREE.DodecahedronGeometry(0.3, 0);
+        scenery = { trunk: mk(trunk, "#6b4a2c", 110), crownA: mk(crown, "#5f8a45", 110), crownB: mk(crown, "#7fa552", 110), tuft: mk(tuft, "#8fae58", 900, { noShadow: true }), stone: mk(stone, "#9a9284", 160) };
+      }
+      const r = LAB.rng(4242);
+      const pv = L.paved;
+      const xa = L.x0 + 3,
+        xb = L.x0 + (L.nx - 1) * L.dx - 3,
+        za = L.z0 + 2,
+        zb = L.z0 + (L.nz - 1) * L.dx - 2;
+      const M = new THREE.Matrix4(),
+        Q = new THREE.Quaternion(),
+        Pp = new THREE.Vector3(),
+        Sc = new THREE.Vector3(),
+        up = new THREE.Vector3(0, 1, 0);
+      const set = (mesh, i, x, y, z, sx, sy, sz, yaw) => {
+        Q.setFromAxisAngle(up, yaw);
+        mesh.setMatrixAt(i, M.compose(Pp.set(x, y, z), Q, Sc.set(sx, sy, sz)));
+      };
+      // trees: only along the far edges, where nobody builds or drives
+      for (let i = 0; i < 110; i++) {
+        const edge = r() < 0.5;
+        const x = xa + r() * (xb - xa);
+        const z = edge ? za + r() * 7 : zb - r() * 7;
+        const h = LAB.landH(L, x, z);
+        const t = 2.2 + r() * 2.6,
+          w = 1.3 + r() * 1.1,
+          yaw = r() * 6.28;
+        set(scenery.trunk, i, x, h - 0.1, z, 1 + r() * 0.5, t, 1 + r() * 0.5, yaw);
+        set(scenery.crownA, i, x, h + t + w * 0.45, z, w, w * 1.05, w, yaw);
+        set(scenery.crownB, i, x + (r() - 0.5) * w, h + t + w * 1.1, z + (r() - 0.5) * w, w * 0.66, w * 0.7, w * 0.66, yaw * 2);
+      }
+      const off = (x, z) => !pv || x < pv[0] - 0.6 || x > pv[2] + 0.6 || z < pv[1] - 0.6 || z > pv[3] + 0.6;
+      for (let i = 0; i < 900; i++) {
+        // most tufts near the middle of the land, where the eye is
+        const x = i < 600 ? (r() + r() - 1) * 55 : xa + r() * (xb - xa),
+          z = za + r() * (zb - za);
+        const ok = off(x, z) && x > xa && x < xb;
+        const k = 0.4 + r() * 0.7;
+        set(scenery.tuft, i, x, ok ? LAB.landH(L, x, z) - 0.02 : -999, z, k, k * (0.7 + r()), k, r() * 6.28);
+      }
+      for (let i = 0; i < 160; i++) {
+        // pebbles where you build and drive, boulders only out among the trees
+        const far = i >= 100;
+        const x = far ? xa + r() * (xb - xa) : (r() + r() - 1) * 60,
+          z = far ? (r() < 0.5 ? za + r() * 7 : zb - r() * 7) : za + r() * (zb - za);
+        const ok = off(x, z) && x > xa && x < xb;
+        const k = far ? 1 + r() * 2.2 : 0.2 + r() * 0.3;
+        set(scenery.stone, i, x, ok ? LAB.landH(L, x, z) - 0.08 * k : -999, z, k, k * (0.5 + r() * 0.4), k * (0.7 + r() * 0.6), r() * 6.28);
+      }
+      for (const m of Object.values(scenery)) m.instanceMatrix.needsUpdate = true;
     }
 
     /* ── bodies ── */
@@ -310,7 +416,9 @@
         mat.emissive = hex(COL[b.crystal.el]);
       } else if (b.shape === "circle") {
         geo = new THREE.SphereGeometry(b.r, 28, 18);
-        mat = material(b.mat, b.kind === "wheel" || b.mat === "hide" ? { surface: "tyre", color: "#4a4038" } : {});
+        const wheel = b.kind === "wheel" || (sp.depth && b.mat === "hide");
+        if (wheel) geo.rotateX(Math.PI / 2); // the hubs on the axle's line
+        mat = material(b.mat, wheel ? { surface: "tyre", color: "#ffffff" } : b.mat === "hide" ? { surface: "leather", color: "#b98a5a" } : {});
       } else if (b.mat === "silk") {
         // a gas envelope: drawn as the cushion its box holds
         geo = new THREE.SphereGeometry(1, 32, 20);
@@ -347,8 +455,13 @@
       if (bendable) v.base = geo.attributes.position.array.slice();
       // outline edges give every part a crisp shape
       if (b.shape === "box" && !sp.porous && b.mat !== "silk" && !sp.f0 && !b.crystal) {
-        const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * b.hw, 2 * b.hh, 2 * b.hd)), new THREE.LineBasicMaterial({ color: 0x0b1020, transparent: true, opacity: 0.35 }));
-        if (!bendable) grp.add(e);
+        // (a bendable part's long edges are cut into as many pieces as its mesh, and bow with it)
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(bendable ? geo : new THREE.BoxGeometry(2 * b.hw, 2 * b.hh, 2 * b.hd)), new THREE.LineBasicMaterial({ color: 0x0b1020, transparent: true, opacity: b.mat === "glass" ? 0.5 : 0.3 }));
+        v.mesh.add(e);
+        if (bendable) {
+          v.edge = e;
+          v.edgeBase = e.geometry.attributes.position.array.slice();
+        }
       }
       // the aura: its element's colour, as bright as what it shows
       v.aura = sprite("#ffffff", 0);
@@ -505,6 +618,16 @@
           }
           v.mesh.geometry.attributes.position.needsUpdate = true;
           v.mesh.geometry.computeVertexNormals();
+          if (v.edge) {
+            const q = v.edge.geometry.attributes.position.array;
+            for (let i = 0; i < q.length; i += 3) {
+              const u = (tall ? v.edgeBase[i + 1] : v.edgeBase[i]) / L;
+              const off = amp * (1 - u * u);
+              if (tall) q[i] = v.edgeBase[i] + off;
+              else q[i + 1] = v.edgeBase[i + 1] + off;
+            }
+            v.edge.geometry.attributes.position.needsUpdate = true;
+          }
         }
       }
       // what it shows, by element

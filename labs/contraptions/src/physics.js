@@ -298,6 +298,10 @@
       for (const c of o.contents || []) drop(c);
     };
     drop(b);
+    // what it touched or was joined to wakes: its support, or its load, is gone
+    const near = W.touching.get(b.id);
+    for (const o of W.bodies) if (near && near.has(o.id)) o.wake = true;
+    for (const j of W.joints) if (j.A === b || j.B === b) (j.A === b ? j.B : j.A) && ((j.A === b ? j.B : j.A).wake = true);
     W.bodies = W.bodies.filter((o) => o !== b);
     W.joints = W.joints.filter((j) => j.A !== b && j.B !== b);
     if (W.grab && W.grab.b === b) W.grab = null;
@@ -1414,8 +1418,12 @@
           c.lam += dl;
           m.lam += dl;
           const k2 = dl / h2;
-          strainFrom(A, n[0] * k2, n[1] * k2, n[2] * k2, qa);
-          if (B) strainFrom(B, -n[0] * k2, -n[1] * k2, -n[2] * k2, qb);
+          // a face resting on a face is carried over the whole of it, not at its corners: the load it puts on the two
+          // parts is counted at the middle of the patch (a beam lying flat on the floor is not bent by lying there)
+          const sa = m.flat && pts.length > 1 ? toWorld(A, ca[0], ca[1], ca[2]) : qa;
+          const sb = m.flat && pts.length > 1 && B ? toWorld(B, cb[0], cb[1], cb[2]) : qb;
+          strainFrom(A, n[0] * k2, n[1] * k2, n[2] * k2, sa);
+          if (B) strainFrom(B, -n[0] * k2, -n[1] * k2, -n[2] * k2, sb);
         }
         if (m.lam) touch(A, B);
       }

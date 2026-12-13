@@ -280,8 +280,30 @@
     lastEvents = W.events.length;
     view.setWorld(W);
     const vw = W.view;
-    if (vw) lookAt(vw.look, vw.eye);
-    else {
+    if (vw && vw.fixed) lookAt(vw.look, vw.eye);
+    else if (vw) {
+      // frame the device: keep the scene's chosen angle, stand as near as shows all of it
+      let lo = vw.look.slice(),
+        hi = vw.look.slice();
+      for (const b of W.bodies) {
+        if (b.kind === "vessel" || b.kind === "wheel") continue;
+        const a = LAB.aabb(b);
+        for (let i = 0; i < 3; i++) {
+          lo[i] = Math.min(lo[i], a[i]);
+          hi[i] = Math.max(hi[i], a[i + 3]);
+        }
+      }
+      {
+        const c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+        const r = Math.max(2.2, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
+        const d = [vw.eye[0] - vw.look[0], vw.eye[1] - vw.look[1], vw.eye[2] - vw.look[2]];
+        const l = Math.hypot(d[0], d[1], d[2]) || 1;
+        const dist = (r / Math.sin((26 * Math.PI) / 180)) * 1.08;
+        const e = [c[0] + (d[0] / l) * dist, c[1] + (d[1] / l) * dist, c[2] + (d[2] / l) * dist];
+        e[1] = Math.max(e[1], LAB.landH(W.land, e[0], e[2]) + 1.4);
+        lookAt([c[0], c[1] + r * 0.05, c[2]], e);
+      }
+    } else {
       const f = W.focus ? W.focus() : [0, 2.5];
       lookAt([f[0], f[1], f[2] || 0], [f[0], f[1] + 1.8, (f[2] || 0) + 11]);
     }
@@ -775,6 +797,7 @@
         out.throttle = pv(7) - pv(6);
         out.brake = pb(0);
         out.lx = ax[2];
+        out.crank = (pb(12) ? 1 : 0) - (pb(13) ? 1 : 0);
         if (pressed(10) || pressed(1)) act.drive();
         if (pressed(9)) openOverlay("menu");
         if (pressed(8)) act.freeze();
@@ -837,6 +860,8 @@
         out.throttle += (k("KeyW") ? 1 : 0) - (k("KeyS") ? 1 : 0);
         out.steer += (k("KeyD") ? 1 : 0) - (k("KeyA") ? 1 : 0);
         out.brake = out.brake || k("Space");
+        if (k("ArrowUp")) out.crank = 1;
+        if (k("ArrowDown")) out.crank = -1;
       } else {
         out.mx += (k("KeyD") ? 1 : 0) - (k("KeyA") ? 1 : 0);
         out.mz += (k("KeyW") ? 1 : 0) - (k("KeyS") ? 1 : 0);
@@ -915,6 +940,18 @@
       T.crank(W, H, 0, dt);
       W.sing = false;
       snd.strain(0);
+      // at the wheel, the crank turns every clamp the vessel carries (a coat of plates squeezed for the climb)
+      if (mode === "drive" && inp.crank && W.vessel && !frozen) {
+        const c = W.vessel.chassis;
+        let any = false;
+        for (const j of W.joints)
+          if ((j.kind === "tension" || j.kind === "bend") && Math.hypot(j.A.x - c.x, j.A.y - c.y, j.A.z - c.z) < 3.5) {
+            LAB.crankTensioner(j, inp.crank * 0.6 * dt);
+            any = true;
+          }
+        crankTick -= dt;
+        if (any && crankTick <= 0) (crankTick = 0.09), snd.tick(inp.crank > 0);
+      }
     }
     snd.sing(!!W.sing);
     H.plan = mode === "build" && (W.grab || H.rope || wheelOpen || keys.has("KeyF")) ? T.joinPlan(W, H) : null;
@@ -1083,6 +1120,7 @@
       p("RT", "W", "go");
       p("LT", "S", "back");
       p("A", "Space", "brake");
+      if (W.vessel && W.joints.some((j) => (j.kind === "tension" || j.kind === "bend") && Math.hypot(j.A.x - W.vessel.chassis.x, j.A.z - W.vessel.chassis.z) < 3.5)) p("↑↓", "↑ ↓", "crank the clamps aboard");
       p("L3", "G", "step off");
     } else if (W.grab) {
       const pl = H.plan;
@@ -1150,10 +1188,22 @@
     }
     want.sort((a, b) => a.pri - b.pri);
     let n = 0;
+    const placed = []; // labels already on screen this frame: a later one that would cover one moves up clear of it
     for (const w of want) {
       if (n >= 10) break;
       const s = view.project(w.p);
       if (!s) continue;
+      const wpx = w.text.length * 6.6 + 22;
+      let sx = s[0] * innerWidth,
+        sy = s[1] * innerHeight;
+      for (let tries = 0; tries < 6; tries++) {
+        const hit = placed.find((q) => Math.abs(q.x - sx) < (q.w + wpx) / 2 && Math.abs(q.y - sy) < 22);
+        if (!hit) break;
+        sy = hit.y - 23;
+      }
+      placed.push({ x: sx, y: sy, w: wpx });
+      s[0] = sx / innerWidth;
+      s[1] = sy / innerHeight;
       let el = labelPool[n];
       if (!el) box.appendChild((el = labelPool[n] = document.createElement("div")));
       if (el.textContent !== w.text) el.textContent = w.text;

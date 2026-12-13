@@ -1,3 +1,55 @@
+# Lab 1 findings, round 3 (13 December 2026)
+
+Round 3 moves the lab to 3D and to free building: its own 3D solver, a three.js view, a hand that does everything a
+player can do (`src/tools.js`), a Workshop with every material, and the sixteen devices rebuilt with real depth. The
+etherion laws did not change; what follows is what 3D asked of the solver. Rounds 1 and 2 follow below and still hold.
+
+## What 3D needed (for the engine)
+
+- **Contact as patches, not points.** A face on a face is one patch: its normal is solved at the patch's middle first,
+  then at the points; static friction and twist are solved once per patch. Point by point, a resting box reads its own
+  rocking as sliding and walks.
+- **Speculative corners.** A face a milliradian askew touches at two corners only, and a stack of three planks rocks
+  on that edge for ever. Keeping every corner of the face within 2 cm in the patch fixed it: six planks sleep.
+- **Friction's budget is an impulse.** Counted as a change of the body's speed, friction came out a third too weak (a
+  block slid on 15°, the vessel could not climb). Counted in newton-seconds at the contact, a block holds at 15°,
+  slides at 42°, and the vessel climbs.
+- **Joint damping needs the exact 3×3.** Damping a weld's relative spin along the spin's own direction fed energy
+  into a thin rod's long axis: a tumbling frame went from 1 kJ to 15 MJ in two seconds. Solving the pair's inverse
+  inertia as a 3×3 makes damping only ever take energy.
+- **Overlap comes out slowly.** Parts made, let go or cut apart inside each other pass through one another until
+  clear (a "ghost" pair) when the overlap is deep, and are pushed apart at 3 m/s at most otherwise. Resolved in one
+  step, an overlap is a launch.
+- **A taut rope wins over contact; a slack one does not.** Roped parts collide only while the rope is slack.
+- **A parking brake is a position lock.** A brake that only stops wheel speed creeps down a hill.
+- **Joints break under a load they carry, not a spike.** Judged on one step's force, a weld broke when a build was set
+  down firmly. Judged on the load carried over 0.15 s, the same build survives being set down and breaks when dropped
+  from a height. Static ratings are unchanged (1.01× the rating still parts).
+- **The hand is as strong as the build is heavy.** It lifts with 2.5 times the weight of everything rigidly joined to
+  what it holds, presses down with a quarter of that, and turns with a limited wrist. An unlimited hand breaks welds.
+- **A face resting on a face is carried across it.** Counted at its corners, a beam lying on the floor read as fully
+  bowed. Counted at the patch's middle, it reads flat, and a beam across two trestles still bows.
+- **Law 2 in the hand.** A part in the hand's grip reads the grip alone, as a clamped part reads its clamp. Without
+  that, a crystal pressed hard onto a block was squeezed by the pressing and would not shed.
+
+## What 3D gave the devices
+
+Bend has an axis and two real faces; lines and rails turn corners in space (the rail now runs down, along and across);
+containers hold by volume; the airship tilts on two axes; wheels are balls with a steering axis. The heavy-coat's hill
+is a real traction test: bare, the vessel stalls under half way; squeezed, it climbs.
+
+## Calls for Garrett
+
+1. **Is the hand's strength right?** It now scales with what it holds. A fixed, limited strength (so heavy things need
+   a winch or the vessel) would make Mass matter more to building.
+2. **How tough should joints be?** A build survives a firm set-down and breaks when dropped from a couple of metres.
+3. Round 2's calls stand: where height is measured from, which element pairs convert, and the unused Time door.
+
+## Cost
+
+The Workshop (77 parts) costs about 0.6 ms a step at rest and 3 to 6 ms with everything awake, in one thread of plain
+JavaScript. 120 bars take about 50 s in Node.
+
 # Lab 1 findings, round 2 (13 December 2026)
 
 Round 2 runs all five etherion laws in full, lets elements convert, and builds every worked device in the Atlas (16

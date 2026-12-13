@@ -86,7 +86,7 @@
   function workshop(o = {}) {
     const W = LAB.makeWorld({ g: o.g ?? 1, seed: o.seed || 7, wind: o.wind || 0, land: { height: hills(o.seed || 7), paved: [-15, -11, 15, 11] } });
     W.vessel = LAB.makeVessel(W, -10, 1.2, 7.5);
-    W.view = { eye: [-1, 4.2, 12.5], look: [0, 0.8, -1.5] };
+    W.view = { eye: [-1, 4.2, 12.5], look: [0, 0.8, -1.5], fixed: true };
     const S = LAB.shapeSpec;
     const yaw = (a) => LAB.vec.qaxis(0, 1, 0, a);
     // rest a part on the floor (or `up` above it), turned about the upright axis
