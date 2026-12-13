@@ -107,6 +107,30 @@ public class NetPlayBars
     }
 
     [Fact]
+    public void Hit_lines_carry_the_shooter_s_own_shot_ids_even_over_a_lossy_link()
+    {
+        string dir = Temp();
+        string script = Path.Combine(dir, "shooter.kbot");
+        File.WriteAllText(script, """
+            { "format": "koto.bot/0", "name": "shooter", "loop": true,
+              "steps": [ { "do": "shoot", "targets": "target-", "shots": 1000, "interval": 0.5 } ] }
+            """);
+        using (var m = new NetMatch(new SandboxKit(chunks: 2), HostSettings.With(people: 2, ai: 3), logDir: dir))
+        {
+            var gunner = m.AddCopy("Game", script);
+            gunner.Link.Conditions = new Koto.Net.Transport.LinkConditions(120, 10, 5);
+            Run(m, 40);
+        }
+
+        var shots = NetLog.Parse(File.ReadAllText(Path.Combine(dir, "p2.knetlog"))).Where(e => e.E == "shot").Select(e => e.Shot!.Value).ToHashSet();
+        var hits = NetLog.Parse(File.ReadAllText(Path.Combine(dir, "server.knetlog"))).Where(e => e.E == "hit" && e.Shooter == "p2").Select(e => e.Shot!.Value).ToList();
+        Assert.True(shots.Count >= 10, $"{shots.Count} shots");
+        Assert.NotEmpty(hits);
+        Assert.All(hits, id => Assert.Contains(id, shots));
+        Assert.Equal(hits.Count, hits.Distinct().Count());
+    }
+
+    [Fact]
     public void A_held_seat_plays_on_while_its_person_is_away()
     {
         using var m = new NetMatch(new SandboxKit(), HostSettings.With(people: 2, ai: 0));

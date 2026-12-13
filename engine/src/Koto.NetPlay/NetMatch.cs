@@ -327,9 +327,10 @@ public sealed class NetMatch : IDisposable
         ai.EditSink = e => Host.Server.RequestEdit(id, e);
     }
 
-    private void OnShot(int shooter, uint? hit)
+    private void OnShot(int shooter, uint shotId, uint? hit)
     {
-        long shot = _shotIds[shooter] = _shotIds.GetValueOrDefault(shooter) + 1;
+        // The shooter's own id when its input carried one (bots do), else the order the host judged it in.
+        long shot = _shotIds[shooter] = shotId > 0 ? shotId : _shotIds.GetValueOrDefault(shooter) + 1;
         _serverLog?.Hit(shot, NameOf(shooter), hit is { } h ? $"target-{h}" : null, hit is not null);
     }
 

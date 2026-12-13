@@ -78,10 +78,10 @@ public interface INetGameKit
     /// <param name="seed">A seed for anything random on the client.</param>
     (IClientGame Game, IChunkWorld? Land) CreateClient(uint seed);
 
-    /// <summary>Report each shot the server judges (shooter, entity hit or null) to <paramref name="judged"/>.</summary>
+    /// <summary>Report each shot the server judges (shooter, the shooter's shot id or 0, entity hit or null) to <paramref name="judged"/>.</summary>
     /// <param name="server">The server half <see cref="CreateServer"/> made.</param>
     /// <param name="judged">Where to report.</param>
-    void OnShots(IServerGame server, Action<int, uint?> judged)
+    void OnShots(IServerGame server, Action<int, uint, uint?> judged)
     {
     }
 }

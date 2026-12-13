@@ -30,5 +30,5 @@ public sealed class SandboxKit(int chunks = 8, uint landSeed = 7) : INetGameKit
     }
 
     /// <inheritdoc/>
-    public void OnShots(IServerGame server, Action<int, uint?> judged) => ((SandboxServer)server).ShotJudged = judged;
+    public void OnShots(IServerGame server, Action<int, uint, uint?> judged) => ((SandboxServer)server).ShotJudged = judged;
 }

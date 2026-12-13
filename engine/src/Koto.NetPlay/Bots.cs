@@ -82,7 +82,8 @@ public sealed class ScriptedAi(BotBrain brain, IBotControls controls, string who
             EditSink?.Invoke(edit);
         }
 
-        return controls.Pad(bot, view.Self, view.Tick, (long)view.Tick << 8);
+        var pad = controls.Pad(bot, view.Self, view.Tick, (long)view.Tick << 8);
+        return bot.Shot > 0 ? pad with { Shot = (uint)bot.Shot } : pad;
     }
 
     private sealed class ViewHost(IBotControls controls) : IBotHost
@@ -158,7 +159,8 @@ public sealed class ScriptedClient(IClientGame game, BotBrain brain, IBotControl
             client.RequestEdit(edit);
         }
 
-        return controls.Pad(bot, self, tick, (long)System.Math.Round(client.ViewTick * 256));
+        var pad = controls.Pad(bot, self, tick, (long)System.Math.Round(client.ViewTick * 256));
+        return bot.Shot > 0 ? pad with { Shot = (uint)bot.Shot } : pad;
     }
 
     private sealed class Host(ScriptedClient owner, ClientSession client) : IBotHost

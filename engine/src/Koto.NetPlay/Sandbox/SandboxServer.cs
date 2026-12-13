@@ -36,8 +36,8 @@ public sealed class SandboxServer(SandboxLand land, uint seed = 11) : IServerGam
     /// <summary>The same shots judged with no rewind: how many would have hit.</summary>
     public int HitsUncompensated { get; private set; }
 
-    /// <summary>Called for each shot with the shooter and what it hit after rewinding (null: a miss).</summary>
-    public Action<int, uint?>? ShotJudged { get; set; }
+    /// <summary>Called for each shot with the shooter, its own shot id (0: none given) and what it hit after rewinding (null: a miss).</summary>
+    public Action<int, uint, uint?>? ShotJudged { get; set; }
 
     /// <summary>Gusts applied.</summary>
     public int Gusts { get; private set; }
@@ -114,7 +114,7 @@ public sealed class SandboxServer(SandboxLand land, uint seed = 11) : IServerGam
                 HitsUncompensated++;
             }
 
-            ShotJudged?.Invoke(client, hit);
+            ShotJudged?.Invoke(client, input.Shot, hit);
             if (hit is uint target && _vessels.TryGetValue(target, out var ts))
             {
                 HitsCompensated++;
