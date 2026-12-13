@@ -1,0 +1,134 @@
+# Möbius eigenvectors as fractal primitives
+
+A research probe (13 December 2026), not game code. Garrett's brief: Möbius transformations include every scaling,
+inversion, rotation and translation; anything invariant under them could be a fractal, so the eigenvectors of the
+transformation should act as fractal primitives. Explore it against our earlier work and see how far it goes.
+
+Open `index.html` in a browser (`python3 build.py` rebuilds it from `page.html` and `results/`). It has the explorer
+(drag each map's fixed points and multiplier), the dial, and every table below.
+
+## The idea, made testable
+
+A Möbius map `z -> (az + b)/(cz + d)` is the 2x2 complex matrix `[[a, b], [c, d]]`. An eigenvector `(z, 1)` of the
+matrix is a fixed point `z` of the map, and the ratio of the eigenvalues is the multiplier `k`: conjugated so its fixed
+points sit at 0 and infinity, the map is `z -> kz`. So a map *is* its eigen data `(p, q, k)`: repelling fixed point,
+attracting fixed point, multiplier; six real numbers, the dimension of the group (`mobius.from_eigen`, `eigen`).
+
+- **One map** moves points along loxodromes (log spirals between its fixed points; circles and lines as special
+  cases). Its invariant sets are those curves. No fractal.
+- **Two or more maps** have a limit set (a group) or an attractor (an iterated function system, IFS): the one set
+  every map leaves in place. That is where the fractals are, and it is fixed by the eigen data of the generators.
+
+So the hypothesis, as tested: *a few fixed points and multipliers are a compact vocabulary for the shapes our games
+need*, compared at an equal count of numbers with the bases from the earlier work.
+
+## Results
+
+### Calibration (`calibrate.py`) — all pass
+
+| check | known | measured |
+|---|---|---|
+| eigenvectors are the fixed points (2,000 random maps) | 0 | 6e-15 |
+| `(p, q, k)` rebuilds the matrix | 0 | 3e-14 |
+| Apollonian packing exponent, by counting circles (550k) | 1.30569 (McMullen) | 1.3061 |
+| Apollonian gasket as a Kleinian group's limit set, box count | 1.30569 | 1.331 (+1.9%) |
+| a Fuchsian group (traces 3, 3, 3): an exact circle | 1 | 1.022 |
+| this terrain coder's DCT against PR 204's numbers (28 cases) | PR 204 | 1e-10 |
+
+The circle check caught a real bug (the leaf point used the repelling fixed point, so deep words lost precision and
+left the circle); the gasket alone would not have.
+
+### Terrain (`terrain.py`): no — the win belongs to local atoms, not to Möbius maps
+
+Landfall's 7 kinds of 64 x 64 height field from PR 204 (`targets.py`, copied from there), train seeds 1, 2, held-out
+seeds 7, 8, 24 and 96 atoms, orthogonal matching pursuit. Every dictionary has 4,096 atoms, so an index costs the same
+12 bits; the learned family's numbers are shared by all maps, like PR 204's genomes.
+
+| family | train | held-out |
+|---|---|---|
+| DCT (PR 204's best fixed baseline) | 0.250 | 0.222 |
+| random bumps, craters and ridges (no structure) | 0.132 | 0.139 |
+| affine orbit: the same three mothers on the dyadic square IFS (wavelet-like) | 0.132 | 0.133 |
+| Möbius orbit, evolved from the affine family (run 1) | 0.130 | 0.139 |
+| Möbius orbit, evolved from random fixed points (run 2) | 0.188 | 0.191 |
+
+- **A side finding worth keeping:** for Landfall's land, 4,096 local bumps chosen greedily beat the DCT by 40% at the
+  same number of coefficients and the same index cost (craters 0.07 against 0.59 at 24 atoms; the crater mother has
+  the shape of `land.js`'s crater, which flatters it). The DCT still wins the quake ring (0.08 against 0.20 at 96),
+  which is a wave. Cost: encoding is a greedy search rather than one transform.
+- **The Möbius part added little or nothing:** random placement of the same bumps nearly ties the affine orbit, so the
+  group structure is not what wins, and moving the maps' repelling fixed points in from infinity (inversion and
+  spiral) bought 1.9% on the training maps and lost 5% on the held-out ones (0.139 against 0.133). The search itself kept
+  inversion nearly off: the repelling fixed points stayed 28 or more map widths away (|1/p| at most 0.036). From random fixed points the search ended 44% worse.
+
+### Outlines (`curves.py`): yes for spirals, no for animals
+
+Closed outlines coded with an equal count of numbers: Fourier (lowest harmonics), polyline, circle-arc spline, and a
+chain of **loxodromic arcs** (one Möbius flow per piece: a knot plus two fixed points, 6 numbers). Knots follow one
+rule for every spline. Error: mean distance between outlines over RMS radius; medians.
+
+| outlines | numbers | Fourier | polyline | circle arcs | loxodromic arcs |
+|---|---|---|---|---|---|
+| shells (log-spiral growth, 6) | 24 | 7.0% | 14.6% | 12.2% | **3.5%** |
+| shells | 96 | 0.90% | 2.6% | 4.0% | **0.53%** |
+| creatures (eigen body plans corpus, 30) | 12 | 11.4% | 15.7% | 17.3% | **9.8%** |
+| creatures | 24 | **6.1%** | 6.5% | 9.1% | 7.0% |
+| creatures | 96 | **0.64%** | 0.90% | 1.6% | 1.0% |
+| coastlines (Landfall contours, 6) | 96 | **0.66%** | 0.69% | 1.3% | 0.78% |
+| wobbly limit curves (6) | 96 | **0.33%** | 0.44% | 0.77% | 0.44% |
+
+A shell's growth law is one loxodromic map (Raup's coiling), so the primitive is the truth there and halves Fourier's
+error at every budget. Everything else is smooth and not conformally self-similar, and Fourier wins from 24 numbers up.
+
+### The bimodal dial (`dial.py dial`): bimodal only at its ends
+
+Start at a Fuchsian group, whose limit set is an exact circle, and turn one multiplier off the real line
+(`tr a = 3 + i s`):
+
+| s | 0 | 0.5 | 1.0 | 1.4 | 1.8 | 2.2 | 2.6 | 2.8 |
+|---|---|---|---|---|---|---|---|---|
+| box dimension | 1.008 | 1.035 | 1.053 | 1.070 | 1.099 | 1.211 | 1.320 | 1.428 |
+| departure from a circle | 0 | 21% | 38% | 53% | 72% | 96% | 92% | 100% |
+
+The curve bends at once but stays nearly smooth (dimension under 1.1) for two thirds of the dial; real fractal detail
+arrives only near the edge of discreteness (past s of about 3 the group stops being discrete and the set fills in).
+Under the design rule this middle is the uncanny valley: a circle with a wobble. **Use s = 0 or the last stretch
+before the edge, never between.**
+
+### Recovering the maps from the fractal (`dial.py inverse`)
+
+Draw a group at random, move it by a random similarity, keep only its limit points, and fit eight numbers (two
+traces, a complex scale, a shift) by Nelder-Mead from random starts. **None of 7 recovered** (bar: under 1% error).
+On wobbly sets (4) the fits reached 1.3% to 4.2% error with traces off by 1.2 to 2.6: different eigen data draws nearly
+the same curve, so near the exact end of the dial the eigen data is not identifiable from the picture. On fractal sets
+(3) the fit got lost (8% to 17%); the landscape is rough, and whether a global search recovers them is open. The
+fitted errors were no better than a list of 16 to 128 of the set's own points.
+
+## What this means for our games
+
+- **Not a terrain basis.** Keep Before the Sky's land as it is. If land ever needs coding (streaming, edits over the
+  network), the local-bump dictionary above is the lead, not Möbius maps.
+- **Exact spirals.** Shells, horns, coiled tails and spiral landforms are one loxodromic map each: 6 numbers, exact
+  at every scale (perfect-science side of the rule). The mesh-genome fauna with coils (Nautilus, Ammon) are the first
+  candidates.
+- **Bonkers landmarks.** A limit set or Möbius IFS is 12 to 24 numbers for a strikingly aphysical place or creature of
+  unbounded detail: an Apollonian crater field, a spiral fern of craters, a swarm that swims a limit curve (the page's
+  tadpole swarm). Keep the dials at the fractal end.
+
+## Files
+
+| file | what |
+|---|---|
+| `mobius.py` | maps from eigen data, Grandma's recipe, limit sets, box dimension, Apollonian circle counting |
+| `calibrate.py` | the calibration table |
+| `terrain.py` | orbit dictionaries, controls, the eigen-data search (`calib`, `controls`, `search SEED GENS`) |
+| `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
+| `dial.py` | the dial and the inverse test |
+| `targets.py` | Landfall's terrain targets, copied unchanged from TumultTTG PR 204 (`prototypes/landfall/research/basis-evo`) |
+| `creatures.js`, `make_creatures.js` | the eigen body plans corpus, copied from TumultTTG PR 205, and the 30 outlines used here |
+| `page.html`, `build.py`, `index.html` | the page |
+| `results/` | every number above, as JSON |
+
+Run: `pip install numpy`, then `node make_creatures.js`, `python3 calibrate.py`, `python3 terrain.py calib`,
+`python3 terrain.py controls`, `python3 terrain.py search 1 30` (about 40 min on 4 cores), `python3 curves.py --limit`
+(about 15 min), `python3 dial.py dial`, `python3 dial.py inverse 4 fractal 7 _fractal`, `python3 build.py`.

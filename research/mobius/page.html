@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Möbius eigen primitives</title>
+<meta name="claude:search" content="An interactive research page on Möbius transformations as fractal primitives: drag each map's fixed points (its eigenvectors) and multiplier and watch the limit set or attractor redraw. Below it, measured comparisons against Fourier, the DCT and wavelet-like dictionaries on terrain height fields and outlines, a dial from exact circle to fractal, and a test that recovers the maps from a fractal alone. It looks like a dark plotting canvas with fine white point clouds, like Indra's Pearls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111417;--panel:#191d21;--ink:#ecebe6;--dim:#a7aaa8;--line:#2c3237;--acc:#ff6b4a;--sup:#4fc1c6;--gold:#e9c46a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,34px)}
+h3{font-size:17px;margin:1.2em 0 .3em}
+p{max-width:70ch;margin:.4em 0 .8em}
+a{color:var(--sup)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--dim);font-size:17px}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;background:#0a0c0e;border-radius:6px;touch-action:none}
+#cv{aspect-ratio:1/1}
+.ctl{background:var(--panel);border-radius:6px;padding:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{font:inherit;color:var(--ink);background:#23292e;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#140b08;font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--dim);margin-top:10px}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.read{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink);background:#0d1012;border-radius:6px;padding:10px;margin-top:12px;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:12px}
+.verdict div{background:var(--panel);border-radius:6px;padding:16px}
+.verdict b{display:block;font-size:20px;font-family:Fraunces,Georgia,serif;margin-bottom:4px}
+.yes b{color:var(--sup)}.no b{color:var(--acc)}.mid b{color:var(--gold)}
+.bars{margin:8px 0 16px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.bar i{display:block;height:14px;border-radius:3px;background:var(--dim)}
+.bar.win i{background:var(--sup)}.bar.mob i{background:var(--acc)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.note{font-size:14px;color:var(--dim)}
+svg text{fill:var(--dim);font:13px "IBM Plex Sans",sans-serif}
+.alt{background:#15191c}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Möbius eigenvectors make exact fractals, not better terrain</h1>
+<p class="lede">A Möbius map is a 2×2 complex matrix. Its two eigenvectors are its two fixed points, and the ratio of its eigenvalues (the multiplier) says whether it spirals, scales or turns about them. One map draws only circles and log spirals. Two or more draw fractals: the set every map leaves in place. Drag the fixed points and multipliers below.</p>
+<div class="hero">
+<div><canvas id="cv" width="900" height="900" aria-label="Limit set or attractor of the maps, with each map's fixed points drawn as handles"></canvas>
+<p class="note">Filled dot: attracting fixed point. Ring: repelling fixed point. The small dot on the dial around each attracting point is the multiplier k (inside the dial means |k| &lt; 1). Faint curves are the map's own flow lines, the loxodromes it moves points along.</p></div>
+<div class="ctl">
+<div class="tabs" role="group" aria-label="Mode">
+<button id="mGroup" aria-pressed="true">Group</button>
+<button id="mIfs" aria-pressed="false">Maps you drag</button>
+</div>
+<div id="pGroup">
+<p class="note" style="margin-top:0">Two maps a and b, set by their traces (tr = √k + 1/√k, so the trace is the multiplier). The commutator is kept parabolic, Grandma's recipe from <i>Indra's Pearls</i>.</p>
+<label for="ta">Turn a off the real line: tr a = 3 + <span id="taV">0</span> i</label>
+<input id="ta" type="range" min="0" max="2.7" step="0.01" value="0">
+<label for="tb">tr b, real part: <span id="tbV">3</span></label>
+<input id="tb" type="range" min="2.2" max="4" step="0.01" value="3">
+<div class="row">
+<button data-p="circle">Exact circle</button><button data-p="wobble">Wobbly circle</button><button data-p="fractal">Fractal</button><button data-p="gasket">Apollonian gasket</button>
+</div>
+<div class="row"><button id="swarm" aria-pressed="false">Draw as a tadpole swarm</button></div>
+</div>
+<div id="pIfs" hidden>
+<p class="note" style="margin-top:0">Each map is its eigen data: two fixed points and a multiplier, six numbers. The picture is the set the maps share (an iterated function system, drawn by the chaos game).</p>
+<div class="row">
+<button data-i="shell">Shell (one spiral + one bud)</button><button data-i="fern">Spiral fern</button><button data-i="dust">Möbius dust</button><button data-i="square">Affine square (no inversion)</button>
+</div>
+<div class="row"><button id="addMap">Add a map</button><button id="dropMap">Remove a map</button></div>
+</div>
+<div class="read" id="read" aria-live="polite"></div>
+</div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>What held and what did not</h2>
+<div class="verdict" id="verdict"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The dial: exact, then a long wobble, then fractal</h2>
+<p>Start from a group whose limit set is an exact circle and turn one multiplier off the real line. The curve bends at once, but its dimension barely moves for most of the dial; real fractal detail arrives only near the edge, where the group stops being discrete. Under the bimodal rule the middle of this dial is the uncanny valley: a circle with a wobble.</p>
+<svg id="dial" width="100%" height="320" role="img" aria-label="Box dimension and departure from a circle against how far the multiplier is turned"></svg>
+<p class="note" id="dialNote"></p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Terrain: the group structure added nothing</h2>
+<p id="terrLede"></p>
+<div class="bars" id="terrBars"></div>
+<div class="scroll"><table class="stack" id="terrTable"></table></div>
+<h3>A bonkers land: craters on a Möbius orbit</h3>
+<p>Where the eigen data does earn a place is as a generator of striking, plainly unnatural land: every crater below is one mother crater moved by a word in four maps. New maps, new land.</p>
+<div class="grid2"><canvas id="land" width="512" height="512" aria-label="Shaded relief of a crater field built from a Möbius orbit"></canvas>
+<div><div class="row"><button id="reland">New maps</button><button id="affland">Affine maps (wavelet-like)</button></div><div class="read" id="landRead"></div></div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Outlines: spirals yes, animals no</h2>
+<p id="curveLede"></p>
+<div class="scroll"><table class="stack" id="curveTable"></table></div>
+<p class="note">Error is the mean distance between outlines as a share of the outline's RMS radius, at an equal count of numbers. Knots follow one rule for every spline (sharpest corners, then halving the longest piece).</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Recovering the maps from the fractal alone: not yet</h2>
+<p id="invLede"></p>
+<div class="scroll"><table class="stack" id="invTable"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Calibration first</h2>
+<div class="scroll"><table class="stack" id="calTable"></table></div>
+<p class="note">Code and every number: <code>research/mobius/</code> in froglet-studio/before-the-sky. Terrain targets and the DCT baseline come from the Landfall basis study (TumultTTG PR 204); outlines from the eigen body plans corpus (PR 205).</p>
+</div></section>
+
+<script>
+{
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f3 = (x) => (x == null ? "–" : Number(x).toFixed(3));
+const pct = (x) => (x == null ? "–" : (100 * x).toFixed(1) + "%");
+
+/* ---------------- complex numbers and 2x2 matrices ---------------- */
+const C = (re, im = 0) => ({ re, im });
+const add = (a, b) => C(a.re + b.re, a.im + b.im), sub = (a, b) => C(a.re - b.re, a.im - b.im);
+const mul = (a, b) => C(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+const div = (a, b) => { const d = b.re * b.re + b.im * b.im; return C((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d); };
+const abs = (a) => Math.hypot(a.re, a.im);
+const csqrt = (a) => { const r = abs(a), t = Math.atan2(a.im, a.re) / 2, s = Math.sqrt(r); return C(s * Math.cos(t), s * Math.sin(t)); };
+const cexp = (a) => { const e = Math.exp(a.re); return C(e * Math.cos(a.im), e * Math.sin(a.im)); };
+const clog = (a) => C(Math.log(abs(a)), Math.atan2(a.im, a.re));
+const sc = (a, s) => C(a.re * s, a.im * s);
+// matrix [a,b,c,d]
+const mm = (A, B) => [add(mul(A[0], B[0]), mul(A[1], B[2])), add(mul(A[0], B[1]), mul(A[1], B[3])), add(mul(A[2], B[0]), mul(A[3], B[2])), add(mul(A[2], B[1]), mul(A[3], B[3]))];
+const det = (A) => sub(mul(A[0], A[3]), mul(A[1], A[2]));
+const norm = (A) => { const s = csqrt(det(A)); return A.map((x) => div(x, s)); };
+const inv = (A) => [A[3], sc(A[1], -1), sc(A[2], -1), A[0]]; // det 1
+const ap = (A, z) => div(add(mul(A[0], z), A[1]), add(mul(A[2], z), A[3]));
+function fixed(A) { // fixed points from the eigenvectors: c z^2 + (d - a) z - b = 0; returns [attracting, repelling, k at attracting]
+  const [a, b, c, d] = A;
+  if (abs(c) < 1e-12) { const z = div(b, sub(d, a)); return [z, C(1e9, 1e9), mul(div(a, d), C(1))]; }
+  const disc = csqrt(add(mul(sub(a, d), sub(a, d)), sc(mul(b, c), 4)));
+  const z1 = div(add(sub(a, d), disc), sc(c, 2)), z2 = div(sub(sub(a, d), disc), sc(c, 2));
+  const k1 = div(C(1), mul(add(mul(c, z1), d), add(mul(c, z1), d))); // M'(z) = 1/(cz+d)^2
+  return abs(k1) < 1 ? [z1, z2, k1] : [z2, z1, div(C(1), k1)];
+}
+function fromEigen(p, q, k) { // fixes q with multiplier k, and p; p null = infinity
+  if (!p) return norm([k, sub(q, mul(k, q)), C(0), C(1)]);
+  const S = [C(1), sc(q, -1), C(1), sc(p, -1)], Si = norm(S);
+  const Dm = [k, C(0), C(0), C(1)];
+  return norm(mm(inv(Si), mm(Dm, Si)));
+}
+function grandma(ta, tb) {
+  const tab = sc(sub(mul(ta, tb), csqrt(sub(sub(mul(mul(ta, ta), mul(tb, tb)), sc(mul(ta, ta), 4)), sc(mul(tb, tb), 4)))), 0.5);
+  const z0 = div(mul(sub(tab, C(2)), tb), add(sub(mul(tb, tab), sc(ta, 2)), mul(C(0, 2), tab)));
+  const a = [sc(ta, 0.5), div(add(sub(mul(ta, tab), sc(tb, 2)), C(0, 4)), mul(add(sc(tab, 2), C(4)), z0)),
+             div(mul(sub(sub(mul(ta, tab), sc(tb, 2)), C(0, 4)), z0), sub(sc(tab, 2), C(4))), sc(ta, 0.5)];
+  const b = [sc(sub(tb, C(0, 2)), 0.5), sc(tb, 0.5), sc(tb, 0.5), sc(add(tb, C(0, 2)), 0.5)];
+  return [norm(a), norm(b)];
+}
+function limitSet(gens, eps, maxPts) { // depth-first over reduced words, a leaf once |w'| < eps at its fixed point
+  const G = [gens[0], gens[1], inv(gens[0]), inv(gens[1])];
+  const fx = G.map((g) => fixed(g)[0]);
+  const out = [];
+  const st = G.map((g, i) => [g, i, 0]);
+  while (st.length && out.length < maxPts) {
+    const [W, l, dep] = st.pop();
+    const z = fx[l];
+    const cz = add(mul(W[2], z), W[3]);
+    const s = 1 / (cz.re * cz.re + cz.im * cz.im);
+    if (s < eps || dep > 90) { out.push(ap(W, z)); continue; }
+    for (let j = 3; j >= 0; j--) if (j !== (l + 2) % 4) st.push([mm(W, G[j]), j, dep + 1]);
+  }
+  return out;
+}
+
+/* ---------------- the explorer ---------------- */
+const cv = $("cv"), cx = cv.getContext("2d");
+let mode = "group", swarm = false, ta = 0, tb = 3, gasket = false;
+let maps = [];
+let view = { c: C(0, 0), r: 2.2 };
+const toS = (z) => [(z.re - view.c.re) / view.r * cv.width / 2 + cv.width / 2, -(z.im - view.c.im) / view.r * cv.height / 2 + cv.height / 2];
+const toZ = (x, y) => C(view.c.re + (x - cv.width / 2) / (cv.width / 2) * view.r, view.c.im - (y - cv.height / 2) / (cv.height / 2) * view.r);
+const DIAL = 70; // px radius of a multiplier dial
+
+function flowLines(p, q, k, col) { // loxodromes of the flow M^t through a ring of start points
+  cx.strokeStyle = col; cx.lineWidth = 1;
+  const L = clog(k);
+  for (let s = 0; s < 10; s++) {
+    const S0 = cexp(C(0, s * Math.PI / 5));
+    cx.beginPath();
+    for (let t = -14; t <= 14; t += 0.08) {
+      const S = mul(S0, cexp(sc(L, t)));
+      const z = p ? div(sub(q, mul(S, p)), sub(C(1), S)) : add(q, sc(S, 1));
+      const [x, y] = toS(z);
+      if (!isFinite(x) || Math.abs(x) > 5000 || Math.abs(y) > 5000) { cx.moveTo(NaN, NaN); continue; }
+      t === -14 ? cx.moveTo(x, y) : cx.lineTo(x, y);
+    }
+    cx.stroke();
+  }
+}
+function drawPts(P, col, r) {
+  cx.fillStyle = col;
+  for (const z of P) { const [x, y] = toS(z); if (x > -2 && y > -2 && x < cv.width + 2 && y < cv.height + 2) cx.fillRect(x - r / 2, y - r / 2, r, r); }
+}
+function tadpoles(P) {
+  cx.fillStyle = "#ecebe6"; cx.strokeStyle = "#ecebe6";
+  for (let i = 0; i + 1 < P.length; i++) {
+    const [x, y] = toS(P[i]), [x2, y2] = toS(P[i + 1]);
+    const dx = x2 - x, dy = y2 - y, d = Math.hypot(dx, dy);
+    if (d < 1.2 || d > 60 || x < 0 || y < 0 || x > cv.width || y > cv.height) continue;
+    const r = Math.min(d * 0.45, 9), ux = dx / d, uy = dy / d;
+    cx.beginPath(); cx.ellipse(x, y, r, r * 0.75, Math.atan2(uy, ux), 0, 7); cx.fill();
+    cx.beginPath(); cx.moveTo(x - ux * r, y - uy * r);
+    cx.quadraticCurveTo(x - ux * r * 2 - uy * r * 0.8, y - uy * r * 2 + ux * r * 0.8, x - ux * r * 3, y - uy * r * 3);
+    cx.lineWidth = Math.max(1, r * 0.3); cx.stroke();
+  }
+}
+function drawGroup() {
+  const A = C(gasket ? 2 : 3, gasket ? 0 : ta), B = C(gasket ? 2 : tb, 0);
+  const [a, b] = grandma(A, B);
+  const P = limitSet([a, b], swarm ? 2e-3 : gasket ? 4e-5 : ta > 1.6 ? 4e-5 : 1.5e-5, 400000);
+  const xs = P.map((z) => z.re).filter(isFinite).sort((u, v) => u - v), ys = P.map((z) => z.im).filter(isFinite).sort((u, v) => u - v);
+  const q = (A, f) => A[Math.floor(f * (A.length - 1))];
+  const x0 = q(xs, 0.01), x1 = q(xs, 0.99), y0 = q(ys, 0.01), y1 = q(ys, 0.99);
+  view = gasket ? { c: C(0, -0.1), r: 1.6 } : { c: C((x0 + x1) / 2, (y0 + y1) / 2), r: Math.max(x1 - x0, y1 - y0) * 0.62 + 0.05 };
+  cx.fillStyle = "#0a0c0e"; cx.fillRect(0, 0, cv.width, cv.height);
+  const fa = fixed(a), fb = fixed(b);
+  flowLines(fa[1], fa[0], fa[2], "rgba(79,193,198,.16)");
+  flowLines(fb[1], fb[0], fb[2], "rgba(233,196,106,.13)");
+  swarm ? tadpoles(P) : drawPts(P, "#ecebe6", 1.6);
+  for (const [f, col] of [[fa, "#4fc1c6"], [fb, "#e9c46a"]]) handle(f[0], f[1], col);
+  const t = (z) => `${z.re.toFixed(3)} ${z.im < 0 ? "−" : "+"} ${Math.abs(z.im).toFixed(3)}i`;
+  $("read").textContent = `a: fixed points ${t(fa[0])} (attracting), ${t(fa[1])}\n   multiplier |k| = ${abs(fa[2]).toFixed(3)}, turn ${(Math.atan2(fa[2].im, fa[2].re) * 180 / Math.PI).toFixed(1)}°\n` +
+    `b: fixed points ${t(fb[0])}, ${t(fb[1])}\n   multiplier |k| = ${abs(fb[2]).toFixed(3)}, turn ${(Math.atan2(fb[2].im, fb[2].re) * 180 / Math.PI).toFixed(1)}°\n` +
+    `${P.length.toLocaleString()} limit points from 12 real numbers. ` + zone();
+}
+function zone() {
+  if (gasket) return "Gasket: dimension 1.3057.";
+  const d = D && D.dial;
+  if (!d) return "";
+  if (ta < 0.005) return "Zone: exact (a true circle).";
+  let near = d[0]; for (const r of d) if (Math.abs(r.s - ta) < Math.abs(near.s - ta)) near = r;
+  return `Measured near here: dimension ${near.dim.toFixed(3)}. ` + (near.dim < 1.1 ? "Zone: uncanny (a wobbly circle)." : "Zone: fractal.");
+}
+function handle(q, p, col) {
+  for (const [z, fill] of [[q, true], [p, false]]) {
+    const [x, y] = toS(z);
+    if (!(x > 0 && y > 0 && x < cv.width && y < cv.height)) continue;
+    cx.beginPath(); cx.arc(x, y, 9, 0, 7); cx.lineWidth = 3; cx.strokeStyle = col; fill ? (cx.fillStyle = col, cx.fill()) : cx.stroke();
+  }
+}
+
+/* maps you drag: each {p, q, k} */
+const PRE = {
+  shell: [{ p: null, q: C(0.1, 0.05), k: mul(C(0.93), cexp(C(0, 0.42))) }, { p: C(2.5, 1.6), q: C(1.25, -0.2), k: C(0.16, 0.05) }],
+  fern: [{ p: C(-1.6, 1.4), q: C(0.2, 0.3), k: mul(C(0.82), cexp(C(0, 0.3))) }, { p: C(1.9, -1.2), q: C(-0.6, -1.1), k: C(0.3, -0.1) }, { p: C(1.5, 1.8), q: C(0.9, 0.8), k: C(0.25, 0.12) }],
+  dust: [{ p: C(0.0, 0.0), q: C(1, 0.3), k: C(0.3, 0.2) }, { p: C(0.2, 0.1), q: C(-0.8, 0.7), k: C(0.32, -0.25) }, { p: C(-0.1, 0.2), q: C(-0.3, -1), k: C(0.28, 0.1) }],
+  square: [{ p: null, q: C(-1, -1), k: C(0.5) }, { p: null, q: C(1, -1), k: C(0.5) }, { p: null, q: C(-1, 1), k: C(0.5) }, { p: null, q: C(1, 1), k: C(0.5) }],
+};
+const COL = ["#4fc1c6", "#e9c46a", "#ff6b4a", "#b8a1ff", "#8fd694"];
+let ifsName = "shell";
+function drawIfs() {
+  view = { c: C(0, 0), r: 2.2 };
+  cx.fillStyle = "#0a0c0e"; cx.fillRect(0, 0, cv.width, cv.height);
+  const M = maps.map((m) => fromEigen(m.p, m.q, m.k));
+  maps.forEach((m, i) => flowLines(m.p, m.q, m.k, COL[i % 5] + "2a"));
+  // chaos game, weights by |k|^2 so small maps are not oversampled
+  const w = maps.map((m) => Math.max(abs(m.k) ** 2, 0.02)), ws = w.reduce((a, b) => a + b, 0);
+  let z = C(0.01, 0.02), seed = 12345, lost = 0;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const img = cx.getImageData(0, 0, cv.width, cv.height), px = img.data;
+  for (let i = 0; i < 400000; i++) {
+    let u = rnd() * ws, j = 0; while (u > w[j] && j < w.length - 1) u -= w[j++];
+    z = ap(M[j], z);
+    if (!isFinite(z.re) || abs(z) > 1e3) { z = C(rnd() - 0.5, rnd() - 0.5); lost++; continue; }
+    if (i < 30) continue;
+    const [x, y] = toS(z), xi = x | 0, yi = y | 0;
+    if (xi < 0 || yi < 0 || xi >= cv.width || yi >= cv.height) continue;
+    const o = (yi * cv.width + xi) * 4, c = COL[j % 5];
+    px[o] = Math.min(255, px[o] + 60); px[o + 1] = Math.min(255, px[o + 1] + 58); px[o + 2] = Math.min(255, px[o + 2] + 52); px[o + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0);
+  maps.forEach((m, i) => {
+    const col = COL[i % 5]; handle(m.q, m.p || C(1e9, 1e9), col);
+    const [x, y] = toS(m.q);
+    cx.beginPath(); cx.arc(x, y, DIAL, 0, 7); cx.strokeStyle = col + "66"; cx.lineWidth = 1.5; cx.stroke();
+    cx.beginPath(); cx.arc(x + m.k.re * DIAL, y - m.k.im * DIAL, 7, 0, 7); cx.fillStyle = "#ecebe6"; cx.fill();
+  });
+  const n = maps.length;
+  $("read").textContent = maps.map((m, i) => `map ${i + 1}: q ${m.q.re.toFixed(2)},${m.q.im.toFixed(2)}  p ${m.p ? m.p.re.toFixed(2) + "," + m.p.im.toFixed(2) : "∞"}  |k| ${abs(m.k).toFixed(2)}  ${(Math.atan2(m.k.im, m.k.re) * 180 / Math.PI).toFixed(0)}°`).join("\n") +
+    `\n${6 * n} real numbers. ${lost > 1000 ? "Some orbits escape: the maps do not share a trapping region." : ""}`;
+}
+function draw() { mode === "group" ? drawGroup() : drawIfs(); }
+
+let drag = null;
+function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+cv.addEventListener("pointerdown", (e) => {
+  if (mode !== "ifs") return;
+  const [x, y] = pos(e);
+  let best = null, bd = 30;
+  maps.forEach((m, i) => {
+    const [qx, qy] = toS(m.q);
+    const cands = [["k", qx + m.k.re * DIAL, qy - m.k.im * DIAL], ["q", qx, qy]];
+    if (m.p) { const [px2, py2] = toS(m.p); cands.push(["p", px2, py2]); }
+    for (const [w, hx, hy] of cands) { const d = Math.hypot(hx - x, hy - y); if (d < bd) { bd = d; best = [i, w]; } }
+  });
+  if (best) { drag = best; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const [x, y] = pos(e), m = maps[drag[0]];
+  if (drag[1] === "k") { const [qx, qy] = toS(m.q); let k = C((x - qx) / DIAL, -(y - qy) / DIAL); if (abs(k) > 0.97) k = sc(k, 0.97 / abs(k)); m.k = k; }
+  else m[drag[1]] = toZ(x, y);
+  draw();
+});
+cv.addEventListener("pointerup", () => (drag = null));
+
+function setMode(m) {
+  mode = m; $("mGroup").setAttribute("aria-pressed", m === "group"); $("mIfs").setAttribute("aria-pressed", m === "ifs");
+  $("pGroup").hidden = m !== "group"; $("pIfs").hidden = m !== "ifs"; draw();
+}
+$("mGroup").onclick = () => setMode("group");
+$("mIfs").onclick = () => setMode("ifs");
+$("ta").oninput = (e) => { ta = +e.target.value; gasket = false; $("taV").textContent = ta.toFixed(2); draw(); };
+$("tb").oninput = (e) => { tb = +e.target.value; gasket = false; $("tbV").textContent = tb.toFixed(2); draw(); };
+const GP = { circle: [0, 3], wobble: [1.0, 3], fractal: [2.6, 3] };
+document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
+  const p = b.dataset.p; gasket = p === "gasket";
+  if (!gasket) { [ta, tb] = GP[p]; $("ta").value = ta; $("tb").value = tb; $("taV").textContent = ta.toFixed(2); $("tbV").textContent = tb.toFixed(2); }
+  draw();
+}));
+$("swarm").onclick = () => { swarm = !swarm; $("swarm").setAttribute("aria-pressed", swarm); draw(); };
+const copyMaps = (arr) => arr.map((m) => ({ p: m.p && C(m.p.re, m.p.im), q: C(m.q.re, m.q.im), k: C(m.k.re, m.k.im) }));
+document.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { ifsName = b.dataset.i; maps = copyMaps(PRE[ifsName]); draw(); }));
+$("addMap").onclick = () => { if (maps.length < 5) maps.push({ p: C(Math.random() * 3 - 1.5, Math.random() * 3 - 1.5), q: C(Math.random() * 2 - 1, Math.random() * 2 - 1), k: C(0.35, 0.1) }); draw(); };
+$("dropMap").onclick = () => { if (maps.length > 1) maps.pop(); draw(); };
+maps = copyMaps(PRE.shell);
+
+/* ---------------- a land from a Möbius orbit ---------------- */
+const lc = $("land"), lx = lc.getContext("2d");
+let landSeed = 3, landAff = false;
+function landMaps() {
+  if (landAff) return PRE.square.map((m) => fromEigen(null, sc(add(m.q, C(1, 1)), 0.5), C(0.5)));
+  let s = landSeed * 9301 + 49297;
+  const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const out = [];
+  for (let i = 0; i < 4; i++) {
+    const q = C(0.15 + 0.7 * r(), 0.15 + 0.7 * r());
+    const p = C(0.5 + (r() - 0.5) * 3, 0.5 + (r() - 0.5) * 3);
+    out.push(fromEigen(p, q, mul(C(0.42 + 0.2 * r()), cexp(C(0, (r() - 0.5) * 1.6)))));
+  }
+  return out;
+}
+function drawLand() {
+  const G = landMaps(), N = 256, H = new Float32Array(N * N);
+  // words up to length 5 (1365 craters); each crater sits at w(1/2 + i/2) with radius ~ |w'| / 2
+  let W = [[C(1), C(0), C(0), C(1)]], all = [W[0]];
+  for (let d = 0; d < 5; d++) { const nx = []; for (const w of W) for (const g of G) nx.push(mm(w, g)); W = nx; all = all.concat(nx); }
+  const ctr = C(0.5, 0.5);
+  for (const w of all) {
+    const z = ap(w, ctr), cz = add(mul(w[2], ctr), w[3]), rad = 0.42 / (cz.re * cz.re + cz.im * cz.im);
+    if (!(rad > 0.004) || !isFinite(z.re)) continue;
+    if (rad > 0.1) continue; // the first words cover the whole map: leave them out
+    const amp = rad * 0.9, R = rad * 3.5;
+    const x0 = Math.max(0, ((z.re - R) * N) | 0), x1 = Math.min(N - 1, ((z.re + R) * N) | 0);
+    const y0 = Math.max(0, ((z.im - R) * N) | 0), y1 = Math.min(N - 1, ((z.im + R) * N) | 0);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const dx = x / N - z.re, dy = y / N - z.im, r2 = (dx * dx + dy * dy) / (rad * rad);
+      H[y * N + x] += amp * (r2 - 1) * Math.exp(-r2); // a dip with a raised rim
+    }
+  }
+  const img = lx.createImageData(N, N);
+  let lo = Infinity, hi = -Infinity; for (const h of H) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, hx = H[y * N + Math.min(N - 1, x + 1)] - H[i], hy = H[Math.min(N - 1, y + 1) * N + x] - H[i];
+    const shade = Math.max(0, Math.min(1, 0.6 - (hx * 1.0 + hy * 0.7) * 60));
+    const t = (H[i] - lo) / (hi - lo || 1);
+    const o = i * 4;
+    img.data[o] = (90 + 150 * t) * shade + 20; img.data[o + 1] = (70 + 110 * t) * shade + 16; img.data[o + 2] = (60 + 80 * t) * shade + 18; img.data[o + 3] = 255;
+  }
+  const tmp = document.createElement("canvas"); tmp.width = N; tmp.height = N; tmp.getContext("2d").putImageData(img, 0, 0);
+  lx.imageSmoothingEnabled = true; lx.drawImage(tmp, 0, 0, lc.width, lc.height);
+  $("landRead").textContent = `${all.length} craters from ${landAff ? "4 affine maps (no inversion): a dyadic grid" : "4 Möbius maps, 24 numbers"}.\nEach crater is the same mother crater moved by a word in the maps.`;
+}
+$("reland").onclick = () => { landAff = false; landSeed++; drawLand(); };
+$("affland").onclick = () => { landAff = true; drawLand(); };
+
+/* ---------------- results ---------------- */
+function bars(el, rows, max) {
+  el.innerHTML = rows.map((r) => `<div class="bar ${r.cls || ""}"><span>${esc(r.name)}</span><i style="width:${(100 * r.v / max).toFixed(1)}%"></i><span>${f3(r.v)}</span></div>`).join("");
+}
+function render() {
+  if (!D) return;
+  $("verdict").innerHTML = D.verdict.map((v) => `<div class="${v.cls}"><b>${esc(v.head)}</b>${esc(v.text)}</div>`).join("");
+  $("calTable").innerHTML = "<tr><th>Check</th><th>Known</th><th>Measured</th><th>Bar</th></tr>" + D.calib.map((r) => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
+  // terrain
+  const T = D.terrain;
+  $("terrLede").textContent = T.lede;
+  bars($("terrBars"), T.rows.map((r) => ({ name: r.name, v: r.test, cls: r.cls })), Math.max(...T.rows.map((r) => r.test)));
+  $("terrTable").innerHTML = "<tr><th>Family</th><th>Train error</th><th>Held-out error</th><th>What it is</th></tr>" + T.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${f3(r.train)}</td><td class="n">${f3(r.test)}</td><td>${esc(r.what)}</td></tr>`).join("");
+  // curves
+  const K = D.curves;
+  $("curveLede").textContent = K.lede;
+  $("curveTable").innerHTML = "<tr><th>Outlines</th><th>Numbers</th><th>Fourier</th><th>Polyline</th><th>Circle arcs</th><th>Loxodromic arcs</th></tr>" +
+    K.rows.map((r) => { const m = Math.min(r.fourier, r.polyline, r.arcs, r.lox); const c = (x) => `<td class="n"${x === m ? ' style="color:var(--sup);font-weight:600"' : ""}>${pct(x)}</td>`; return `<tr><td>${esc(r.set)}</td><td class="n">${r.B}</td>${c(r.fourier)}${c(r.polyline)}${c(r.arcs)}${c(r.lox)}</tr>`; }).join("");
+  // inverse
+  const I = D.inverse;
+  $("invLede").textContent = I.lede;
+  $("invTable").innerHTML = "<tr><th>Fractal</th><th>Fit error</th><th>Trace error</th><th>Multipliers true → fitted</th><th>Numbers a point list needs for the same error</th></tr>" +
+    I.rows.map((r) => `<tr><td>${esc(r.regime)} ${r.i + 1}</td><td class="n">${pct(r.chamfer)}</td><td class="n">${f3(r.trace_err)}</td><td>${r.true_multipliers.map((x) => x.toFixed(3)).join(", ")} → ${r.fit_multipliers.map((x) => x.toFixed(3)).join(", ")}</td><td class="n">${r.fourier_numbers_for_same_error ?? "> 1024"}</td></tr>`).join("");
+  $("dialNote").textContent = D.dialNote;
+}
+function drawDial() {
+  const svg = $("dial"); if (!D) return;
+  const W = svg.clientWidth, H = 320, L = 52, R = 52, T = 16, B = 44;
+  const d = D.dial, smax = Math.max(...d.map((r) => r.s));
+  const X = (s) => L + (W - L - R) * s / smax, Y1 = (v) => T + (H - T - B) * (1 - (v - 1) / 0.4), Y2 = (v) => T + (H - T - B) * (1 - v / 1.0);
+  const line = (f, key) => d.map((r, i) => `${i ? "L" : "M"}${X(r.s).toFixed(1)},${f(r[key]).toFixed(1)}`).join("");
+  const z1 = d.find((r) => r.dim >= 1.1) || d[d.length - 1];
+  svg.innerHTML = `<rect x="${X(0)}" y="${T}" width="${X(z1.s) - X(0)}" height="${H - T - B}" fill="rgba(233,196,106,.08)"/>` +
+    `<rect x="${X(z1.s)}" y="${T}" width="${X(smax) - X(z1.s)}" height="${H - T - B}" fill="rgba(255,107,74,.10)"/>` +
+    `<text x="${X(z1.s / 2)}" y="${T + 18}" text-anchor="middle">uncanny: a wobbly circle</text><text x="${(X(z1.s) + X(smax)) / 2}" y="${T + 18}" text-anchor="middle">fractal</text><text x="${X(0) + 4}" y="${H - B - 8}">exact</text>` +
+    `<path d="${line(Y1, "dim")}" fill="none" stroke="#ff6b4a" stroke-width="3"/><path d="${line(Y2, "circle_dev")}" fill="none" stroke="#4fc1c6" stroke-width="2" stroke-dasharray="6 4"/>` +
+    d.map((r) => `<circle cx="${X(r.s)}" cy="${Y1(r.dim)}" r="3.5" fill="#ff6b4a"/>`).join("") +
+    [1, 1.1, 1.2, 1.3, 1.4].map((v) => `<text x="${L - 8}" y="${Y1(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`).join("") +
+    [0, 0.5, 1].map((v) => `<text x="${W - R + 8}" y="${Y2(v) + 4}">${(v * 100).toFixed(0)}%</text>`).join("") +
+    [0, 0.5, 1, 1.5, 2, 2.5].filter((s) => s <= smax).map((s) => `<text x="${X(s)}" y="${H - B + 20}" text-anchor="middle">${s}</text>`).join("") +
+    `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">imaginary part of tr a (how far the multiplier is turned)</text>` +
+    `<text x="${L}" y="${T - 2}" fill="#ff6b4a">box dimension</text><text x="${W - R}" y="${T - 2}" text-anchor="end" fill="#4fc1c6">largest departure from a circle</text>`;
+}
+const ro = new ResizeObserver(drawDial); ro.observe($("dial"));
+render(); draw(); drawLand(); drawDial();
+}
+</script>
+</body>
+</html>
