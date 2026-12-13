@@ -42,6 +42,8 @@ Each fundamental says what the engine must do, why (the vision section it serves
   10 g at the poles to 0.1 g at the rim (Atlas, Tumult World Model). Vessels, contraptions, jumps, water and creatures
   all read the same field. (VISION 8.)
 - A **wind field** (high winds everywhere, with windbreaks), and a **day clock** (a one-hour day).
+- **Land, air and sea, and nothing above.** The game is constrained to Tumult's surface, its air and its sea (Garrett,
+  2026-12-13): water and flight are first-class from the start, and there is no orbit or space layer to build.
 - **Hard to change later:** any code that assumes `g = 9.81` downward.
 
 ### F3. Land you can add to and take from
@@ -192,5 +194,7 @@ Each phase ends when its bars pass. Earlier phases are the ones that are hard to
 - This repository: `src/sim` (the deterministic sim), `checks/` (the bars), `docs/DESIGN.md` (the prototype's record).
 - Windrift: `src/data` (lineages, traits, pets), `src/engine` (rules, draft, verbs), `docs/reference/PETS.md`,
   `docs/reference/PILOT_SHEET.md`.
-- Cosmic Shore, the Froglet Atlas: `Docs/Lore/HyperSea/` (Tumult World Model, Etherion Laws), `Docs/Canon/laws.yaml`,
-  `Docs/LoopAtlas/model/loops/` (the places), `Docs/Canon/findings.yaml` (where things disagree).
+- The Froglet Atlas: `froglet-studio/froglet-tools` (`atlas/`; `games.yaml` lists this repository). It reads its canon
+  and lore from Cosmic Shore for now: `Docs/Lore/HyperSea/` (Tumult World Model, Etherion Laws), `Docs/Canon/laws.yaml`,
+  `Docs/Canon/findings.yaml` (where things disagree), `Docs/BeforeTheSky/README.md`, and Cosmic Shore's own
+  `Docs/LoopAtlas/model/loops/` (the places).
