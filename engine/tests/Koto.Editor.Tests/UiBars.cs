@@ -36,6 +36,36 @@ public class UiBars
         Frames(app);
     }
 
+    private static void CtrlP(EditorApp app)
+    {
+        app.Host.Key(ImGuiKey.ModCtrl, true);
+        app.Host.Key(ImGuiKey.LeftCtrl, true);
+        app.Host.Key(ImGuiKey.P, true);
+        Frames(app);
+        app.Host.Key(ImGuiKey.P, false);
+        app.Host.Key(ImGuiKey.LeftCtrl, false);
+        app.Host.Key(ImGuiKey.ModCtrl, false);
+        Frames(app);
+    }
+
+    [Fact]
+    public void CtrlPPlaysFramesRunTicksAndCtrlPStops()
+    {
+        using var s = new Scripted();
+        EditorSession ed = s.Open();
+        using var app = new EditorApp(ed, null, null);
+        Frames(app, 4);
+        string before = ed.Scene.Text;
+        CtrlP(app);
+        Assert.True(ed.Play.Active);
+        long start = ed.Play.Runtime!.Tick;
+        Frames(app, 30); // half a second of frames at 60 fps is 60 ticks at 120 Hz
+        Assert.InRange(ed.Play.Runtime.Tick - start, 55, 65);
+        CtrlP(app);
+        Assert.False(ed.Play.Active);
+        Assert.Equal(before, ed.Scene.Text);
+    }
+
     [Fact]
     public void ClickInTheSceneViewSelects()
     {

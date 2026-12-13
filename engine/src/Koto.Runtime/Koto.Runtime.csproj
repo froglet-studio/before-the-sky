@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The runtime every host shares (rule 2): game modules and their systems stepped on a world each tick, the cooked
+    data pack (.kpak) and session and crash reports. KotoEditor.exe's play mode, Game.exe and the server all run this.
+    It must stay NativeAOT-safe: IsAotCompatible turns reflection and dynamic code into build errors.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Runtime</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Core\Koto.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koto.Runtime.Tests" />
+  </ItemGroup>
+</Project>

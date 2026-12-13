@@ -83,6 +83,15 @@ public sealed class ToolRegistry
     public void Add(string name, string summary, JsonObject schema, ToolKind kind, Func<Args, ToolOutput> run) =>
         Add(new ToolInfo(name, summary, schema, kind, (a, _) => run(a)));
 
+    /// <summary>Add a query or an action that needs to know who asks.</summary>
+    /// <param name="name">The tool name.</param>
+    /// <param name="summary">One line.</param>
+    /// <param name="schema">Its arguments' schema.</param>
+    /// <param name="kind">Query or action.</param>
+    /// <param name="run">Runs it with its arguments, as an author.</param>
+    public void Add(string name, string summary, JsonObject schema, ToolKind kind, Func<Args, string, ToolOutput> run) =>
+        Add(new ToolInfo(name, summary, schema, kind, run));
+
     private void Add(ToolInfo t)
     {
         if (!tools.TryAdd(t.Name, t))
@@ -98,6 +107,12 @@ public sealed class ToolRegistry
     public ToolOutput Call(string name, JsonElement args, string author = CommandBus.User)
     {
         ToolInfo t = Find(name) ?? throw new ToolException($"no tool '{name}'");
+        if (editor.Play.Active && (t.Kind == ToolKind.Command || name is "undo.undo" or "undo.redo" or "scene.new" or "scene.open"))
+        {
+            // the scene is what Stop goes back to; play.set pokes the running copy and play.keep saves a value on Stop
+            throw new ToolException($"{name}: stop play first (play.stop); while playing, change the running copy with play.set and keep values with play.keep");
+        }
+
         if (args.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
         {
             args = JsonDocument.Parse("{}").RootElement;

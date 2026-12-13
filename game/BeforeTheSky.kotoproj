@@ -3,7 +3,7 @@
   "format": "koto.project/0",
   "name": "Before the Sky",
   "version": "0.0.1",
-  "startupScene": "test-scenes/empty.kscene",
+  "startupScene": "test-scenes/play.kscene",
   "scripts": "scripts/Game.csproj",
   "contentRoots": [
     { "path": "test-scenes" },
