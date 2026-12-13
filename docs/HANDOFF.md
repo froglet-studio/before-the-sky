@@ -2,6 +2,8 @@
 
 Written 12 December 2026, when the game moved to its own project. Read this first, then `README.md` and `docs/DESIGN.md`.
 
+**Since 13 December 2026** the game's direction is in [`VISION.md`](VISION.md) (vessels from the Terminal with a four-ability kit, life on foot, contraptions on etherion physics, near-zero inventory, characters shared with Windrift) and what Froglet's own engine needs for it is in [`ENGINE.md`](ENGINE.md). Those two outrank this file where they differ.
+
 ## What it is
 
 Before the Sky is Froglet's action game set on Tumult, the planet. It's the counterpart to Windrift, the turn-based game set there. The two Tumult games tell a pilot's life before they go to space: story, growth, adventure. Before the Sky has to stand on its own as a game.
@@ -87,5 +89,5 @@ node tools/pad-check.js           # a fake gamepad drives the page
 
 - **Repos:** code is MIT; the repo is publicly readable, and only the team writes. Fan works are welcome. The Hypersea and Tumult canon (story, lore, characters, names) is Froglet's and reserved. No open content license goes on lore.
 - **Design rule (Garrett):** be bimodal at every level. Each thing is either exact science (physics, biology, celestial mechanics) or strikingly aphysical. Never near-perfect, which falls into the uncanny valley.
-- Don't lean on the Hypersea games for names or identity. Before the Sky stands alone.
+- Before the Sky stands on its own as a game, with its own name, feel and heroes. Since 13 December 2026 it **shares structure** with Cosmic Shore on purpose (Garrett): the same places to play (Toybox, Arcade, Arena, Voyages, app shell), the same elements, the same domains and similar factions, and Cosmic Shore's visual cues for vessels. See `VISION.md` section 2.
 - **Hosting:** backend and website work belong to Shombith. The intended path is a static copy of `dist/` into froglet.games, or R2 for the media.

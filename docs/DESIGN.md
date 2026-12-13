@@ -1,5 +1,8 @@
 # Before the Sky — design and bars
 
+> This is the record of the browser prototype (December 2026). Where the game is going now is in
+> [`VISION.md`](VISION.md); where it departs from what is below, VISION wins.
+
 Tumult as a vehicular action game. You pilot a rugged land-craft across living country that you and your
 foes reshape. The tabletop's rules set the rhythm: a shared **beat**, **dice** rolled each beat, the four
 **elements**, foes that **telegraph and plant** before the **downbeat** resolves everything at once.

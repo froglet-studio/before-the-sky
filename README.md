@@ -14,7 +14,7 @@ node tools/shot.js out            headless screenshots of the title, briefing an
 node tools/shot-auto.js out 2     watch the autopilot play in the real page (#autopilot)
 ```
 
-`docs/HANDOFF.md` is the place to start (state, checks, next ideas). `docs/DESIGN.md` has the pillars, the bars and what was tried and dropped. `assets/README.md` says where every
+`docs/HANDOFF.md` is the place to start (state, checks, next ideas). `docs/VISION.md` is where the game is going and `docs/ENGINE.md` what Froglet's own engine needs for it. `docs/DESIGN.md` has the pillars, the bars and what was tried and dropped. `assets/README.md` says where every
 picture and sound comes from.
 
 ## Map

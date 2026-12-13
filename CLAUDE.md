@@ -9,5 +9,5 @@ so. Full text, said once for every Froglet repo:
 [Cosmic Shore `Docs/Canon/OWNERSHIP.md`](https://github.com/froglet-studio/Cosmic-Shore/blob/bleeding-edge/Docs/Canon/OWNERSHIP.md).
 When a change would break it, stop and ask Garrett.
 
-Start with [docs/HANDOFF.md](docs/HANDOFF.md) (state, checks, next ideas), then [README.md](README.md) and
-[docs/DESIGN.md](docs/DESIGN.md). Run `npm run check` before calling a change done.
+Start with [docs/HANDOFF.md](docs/HANDOFF.md) (state, checks, next ideas), then [docs/VISION.md](docs/VISION.md) (where the game
+is going), [docs/ENGINE.md](docs/ENGINE.md) (what the engine needs), [README.md](README.md) and [docs/DESIGN.md](docs/DESIGN.md). Run `npm run check` before calling a change done.
