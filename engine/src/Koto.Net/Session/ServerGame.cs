@@ -14,8 +14,8 @@ public readonly record struct ReplicatedEntity(EntityState State, float Importan
 /// <summary>The game, as the server runs it. The net layer owns connections; the game owns what happens.</summary>
 public interface IServerGame
 {
-    /// <summary>A client joined: spawn what it controls.</summary>
-    /// <param name="clientId">The client.</param>
+    /// <summary>A player joined (a client, or an AI player the host added, with a negative id): spawn what it controls.</summary>
+    /// <param name="clientId">The player.</param>
     /// <returns>The network id of the entity it controls (0 for none).</returns>
     uint OnJoin(int clientId);
 
@@ -55,8 +55,8 @@ public sealed class ServerTick
     /// <summary>The tick being run.</summary>
     public uint Tick { get; internal set; }
 
-    /// <summary>Clients connected, by id.</summary>
-    public IReadOnlyList<int> Clients => _server.ClientIds;
+    /// <summary>Every player: the host's AI players (negative ids) and connected clients.</summary>
+    public IReadOnlyList<int> Clients => _server.PlayerIds;
 
     internal Dictionary<int, PlayerInput> Inputs { get; } = [];
 

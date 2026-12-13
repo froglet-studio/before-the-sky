@@ -72,6 +72,7 @@ public sealed class EditorSession : IDisposable
         Scene = new SceneDocument(NewSceneDoc(), null, Assets);
         Scripts = new ScriptHost(project.Doc["scripts"] is JsonNode sp ? project.Full((string)sp!) : null, Log);
         Play = new PlaySession(this);
+        Net = new NetSession(this);
         Builds = new BuildRunner(this);
         Tools = new ToolRegistry(this);
         EditorTools.RegisterAll(this);
@@ -110,6 +111,9 @@ public sealed class EditorSession : IDisposable
 
     /// <summary>Play mode.</summary>
     public PlaySession Play { get; }
+
+    /// <summary>Multiplayer: hosting, AI players, local copies and the M7 logs.</summary>
+    public NetSession Net { get; }
 
     /// <summary>Cooks and builds.</summary>
     public BuildRunner Builds { get; }
@@ -366,5 +370,9 @@ public sealed class EditorSession : IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose() => watcher?.Dispose();
+    public void Dispose()
+    {
+        Net.Stop();
+        watcher?.Dispose();
+    }
 }

@@ -145,13 +145,19 @@ valid test file and an invalid one together.
 
 Not files people edit, but formats that must stay stable between a server and its clients, and across restarts.
 
-**Datagrams** (at most 1,200 bytes) start with `"KT"` (0x544B, little-endian), the protocol version (1), and a type:
-connect request (client nonce), challenge (nonce, token), challenge response (nonce, token), accept (nonce, salt,
+**Datagrams** (at most 1,200 bytes) start with `"KT"` (0x544B, little-endian), the protocol version (2), and a type:
+connect request (client nonce), challenge (nonce, token), challenge response (nonce, token, player key u64; 0 is
+anonymous, and the same key reclaims a held seat), accept (nonce, salt,
 client id), deny (reason), data (salt, then a connection packet), disconnect (salt). A connection packet is: sequence
 (u16), has-ack (u8), ack (u16), ack bits (u32), reliable records (count, then id u16, more-fragments u8, length-
 prefixed bytes), then the unreliable payload: a snapshot (tick, snapshot id, own entity, input slack, removals, then
 entity records of id + 1, baseline age and a delta, ending in 0) or inputs (newest tick, count, then each input
-newest first). Numbers are LEB128 varints (zigzag when signed) unless a width is given.
+newest first: axes, buttons, aim, view time, and the shot id, 0 for none). Numbers are LEB128 varints (zigzag when signed) unless a width is given.
+
+**Relay datagrams** start with `"KR"` (0x524B) and a kind: host (nonce u64) and hosted (nonce, room u32); join
+(nonce, room) and joined, no room or full (nonce); to host (a Koto datagram) and from peer (peer u32, the datagram);
+to peer (peer u32, the datagram) and from host (the datagram); keep alive; closed (the host went silent for 10 s). A
+room code is the room number in six characters of `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 5 bits each.
 
 **World store** (a folder): `edits.log` is a run of records (edit sequence as a varint, then the edit: op u8, x, y,
 z, radius, amount as zigzag varints, millimetres). `world.snap` is `"KSNP"`, the sequence of the last edit it

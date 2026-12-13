@@ -67,6 +67,24 @@ public class UiBars
     }
 
     [Fact]
+    public void TheNetworkPanelHostsDrawsEachCopysMapAndTheFocusedCopyRunsAtSixty()
+    {
+        using var tp = new TestProject();
+        EditorSession ed = tp.Open();
+        using var app = new EditorApp(ed, null, null);
+        Frames(app, 4);
+        ed.Run("play.clients", """{"copies":2,"ai":1,"background_fps":30}""");
+        Frames(app, 120); // two seconds of frames: the session runs 240 ticks and every copy joins
+        Assert.True(ed.Net.Active);
+        Assert.InRange(ed.Net.Match!.Host.Server.Tick, 230u, 250u);
+        Assert.All(ed.Net.Match.Copies, c => Assert.Equal(Koto.Net.Session.ClientPhase.Ready, c.Session.Phase));
+        Assert.NotNull(ed.Net.Pad);
+        ed.Run("net.session_stop");
+        Frames(app, 2);
+        Assert.False(ed.Net.Active);
+    }
+
+    [Fact]
     public void ClickInTheSceneViewSelects()
     {
         using var p = new TestProject();

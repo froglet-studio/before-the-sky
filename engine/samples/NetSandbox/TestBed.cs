@@ -5,6 +5,8 @@ using Koto.Net.Land;
 using Koto.Net.Session;
 using Koto.Net.Transport;
 
+using Koto.NetPlay.Sandbox;
+
 namespace Koto.Samples.NetSandbox;
 
 /// <summary>What a load test sets up.</summary>

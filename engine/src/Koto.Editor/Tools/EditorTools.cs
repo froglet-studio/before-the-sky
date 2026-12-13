@@ -21,6 +21,7 @@ public static partial class EditorTools
         LogTools(ed);
         ViewTools(ed);
         PlayTools(ed);
+        NetTools(ed);
         BuildTools(ed);
         RenderTools(ed);
     }

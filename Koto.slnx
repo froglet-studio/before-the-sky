@@ -8,6 +8,7 @@
     <Project Path="engine/src/Koto.Math/Koto.Math.csproj" />
     <Project Path="engine/src/Koto.Net/Koto.Net.csproj" />
     <Project Path="engine/src/Koto.NetTest/Koto.NetTest.csproj" />
+    <Project Path="engine/src/Koto.NetPlay/Koto.NetPlay.csproj" />
     <Project Path="engine/src/Koto.Physics/Koto.Physics.csproj" />
     <Project Path="engine/src/Koto.Platform/Koto.Platform.csproj" />
     <Project Path="engine/src/Koto.Player/Koto.Player.csproj" />
@@ -27,6 +28,7 @@
   </Folder>
   <Folder Name="/engine/tools/">
     <Project Path="engine/tools/KotoNetTest/KotoNetTest.csproj" />
+    <Project Path="engine/tools/KotoRelay/KotoRelay.csproj" />
   </Folder>
   <Folder Name="/engine/tests/">
     <Project Path="engine/tests/Koto.Commands.Tests/Koto.Commands.Tests.csproj" />

@@ -1,7 +1,7 @@
 using Koto.Net.Land;
 using Koto.Sim;
 
-namespace Koto.Samples.NetSandbox;
+namespace Koto.NetPlay.Sandbox;
 
 /// <summary>
 /// A square heightfield in 32 m chunks of 16 × 16 cells (2 m each), heights in whole millimetres, so every edit is
