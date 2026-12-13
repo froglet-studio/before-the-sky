@@ -33,6 +33,7 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Core (ECS) | `engine/src/Koto.Core` | Koto.Sim | M1: `World` (entities, sparse-set components, ordered queries), scene and prefab read, write and load |
 | Platform, GPU | `engine/src/Koto.Platform`, `engine/src/Koto.Gpu` | base library, wgpu-native | M1: Win32 window, wgpu bindings, the triangle (`engine/samples/Triangle`). M3: depth, compute, storage buffers, texture arrays |
 | Renderer | `engine/src/Koto.Render` | Core, Gpu | M3 (first slice): render graph, clustered forward+ lights, PBR, sun cascades, sky and SH ambient, height fog, bloom, AgX, glTF meshes |
+| Ultra tier | `engine/src/Koto.Ultra` | base library only | M8 (first slice): CPU twins of the Ultra passes: BVH build, refit and two-level scenes, ReSTIR reservoirs and reuse, meshlets and the cluster LOD hierarchy, upscaler jitter and history ([ULTRA.md](ULTRA.md)) |
 | Physics | `Koto.Physics` | Sim | M4 |
 | Net | `Koto.Net` | Core | M6 |
 | Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
