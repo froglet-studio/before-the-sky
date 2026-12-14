@@ -22,6 +22,11 @@ picture and sound comes from.
 Froglet's own engine for the game is being built in `engine/` and `game/` (C# 14, .NET 10 SDK). Its rules and docs
 are in `docs/koto/`.
 
+To use it on Windows with no setup, download
+[KotoSetup.exe](https://github.com/froglet-studio/before-the-sky/releases/download/koto-latest/KotoSetup.exe) (rebuilt
+from `main` by CI) and run it: it installs the editor, the project and what they need, and puts Koto Engine in the
+Start menu. How it is made: `engine/installer/`. To work on the engine itself:
+
 ```
 pwsh engine/tools/fetch-wgpu.ps1      wgpu-native, once (engine/tools/fetch-wgpu.sh on Linux)
 dotnet build           the solution, Koto.slnx

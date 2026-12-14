@@ -212,6 +212,16 @@ public static class Program
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static int Windowed(EditorSession ed, string mcp, Dictionary<string, string?> o)
     {
+        // started from the Start menu or Explorer: no console window behind the editor; its log goes to a file instead
+        // Not disposed here: the session still logs while it shuts down after this method returns, and the process
+        // closes the file when it ends (every line is flushed as it is written).
+        StreamWriter? logFile = ConsoleWindow.DetachIfOwn() ? OpenLogFile(ed) : null;
+        if (logFile is not null)
+        {
+            ed.Log.Echo = logFile;
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => logFile.WriteLine($"[error] editor: crashed: {e.ExceptionObject}");
+        }
+
         using var win = new Win32Window($"Koto Editor - {ed.Project.Name}", 1600, 900) { CloseOnRequest = false };
         using Surface surface = Surface.ForWin32(win.Hinstance, win.Hwnd, win.Width, win.Height);
         using var renderer = new UiRenderer(surface.Gpu);
@@ -237,26 +247,22 @@ public static class Program
         app.Ui.Mcp = host;
         ed.Dispatcher.TakeOwnership();
         ed.Watch();
-        win.Resized += (w, h) => surface.Resize(w, h);
-        win.Input += e => Feed(app.Host, e);
+        Action<int, int> resized = (w, h) => surface.Resize(w, h);
+        Action<InputEvent> input = e => Feed(app.Host, e);
+        win.Resized += resized;
+        win.Input += input;
 
         // play mode reads the first XInput pad each frame
         ed.Play.PollDevices = Koto.Player.Devices.PollPad;
         var clock = Stopwatch.StartNew();
         double last = 0;
-        bool asked = false;
         while (win.Pump())
         {
             if (win.CloseRequested)
             {
                 win.CloseRequested = false;
-                if (!ed.Scene.Dirty || asked)
-                {
-                    break;
-                }
-
-                asked = true;
-                ed.Log.Warn("editor", "the scene has unsaved changes: save, or close again to quit without saving");
+                // unsaved work asks Save / Don't save / Cancel, like File > Exit; nothing unsaved quits at once
+                app.Ui.RequestQuit();
             }
 
             if (app.Ui.QuitRequested)
@@ -279,8 +285,41 @@ public static class Program
             }
         }
 
+        // The window outlives the editor's UI and the GPU surface (they dispose first, in reverse order), and destroying
+        // it still sends focus and size messages: unhook them, or they reach a freed ImGui context (a native assert that
+        // ends the process with 0xC0000409) or a released surface.
+        win.Input -= input;
+        win.Resized -= resized;
+
+        // closing must close: if shutting down (a hosted match, Claude, the MCP server, the GPU) ever hangs, the
+        // process still ends a few seconds after the window went away. Held in a field: it must outlive this method's
+        // using declarations, which dispose after the return.
+        shutdownWatchdog = new Timer(static _ => Environment.Exit(0), null, TimeSpan.FromSeconds(ShutdownSeconds), Timeout.InfiniteTimeSpan);
         host?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         return 0;
+    }
+
+    /// <summary>How long the editor may take to shut down after its window closes before it is ended anyway.</summary>
+    private const int ShutdownSeconds = 5;
+
+    private static Timer? shutdownWatchdog;
+
+    private static StreamWriter? OpenLogFile(EditorSession ed)
+    {
+        try
+        {
+            string path = ed.Project.Full("Library/editor.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            return new StreamWriter(path, append: false) { AutoFlush = true };
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static void Feed(ImGuiHost h, InputEvent e)

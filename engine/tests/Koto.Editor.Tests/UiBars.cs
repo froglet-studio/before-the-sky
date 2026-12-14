@@ -67,6 +67,41 @@ public class UiBars
     }
 
     [Fact]
+    public void PlayWithNobodyAddedIsSinglePlayer()
+    {
+        using var s = new Scripted();
+        EditorSession ed = s.Open();
+        using var app = new EditorApp(ed, null, null);
+        Frames(app, 4);
+        CtrlP(app);
+        Frames(app, 10);
+        Assert.True(ed.Play.Active);
+        Assert.False(ed.Net.Active); // no host, no relay, no copies: play needs nobody else
+        CtrlP(app);
+        Assert.False(ed.Play.Active);
+    }
+
+    [Fact]
+    public void TheCloseBoxQuitsAtOnceWhenSavedAndAsksFirstWhenNot()
+    {
+        using var p = new TestProject();
+        EditorSession ed = p.Open();
+        ed.OpenScene("test-scenes/crates.kscene");
+        using var app = new EditorApp(ed, null, null);
+        Frames(app, 2);
+
+        app.Ui.RequestQuit();
+        Assert.True(app.Ui.QuitRequested);
+
+        app.Ui.QuitRequested = false;
+        ed.Run("entity.create", """{"name":"Unsaved"}""");
+        app.Ui.RequestQuit();
+        Frames(app, 2);
+        Assert.False(app.Ui.QuitRequested); // the Save / Don't save / Cancel box is up instead
+        Assert.True(ImGui.IsPopupOpen("Unsaved changes", ImGuiPopupFlags.AnyPopupId));
+    }
+
+    [Fact]
     public void TheNetworkPanelHostsDrawsEachCopysMapAndTheFocusedCopyRunsAtSixty()
     {
         using var tp = new TestProject();
