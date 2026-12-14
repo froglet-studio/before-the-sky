@@ -33,6 +33,12 @@ th{color:var(--dim);font-weight:500}
 .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 ol.steps{font-size:13.5px;color:var(--dim);padding-left:20px;margin:8px 0 0}
 ol.steps b{color:var(--ink);font-weight:600}
+.bars{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.tile{background:var(--panel);border-radius:8px;padding:10px 14px;flex:1 1 180px}
+.tile .big{display:block}.tile span:not(.big){font-size:13px;color:var(--dim)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pair img{image-rendering:auto}
+a{color:var(--sup)}
 </style>
 </head>
 <body>
@@ -70,6 +76,34 @@ ol.steps b{color:var(--ink);font-weight:600}
 <h2>Controls, and what failed</h2>
 <div class="wrap"><table id="ctab"></table></div>
 <div id="fails"></div>
+
+<h2>Against real compression standards, in bytes</h2>
+<p>Garrett asked (Dec 14) for a test against a real standard or benchmark, to see whether anything here beats something in a way that could be published. So the count of numbers became bytes. The head of the code (the mean, the Fourier peaks, the maps) is packed into an actual byte string, 16 bits for each number of a map and 42 bits a peak, and the picture is drawn back from those bytes alone. For quality past the head, a standard codec codes what the head leaves ("head + codec"). The rivals are five real codecs run alone on the same 8-bit picture: JPEG, JPEG 2000, WebP, AVIF and JPEG XL.</p>
+<p><b>Bars, set before the run.</b> On the fractal pictures that won above, the head must need at least 10 times fewer bytes than the best of the five codecs needs for the same PSNR. On standard photographs, head + codec must save at least 1% of bytes at equal PSNR on average (I expected this one to fail).</p>
+<div class="bars" id="btiles"></div>
+<p id="blede"></p>
+<div class="wrap"><table id="btab"></table></div>
+<p class="dim" style="font-size:13px">The codec columns are the bytes each codec needs to reach the PSNR that the head alone reaches, read off its measured curve; the smallest is in white. "Maps add" is the Bjøntegaard rate difference of the full head + codec against a head of Fourier peaks only + the same codec: how many bytes the maps save beyond what removing the waves already saves. Pictures are 512 by 512, 8 bits, grey.</p>
+<div class="grid">
+  <div class="card" style="grid-column:span 2"><h3>Quality against bytes</h3>
+    <p style="margin:0 0 8px"><select id="bpick" aria-label="Picture"></select> <select id="bcodec" aria-label="Codec"></select></p>
+    <canvas id="bchart" width="1000" height="560" role="img" aria-label="PSNR against bytes for a codec alone, with a Fourier-peaks head, and with the full head"></canvas>
+    <div class="key"><span><i style="background:#ff6b4a"></i>full head, then the codec</span><span><i style="background:#8b9196"></i>Fourier peaks only, then the codec</span><span><i style="background:#4fc1c6"></i>the codec alone</span></div></div>
+  <div class="card"><h3>How to read it</h3><p id="bread"></p></div>
+</div>
+<h3 style="margin-top:22px">Standard photographs</h3>
+<p id="plede"></p>
+<div class="wrap"><table id="ptab"></table></div>
+<h3 style="margin-top:22px">What this does and does not show</h3>
+<div id="bcav"></div>
+
+<h2>The inverse, on map sets it has never seen</h2>
+<p id="rlede"></p>
+<div class="wrap"><table id="rtab"></table></div>
+<div class="grid" id="rpics" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
+
+<h2>Is anything here publishable?</h2>
+<div id="pub"></div>
 
 <h2>What is known, what is new here, what is open</h2>
 <p><b>Known</b> (from memory, not searched again). Keeping the large coefficients of a transform is transform coding (JPEG). Writing a signal as a sum of components from two unlike bases, alternating between them, is matching pursuit (Mallat and Zhang) and morphological component analysis (Starck, Elad and Donoho, who split pictures into texture and cartoon this way). The condition for it to work is that the bases are incoherent (Donoho and Huo; Elad and Bruckstein). Fractal image coding (Barnsley; Jacquin) matches small blocks to larger blocks, and hybrid fractal and DCT coders exist. Choosing the cheaper code case by case is rate-distortion mode selection, as every video codec does.</p>
@@ -129,9 +163,41 @@ function controls() {
     cs.map((v) => `<tr><td>${label(v)}</td><td>${num(v.n5.fourier)}</td><td>${num(v.n5.two)}</td><td>${num(v.n2.fourier)}</td><td>${num(v.n2.two)}</td><td>${v.layers.length ? v.layers.map((l) => l.maps.length + " maps" + (l.pieces > 1 ? ", " + l.pieces + " pieces" : "")).join("; ") : "none"}</td></tr>`).join("");
   $("fails").innerHTML = D.fails; $("bits").innerHTML = D.bits;
 }
+function bench() {
+  const B = D.bench, C = B.codecs, S = B.set, kept = S.filter((r) => r.kept), nm = (r) => r.kind === "mix" ? `${r.name}, waves ${r.ratio < 1 ? "weak" : "strong"}` : r.kind === "two" ? "Two fractals and six waves" : r.kind === "pure fractal" ? r.name + " alone" : r.kind === "pure periodic" ? "Six waves alone" : r.name + (r.ratio ? " and six waves" : "");
+  const bd = (x) => x == null ? "" : (x > 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.0995 ? 1 : 0) + "%", by = (x) => x == null ? "never" : Math.round(x).toLocaleString("en-US");
+  $("btiles").innerHTML = D.btiles.map(([a, b, cls]) => `<div class="tile"><span class="big ${cls}">${a}</span><span>${b}</span></div>`).join("");
+  $("blede").innerHTML = D.blede; $("plede").innerHTML = D.plede; $("bcav").innerHTML = D.bcav; $("bread").innerHTML = D.bread; $("rlede").innerHTML = D.rlede; $("pub").innerHTML = D.pub;
+  $("btab").innerHTML = "<tr><th>Picture</th><th>Head</th><th>Bytes</th><th>PSNR</th>" + C.map((c) => `<th>${c}</th>`).join("") + "<th>Fewer by</th><th>Maps add<br>(AVIF)</th><th>Maps add<br>(JPEG XL)</th></tr>" +
+    S.map((r) => { const h = r.kept ? `${r.info.maps} maps${r.info.peaks ? ", " + r.info.peaks + " peaks" : ""}` : r.info.peaks ? r.info.peaks + " peaks, no maps" : "mean only", po = r.peaks_only;
+      return `<tr><td>${nm(r)}</td><td>${h}</td><td>${r.head_bytes}</td><td>${r.head_psnr.toFixed(1)} dB</td>` + C.map((c) => `<td${c === r.best ? ' style="color:var(--ink);font-weight:600"' : ' class="dim"'}>${by(r.at_head[c])}</td>`).join("") + `<td class="${r.kept ? (r.x >= 10 ? "ok" : "bad") : "dim"}">${r.x == null || !(r.info.maps || r.info.peaks) ? "" : Math.round(r.x) + "x"}</td><td>${po ? bd(po.bd_full_vs_peaks["AVIF"]) : ""}</td><td>${po ? bd(po.bd_full_vs_peaks["JPEG XL"]) : ""}</td></tr>`; }).join("");
+  $("ptab").innerHTML = "<tr><th>Photograph</th><th>Fractal layer</th><th>Fourier peaks</th>" + C.map((c) => `<th>with ${c}</th>`).join("") + "</tr>" +
+    B.photos.map((r) => `<tr><td>${r.name.replace(/_/g, " ")}${r.enlarged ? " (enlarged)" : ""}</td><td>${r.info.maps ? r.info.maps + " maps" : "none"}</td><td>${r.info.peaks}</td>` + C.map((c) => r.declined ? `<td class="dim">codec alone</td>` : `<td class="${r.bd[c] > 0.01 ? "bad" : r.bd[c] < -0.01 ? "ok" : ""}">${bd(r.bd[c])}</td>`).join("") + "</tr>").join("") +
+    "<tr><td><b>Mean</b></td><td></td><td></td>" + C.map((c) => `<td><b>${bd(B.photos.reduce((s, r) => s + (r.bd[c] ?? 0), 0) / B.photos.length)}</b></td>`).join("") + "</tr>";
+  const ps = $("bpick"), cs = $("bcodec"); kept.forEach((r, i) => { const o = document.createElement("option"); o.value = i; o.textContent = nm(r); ps.appendChild(o); }); C.forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; cs.appendChild(o); });
+  const draw = () => bchart(kept[+ps.value], cs.value); ps.onchange = cs.onchange = draw; ps.value = String(Math.max(0, kept.findIndex((r) => r.name === "Sierpinski triangle" && r.ratio > 1))); cs.value = "JPEG XL"; draw();
+  const R = D.rand; $("rtab").innerHTML = "<tr><th>Random map sets</th><th>Sets</th><th>Match, mean</th><th>Match 95% or better</th><th>Strict F1, mean</th><th>IoU, mean</th><th>Right count of maps</th><th>Time, median</th></tr>" +
+    R.rows.map((r) => `<tr><td${r.label.startsWith("  ") ? ' style="padding-left:28px"' : ""}>${r.label.trim()}</td><td>${r.n}</td><td>${pct(r.match)}</td><td>${r.n95} of ${r.n}</td><td>${r.f1.toFixed(2)}</td><td>${r.iou.toFixed(2)}</td><td>${r.exact} of ${r.n}</td><td>${r.sec.toFixed(0)} s</td></tr>`).join("");
+  $("rpics").innerHTML = R.pics.map((x) => `<div class="card"><h3>${x.title}</h3><div class="pair"><img src="data:image/png;base64,${x.orig}" alt="the picture given"><img src="data:image/png;base64,${x.inv}" alt="the picture drawn from the maps found"></div><p>${x.note}</p></div>`).join("");
+}
+function bchart(r, codec) {
+  const cv = $("bchart"), c = cv.getContext("2d"), W = cv.width, H = cv.height, L = 86, B = 66, T = 20, R = 24; c.fillStyle = "#07090a"; c.fillRect(0, 0, W, H);
+  const curves = [[r.alone[codec], "#4fc1c6", 3], [r.peaks_only ? r.peaks_only.with_head[codec] : null, "#8b9196", 2.5], [r.with_head[codec], "#ff6b4a", 3.5]].filter((x) => x[0] && x[0].length);
+  const all = curves.flatMap((x) => x[0]).concat([[r.head_bytes, r.head_psnr]]), x0 = Math.log10(15), x1 = Math.log10(Math.max(...all.map((p) => p[0])) * 1.3), ylo = Math.floor(Math.min(...all.map((p) => p[1])) / 5) * 5, yhi = Math.ceil(Math.max(...all.map((p) => p[1])) / 5) * 5;
+  const X = (b) => L + (Math.log10(b) - x0) / (x1 - x0) * (W - L - R), Y = (p) => H - B - (p - ylo) / (yhi - ylo) * (H - B - T);
+  c.strokeStyle = "#2b3136"; c.fillStyle = "#c9cdcc"; c.font = "20px system-ui"; c.lineWidth = 1; c.textAlign = "right";
+  for (let p = ylo; p <= yhi; p += 5) { c.beginPath(); c.moveTo(L, Y(p)); c.lineTo(W - R, Y(p)); c.stroke(); c.fillText(p + " dB", L - 8, Y(p) + 7); }
+  c.textAlign = "center"; for (const b of [100, 1000, 10000, 100000]) if (Math.log10(b) < x1) { c.beginPath(); c.moveTo(X(b), H - B); c.lineTo(X(b), T); c.stroke(); c.fillText(b.toLocaleString("en-US"), X(b), H - B + 26); }
+  c.fillText("bytes", (L + W - R) / 2, H - 10);
+  for (const [pts, col, w] of curves) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([b, p], i) => (i ? c.lineTo(X(b), Y(p)) : c.moveTo(X(b), Y(p)))); c.stroke(); c.fillStyle = col; pts.forEach(([b, p]) => { c.beginPath(); c.arc(X(b), Y(p), 3.5, 0, 7); c.fill(); }); }
+  c.strokeStyle = "#6b7176"; c.setLineDash([6, 6]); c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(r.head_psnr)); c.lineTo(W - R, Y(r.head_psnr)); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#ff6b4a"; c.beginPath(); c.arc(X(r.head_bytes), Y(r.head_psnr), 8, 0, 7); c.fill();
+  c.font = "bold 20px system-ui"; c.textAlign = "left"; const t = `head alone: ${r.head_bytes} bytes, ${r.head_psnr.toFixed(1)} dB`, tw = c.measureText(t).width; c.fillStyle = "rgba(7,9,10,.85)"; c.fillRect(X(r.head_bytes) + 12, Y(r.head_psnr) + 8, tw + 8, 28); c.fillStyle = "#ff6b4a"; c.fillText(t, X(r.head_bytes) + 16, Y(r.head_psnr) + 29);
+  const a = r.at_head[codec]; if (a) { c.fillStyle = "#4fc1c6"; c.beginPath(); c.arc(X(a), Y(r.head_psnr), 6, 0, 7); c.fill(); const s = `${codec} alone: ${Math.round(a).toLocaleString("en-US")} bytes`, sw = c.measureText(s).width; c.fillStyle = "rgba(7,9,10,.85)"; c.fillRect(X(a) - sw - 18, Y(r.head_psnr) - 52, sw + 8, 28); c.fillStyle = "#4fc1c6"; c.fillText(s, X(a) - sw - 14, Y(r.head_psnr) - 31); }
+}
 const sel = $("pick"); D.items.forEach((v, i) => { const o = document.createElement("option"); o.value = i; o.textContent = label(v); sel.appendChild(o); });
 sel.onchange = () => show(D.items[+sel.value]);
-table(); ortho(); controls(); sel.value = String(D.first); show(D.items[D.first]);
+table(); ortho(); controls(); bench(); sel.value = String(D.first); show(D.items[D.first]);
 </script>
 </body>
 </html>

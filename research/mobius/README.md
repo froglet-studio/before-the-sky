@@ -426,6 +426,92 @@ builds and tests it (`python3 run_set.py`, `bits.py`, `table.py`, `build.py` for
 - **Open:** a faster and joint fit of the maps; keeping faint cells (Vicsek); squash maps; natural images (the code
   falls back to Fourier there; local block self-similarity is the classic tool).
 
+### Against real compression standards, in bytes (Garrett's request, Dec 14)
+
+"Test on an arbitrary image compression standard or benchmark and see if you can beat something to produce a
+publishable result." Code: `hybrid/bench.py` (the bitstream, the codecs, the rate measures), `hybrid/run_bench.py`,
+`hybrid/bench_table.py`; results in `hybrid/bench.json`; the page has the curves.
+
+- **Set-up.** The head of the two-basis code (mean, Fourier peaks, maps) is packed into real bytes: 16 bits for each
+  number of a map, 42 bits a peak. The picture is drawn back from those bytes alone. For quality past the head, a
+  standard codec codes what the head leaves ("head + codec"; an offset and, if needed, a scale move the remainder into
+  8 bits, nothing clipped). Rivals, run alone on the same 8-bit 512 × 512 grey picture: JPEG, JPEG 2000, WebP, AVIF
+  (Pillow 13) and JPEG XL (imagecodecs 2026.11.11, effort 7). Rates are compared at equal PSNR and by Bjøntegaard
+  rate difference.
+- **Bars, set before the run.** (1) On the fractal pictures that won by count of numbers, the head needs at least 10
+  times fewer bytes than the best of the five codecs at the head's own PSNR. (2) On standard photographs, head + codec
+  saves at least 1% of bytes on average.
+- **Bar 1: met, 10 of 10** (and on all 15 pictures where a fractal layer is kept):
+
+| Picture | Head | Head bytes | Head PSNR | Best standard codec at that PSNR | Fewer by | Maps add (AVIF) | Maps add (JPEG XL) |
+|---|---|---|---|---|---|---|---|
+| Cantor dust, weak waves | 4 maps, 6 peaks | 73 | 34.3 dB | 6,526 (AVIF) | 89× | -80% | -73% |
+| Cantor dust, strong waves | 4 maps, 6 peaks | 73 | 36.8 dB | 12,119 (AVIF) | 166× | -60% | -60% |
+| Sierpinski triangle, weak waves | 3 maps, 6 peaks | 65 | 39.8 dB | 29,569 (AVIF) | 455× | -74% | -69% |
+| Sierpinski triangle, strong waves | 3 maps, 6 peaks | 65 | 40.8 dB | 34,512 (AVIF) | 531× | -50% | -57% |
+| Sierpinski carpet, weak waves | 8 maps, 6 peaks | 106 | 33.5 dB | 36,150 (AVIF) | 341× | -60% | -60% |
+| Sierpinski carpet, strong waves | 8 maps, 6 peaks | 106 | 39.2 dB | 42,824 (AVIF) | 404× | -50% | -56% |
+| Twin dragon, weak waves | 2 maps, 6 peaks | 57 | 36.5 dB | 26,069 (AVIF) | 457× | -36% | -36% |
+| Twin dragon, strong waves | 2 maps, 6 peaks | 57 | 39.8 dB | 30,192 (AVIF) | 530× | -25% | -39% |
+| Pentaflake, weak waves | 5 maps, 6 peaks | 81 | 39.0 dB | 46,374 (AVIF) | 573× | -68% | -68% |
+| Pentaflake, strong waves | 5 maps, 6 peaks | 81 | 40.5 dB | 44,508 (AVIF) | 549× | -56% | -66% |
+| Heighway dragon, weak waves | 5 maps, 6 peaks | 81 | 27.1 dB | 4,100 (AVIF) | 51× | -19% | -16% |
+| Heighway dragon, strong waves | 5 maps, 6 peaks | 81 | 33.2 dB | 6,135 (AVIF) | 76× | -10% | -12% |
+| Sierpinski triangle alone | 6 maps, 1 peaks | 66 | 38.6 dB | 19,130 (AVIF) | 290× | -77% | -75% |
+| Twin dragon alone | 2 maps, 0 peaks | 23 | 31.0 dB | 12,052 (WebP) | 524× | -40% | -36% |
+| Two fractals and six waves | 8 maps, 6 peaks | 108 | 41.6 dB | 28,938 (AVIF) | 268× | -60% | -69% |
+
+  "Maps add" is the rate difference of the full head + codec against a head of Fourier peaks only + the same codec.
+- **Bar 2: failed.** On 14 standard photographs (scikit-image: camera, astronaut, moon, brick, grass, gravel, Hubble
+  deep field, retina, immunohistochemistry, cell, coffee, chelsea, coins, rocket) the code finds nothing to keep on 13
+  and sends the codec's own file: no gain. On one (`cell`, a bright shape on a dark field) it keeps a 7-map layer,
+  64 bytes for 25.1 dB, and head + codec then needs 18% to 51% **more** bytes than the codec alone. The Kodak set
+  could not be fetched (its host, r0k.us, is blocked in this environment).
+- **What the win does not show.** The winning pictures are built from the code's own parts (attractor of similarity
+  maps + frame-periodic waves + 0.5% noise, drawn by the routine the decoder uses). Part of the gain is the waves:
+  six waves alone are 38 bytes at 39.6 dB against 17,215 for the best codec, and removing global sinusoids
+  before a codec is old. Under weak waves a peaks-only head can cost more than no head, because the peak rule then
+  picks a thin fractal's own diffraction spots. A fractal is always cheap to send as a recipe; what is measured is
+  that the recipe is found from the pixels. Encoding takes 1 to 30 minutes a picture.
+- **A harness fault found on the way.** The first harness shifted the remainder by 128 and clipped; on dark
+  photographs with a mean-only head that destroyed bright pixels (+240% to +1,080% on the Hubble deep field).
+  Fixed (offset and scale) and everything re-run. Also fixed: the peak scale overflowed 12 bits on faint waves.
+
+### The inverse on map sets it has never seen (`transform/random_ifs.py`)
+
+The eleven classics were used while the transform was built. This is the held-out test: 60 sets of maps drawn at
+random (fixed seed, run once, nothing tuned afterwards). 40 sets of 2 to 5 similarity maps (zoom 0.3 to 0.7, any
+turn, 30% mirrored) and 20 sets of general affine maps (singular values 0.3 to 0.7). "Match" is the transform's own
+score (F1 with one pixel of tolerance on the 512 grid); strict F1 and IoU have no tolerance.
+
+| Random map sets | Sets | Match, mean | Match ≥ 95% | Strict F1, mean | IoU, mean | Right count of maps | Time, median |
+|---|---|---|---|---|---|---|---|
+| Similarity maps, all | 40 | 82% | 15 of 40 | 0.74 | 0.65 | 16 of 40 | 26 s |
+| — dimension 1.4 to 2 | 13 | 95% | 10 of 13 | 0.88 | 0.81 | 11 of 13 | 12 s |
+| — dimension under 1.4 (thin dusts) | 9 | 53% | 2 of 9 | 0.45 | 0.37 | 2 of 9 | 3 s |
+| — dimension over 2 (heavy overlap) | 18 | 86% | 3 of 18 | 0.79 | 0.68 | 3 of 18 | 28 s |
+| General affine maps | 20 | 24% | 2 of 20 | 0.21 | 0.18 | 0 of 20 | 27 s |
+
+The classics flattered it (98% or better on all eleven). It is good on clear fractals, fails on two-map dusts
+(strict F1 0.25 on 5), is middling where the picture is a blob that many map sets draw, and fails on squash maps.
+
+### Is anything publishable? (my judgment, Dec 14)
+
+- **As image compression: no.** It beats every standard by two orders of magnitude only on pictures made of its own
+  parts, and on photographs it ties by declining, or loses. A demonstration, not a benchmark win.
+- **As a method for the fractal inverse problem: possibly.** A short search (four queries) found an active line with
+  a public benchmark: Tu et al. 2023 (arXiv 2303.12722, gradient descent through a renderer); Liu, Luo and Xu, IJCAI
+  2024 (auto-encoder); Djeacoumar et al. 2025 (arXiv 2502.17230: F1 0.691, IoU 0.572, 55 min a picture on a GPU, on
+  100 random affine sets of 3 or 10 maps; their evolutionary and cuckoo-search baselines 0.621 and 0.490 in 180 and
+  540 min); Yamaguti 2026 (arXiv 2608.24175, a trained network, about a minute). All optimise or learn; the 2025
+  paper calls direct methods "only feasible for simple synthetic cases". The transform here needs no training, no
+  gradient and no GPU and takes about 26 s. **Not a like-for-like win:** different pictures, their F1 also counts
+  zoomed patches, and their class is the wider one, on which this method scores 0.21. Needed for a submission:
+  (1) search squash maps (A and B together); (2) run on their published pictures
+  (chaotic-fractals.mpi-inf.mpg.de, not reachable from this environment); (3) read the direct methods they cite
+  (Berkner 1997; Struzik 1993).
+- **Also with a claim on print**, from earlier here: the r·ln(1/r) rate at Misiurewicz points (`NOTE.md`).
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
@@ -515,7 +601,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
-| `transform/` | the fractal transform: signature over the space of maps, and the inverse that rebuilds the picture |
+| `transform/` | the fractal transform: signature over the space of maps, and the inverse that rebuilds the picture; `random_ifs.py` is the held-out test on random map sets |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
 | `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |
 | `explorer/` | the escape-time explorer (`python3 build.py` there inlines the special points) |
