@@ -1,5 +1,5 @@
 """Inline the results into the page. The sentences that carry numbers are written here from the data."""
-import json, math
+import json, math, os
 R = json.load(open("results.json")); B = json.load(open("bits.json")); P = json.load(open("../generator/presets.json"))
 mix = [v for v in R if v["kind"] == "mix"]
 def gain(v, k):
@@ -95,6 +95,12 @@ out["rlede"] = (f"The eleven classics were used while the transform was built, s
                 f"<b>Zoom-and-turn maps: mean F1 {rows[0]['f1']:.2f}, IoU {rows[0]['iou']:.2f}, {rows[0]['sec']:.0f} seconds a picture on one core.</b> It is good where the set is a clear fractal (dimension 1.4 to 2: F1 {rows[1]['f1']:.2f}, the right count of maps on {rows[1]['exact']} of {rows[1]['n']}), "
                 f"it fails on thin dusts of two maps (F1 {mean([r['strict_f1'] for r in two_maps]):.2f} on {len(two_maps)}), and it is middling where maps overlap so much that the picture is a blob and many different sets of maps draw it. "
                 f"<b>Squash maps: F1 {rows[4]['f1']:.2f}.</b> It fails, as the fern and the tree already said. So the classics flattered it: by the same tolerant match that gave them 98% or better, the mean on its own class is {100 * rows[0]['match']:.0f}%.")
+SQ = ""
+if os.path.exists("../transform/squash.json"):
+    _q = {r["label"].strip(): r for r in json.load(open("../transform/squash.json"))["rows"]}; _a = _q["Squash maps, all 40"]; _o = _q["the 20 the old method saw"]; _h3 = _q["Harder: published-style sampler, 3 maps"]; _h10 = _q["Harder: published-style sampler, 10 maps"]
+    SQ = (f"<p><b>Update, later on Dec 14: step (1) is done.</b> The signature now searches squash maps (six numbers a map). On 40 held-out sets of general affine maps the mean strict F1 is {_a['f1']:.2f} and the IoU {_a['iou']:.2f}, with the bar set beforehand at the published 0.69; "
+          f"on the 20 pictures scored above, {_o['old_f1']:.2f} became {_o['f1']:.2f}. It costs about {_a['sec'] / 60:.0f} minutes a picture on one core. It is still not a like-for-like win: on a harder group drawn in the style of the published sampler it scores {_h3['f1']:.2f} (3 maps) and {_h10['f1']:.2f} (10 maps), under their 0.69. "
+          "Steps (2) and (3) stand. Details are on the Fractal transform page.</p>")
 out["pub"] = (
     "<p><b>As an image compression result: no.</b> The code beats every standard by two orders of magnitude only on pictures built from its own parts, and on photographs it ties by declining to act, or loses. That fractal codes do not beat transform codes on natural images has been the accepted view since the 1990s, and nothing here reopens it. "
     "The 65 bytes against 34,512 is real and striking, and it is a demonstration, not a benchmark win.</p>"
@@ -105,6 +111,7 @@ out["pub"] = (
     f"<p>Against that: the transform here needs no training, no gradient and no GPU, takes {rows[0]['sec']:.0f} seconds, and scores F1 {rows[0]['f1']:.2f} on random zoom-and-turn sets. <b>That is not a like-for-like win.</b> The picture sets differ, their F1 also counts zoomed-in patches, and their class is the wider one, on which this method scores {rows[4]['f1']:.2f}. "
     "Three things would turn it into a submission: (1) search squash maps too (both parts of a map at once), which is the wall today; (2) run on their published pictures (the host, chaotic-fractals.mpi-inf.mpg.de, is not reachable from this environment); (3) read the direct methods they cite (Berkner 1997, wavelets; Struzik 1993), which are the nearest relatives of the signature and which I have not read. "
     "The byte counts above would then be the application section of that paper.</p>"
+    + SQ +
     "<p><b>The other thing with a claim on print</b> is from earlier in this project, not from the codec: the measured rate at which the Mandelbrot set approaches self-similarity at its spiral points (deviation like r·ln(1/r), with a constant predicted from the multiplier and checked on 387 points). It has a derivation, a parameter-free check and no published rate that I could find. It needs a specialist's eye, not more benchmarks.</p>")
 s = open("page.html").read().replace("/*DATA*/null", json.dumps(out, separators=(",", ":")))
 open("index.html", "w").write(s); print(len(s))

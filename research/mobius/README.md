@@ -506,11 +506,96 @@ The classics flattered it (98% or better on all eleven). It is good on clear fra
   540 min); Yamaguti 2026 (arXiv 2608.24175, a trained network, about a minute). All optimise or learn; the 2025
   paper calls direct methods "only feasible for simple synthetic cases". The transform here needs no training, no
   gradient and no GPU and takes about 26 s. **Not a like-for-like win:** different pictures, their F1 also counts
-  zoomed patches, and their class is the wider one, on which this method scores 0.21. Needed for a submission:
+  zoomed patches, and their class is the wider one, on which this method scored 0.21. Needed for a submission:
   (1) search squash maps (A and B together); (2) run on their published pictures
   (chaotic-fractals.mpi-inf.mpg.de, not reachable from this environment); (3) read the direct methods they cite
-  (Berkner 1997; Struzik 1993).
+  (Berkner 1997; Struzik 1993). **Update, later on Dec 14: (1) is done** (next section): 0.78 on 40 held-out sets
+  of general affine maps, about 3 minutes a picture on one core, but 0.62 and 0.41 on a harder group drawn in the
+  style of the published sampler. (2) and (3) stand.
 - **Also with a claim on print**, from earlier here: the r·ln(1/r) rate at Misiurewicz points (`NOTE.md`).
+
+### Squash maps: the affine half of the signature (Garrett's request, Dec 14)
+
+Garrett: find the transformation that collects affine maps the way a Möbius map collects conformal ones; affine and
+conformal should be orthogonal; "we just need the eigenvectors of the affine matrix". Then the signature can
+describe what the conformal part cannot, and be tested against a benchmark.
+
+**What collects affine maps (`transform/collect.py`, all checked numerically).**
+
+- The group is the projective one: 3 × 3 real matrices acting on the plane, as Möbius maps are 2 × 2 complex ones.
+  An affine map's matrix has three eigenvectors: the fixed point, and two directions (fixed points on the line at
+  infinity), each with its own zoom. Along those directions from the fixed point the map is a plain shift in a
+  log-log chart, as a Möbius map is a shift in the log-polar chart; for a complex pair of zooms the chart is the
+  log-polar one seen through a shear. Worst error over 2,000 random affine and 2,000 random projective maps: 4e-10.
+- Orthogonal around a shared core. As motions of the plane Möbius has 6 generators and the projective group 8; they
+  share 4 (two shifts, zoom, turn). Squash is exactly orthogonal to every conformal motion (cosine 0 against z⁰ to
+  z⁵ over the unit disc). Perspective is not: it is exactly 50% inversion and 50% a non-conformal motion,
+  z·conj(z)/2 (cosine 0.707 with an inversion). Together the two groups span 10 of the 12 motions that exist up to
+  second order; mirrored Möbius supplies the other 2.
+- No finite group holds both. Brackets of Möbius with projective motions give 20, 30 and 42 independent fields at
+  degrees 3, 4 and 5, which is every polynomial field. The two are the finite pieces; what contains both is every
+  smooth map.
+
+**The signature on six numbers (`transform/transform.py`).** Every linear map is a zoom-and-turn followed by a
+squash, L(z) = M(A·z) with M(w) = w + μ·conj(w); |μ| = (s₁ − s₂)/(s₁ + s₂) for stretches s₁ and s₂, and μ = 0 is a
+similarity. μ carries the same information as the two eigen directions and their zooms, in coordinates where the FFT
+still works: in the log-polar chart about the fixed point, A is a shift as before and M is a fixed warp of the chart
+that does not depend on the picture. The signature is computed once per squash value (64 values out to |μ| = 0.4),
+each time by the same ring correlation. The inverse is the earlier one with two changes: a squash peak gets a quick
+six-number fit on the whole picture before the test every peak takes, and peaks are ranked by a loose whole-picture
+test first and by height second (on a solid shape thousands of maps leave a peak).
+
+
+**Held-out test (`transform/random_ifs.py`, bars set before the run).** The method was built on 12 practice sets
+(seeds 3000 on; strict F1 0.84 there) and frozen. Bars: on 40 random sets of 2 to 5 general affine maps (stretches
+0.3 to 0.7), mean strict F1 at least 0.69, the best figure published for per-picture optimisers on random affine sets,
+with a floor of 0.50; on the 20 zoom-and-turn sets, no worse than the earlier method on the same pictures.
+
+| Random map sets | Sets | Strict F1, mean | Old method, same pictures | IoU, mean | Match, mean | Match ≥ 95% | Right count of maps | Time, median |
+|---|---|---|---|---|---|---|---|---|
+| Squash maps, all 40 | 40 | 0.78 |  | 0.70 | 86% | 26 of 40 | 21 of 40 | 188 s |
+| — the 20 the old method saw | 20 | 0.76 | 0.21 | 0.67 | 84% | 11 of 20 | 9 of 20 | 194 s |
+| — 20 new | 20 | 0.80 |  | 0.72 | 89% | 15 of 20 | 12 of 20 | 185 s |
+| — dimension under 1.4 | 9 | 0.85 |  | 0.74 | 99% | 8 of 9 | 8 of 9 | 54 s |
+| — dimension 1.4 to 2 | 15 | 0.86 |  | 0.80 | 93% | 12 of 15 | 11 of 15 | 184 s |
+| — dimension over 2 | 16 | 0.66 |  | 0.58 | 73% | 6 of 16 | 2 of 16 | 200 s |
+| — two maps | 8 | 0.84 |  | 0.72 | 99% | 7 of 8 | 7 of 8 | 50 s |
+| — strongest squash under 0.2 | 19 | 0.78 |  | 0.68 | 88% | 12 of 19 | 12 of 19 | 190 s |
+| — strongest squash 0.2 and over | 21 | 0.78 |  | 0.71 | 85% | 14 of 21 | 9 of 21 | 187 s |
+| Zoom-and-turn maps, the first 20 | 20 | 0.84 | 0.78 | 0.77 | 89% | 14 of 20 | 13 of 20 | 183 s |
+| Harder: published-style sampler, 3 maps | 8 | 0.62 |  | 0.53 | 71% | 3 of 8 | 2 of 8 | 174 s |
+| Harder: published-style sampler, 10 maps | 8 | 0.41 |  | 0.31 | 52% | 1 of 8 | 0 of 8 | 196 s |
+
+- **Squash maps: mean strict F1 0.78, IoU 0.70. Bar met.** On the 20 pictures the earlier method saw,
+  0.21 became 0.76; on the 20 new ones 0.80. Median 0.89; 32 of 40 at 0.69 or better.
+- **It still fails outright on 5 of 40** (strict F1 under 0.5: sets 4, 5, 12, 21, 37). In each, the maps that pass
+  the whole-picture test cover under 60% of the picture and the search has nothing else to offer: in three only
+  copies of copies pass (zoom about 0.3 where the true maps have 0.5 to 0.6), in the other two most of the true
+  copies never reach the shortlist. 4 of the 5 are heavy-overlap blobs (dimension over 2).
+- **Zoom-and-turn maps: 0.78 became 0.84** on the same 20 pictures. Bar met. Sets 9, 13 and 19 gained
+  more than 0.2; set 16, which the earlier method had at 0.85, now returns no maps at all.
+- **Cost.** Median 188 s a picture on one core (62 s on the 64 signatures, 119 s on fits), worst 3.8 min; the
+  earlier method took 21 s on the same pictures. No training, no gradient through a renderer, no GPU.
+- **Harder maps.** A group drawn in the style of the sampler the published benchmarks cite (Anderson and Farrell
+  2022), rebuilt from memory and not their files, so maps may be nearly flat or nearly the identity along one
+  direction: strict F1 0.62 on 8 sets of 3 maps and 0.41 on 8 sets of 10 maps (no bar was set): **under the
+  published 0.69** on the nearest thing to their pictures that could be run here. The search stops at squash 0.4
+  (plus what the fit reaches) and at zoom 0.82, and such maps lie outside both; with 10 maps it returns 2 to 6.
+- **Classics** (seed 5, the frozen version, `classics_v3.json`): the eleven come back at 98.0% or better with no squash
+  invented (largest |μ| 0.012). Fern 0.2% → 33%: its left leaflet is found exactly (squash 0.06), its
+  main copy only as a copy of a copy (zoom 0.85 is above the limit), its right leaflet and flat stem not. Tree
+  73% → 74% (flat trunk, squash 1, not searched).
+- **The control is weaker.** The non-fractal picture (random discs) scored 3% and 8% in the earlier version's
+  two runs and scores 64% now, from 14 squashed maps. Squash gives the search enough freedom to explain two
+  thirds of a picture that is not a fractal, so a middling score no longer says "partly self-similar".
+- **Still not like for like with the published 0.69** (Djeacoumar and others 2025: F1 0.691, IoU 0.572, 55 GPU
+  minutes). Their pictures are not these (their host is not reachable from here), their sets have 3 or 10 maps from
+  a wider sampler, and their F1 also counts zoomed-in patches. The harder group above is the nearest thing run here.
+- **Not in the search:** perspective (the projective group's other two numbers) and inversion (Möbius's pole). Each
+  would add a warp of the same kind.
+- **Files.** `results.json`, `second_run.json` and `random_ifs.json` are the earlier version's runs, kept as
+  recorded; this version's are `classics_v3.json`, `random_ifs_v3.json` and `squash.json`. `hybrid/` calls the
+  transform with squash off, as its layer fit handles zoom-and-turn maps only.
 
 ### The studio: fractals built from the basis
 
@@ -601,7 +686,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `curves.py` | loxodromic, circle-arc and polyline splines against Fourier on four outline sets |
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
-| `transform/` | the fractal transform: signature over the space of maps, and the inverse that rebuilds the picture; `random_ifs.py` is the held-out test on random map sets |
+| `transform/` | the fractal transform: signature over the space of maps (fixed point, zoom and turn, squash), and the inverse that rebuilds the picture; `random_ifs.py` is the held-out test on random map sets, `collect.py` the checks on what collects affine maps, `squash_table.py` the summary the page reads |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
 | `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |
 | `explorer/` | the escape-time explorer (`python3 build.py` there inlines the special points) |

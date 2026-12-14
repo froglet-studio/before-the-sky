@@ -167,7 +167,7 @@ def polish(R, maps, verbose=False):
     return build(par)
 
 def one_layer(R, mask, seed, verbose, do_polish):
-    rng = np.random.default_rng(seed); res = T.analyse(make_pic(mask, rng), "layer", [], seed=seed + 1, verbose=False)
+    rng = np.random.default_rng(seed); res = T.analyse(make_pic(mask, rng), "layer", [], seed=seed + 1, verbose=False, squash=False)  # the layer fit below handles zoom-and-turn maps only
     maps = [(complex(*m["q"]), complex(*m["A"]), complex(*m["B"])) for m in res["maps"]]
     if not maps: return None
     gain0, a0, L0 = explain(R, maps)

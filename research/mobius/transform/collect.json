@@ -1,0 +1,57 @@
+{
+ "charts": {
+  "real_pair": {
+   "n": 1426,
+   "worst": 4.4149128797243975e-12
+  },
+  "complex_pair": {
+   "n": 574,
+   "worst": 3.622451955026848e-15
+  },
+  "projective": {
+   "n": 2000,
+   "worst": 3.554143090944706e-10
+  }
+ },
+ "squash": {
+  "n": 2000,
+  "worst": 7.105427357601002e-15
+ },
+ "ranks": {
+  "mobius": 6,
+  "projective": 8,
+  "together": 10,
+  "shared": 4,
+  "with_anti_mobius": 12,
+  "all_fields_to_second_order": 12
+ },
+ "cosines": {
+  "inversion x | squash +": 0.0,
+  "inversion x | squash x": 0.0,
+  "inversion x | perspective x": 0.7071,
+  "inversion x | perspective y": 0.0,
+  "inversion y | squash +": 0.0,
+  "inversion y | squash x": 0.0,
+  "inversion y | perspective x": 0.0,
+  "inversion y | perspective y": -0.7071
+ },
+ "squash_against_conformal": 0.0,
+ "perspective_split": {
+  "share_that_is_inversion": 0.5,
+  "rest_against_inversion": 0.0,
+  "rest_is": "z conj(z) / 2",
+  "rest_against_translation": 0.866
+ },
+ "closure": {
+  "mobius alone": 6,
+  "projective alone": 8,
+  "both, fields up to degree 3": 20,
+  "both, up to degree 4": 30,
+  "both, up to degree 5": 42,
+  "all fields up to degree 3, 4, 5": [
+   20,
+   30,
+   42
+  ]
+ }
+}

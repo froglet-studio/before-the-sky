@@ -29,6 +29,12 @@ th{color:var(--dim);font-weight:500}
 .ok{color:var(--sup)}.bad{color:var(--acc)}
 .key{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:6px}
 .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.bars{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.tile{background:var(--panel);border-radius:8px;padding:10px 14px;flex:1 1 180px}
+.tile .big{display:block}.tile span:not(.big){font-size:13px;color:var(--dim)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ul{margin:6px 0;padding-left:20px}li{max-width:78ch}
+a{color:var(--sup)}
 </style>
 </head>
 <body>
@@ -76,6 +82,24 @@ th{color:var(--dim);font-weight:500}
 <p class="dim">Each square is a place the pole could be; bright = the picture repeats well with the pole there. The plots are wider than the picture, because the poles lie outside it.</p>
 <div class="wrap"><table id="itab"></table></div>
 <p id="itext"></p>
+
+<h2>Squash maps: the affine half of the signature</h2>
+<p>Garrett (Dec 14): find the transformation that collects affine maps the way a Möbius map collects conformal ones; affine and conformal should be orthogonal; "we just need the eigenvectors of the affine matrix". Then the signature can describe what the conformal part cannot, and be tested against a benchmark.</p>
+<h3 style="margin-top:18px">What collects affine maps, and how it sits against Möbius</h3>
+<div id="sqtheory"></div>
+<div class="wrap"><table id="sqgroups"></table></div>
+<h3 style="margin-top:18px">The signature on six numbers</h3>
+<div id="sqsig"></div>
+<h3 style="margin-top:18px">Held-out test</h3>
+<div class="bars" id="sqtiles"></div>
+<p id="sqlede"></p>
+<div class="wrap"><table id="sqtab"></table></div>
+<div class="grid" id="sqpics" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
+<h3 style="margin-top:18px">One recovered set, as eigen data</h3>
+<p id="sqeiglede"></p>
+<div class="wrap"><table id="sqeig"></table></div>
+<h3 style="margin-top:18px">What it still cannot do</h3>
+<div id="sqlimits"></div>
 
 <h2>What is known, what is new here, what is open</h2>
 <p><b>Known.</b> Lifting a picture to the group of zooms, turns and shifts, reversibly, is the two-dimensional continuous wavelet transform (Antoine and Murenzi). Reading zoom and turn as shifts in log-polar coordinates is the Fourier–Mellin method. Rebuilding a picture from maps that send it into itself is Barnsley's collage theorem, and "fractal transform" is the name he gave his block-matching image coder. These are from memory; I did not re-search the literature for this page.</p>
@@ -176,8 +200,20 @@ function inversion() {
 }
 summary(); inversion();
 $("pick").innerHTML = D.items.map((v, i) => `<option value="${i}">${v.name}</option>`).join("");
+function squash() {
+  const Q = D.squash; if (!Q) return; const pc = (x) => (100 * x).toFixed(0) + "%";
+  for (const id of ["sqtheory", "sqsig", "sqlede", "sqeiglede", "sqlimits"]) $(id).innerHTML = Q.text[id];
+  $("sqgroups").innerHTML = "<tr><th></th><th>Möbius</th><th>Projective</th></tr>" + Q.groups.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  $("sqtiles").innerHTML = Q.tiles.map(([a, b, cls]) => `<div class="tile"><span class="big ${cls}">${a}</span><span>${b}</span></div>`).join("");
+  $("sqtab").innerHTML = "<tr><th>Random map sets</th><th>Sets</th><th>Strict F1, mean</th><th>Old method, same pictures</th><th>IoU, mean</th><th>Match, mean</th><th>Match 95% or better</th><th>Right count of maps</th><th>Time, median</th></tr>" +
+    Q.rows.map((r) => `<tr><td${r.label.startsWith("  ") ? ' style="padding-left:28px"' : ""}>${r.label.trim()}</td><td>${r.n}</td><td><b>${r.f1.toFixed(2)}</b></td><td>${r.old_f1 == null ? "" : r.old_f1.toFixed(2)}</td><td>${r.iou.toFixed(2)}</td><td>${pc(r.match)}</td><td>${r.n95} of ${r.n}</td><td>${r.exact} of ${r.n}</td><td>${r.sec.toFixed(0)} s</td></tr>`).join("");
+  $("sqpics").innerHTML = Q.examples.map((x) => `<div class="card"><h3>${x.tag}</h3><div class="pair"><img src="data:image/png;base64,${x.orig}" alt="the picture given"><img src="data:image/png;base64,${x.inv}" alt="the picture drawn from the maps found"></div><p>${x.n_true} maps given, ${x.n_found} returned. Strict F1 ${x.strict_f1.toFixed(2)}. Left: the picture. Right: drawn from the maps found.</p></div>`).join("");
+  const e = (g) => g.kind === "real" ? `zoom ${g.zoom[0].toFixed(3)} along ${g.dir[0].toFixed(0)}°, zoom ${g.zoom[1].toFixed(3)} along ${g.dir[1].toFixed(0)}°` : `zoom ${g.zoom.toFixed(3)}, turn ${g.turn.toFixed(1)}°, seen through a shear of ${g.shear.toFixed(2)}`;
+  $("sqeig").innerHTML = "<tr><th>Map</th><th></th><th>Fixed point</th><th>The other two eigenvectors</th><th>Squash</th></tr>" + Q.examples[0].maps.map((m, i) =>
+    `<tr><td>${i + 1}</td><td>given</td><td>(${m.q[0].toFixed(3)}, ${m.q[1].toFixed(3)})</td><td>${e(m.eig)}</td><td>${m.mu.toFixed(3)}</td></tr><tr><td></td><td class="${m.found ? "ok" : "bad"}">found</td>` + (m.found ? `<td>(${m.found.q[0].toFixed(3)}, ${m.found.q[1].toFixed(3)})</td><td>${e(m.found.eig)}</td><td>${m.found.mu.toFixed(3)}</td>` : `<td colspan="3">not found</td>`) + "</tr>").join("");
+}
 $("pick").onchange = (e) => show(D.items[+e.target.value]);
-const start = D.items.findIndex((v) => v.name === "Sierpinski triangle"); $("pick").value = start; show(D.items[start]);
+const start = D.items.findIndex((v) => v.name === "Sierpinski triangle"); $("pick").value = start; show(D.items[start]); squash();
 </script>
 </body>
 </html>
