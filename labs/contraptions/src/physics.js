@@ -167,7 +167,7 @@
       nextId: 1,
       rng: LAB.rng(o.seed || 1),
       ambient: { M: 0, C: 0, S: 0, T: 0 }, // Ledger: where leaked and spent units go
-      work: { motor: 0, winch: 0, wind: 0, ether: 0, player: 0, lines: 0, sound: 0, forge: 0 },
+      work: { motor: 0, winch: 0, wind: 0, ether: 0, player: 0, lines: 0, sound: 0, forge: 0, land: 0 },
       loss: { heat: 0, light: 0, slide: 0, air: 0 }, // energy that left as heat or light (the bars count it)
       unexplained: 0,
       events: [],

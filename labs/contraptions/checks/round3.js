@@ -243,22 +243,33 @@ module.exports = function round3(LAB, { bar, run, scene, watch, energyBar }) {
     T.grip(W, H, 0, 0);
     const got = part.e.M;
     bar("hand: a crystal held against a part and stretched infuses it (the crystal's store falls by what the part gains)", got >= 60 && got < 90 && cr.crystal.store === 600 - got - (W.ambient.M || 0) && st.ledgerOk, `${got} units into the part, ${cr.crystal.store} left in the crystal`);
-    // and the hand's grip on the infused part shows it: stretched, it is heavier
+    // the hand's grip is a force (a rule since 14 Dec 2026): what it strains depends on the part's stuff and section
     T.drop(W, H);
     LAB.removeBody(W, cr);
+    const felt = LAB.addBody(W, S("block", "felt", 0), 3, 0.26, 0);
+    const timber = LAB.addBody(W, S("block", "timber", 0), 5, 0.26, 0);
+    const bar1 = LAB.addBody(W, S("rod", "copper", 0), 7.5, 0.06, 0);
+    felt.e.S = timber.e.S = 60;
+    bar1.e.C = 200;
     run(W, 1);
-    const m0 = part.m;
-    point(W, H, eye, [part.x, part.y, part.z]);
-    run(W, 2, () => {
-      point(W, H, eye, [part.x, part.y, part.z]);
-      T.grip(W, H, 1, 0);
-    });
-    const mS = part.m;
-    run(W, 2, () => {
-      point(W, H, eye, [part.x, part.y, part.z]);
-      T.grip(W, H, -1, 0);
-    });
-    bar("hand: stretching the infused part makes it heavier, squeezing it lighter", mS > m0 * 2 && part.m < m0 * 0.5, `${m0.toFixed(0)} kg at rest, ${mS.toFixed(0)} kg stretched, ${part.m.toFixed(0)} kg squeezed`);
+    const gripOn = (q, g, bend, secs = 2) =>
+      run(W, secs, () => {
+        point(W, H, [q.x, 2.5, q.z + 5], [q.x, q.y, q.z]);
+        T.grip(W, H, g, bend);
+      });
+    gripOn(felt, 1, 0);
+    const fUp = felt.s;
+    gripOn(felt, -1, 0);
+    const fDn = felt.s;
+    bar("hand: a felt block answers the grip in full: stretched it swells, squeezed it shrinks", fUp > 1.9 && fDn < 0.62, `×${fUp.toFixed(2)} stretched, ×${fDn.toFixed(2)} squeezed`);
+    gripOn(timber, 1, 0);
+    const want = LAB.ETHER.handGrip / (LAB.MATERIALS.timber.strength * 0.5 * 0.5);
+    bar("hand: a timber block the same size barely answers: the grip reaches force / (strength × section), and it needs a clamp", Math.abs(timber.gripShare - want) < 1e-9 && want < 0.06 && timber.s < 1.06 && Math.abs(timber.strain - want) < 0.01, `the hand reaches ${(timber.gripShare * 100).toFixed(0)}% of full strain: ×${timber.s.toFixed(3)}`);
+    gripOn(bar1, 0, 1);
+    const volts = Math.abs(LAB.voltage(bar1, 0) - LAB.voltage(bar1, 1));
+    const stretch = LAB.handShare(bar1, false);
+    bar("hand: a thin copper rod bends fully in the hand (a lever over its length) though the hand can stretch it only a quarter of the way", LAB.handShare(bar1, true) === 1 && Math.abs(bar1.bend) > 0.95 && stretch < 0.3 && volts > 50, `bend ${bar1.bend.toFixed(2)}, ${volts.toFixed(0)} V across its faces; stretch reach ${(stretch * 100).toFixed(0)}%`);
+    T.grip(W, H, 0, 0);
   }
   {
     // building with time stopped: a part carried into another, then time started

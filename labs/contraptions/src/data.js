@@ -127,6 +127,7 @@
   LAB.ELEMENTS = SH.elements; // Mass, Charge, Space, Time: Cosmic Shore's elements, doing land things
   LAB.ETHER = {
     ...SH.rates,
+    handGrip: 2500, // N: the hand's own grip (rule, 14 Dec 2026): what it can strain depends on the part, see LAB.handShare
     strainSmoothing: 0.15, // s, the strain the etherion layer reads is low-passed this much
     coulomb: 8.99e9, // N m²/C²: Lines, the electric field in the open falls as 1/r²
     coulombRange: 40, // m, beyond this a pair is not computed (no field line drawn)

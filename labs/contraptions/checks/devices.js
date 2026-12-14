@@ -136,13 +136,18 @@ module.exports = function devices(LAB, { bar, run, scene, watch, energyBar }) {
     bar("heavy-coat: wound at the foot, the plates lose 94% of their weight and the vessel climbs the 8 m hill", coat.up >= 7.5 && coat.plates.every((p) => p.m / p.m0 < 0.07), `${f2(coat.up)} m`);
     const W = coat.W;
     const bank = coat.plates.reduce((a, p) => a + p.bank, 0);
-    const lift = coat.plates.reduce((a, p) => a + p.m0 * (1 - p.fM) * LAB.G0 * p.y, 0);
+    // the weight is billed from the ground under each plate (how far it could fall), not from the foot of the hill
+    const lift = coat.plates.reduce((a, p) => a + p.m0 * (1 - p.fM) * LAB.G0 * LAB.fallHeight(W, p), 0);
+    const hill = coat.plates.reduce((a, p) => a + p.m0 * (1 - p.fM) * LAB.G0 * (p.y - LAB.fallHeight(W, p)), 0);
+    const l0 = W.work.land;
     const p0 = W.work.player;
     crank(W, coat.straps, 0, 1.5, every(coat.st));
     crank(W, coat.straps, 0, 1, every(coat.st)); // the porter keeps hold of the crank while the weight comes back
     const back = -(W.work.player - p0);
     // (the crank pays any shortfall as it turns, so the net it gets back is the store less the lift)
-    bar("heavy-coat: eased at the top, the weight comes back paid out of the winding (the crank gets back the rest, within 3%)", coat.plates.every((p) => near(p.m / p.m0, 1, 0.01)) && near(back, bank - lift, 0.03), `back ${back.toFixed(0)} J of ${bank.toFixed(0)} J stored, ${lift.toFixed(0)} J lifted`);
+    bar("heavy-coat: eased at the top, the weight comes back for the price of its height above the hill under it, paid out of the winding (the crank gets back the rest, within 3%)", coat.plates.every((p) => near(p.m / p.m0, 1, 0.01)) && near(back, bank - lift, 0.03), `back ${back.toFixed(0)} J of ${bank.toFixed(0)} J stored, ${lift.toFixed(0)} J for the height above the ground`);
+    // the hill itself is not billed: the land carries that share, and the audit counts it (a hill is a battery)
+    bar("heavy-coat: the climb the plates did not pay for is the land's share, counted to the joule (within 2%)", near(W.work.land - l0, hill, 0.02) && hill > 50000, `the land carried ${((W.work.land - l0) / 1000).toFixed(1)} kJ (the hill is ${(hill / 1000).toFixed(1)} kJ of weight)`);
     bar("heavy-coat: the ledger balances", coat.st.ledgerOk);
     energyBar("heavy-coat", coat.st, 0.01);
   }

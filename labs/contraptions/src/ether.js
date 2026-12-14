@@ -57,6 +57,39 @@
   }
   LAB.neighbours = neighbours;
 
+  /* The hand's grip is a force, not a setting (a rule since 14 Dec 2026). How far it strains a part is that force over
+     the stress at which the part reads fully strained, across the section the hand works: stretch and squeeze work the
+     part's smallest cross-section; a bend is a lever over its length (1.5 F L / (w t²)), so a long thin bar bends in
+     the hand and a block does not. A crystal is cut to answer the hand. Returns 0 … 1. */
+  LAB.handShare = function (b, bend) {
+    if (b.crystal) return 1;
+    const d = (b.shape === "circle" ? [2 * b.r, 2 * b.r, 2 * b.r] : [2 * b.hw, 2 * b.hh, 2 * b.hd]).sort((p, q) => p - q);
+    const st = MAT[b.mat].strength;
+    const s = bend ? (1.5 * X.handGrip * d[2]) / (st * d[1] * d[0] * d[0]) : X.handGrip / (st * d[0] * d[1]);
+    return Math.min(1, s);
+  };
+
+  /* Where the cost of weight is counted from (a rule since 14 Dec 2026): the part's lowest point above the ground
+     under it, "how far could this fall". On the ground a change of weight is free; what the true height would have
+     billed beyond that is the land's to carry (W.work.land, signed), so the energy audit still closes. */
+  function fallHeight(W, b) {
+    const e = LAB.extent(b);
+    let low = e[0];
+    if (b.shape !== "circle") {
+      const a = LAB.axes(b);
+      low = Math.abs(a[0][1]) * e[0] + Math.abs(a[1][1]) * e[1] + Math.abs(a[2][1]) * e[2];
+    }
+    const g = LAB.landH(W.land, b.x, b.z);
+    return Math.max(0, b.y - low - (g > -1000 ? g : 0)); // a world with no land counts from zero
+  }
+  LAB.fallHeight = fallHeight;
+  function landShare(W, b, m0, V0, r0, m1, V1, r1) {
+    if (b.fixed) return; // a fixed part has no energy of its own to audit
+    const gg = LAB.gravityAt(W, b.x, b.y);
+    const air = W.air ? LAB.AIR.rho : 0;
+    W.work.land += ((m1 - air * V1) * r1 * r1 - (m0 - air * V0) * r0 * r0) * gg * (b.y - fallHeight(W, b));
+  }
+
   /* ── elastic store ── */
   // K: joules of elastic energy at σ = ±1 (strength × volume × elastic), or the part's own figure
   LAB.stiffness = (b) => b.spec.K ?? MAT[b.mat].strength * b.vol0 * X.elastic;
@@ -101,7 +134,7 @@
     if (b.fixed) return 0;
     const gg = LAB.gravityAt(W, b.x, b.y);
     let E = 0.5 * m * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz) + (I / b.I) * LAB.rotKE(b); // inertia scales as one
-    E += (m - (W.air ? LAB.AIR.rho * V : 0)) * gg * rate * rate * b.y;
+    E += (m - (W.air ? LAB.AIR.rho * V : 0)) * gg * rate * rate * fallHeight(W, b);
     if (q !== 0)
       for (const o of W.bodies) {
         if (o === b || o.q === 0) continue;
@@ -131,6 +164,11 @@
       if (whole > b.e[el]) return false;
       b.e[el] -= whole;
       W.ambient[el] += whole;
+      if (whole > 0) {
+        b.billed = (b.billed || 0) + whole; // seen by the page: units this part has spent paying for its own rises
+        b.billT = W.t;
+        b.billEl = el;
+      }
       b.acc["pay" + el] = need - whole; // ≤ 0: the part of a unit already paid ahead
       W.paid += rest; // the energy billed in units (withdrawn whole, ahead of it)
       W.work.ether += rest;
@@ -392,8 +430,10 @@
         b.fM = f;
         LAB.massProps(b);
         const dE = energyOf(W, b, b.m, b.I, b.V, b.rate, b.q) - energyOf(W, b, old.m, old.I, b.V, b.rate, b.q);
-        if (pay(W, b, "M", dE)) b.wake = true;
-        else {
+        if (pay(W, b, "M", dE)) {
+          landShare(W, b, old.m, b.V, b.rate, b.m, b.V, b.rate);
+          b.wake = true;
+        } else {
           b.fM = old.fM;
           LAB.massProps(b);
         }
@@ -411,6 +451,7 @@
             V = b.V * k * k * k;
           const dE = energyOf(W, b, b.m, I, V, b.rate, b.q) - energyOf(W, b, b.m, b.I, b.V, b.rate, b.q);
           if (pay(W, b.extPayer && b.ext.S !== 1 ? b.extPayer : b, "S", dE)) {
+            landShare(W, b, b.m, b.V, b.rate, b.m, V, b.rate);
             b.s = s;
             LAB.massProps(b);
             b.wake = true;
@@ -424,6 +465,7 @@
         const r = moveToward(b.rate, want.T, X.maxRate.T * dt);
         const dE = energyOf(W, b, b.m, b.I, b.V, r, b.q) - energyOf(W, b, b.m, b.I, b.V, b.rate, b.q);
         if (pay(W, b.extPayer && b.ext.T !== 1 ? b.extPayer : b, "T", dE)) {
+          landShare(W, b, b.m, b.V, b.rate, b.m, b.V, r);
           b.rate = r;
           b.wake = true;
         }

@@ -342,7 +342,8 @@
     }
     return j;
   };
-  /** the hand's own grip on what it holds or points at: s −1 squeeze … +1 stretch; bend the same, one face against the other */
+  /** the hand's own grip on what it holds or points at: s −1 squeeze … +1 stretch; bend the same, one face against the
+      other. Both are the hand's wish; what the part gives is limited by the hand's force (b.gripShare, 0 … 1). */
   T.grip = function (W, H, s, bend = 0) {
     const b = W.grab ? W.grab.b : H.hit && H.hit.b;
     for (const o of W.bodies)
@@ -353,10 +354,16 @@
         o.wake = true;
       }
     if (!b) return null;
+    // the grip is a force: how far it strains this part depends on what the part is and how thick (LAB.handShare)
+    const ks = LAB.handShare(b, false),
+      kb = LAB.handShare(b, true);
+    s *= ks;
+    bend *= kb;
     if (b.strainSet !== s || (b.bendSet || 0) !== bend) b.wake = true;
     b.strainSet = s;
     b.bendSet = bend;
     b.gripped = !!(s || bend);
+    b.gripShare = b.gripped ? (bend ? kb : ks) : 0;
     return b;
   };
   /** use what the hand points at: light or douse a lamp, take a part out of a chest, wash from a pot */

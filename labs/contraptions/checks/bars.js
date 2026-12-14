@@ -38,7 +38,7 @@ function watch(W) {
     const E = LAB.energy(W);
     const explained =
       W.work.motor - w0.motor + (W.work.winch - w0.winch) + (W.work.wind - w0.wind) + ((W.paid || 0) - w0.paid) +
-      (W.work.player - w0.player) + (W.work.sound - w0.sound);
+      (W.work.player - w0.player) + (W.work.sound - w0.sound) + (W.work.land - w0.land);
     st.worst = Math.max(st.worst, E - E0 - explained);
     st.scale = Math.max(st.scale, Math.abs(E0), Math.abs(E));
   };
