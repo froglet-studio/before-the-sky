@@ -55,6 +55,45 @@
     diffusion: 0.02, // Downhill for infusion itself, across a joint, per second
   };
 
+  /* What each material is to each element (round 4; PROVISIONAL, a proposal for Garrett). The law is the same for all
+     matter, factor = exp(k × take × units × σ); the material sets four things:
+       give  how easily it strains under load (its `strength`, in each lab's own materials table)
+       take  how strongly it shows a unit of each element (this table: 1 full, 0 refuses)
+       hold  how long an infusion stays (× the leak: under 1 keeps, over 1 fades)
+       pass  what crosses it (conduction, heat, light, field lines: each lab's materials table)
+     One line each, so a player can keep them in mind: lead drinks Mass; copper carries Charge; soft and fibrous things
+     swell with Space; glass, fired clay and old oak keep Time; timber takes anything but Charge; lodestone takes
+     nothing and steers what passes. A material not listed takes everything fully and holds as timber does. */
+  E.take = {
+    //            Mass     Charge   Space    Time
+    timber: { M: 1, C: 0.15, S: 0.7, T: 0.7 },
+    oak: { M: 1, C: 0.15, S: 0.6, T: 1 },
+    ash: { M: 1, C: 0.15, S: 1, T: 0.6 },
+    cedar: { M: 1, C: 0.15, S: 1, T: 0.6 },
+    spruce: { M: 1, C: 0.15, S: 0.7, T: 0.6 },
+    reed: { M: 0.3, C: 0.15, S: 1, T: 0.6 },
+    rock: { M: 1, C: 0.2, S: 0.3, T: 0.5 },
+    terracotta: { M: 0.6, C: 0.2, S: 0.5, T: 1 },
+    glass: { M: 0.4, C: 0.5, S: 0.4, T: 1 },
+    felt: { M: 0.3, C: 0.3, S: 1, T: 0.6 },
+    hide: { M: 0.5, C: 0.3, S: 1, T: 0.5 },
+    silk: { M: 1, C: 0.3, S: 1, T: 0.5 },
+    metal: { M: 1, C: 0.7, S: 0.3, T: 0.3 },
+    steel: { M: 1, C: 0.8, S: 0.3, T: 0.3 },
+    copper: { M: 0.6, C: 1, S: 0.4, T: 0.4 },
+    lead: { M: 1.25, C: 0.3, S: 0.2, T: 0.3 },
+    lodestone: { M: 0, C: 0, S: 0, T: 0 },
+  };
+  E.hold = { terracotta: 0.25, glass: 0.25, rock: 0.5, lead: 0.5, lodestone: 0.5, felt: 2, hide: 1.5, reed: 3, silk: 3 };
+  E.takeOf = (mat, el) => (E.take[mat] && E.take[mat][el] !== undefined ? E.take[mat][el] : 1);
+  E.holdOf = (mat) => E.hold[mat] ?? 1;
+  E.materialLine = {
+    lead: "drinks Mass", metal: "takes Mass, carries some Charge", steel: "takes Mass, carries Charge", copper: "carries Charge best",
+    timber: "takes anything but Charge", oak: "keeps Time", ash: "springs with Space", cedar: "roomy with Space", spruce: "light, takes Mass",
+    reed: "Space and song; fades fast", rock: "takes Mass, holds long", terracotta: "keeps Time, holds longest", glass: "keeps Time, shows light",
+    felt: "swells with Space; fades fast", hide: "swells with Space, bounces", silk: "holds gas, swells", lodestone: "takes nothing; steers field lines", crystal: "stores units",
+  };
+
   /* Every handle on every element (the laws' interaction calculator). `law` names the law it comes from. */
   E.handles = {
     stretch: { law: "II", M: "heavier", C: "goes positive", S: "roomier, bigger", T: "runs fast, ages fast" },

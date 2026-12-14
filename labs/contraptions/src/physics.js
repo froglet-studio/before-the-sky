@@ -1678,6 +1678,38 @@
           const wr = [A.wx - bw[0], A.wy - bw[1], A.wz - bw[2]];
           const al = dot(wr, a);
           spinExact(A, B, [-(wr[0] - al * a[0]) * k, -(wr[1] - al * a[1]) * k, -(wr[2] - al * a[2]) * k]);
+          // a stiff pin (j.drag, per second) also bleeds the spin about the axis: a balance settles instead of swinging on
+          // (it slows A and everything welded to A as one rigid thing about the pin, so it only ever takes energy)
+          if (j.drag) {
+            if (!j.dragSet || j.dragN !== W.joints.length) {
+              j.dragN = W.joints.length;
+              const set = new Set([A]);
+              const q = [A];
+              while (q.length) {
+                const c = q.pop();
+                for (const o of W.joints) {
+                  if (o.mech !== "weld" || !o.B) continue;
+                  const nb = o.A === c ? o.B : o.B === c ? o.A : null;
+                  if (nb && !nb.fixed && nb !== B && !set.has(nb)) {
+                    set.add(nb);
+                    q.push(nb);
+                  }
+                }
+              }
+              j.dragSet = [...set];
+            }
+            const kd = -Math.min(1, j.drag * h) * al;
+            const dw = [a[0] * kd, a[1] * kd, a[2] * kd];
+            for (const m of j.dragSet) {
+              const r = [m.x - pa[0], m.y - pa[1], m.z - pa[2]];
+              m.wx += dw[0];
+              m.wy += dw[1];
+              m.wz += dw[2];
+              m.vx += dw[1] * r[2] - dw[2] * r[1];
+              m.vy += dw[2] * r[0] - dw[0] * r[2];
+              m.vz += dw[0] * r[1] - dw[1] * r[0];
+            }
+          }
         }
       }
       // motors (velocity level, capped torque), about the hinge's axis

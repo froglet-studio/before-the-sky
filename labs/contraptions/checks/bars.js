@@ -223,7 +223,7 @@ for (const kind of ["rope", "weld", "hinge"]) {
   // Space: runtime size change. A Space-infused block stretched in the hand grows and lifts what rests on it; the lift
   // is paid for, nothing is flung, and squeezed it shrinks below its rest size
   const W = LAB.makeWorld({ land: { height: () => 0 } });
-  const blk = LAB.addBody(W, { shape: "box", hw: 0.4, hh: 0.4, depth: 0.6, mat: "timber" }, 0, 0.4);
+  const blk = LAB.addBody(W, { shape: "box", hw: 0.4, hh: 0.4, depth: 0.6, mat: "cedar" }, 0, 0.4);
   blk.e.S = 60;
   const plank = LAB.addBody(W, LAB.PARTS.plank, 0, 0.9);
   run(W, 1);
@@ -321,6 +321,8 @@ if (!process.env.NO_DEVICES) require("./devices.js")(LAB, { bar, run, scene, wat
 
 /* ── 7. round 3: the solver in three dimensions, and the player's hand ── */
 require("./round3.js")(LAB, { bar, run, scene, watch, energyBar });
+// round 4: what each material takes and holds, and the first lab
+require("./round4.js")(LAB, { bar, run, scene, watch, energyBar });
 
 console.log(`\n${count - fails}/${count} contraptions-lab bars pass`);
 process.exit(fails ? 1 : 0);

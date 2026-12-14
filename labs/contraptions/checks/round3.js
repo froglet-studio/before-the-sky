@@ -226,39 +226,39 @@ module.exports = function round3(LAB, { bar, run, scene, watch, energyBar }) {
     energyBar("workshop rigs", st, 0.01);
   }
   {
-    // infusing by hand: a Mass crystal pressed on a felt block and stretched sheds into it
+    // infusing by hand: a Mass crystal pressed on a timber block and stretched sheds into it
     const W = flat();
     const H = T.makeHand();
     const eye = [0, 2.5, 6];
-    const felt = LAB.addBody(W, S("block", "felt", 1), 0, 0.41, 0);
+    const part = LAB.addBody(W, S("block", "timber", 1), 0, 0.41, 0);
     run(W, 1);
     point(W, H, eye, [0, 0.8, 0]);
     const cr = T.make(W, H, P.crystalM, true);
     const st = watch(W);
     run(W, 3, (i) => {
       point(W, H, eye, [0, 0.55, 0]); // pressed down onto the block
-      T.grip(W, H, felt.e.M < 60 ? 1 : 0, 0); // stretched until the felt holds 60
+      T.grip(W, H, part.e.M < 60 ? 1 : 0, 0); // stretched until the part holds 60
       if (i % 12 === 0) st.check();
     });
     T.grip(W, H, 0, 0);
-    const got = felt.e.M;
-    bar("hand: a crystal held against a part and stretched infuses it (the crystal's store falls by what the part gains)", got >= 60 && got < 90 && cr.crystal.store === 600 - got - (W.ambient.M || 0) && st.ledgerOk, `${got} units into the felt, ${cr.crystal.store} left in the crystal`);
+    const got = part.e.M;
+    bar("hand: a crystal held against a part and stretched infuses it (the crystal's store falls by what the part gains)", got >= 60 && got < 90 && cr.crystal.store === 600 - got - (W.ambient.M || 0) && st.ledgerOk, `${got} units into the part, ${cr.crystal.store} left in the crystal`);
     // and the hand's grip on the infused part shows it: stretched, it is heavier
     T.drop(W, H);
     LAB.removeBody(W, cr);
     run(W, 1);
-    const m0 = felt.m;
-    point(W, H, eye, [felt.x, felt.y, felt.z]);
+    const m0 = part.m;
+    point(W, H, eye, [part.x, part.y, part.z]);
     run(W, 2, () => {
-      point(W, H, eye, [felt.x, felt.y, felt.z]);
+      point(W, H, eye, [part.x, part.y, part.z]);
       T.grip(W, H, 1, 0);
     });
-    const mS = felt.m;
+    const mS = part.m;
     run(W, 2, () => {
-      point(W, H, eye, [felt.x, felt.y, felt.z]);
+      point(W, H, eye, [part.x, part.y, part.z]);
       T.grip(W, H, -1, 0);
     });
-    bar("hand: stretching the infused part makes it heavier, squeezing it lighter", mS > m0 * 2 && felt.m < m0 * 0.5, `${m0.toFixed(0)} kg at rest, ${mS.toFixed(0)} kg stretched, ${felt.m.toFixed(0)} kg squeezed`);
+    bar("hand: stretching the infused part makes it heavier, squeezing it lighter", mS > m0 * 2 && part.m < m0 * 0.5, `${m0.toFixed(0)} kg at rest, ${mS.toFixed(0)} kg stretched, ${part.m.toFixed(0)} kg squeezed`);
   }
   {
     // building with time stopped: a part carried into another, then time started

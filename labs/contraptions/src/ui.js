@@ -1006,6 +1006,7 @@
     if (hudT <= 0) {
       hudT = 0.1;
       hud();
+      checkTasks();
     }
     requestAnimationFrame(frame);
   }
@@ -1020,8 +1021,32 @@
     if (W.g !== undefined && Math.abs((W.g ?? 1) - 1) > 0.01) st.push(`<span class="chip">${W.g} g</span>`);
     if (W.wind) st.push(`<span class="chip">wind ${W.wind} m/s</span>`);
     if (Math.abs((W.tempC ?? 15) - 15) > 1) st.push(`<span class="chip">${W.tempC} °C</span>`);
-    $("scene").innerHTML = `<h1>${scene.name}</h1>${scene.tags ? `<div class="tags">${scene.tags}</div>` : ""}<p>${noteFor(scene)}</p>${st.length ? `<div class="state">${st.join("")}</div>` : ""}`;
+    // one experiment at a time (the first not yet tried), with a row of dots for the rest
+    let tk = "";
+    if (W.tasks) {
+      const next = W.tasks.find((t) => !t.ok);
+      const dots = W.tasks.map((t) => `<i class="${t.ok ? "ok" : t === next ? "now" : ""}"></i>`).join("");
+      tk = `<div class="try"><b>${next ? "Try" : "All tried"}</b>${next ? keysFor(next.text) : "Open the Workshop from the menu and build your own."}</div><div class="dots">${dots}<span>${W.tasks.filter((t) => t.ok).length} of ${W.tasks.length}</span></div>`;
+    }
+    $("scene").innerHTML = `<h1>${scene.name}</h1>${scene.tags ? `<div class="tags">${scene.tags}</div>` : ""}<p>${noteFor(scene)}</p>${tk}${st.length ? `<div class="state">${st.join("")}</div>` : ""}`;
   }
+  // experiments a scene lists (W.tasks): ticked the moment the sim sees them done, and they stay ticked
+  function checkTasks() {
+    if (!W.tasks) return;
+    let news = null;
+    for (const t of W.tasks)
+      if (!t.ok && t.done()) {
+        t.ok = true;
+        news = t;
+      }
+    if (news) {
+      drawScene();
+      snd.ui("join");
+      const left = W.tasks.filter((t) => !t.ok).length;
+      say(left ? `Tried. ${left} more to find.` : "Every experiment tried. The Workshop is next: build your own.");
+    }
+  }
+  const keysFor = (t) => (device === "pad" ? t : t.replace(/crank up/g, "crank ▲").replace(/crank the (\w+) lane down/g, "crank the $1 lane ▼"));
   // a scene's note is written with pad names; with keys in hand, say the keys
   function noteFor(s) {
     let n = s.note3 || s.note || "";
@@ -1093,7 +1118,7 @@
       if (!b.fixed || Math.abs(st) > 0.01) s += gauge(st, "strain");
       if (Math.abs(bd) > 0.01) s += gauge(bd, "bend").replace("stretched", "bowed").replace("squeezed", "bowed");
       // infusion
-      const full = (e) => (e === "C" ? `${fmt((X.k.C * b.e.C * 1e6) / 2, 0)} µC a face` : `×${times(Math.min(X.clamp[e][1], Math.exp(X.k[e] * b.e[e])))}`);
+      const full = (e) => (e === "C" ? `${fmt((X.k.C * LAB.take(b, "C") * b.e.C * 1e6) / 2, 0)} µC a face` : `×${times(Math.min(X.clamp[e][1], Math.exp(X.k[e] * LAB.take(b, e) * b.e[e])))}`);
       const inf = ELS.filter((e) => b.e[e] > 0);
       if (b.crystal) {
         const ce = b.crystal.el;
@@ -1190,7 +1215,7 @@
     let n = 0;
     const placed = []; // labels already on screen this frame: a later one that would cover one moves up clear of it
     for (const w of want) {
-      if (n >= 10) break;
+      if (n >= 18) break;
       const s = view.project(w.p);
       if (!s) continue;
       const wpx = w.text.length * 6.6 + 22;
@@ -1213,7 +1238,27 @@
       n++;
     }
     for (; n < labelPool.length; n++) labelPool[n].style.display = "none";
+    // a scene's signs (W.signs): names standing in the world, on lanes and columns
+    const sg = (W && W.signs) || [];
+    let m = 0;
+    for (const w of sg) {
+      const d = Math.hypot(w.p[0] - cp.pos[0], w.p[1] - cp.pos[1], w.p[2] - cp.pos[2]);
+      const s = d < 60 ? view.project(w.p) : null;
+      if (!s) continue;
+      let el = signPool[m];
+      if (!el) box.appendChild((el = signPool[m] = document.createElement("div")));
+      const html = `<b>${w.text}</b>${w.sub && d < 30 ? `<i>${w.sub}</i>` : ""}`;
+      if (el._h !== html) el.innerHTML = el._h = html;
+      el.className = "sign " + (w.kind || "");
+      el.style.color = w.col || "";
+      el.style.display = "";
+      el.style.opacity = d > 40 ? "0.5" : "1";
+      el.style.transform = `translate(${(s[0] * innerWidth).toFixed(1)}px, ${(s[1] * innerHeight).toFixed(1)}px) translate(-50%, -50%)`;
+      m++;
+    }
+    for (; m < signPool.length; m++) signPool[m].style.display = "none";
   }
+  const signPool = [];
 
   /* ── start ── */
   function resize() {

@@ -377,8 +377,8 @@
       const b = pump.bladder;
       pump.flow = 0;
       if (!b.osc || !b.e.S) continue;
-      const sp = Math.exp(X.k.S * b.e.S * b.osc.A),
-        sm = Math.exp(-X.k.S * b.e.S * b.osc.A);
+      const sp = Math.exp(X.k.S * LAB.take(b, "S") * b.e.S * b.osc.A),
+        sm = Math.exp(-X.k.S * LAB.take(b, "S") * b.e.S * b.osc.A);
       const swept = b.vol0 * (sp * sp * sp - sm * sm * sm);
       const head = Math.max(0.05, pump.to.floor + pump.to.level - (pump.from.floor + pump.from.level));
       const rho = 1000,

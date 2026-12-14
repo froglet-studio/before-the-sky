@@ -154,7 +154,142 @@
     return W;
   }
 
+  /* ── the first lab: every element, every material, side by side ──
+     Four lanes, one per element; eight materials across. Every part in a lane holds the same 60 units and sits in a
+     clamp on one shaft, so one crank strains the whole lane alike and the only difference you see is the material.
+       Mass    each part hangs on a balance against its plain twin: the tilt reads how much heavier or lighter it is
+       Space   each part stands in a clamp into the floor: it swells and shrinks
+       Time    each part is a pendulum's bob: it swings at its own clock's rate
+       Charge  each part is a bar in a bending clamp: the bend sets a voltage across its faces */
+  const PRIMER_MATS = ["lead", "steel", "copper", "rock", "glass", "timber", "felt", "terracotta"];
+  function primer(o = {}) {
+    const W = LAB.makeWorld({ g: o.g ?? 1, seed: 5, land: { height: hills(5), paved: [-16, -11, 16, 13] } });
+    W.vessel = LAB.makeVessel(W, -12.5, 1.2, 9.5);
+    W.view = { eye: [0.8, 9, 19.5], look: [0.8, 0.6, 0], fixed: true };
+    const box = (mat, hw, hh, depth, extra = {}) => ({ shape: "box", hw, hh, depth, mat, ...extra });
+    const fix = (spec, x, y, z, extra = {}) => LAB.addBody(W, spec, x, y, 0, { z, fixed: true, kind: "frame", ...extra });
+    const xs = PRIMER_MATS.map((m, i) => -8.05 + i * 2.3);
+    const lanes = { M: 5.5, S: 2.2, T: -1.2, C: -4.8 };
+    const units = 60;
+    const only = o.lanes || "MSTC"; // (the bars build one lane at a time)
+    const mats = o.mats || PRIMER_MATS;
+    const parts = { M: [], S: [], T: [], C: [] };
+    W.signs = [];
+    const E = g.ETHERION;
+    PRIMER_MATS.forEach((mat, i) => {
+      const x = xs[i];
+      if (!mats.includes(mat)) return;
+      W.signs.push({ p: [x, 0.12, 7.4], text: mat === "steel" ? "steel" : mat, sub: E.materialLine[mat] || "", kind: "mat" });
+      // Mass: a balance
+      if (only.includes("M")) {
+        const z = lanes.M;
+        // a balance: two posts, a beam pinned between them, the part hung under one end and its plain twin under the
+        // other. Hung below the pin it settles at an angle that reads the weights' ratio, and never lands on anything
+        // Every block weighs the same 40 kg (so lead is a small cube and felt a big one), and each pin sits 0.6 m above
+        // its blocks' middles: every balance then reads the same angle for the same ratio, whatever it is made of.
+        for (const dz of [-0.36, 0.36]) fix(box("oak", 0.05, 1.05, 0.08), x, 1.05, z + dz, { tag: "prop" });
+        const half = Math.cbrt(40 / LAB.MATERIALS[mat].density) / 2;
+        const by = 1.5 - half,
+          pin = by + 0.6;
+        const beam = LAB.addBody(W, box("reed", 0.8, 0.05, 0.36), x, 1.56, 0, { z });
+        const king = LAB.addBody(W, box("reed", 0.03, (pin + 0.04 - 1.61) / 2, 0.06), x, (pin + 0.04 + 1.61) / 2, 0, { z, tag: "prop" }); // the post the pin runs through
+        LAB.addJoint(W, "weld", king, beam, x, 1.61, { z, unbreakable: true });
+        LAB.addJoint(W, "hinge", king, null, x, pin, { z, land: false, unbreakable: true }).drag = 2.5;
+        const part = LAB.addBody(W, box(mat, half, half, 2 * half, { K: 200000, label: `${mat} block` }), x + 0.6, by, 0, { z });
+        const ref = LAB.addBody(W, box(mat, half, half, 2 * half, { label: `plain ${mat} block` }), x - 0.6, by, 0, { z });
+        part.e.M = units;
+        LAB.addJoint(W, "weld", ref, beam, x - 0.6, 1.51, { z, unbreakable: true });
+        const j = LAB.addJoint(W, "tension", part, beam, x + 0.6, 1.51, { z, unbreakable: true });
+        j.gang = "M";
+        parts.M.push({ mat, part, ref, beam, j });
+      }
+      // Space: a block in a clamp into the floor
+      if (only.includes("S")) {
+        const z = lanes.S;
+        const part = LAB.addBody(W, box(mat, 0.25, 0.25, 0.5, { K: 200000, label: `${mat} block` }), x, 0.26, 0, { z });
+        part.e.S = units;
+        const j = LAB.addJoint(W, "tension", part, null, x, 0.01, { z, unbreakable: true });
+        j.gang = "S";
+        parts.S.push({ mat, part, j });
+      }
+      // Time: a pendulum, its bob in a clamp on the rod
+      if (only.includes("T")) {
+        const z = lanes.T;
+        const a0 = 0.3,
+          top = 3.6,
+          half = 0.9;
+        const rod = LAB.addBody(W, box("reed", half, 0.03, 0.04), x + half * Math.sin(a0), top - half * Math.cos(a0), -Math.PI / 2 + a0, { z });
+        LAB.addJoint(W, "hinge", rod, null, x, top, { z, land: false, unbreakable: true });
+        const tip = [x + 2 * half * Math.sin(a0), top - 2 * half * Math.cos(a0)];
+        const part = LAB.addBody(W, box(mat, 0.15, 0.15, 0.3, { K: 20000, label: `${mat} bob` }), tip[0] + 0.15 * Math.sin(a0), tip[1] - 0.15 * Math.cos(a0), a0, { z });
+        part.e.T = units;
+        const j = LAB.addJoint(W, "tension", part, rod, tip[0], tip[1], { z, unbreakable: true });
+        j.gang = "T";
+        parts.T.push({ mat, part, rod, j });
+      }
+      // Charge: a bar in a bending clamp on a post
+      if (only.includes("C")) {
+        const z = lanes.C;
+        fix(box("stone", 0.12, 0.6, 0.3), x, 0.6, z);
+        const part = fix(box(mat, 0.8, 0.08, 0.2, { K: 200000, label: `${mat} bar` }), x, 1.5, z, { kind: "part" });
+        part.e.C = 200;
+        part.open = -1; // glazed with base: it holds its charge
+        const j = LAB.addJoint(W, "bend", part, null, x, 1.5, { z, land: false, unbreakable: true });
+        j.gang = "C";
+        parts.C.push({ mat, part, j });
+      }
+    });
+    // the rail the pendulums hang from (looks only: the hinges hold to the world)
+    for (const x of [-9.5, 9.5]) fix(box("oak", 0.12, 1.9, 0.24), x, 1.9, lanes.T, { tag: "prop" });
+    fix(box("oak", 9.6, 0.08, 0.2), 0, 3.72, lanes.T, { tag: "prop" });
+    // at the lane's end, one more copper bar on the same shaft, stood on edge with a lamp beside it. One face is wired
+    // to the lamp already; join a wire from the face toward you to the lamp and what the bend stored flashes through it
+    let lamp = null;
+    if (only.includes("C")) {
+      const x = 10.6,
+        z = lanes.C;
+      fix(box("stone", 0.12, 0.6, 0.3), x, 0.6, z - 0.25);
+      const bar = fix(box("copper", 0.8, 0.08, 0.2, { K: 200000, label: "copper bar" }), x, 1.5, z, { kind: "part", o: LAB.vec.qaxis(1, 0, 0, Math.PI / 2) });
+      bar.e.C = 200;
+      bar.open = -1;
+      LAB.addJoint(W, "bend", bar, null, x, 1.5, { z, land: false, unbreakable: true }).gang = "C";
+      fix(box("stone", 0.1, 0.45, 0.2), x + 1.3, 0.45, z + 0.5);
+      lamp = fix(P.lamp, x + 1.3, 1.11, z + 0.5, { kind: "part", tag: "lamp" });
+      LAB.wireFaces(W, bar, 1, lamp, 1);
+      parts.lampBar = bar;
+    }
+    // a bench of crystals and plain parts to infuse for yourself
+    fix(box("stone", 2.2, 0.3, 0.9), 11.5, 0.3, 9.6);
+    ["crystalM", "crystalC", "crystalS", "crystalT", "crystalO"].forEach((k, i) => LAB.addBody(W, P[k], 9.9 + i * 0.8, 0.6 + P[k].hh + 0.01, 0, { z: 9.6, tag: k }));
+    const plain = ["timber", "glass", "lead", "felt", "copper"].map((m, i) => LAB.addBody(W, box(m, 0.25, 0.25, 0.5, { label: `${m} block` }), 8.2 + i * 0.9, 0.26, 0, { z: 11.4 }));
+    for (const [el, name] of [["M", "Mass: weight"], ["S", "Space: size"], ["T", "Time: clock"], ["C", "Charge: volts"]])
+      W.signs.push({ p: [-10.4, el === "T" ? 2.4 : 1.2, lanes[el]], text: name, sub: el === "C" ? "bent" : "stretched ▲ or squeezed ▼", kind: "lane", col: E.colors[el] });
+    // experiments to try (the page ticks them off as the sim sees them done)
+    const tilt = (q) => (-Math.asin(LAB.vec.qrot(q.beam.o, 1, 0, 0)[1]) * 180) / Math.PI; // degrees, + the infused side down
+    W.tilt = tilt;
+    const of = (el, m) => parts[el].find((q) => q.mat === m);
+    if (only === "MSTC" && mats === PRIMER_MATS) W.tasks = [
+      { text: "Point at a Mass block and crank up: lead drags its balance down furthest", done: () => tilt(of("M", "lead")) > 30 },
+      { text: "Crank the Mass lane down past rest: squeezed, they go light and rise", done: () => tilt(of("M", "timber")) < -20 },
+      { text: "Crank the Space lane up, then down: felt swells and shrinks most", done: () => of("S", "felt").part.s > 1.6 || of("S", "felt").part.s < 0.65 },
+      { text: "Crank the Time lane: glass and clay run fast, lead hardly changes", done: () => Math.abs(Math.log(of("T", "glass").part.rate)) > 0.4 },
+      { text: "Crank the Charge lane: copper holds the most volts", done: () => Math.abs(LAB.voltage(of("C", "copper").part, 0) - LAB.voltage(of("C", "copper").part, 1)) > 2000 },
+      { text: "At the Charge lane's end, choose the wire joint and join the bar's near face to the lamp: it flashes", done: () => (lamp.lampE || 0) > 0.3 },
+      { text: "Stretch or squeeze any part in your own grip", done: () => W.bodies.some((b) => b.gripped) },
+      { text: "Infuse a plain block: hold a crystal on it and stretch the crystal", done: () => plain.some((b) => b.e.M + b.e.C + b.e.S + b.e.T > 20) },
+    ];
+    W.parts = { lanes: parts, lamp, plain, mats };
+    return W;
+  }
+
   LAB.SCENES = [
+    {
+      id: "primer",
+      name: "First lab",
+      tags: "every element · every material",
+      note: "Four lanes, one for each element. Every part in a lane holds the same 60 units and shares one crank, so what differs is the material. Point at a part and crank (d-pad up stretches, d-pad down squeezes).",
+      build: primer,
+    },
     {
       id: "toybox",
       name: "Workshop",
@@ -210,9 +345,9 @@
     },
   ];
   LAB.SCENES.push(
-    { ...LAB.SCENES[0], id: "toybox-rim", name: "Workshop at the rim (0.3 g)", tags: "light gravity", build: (o = {}) => LAB.SCENES[0].build({ ...o, g: 0.3 }) },
-    { ...LAB.SCENES[0], id: "toybox-pole", name: "Workshop near the pole (4 g)", tags: "heavy gravity", build: (o = {}) => LAB.SCENES[0].build({ ...o, g: 4 }) },
-    { ...LAB.SCENES[0], id: "toybox-gale", name: "Workshop in a gale (25 m/s)", tags: "wind", build: (o = {}) => LAB.SCENES[0].build({ ...o, wind: 25 }) },
+    { ...LAB.SCENES[1], id: "toybox-rim", name: "Workshop at the rim (0.3 g)", tags: "light gravity", build: (o = {}) => workshop({ ...o, g: 0.3 }) },
+    { ...LAB.SCENES[1], id: "toybox-pole", name: "Workshop near the pole (4 g)", tags: "heavy gravity", build: (o = {}) => workshop({ ...o, g: 4 }) },
+    { ...LAB.SCENES[1], id: "toybox-gale", name: "Workshop in a gale (25 m/s)", tags: "wind", build: (o = {}) => workshop({ ...o, wind: 25 }) },
   );
 
   /* the rest bar's contraption: ten parts, welds, a hinge, a rope, joints into the land, things resting on things */

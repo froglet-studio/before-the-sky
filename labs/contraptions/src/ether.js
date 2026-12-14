@@ -16,6 +16,7 @@
   const LAB = g.LAB;
   const ELS = LAB.ELEMENTS;
   const X = LAB.ETHER;
+  const SHR = g.ETHERION; // the shared rules (labs/shared/etherion.js): take and hold per material
   const MAT = LAB.MATERIALS;
 
   const storeOf = (c, el) => (c.el === "O" || c.el === el ? c.store : 0);
@@ -153,16 +154,18 @@
   function shown(b, sa, sb) {
     const sp = Math.max(-1.5, Math.min(1.5, sa + sb)),
       sm = Math.max(-1.5, Math.min(1.5, sa - sb));
-    const f = (el, s) => clampEl(el, Math.exp(X.k[el] * b.e[el] * s));
+    const tk = (el) => SHR.takeOf(b.mat, el); // what the material takes of each element (shared rules)
+    const f = (el, s) => clampEl(el, Math.exp(X.k[el] * tk(el) * b.e[el] * s));
     return {
       sp,
       sm,
       M: [f("M", sp), f("M", sm)],
       S: [f("S", sp), f("S", sm)],
       T: [f("T", sp), f("T", sm)],
-      C: [X.k.C * (b.e.C / 2) * sp, X.k.C * (b.e.C / 2) * sm],
+      C: [X.k.C * tk("C") * (b.e.C / 2) * sp, X.k.C * tk("C") * (b.e.C / 2) * sm],
     };
   }
+  LAB.take = (b, el) => SHR.takeOf(b.mat, el);
   LAB.shown = shown;
   const capOf = (b) => X.cap * b.s;
   LAB.capOf = capOf;
@@ -355,7 +358,7 @@
           b.acc[el] = 0;
           continue;
         }
-        b.acc[el] += b.e[el] * Math.min(50, X.leak[el] * heat * door) * b.rate * dt;
+        b.acc[el] += b.e[el] * Math.min(50, X.leak[el] * heat * door * SHR.holdOf(b.mat)) * b.rate * dt;
         const n = Math.min(b.e[el], Math.floor(b.acc[el]));
         if (n > 0) {
           b.e[el] -= n;

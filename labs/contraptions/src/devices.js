@@ -102,7 +102,7 @@
         trestle(W, x + 0.65, 6.4, 1.5, 1.9);
         const cage = fixed(W, box("steel", 0.4, 0.06, 0.4), x, 6.3, 0, { tag: "cage" });
         const bob = fixed(W, P.bob, x, 6.0, 0, { tag: "bob" });
-        bob.e.M = 50;
+        bob.e.M = 40; // lead takes Mass at 1.25: 40 units show as 50 would in iron
         const strain = LAB.addJoint(W, "tension", bob, cage, x, 6.2, { set: 1, unbreakable: true });
         const pile = fixed(W, { ...P.bar, hw: 0.5 }, x + 1.3, 6.0, 0, { tag: "pile" });
         pile.e.C = 200;
@@ -137,7 +137,7 @@
       for (const dx of [-0.5, 0.5]) {
         // 600 kg of lead each: more than the motors can take up the hill
         const p = add(W, box("lead", 0.4, 0.05, 0.66, { K: 200000 }), v.chassis.x + dx, v.chassis.y + 0.34, 0, { group: 1, tag: "plate" });
-        p.e.M = 100;
+        p.e.M = 80; // lead takes Mass at 1.25
         plates.push(p);
         straps.push(LAB.addJoint(W, "tension", p, v.chassis, v.chassis.x + dx, v.chassis.y + 0.29, { unbreakable: true }));
       }
@@ -202,7 +202,7 @@
       trestle(W, 0.65, 6.4, 1.5, 1.9);
       const cage = fixed(W, box("steel", 0.4, 0.06, 0.4), 0, 6.3);
       const bob = fixed(W, P.bob, 0, 6.0, 0, { tag: "bob" });
-      bob.e.M = 50;
+      bob.e.M = 40;
       LAB.addJoint(W, "tension", bob, cage, 0, 6.2, { set: 1, unbreakable: true });
       const pile = fixed(W, { ...P.bar, hw: 0.5 }, 1.3, 6.0);
       pile.e.C = 200;

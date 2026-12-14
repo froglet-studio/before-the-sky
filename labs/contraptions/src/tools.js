@@ -334,7 +334,12 @@
     for (const o of W.joints) if (o.winch && o !== j) o.crank = 0;
     if (!j) return null;
     if (j.winch) j.crank = dir;
-    else if (dir) LAB.crankTensioner(j, dir * 0.6 * dt);
+    else if (dir) {
+      // clamps on one shaft (a gang) turn together: one crank, a whole row of parts
+      if (j.gang) {
+        for (const o of W.joints) if (o.gang === j.gang) LAB.crankTensioner(o, dir * 0.6 * dt);
+      } else LAB.crankTensioner(j, dir * 0.6 * dt);
+    }
     return j;
   };
   /** the hand's own grip on what it holds or points at: s −1 squeeze … +1 stretch; bend the same, one face against the other */
