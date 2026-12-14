@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractal transform</title>
+<meta name="claude:search" content="A fractal transform and its inverse: a picture is lifted to the space of maps (fixed point, zoom, turn, mirror, inversion pole); the signature plots amplitude against scaling, rotation, translation and inversion; its peaks are the picture's own maps, and the attractor of those maps rebuilds the picture. Tested on eleven classic fractals, a non-fractal control, and the Apollonian gasket.">
+<style>
+:root{color-scheme:dark;--bg:#0f1214;--panel:#181c20;--ink:#ecebe6;--dim:#a3a7a6;--line:#2b3136;--acc:#ff6b4a;--sup:#4fc1c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+h1{font:600 26px/1.2 Georgia,serif;margin:0 0 6px}
+h2{font:600 19px/1.3 Georgia,serif;margin:34px 0 8px}
+h3{font:600 13px system-ui;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+p{max-width:78ch;margin:8px 0}
+.dim{color:var(--dim)}
+select{font:inherit;color:var(--ink);background:#232a2f;border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:12px}
+.card{background:var(--panel);border-radius:8px;padding:12px}
+.card canvas,.card img{display:block;width:100%;height:auto;border-radius:6px;background:#07090a;image-rendering:pixelated}
+.card p{font-size:13px;color:var(--dim);margin:6px 0 0}
+.big{font:600 22px/1.2 system-ui;font-variant-numeric:tabular-nums}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:8px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:500}
+.ok{color:var(--sup)}.bad{color:var(--acc)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:6px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<main>
+<h1>A fractal transform</h1>
+<p>A Fourier transform asks of a signal: how much of each frequency is in you? This asks of a picture: <b>how much of each map is in you?</b> The picture lives in the plane (two numbers a point). The transform lifts it to the space of maps, where a point is a whole map: its fixed point <b>q</b> (the translation), its zoom and turn <b>A</b> (scaling and rotation), a mirror <b>B</b>, and a pole <b>p</b> (inversion). That space is bigger than the plane on purpose. The amplitude at a map says how well the picture repeats under it.</p>
+<p>The <b>inverse</b> reads the peaks back as maps, keeps the ones that send the whole picture into itself, takes the fewest that cover it, and draws the one picture those maps leave unchanged. Nothing about the fractal is told to it: only the picture goes in.</p>
+
+<h2>Does it work?</h2>
+<p>The bar, set before running: the rebuilt picture must match the original at 95% or better on at least 8 of 11 classics made of zooms, turns and mirrors; a picture that is not a fractal must fail. <span id="verdict"></span></p>
+<div class="wrap"><table id="sum"></table></div>
+<p class="dim">Match = overlap of the two pictures on a 256 grid, allowing one cell of slack. Second run = new random points for the picture and the search. Fern and tree are outside the bar: their maps squash (A and B both non-zero), which this first version does not search.</p>
+
+<h2>One picture, its signature, and the way back</h2>
+<p><label for="pick" class="dim">Fractal </label><select id="pick"></select></p>
+<div class="grid">
+  <div class="card"><h3>The picture (input)</h3><img id="orig" alt="original picture"><p>All the transform is given.</p></div>
+  <div class="card"><h3>Inverse transform (output)</h3><img id="inv" alt="rebuilt picture"><p><span class="big" id="f1"></span> match, from <span id="nm"></span> maps read off the peaks.</p></div>
+  <div class="card"><h3>Amplitude against translation</h3><canvas id="cq" width="512" height="512"></canvas><p>Each point q of the picture, bright where the picture repeats about it under some map. Rings: the fixed points of the maps the inverse used.</p></div>
+</div>
+<div class="grid">
+  <div class="card"><h3>Amplitude against scaling and rotation together</h3><canvas id="cA" width="512" height="512"></canvas><p>The plane of A: distance from the centre is the zoom (edge = 0.82), direction is the turn. Bright = some point of the picture repeats under that zoom and turn. Rings: maps used.</p></div>
+  <div class="card"><h3>The same for mirror maps</h3><canvas id="cB" width="512" height="512"></canvas><p>The plane of B: zoom, and the direction of the mirror's axis (twice its angle).</p></div>
+  <div class="card"><h3>Amplitude against scaling</h3><canvas id="cs" width="512" height="320"></canvas><h3 style="margin-top:12px">Amplitude against rotation</h3><canvas id="cr" width="512" height="320"></canvas>
+    <div class="key"><span><i style="background:#4fc1c6"></i>plain maps</span><span><i style="background:#ff6b4a"></i>mirror maps</span></div></div>
+</div>
+<div class="wrap"><table id="maps"></table></div>
+<p class="dim" id="mapnote"></p>
+
+<h2>Amplitude against inversion</h2>
+<p>The Apollonian gasket is made by three maps that invert: each has a second fixed point, the pole p. Near q such a map looks like a plain zoom and turn, so the signature above finds q and A. Then the picture is re-read in the coordinate (z − q)/(z − p) for every candidate pole: the plot below is the amplitude against p. Last, the map is tightened by asking that it send the whole picture into itself.</p>
+<div class="grid">
+  <div class="card"><h3>The picture</h3><img id="ipic" alt="Apollonian gasket"></div>
+  <div class="card"><h3>Amplitude against the pole, map 1</h3><canvas id="ip0" width="410" height="410"></canvas></div>
+  <div class="card"><h3>Map 2</h3><canvas id="ip1" width="410" height="410"></canvas></div>
+  <div class="card"><h3>Map 3</h3><canvas id="ip2" width="410" height="410"></canvas></div>
+</div>
+<div class="key"><span><i style="background:#fff"></i>true pole</span><span><i style="background:#ff6b4a"></i>peak of the plot</span><span><i style="background:#4fc1c6"></i>fixed point q</span></div>
+<div class="wrap"><table id="itab"></table></div>
+<p>The bar was the pole within 5%. The plot alone misses it (9% to 49%: the ridge is broad, so the pole is weakly pinned by local repeats). With the whole-picture step all three poles land within 0.2%, and the zoom and turn within 0.001 and 0.02°. So all six numbers of each inverting map are read back from the picture.</p>
+
+<h2>What is known, what is new here, what is open</h2>
+<p><b>Known.</b> Lifting a picture to the group of zooms, turns and shifts, reversibly, is the two-dimensional continuous wavelet transform (Antoine and Murenzi). Reading zoom and turn as shifts in log-polar coordinates is the Fourier–Mellin method. Rebuilding a picture from maps that send it into itself is Barnsley's collage theorem, and "fractal transform" is the name he gave his block-matching image coder. These are from memory; I did not re-search the literature for this page.</p>
+<p><b>What this page adds.</b> One signature over the four kinds of motion you named, in the basis coordinates (q, A, B, p), whose peaks are the maps themselves; a test that the peaks alone rebuild the picture; and the pole of an inversion recovered from a picture.</p>
+<p><b>Open.</b> Maps that squash (the fern, the tree's trunk) need A and B searched together. For solid and overlapping shapes (dragons, the snowflake) the rebuild is right but uses a mixed set, one generator plus its products, which show in the scaling plot as harmonics (0.707, 0.5, 0.354); choosing the smallest set is not done. The shortlist of candidates is fragile: two earlier versions of it scored 0 on the twin dragon. The reversible version for any picture, with phase kept, is the wavelet lift; here amplitude only is shown, like a diffractogram, and what makes it reversible for fractals is that the maps rebuild the picture.</p>
+</main>
+<script>
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const ramp = (v) => { v = Math.max(0, Math.min(1, v)); const s = [[7, 9, 10], [26, 52, 70], [40, 120, 140], [79, 193, 198], [236, 235, 230]], x = v * (s.length - 1), a = Math.floor(x), f = x - a, b = Math.min(a + 1, s.length - 1); return s[a].map((c, i) => Math.round(c + (s[b][i] - c) * f)); };
+const BAR = D.items.filter((v) => !["Barnsley fern", "Fractal tree", "Control: random discs"].includes(v.name));
+function summary() {
+  const pass = BAR.filter((v) => v.f1 >= 0.95 && v.f1_b >= 0.95).length, ctl = D.items.find((v) => v.name.startsWith("Control"));
+  $("verdict").innerHTML = `<b class="${pass >= 8 ? "ok" : "bad"}">${pass} of ${BAR.length} pass in both runs</b>, and the control (random discs) ${ctl.f1 < 0.5 ? "fails, as it should" : "passes, which it should not"}.`;
+  $("sum").innerHTML = "<tr><th>Picture</th><th>Match</th><th>Second run</th><th>Maps used</th><th>True maps</th><th>Zooms read</th></tr>" + D.items.map((v) => {
+    const z = [...new Set(v.maps.map((m) => m.scale.toFixed(3)))].sort().join(", ");
+    return `<tr><td>${v.name}</td><td class="${v.f1 >= 0.95 ? "ok" : "bad"}">${(100 * v.f1).toFixed(1)}%</td><td class="${v.f1_b >= 0.95 ? "ok" : "bad"}">${(100 * v.f1_b).toFixed(1)}%</td><td>${v.maps.length}</td><td>${v.truth.length || "none"}</td><td>${z || "none"}</td></tr>`; }).join("");
+}
+function polar(cv, amp, marks) {
+  const c = cv.getContext("2d"), W = cv.width, img = c.createImageData(W, W), R = W / 2 - 6, smax = 0.82;
+  let mx = 0; for (const r of amp) for (const x of r) if (x > mx) mx = x; mx = Math.max(mx, 0.3);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const dx = (x - W / 2) / R * smax, dy = (W / 2 - y) / R * smax, s = Math.hypot(dx, dy), q = (y * W + x) * 4; let col = [15, 18, 20];
+    if (s <= smax && s > 0.06) { const k = Math.round(Math.log(1 / s) / D.du) - D.kmin; let a = Math.round(Math.atan2(dy, dx) / (2 * Math.PI) * D.nt); a = ((a % D.nt) + D.nt) % D.nt;
+      col = k >= 0 && k < amp.length ? ramp(Math.pow(Math.max(0, amp[k][a]) / mx, 1.5)) : [7, 9, 10]; }
+    img.data[q] = col[0]; img.data[q + 1] = col[1]; img.data[q + 2] = col[2]; img.data[q + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 1; c.fillStyle = "#c9cdcc"; c.font = "19px system-ui";
+  for (const s of [0.25, 0.5, 0.75]) { c.beginPath(); c.arc(W / 2, W / 2, s / smax * R, 0, 7); c.stroke(); c.fillText(s, W / 2 + s / smax * R + 3, W / 2 - 3); }
+  c.beginPath(); c.moveTo(W / 2 - R, W / 2); c.lineTo(W / 2 + R, W / 2); c.moveTo(W / 2, W / 2 - R); c.lineTo(W / 2, W / 2 + R); c.stroke();
+  c.strokeStyle = "#ff6b4a"; c.lineWidth = 2.5;
+  for (const m of marks) { const t = m.angle * Math.PI / 180; c.beginPath(); c.arc(W / 2 + m.scale * Math.cos(t) / smax * R, W / 2 - m.scale * Math.sin(t) / smax * R, 9, 0, 7); c.stroke(); }
+}
+function lines(cv, xs, series, xlab, ticks) {
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height, L = 58, B = 62, T = 14, Rr = 16; c.clearRect(0, 0, W, H); c.fillStyle = "#07090a"; c.fillRect(0, 0, W, H);
+  const x0 = xs[0], x1 = xs[xs.length - 1], X = (x) => L + (x - x0) / (x1 - x0) * (W - L - Rr), Y = (y) => H - B - y * (H - B - T);
+  c.strokeStyle = "#2b3136"; c.fillStyle = "#c9cdcc"; c.font = "19px system-ui"; c.lineWidth = 1; c.textAlign = "right";
+  for (const y of [0, 0.5, 1]) { c.beginPath(); c.moveTo(L, Y(y)); c.lineTo(W - Rr, Y(y)); c.stroke(); c.fillText(y.toFixed(1), L - 8, Y(y) + 6); }
+  c.textAlign = "center"; for (const t of ticks) { c.fillText(t, X(t), H - B + 24); c.beginPath(); c.moveTo(X(t), H - B); c.lineTo(X(t), H - B + 4); c.stroke(); }
+  c.fillText(xlab, (L + W - Rr) / 2, H - 10);
+  series.forEach(([ys, col]) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); ys.forEach((y, i) => (i ? c.lineTo(X(xs[i]), Y(Math.max(0, y))) : c.moveTo(X(xs[i]), Y(Math.max(0, y))))); c.stroke(); });
+}
+function show(v) {
+  $("orig").src = "data:image/png;base64," + v.orig_png; $("inv").src = "data:image/png;base64," + v.inv_png; $("f1").textContent = (100 * v.f1).toFixed(1) + "%"; $("nm").textContent = v.maps.length;
+  // translation: amplitude at each q
+  const c = $("cq").getContext("2d"), W = 512, [fx, fy, side] = v.frame; c.fillStyle = "#07090a"; c.fillRect(0, 0, W, W);
+  const P = (x, y) => [(x - fx) / side * W, W - (y - fy) / side * W];
+  const pts = v.amp_q.slice().sort((a, b) => a[2] - b[2]);
+  for (const [x, y, a] of pts) { const col = ramp(Math.pow(Math.max(0, a) / 0.9, 1.5)), [u, w] = P(x, y); c.fillStyle = `rgb(${col})`; c.fillRect(u - 2, w - 2, 4.5, 4.5); }
+  c.strokeStyle = "#ff6b4a"; c.lineWidth = 2.5; for (const m of v.maps) { const [u, w] = P(m.q[0], m.q[1]); c.beginPath(); c.arc(u, w, 9, 0, 7); c.stroke(); }
+  polar($("cA"), v.amp_A, v.maps.filter((m) => !m.mirror)); polar($("cB"), v.amp_B, v.maps.filter((m) => m.mirror));
+  const ks = v.amp_A.map((_, i) => Math.exp(-(i + D.kmin) * D.du)), mxr = (rows) => rows.map((r) => Math.max(...r));
+  lines($("cs"), ks.slice().reverse(), [[mxr(v.amp_A).reverse(), "#4fc1c6"], [mxr(v.amp_B).reverse(), "#ff6b4a"]], "zoom per step", [0.2, 0.4, 0.6, 0.8]);
+  const ang = Array.from({ length: D.nt }, (_, i) => i * 360 / D.nt), col = (rows) => ang.map((_, a) => Math.max(...rows.map((r) => r[a])));
+  lines($("cr"), ang, [[col(v.amp_A), "#4fc1c6"], [col(v.amp_B), "#ff6b4a"]], "turn, or mirror axis direction (degrees)", [0, 90, 180, 270]);
+  const f = (x) => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(3);
+  $("maps").innerHTML = "<tr><th>Map read from the picture</th><th>Kind</th><th>Zoom</th><th>Turn or axis</th><th>Fixed point q</th><th>Lands inside the picture</th></tr>" +
+    v.maps.map((m, i) => `<tr><td>${i + 1}</td><td>${m.mirror ? "mirror (B)" : "plain (A)"}</td><td>${m.scale.toFixed(4)}</td><td>${m.angle.toFixed(1)}°</td><td>(${f(m.q[0])}, ${f(m.q[1])})</td><td>${(100 * m.precision).toFixed(1)}%</td></tr>`).join("") +
+    (v.truth.length ? `<tr><th colspan="6" style="text-align:left;padding-top:12px">The sliders that made it</th></tr>` + v.truth.map((t, i) => { const A = Math.hypot(...t.A), B = Math.hypot(...t.B), mir = B > A, z = mir ? t.B : t.A;
+      return `<tr><td>${i + 1}</td><td>${A > 1e-6 && B > 1e-6 ? "squash (A and B)" : mir ? "mirror (B)" : "plain (A)"}</td><td>${(A + B).toFixed(4)}</td><td>${(Math.atan2(z[1], z[0]) * 180 / Math.PI).toFixed(1)}°</td><td>(${f(t.q[0])}, ${f(t.q[1])})</td><td></td></tr>`; }).join("") : "");
+  $("mapnote").textContent = v.truth.length ? "A symmetric picture has more than one right answer: a mirror map can stand in for a plain one when both send the picture to the same copy, and a product of two maps can stand in for part of one." : "";
+}
+function inversion() {
+  const I = D.inv; $("ipic").src = "data:image/png;base64," + I.png;
+  I.rows.forEach((r, n) => {
+    const cv = $("ip" + n), c = cv.getContext("2d"), G = r.grid.n, s = cv.width / G; let mx = Math.max(...r.grid.v);
+    r.grid.v.forEach((v, i) => { const col = ramp(Math.pow(Math.max(0, v) / mx, 2)); c.fillStyle = `rgb(${col})`; c.fillRect((i % G) * s, cv.height - (Math.floor(i / G) + 1) * s, s + 0.5, s + 0.5); });
+    const P = (x, y) => [(x - r.grid.x[0]) / (r.grid.x[1] - r.grid.x[0]) * (cv.width - s) + s / 2, cv.height - ((y - r.grid.y[0]) / (r.grid.y[1] - r.grid.y[0]) * (cv.height - s) + s / 2)];
+    const dot = (z, col, rad) => { const [u, w] = P(z[0], z[1]); c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.arc(u, w, rad, 0, 7); c.stroke(); };
+    dot(r.q, "#4fc1c6", 5); dot(r.p_found, "#ff6b4a", 9); dot(r.p, "#fff", 6);
+  });
+  $("itab").innerHTML = "<tr><th>Map</th><th>Zoom and turn, true</th><th>Read by the plain signature</th><th>After the whole-picture step</th><th>Pole error, plot alone</th><th>Pole error, after</th><th>Repeat with pole / without</th></tr>" +
+    I.rows.map((r, n) => { const a = ((r.k[1] % 360) + 360) % 360; return `<tr><td>${n + 1}</td><td>${r.k[0].toFixed(4)} at ${a.toFixed(2)}°</td><td>${r.sim_scale.toFixed(3)} at ${r.sim_angle.toFixed(1)}°</td><td>${r.refined.k[0].toFixed(4)} at ${r.refined.k[1].toFixed(2)}°</td><td class="bad">${(100 * r.p_err).toFixed(0)}%</td><td class="ok">${(100 * r.refined.p_err).toFixed(2)}%</td><td>${r.score_pole.toFixed(2)} / ${r.score_inf.toFixed(2)}</td></tr>`; }).join("");
+}
+summary(); inversion();
+$("pick").innerHTML = D.items.map((v, i) => `<option value="${i}">${v.name}</option>`).join("");
+$("pick").onchange = (e) => show(D.items[+e.target.value]);
+const start = D.items.findIndex((v) => v.name === "Sierpinski triangle"); $("pick").value = start; show(D.items[start]);
+</script>
+</body>
+</html>
