@@ -300,23 +300,50 @@ equal). `mset/expand3.py` builds the page data for any centre; the preset now ce
 
 Garrett asked for a transform that shows a picture's scalings, rotations, translations and inversions the way a
 Fourier transform shows frequencies: a lift from the plane to the larger space of maps, with plots of amplitude
-against each, and an inverse. `transform/` builds it (`python3 run_all.py`, `inversion.py`, `inv_refine.py`,
+against each, and an inverse. `transform/` builds it (`python3 run_all.py`, `diag.py`, `inversion.py`, `inv_refine.py`,
 `build.py` for the page).
 
 - **Forward.** For each point q of the picture (128 grid) and each map z -> q + A(z - q) or mirror map
   z -> q + B conj(z - q): the mean ring-by-ring correlation of the log-polar chart about q with itself shifted by
   (ln 1/|A|, arg A). One FFT per q gives every A (zoom 0.17 to 0.8 in steps of 4.4%, 128 angles).
 - **Inverse.** Peaks -> candidates -> whole-picture test (the map must send the picture into itself, tolerance 0.1% of
-  the frame, tightened by Nelder-Mead) -> greedy fewest maps covering the picture -> their attractor.
+  the frame, tightened by Nelder-Mead) -> greedy fewest maps covering the picture, then a second look for what they
+  left uncovered -> their attractor.
 - **Bar (set first):** rebuilt picture matches at 95% (overlap on a 256 grid, one cell of slack) on at least 8 of 11
-  similarity classics; a non-fractal control fails. **Result: 11 of 11 in two runs** (lowest: Koch curve 95.3%, 95.7%);
-  random discs 0.9% and 10.8%. Separated sets give back their generators (zooms within 0.0005). Solid and overlapping
-  sets (dragons, snowflake, Lévy) are rebuilt from a mixed set: a generator plus products (0.707, 0.5, 0.354).
-  Fern 0.2% and tree 73%: their maps squash (A and B both non-zero), not searched.
-- **Inversion (Apollonian gasket).** The plain signature finds each q (0.1 to 0.2% of the frame) and the multiplier
-  roughly (0.37 to 0.40 at 131 to 132 degrees; true 0.346 at 128.17). Re-charting in (z - q)/(z - p) over a grid of
-  poles raises the repeat (0.54 to 0.66 against 0.46 to 0.51) but places the pole only to 9 to 49% (bar 5%: missed).
-  The whole-picture step then gives the pole to 0.06 to 0.17%, the multiplier 0.3460 to 0.3463 at 128.18 degrees.
+  similarity classics; a non-fractal control fails. **Result: 11 of 11 in two runs** (table below); random discs 2.5%
+  and 8.3%. Fern 0.2% and tree 73%: their maps squash (A and B both non-zero), not searched.
+- **Second version (Garrett, Dec 14: "missing segments... missing peak labels; is this room for improvement in peak
+  finding?").** `diag.py` follows each true map through the stages. The peaks were there; the copies were lost one
+  stage later, at the coarse whole-picture test, which was stricter than a peak's own grid allows (Koch curve map 2,
+  Heighway dragon map 2). Changes: a tolerant coarse gate (64-pixel cells, 90%), refinement down to the finest level,
+  coverage counted on the drawn image and not on random points, and up to 3 residual rounds that rank the unrefined
+  candidates by how much uncovered picture they would add. A map whose fixed point lies inside a solid area still
+  leaves no peak (the snowflake's centre copy): its picture is constant near q, so every zoom repeats equally.
+
+  | picture | first version | now | now, second run | maps used (was) | true maps |
+  |---|---|---|---|---|---|
+  | Cantor dust | 100.0% | 100.0% | 100.0% | 4 (4) | 4 |
+  | Sierpinski triangle | 100.0% | 100.0% | 100.0% | 3 (3) | 3 |
+  | Sierpinski carpet | 100.0% | 100.0% | 100.0% | 8 (8) | 8 |
+  | Vicsek fractal | 100.0% | 100.0% | 100.0% | 5 (5) | 5 |
+  | Koch curve | 95.3% | 100.0% | 100.0% | 5 (5) | 4 |
+  | Koch snowflake | 98.3% | 98.5% | 98.3% | 8 (8) | 7 |
+  | Heighway dragon | 98.9% | 99.9% | 99.9% | 5 (6) | 2 |
+  | Twin dragon | 100.0% | 100.0% | 100.0% | 2 (5) | 2 |
+  | Lévy C curve | 100.0% | 100.0% | 99.6% | 2 (6) | 2 |
+  | Pentaflake | 100.0% | 100.0% | 100.0% | 5 (5) | 5 |
+  | Golden dragon | 100.0% | 100.0% | 100.0% | 2 (3) | 2 |
+
+  The twin dragon, the Lévy curve and the golden dragon now come back as exactly their two generators (twin: 0.7071
+  at -45 degrees about (0, 0) and (0, -1); golden: 0.7427 at 32.9 degrees and 0.5517 at 46.99 degrees). The Heighway
+  dragon is still rebuilt from a generator plus products (0.705, 0.5, 0.354).
+- **Inversion (Apollonian gasket).** The plain signature finds each q and the multiplier roughly (0.37 to 0.40 at
+  131 to 132 degrees; true 0.346 at 128.17). Re-charting in (z - q)/(z - p) over a grid of poles raises the repeat
+  (0.55 to 0.66 against 0.46 to 0.51) but places the pole only to 5 to 55% (bar 5%: missed by the plot alone). The
+  whole-picture step then gives the pole to 0.21 to 0.43%, the multiplier 0.3460 to 0.3464 at 128.15 to 128.21
+  degrees, and the three recovered maps redraw the gasket at 99.9% (256 grid; 99.8% on a 512 grid). The gaps in the
+  first version's gasket were in the drawing, not the maps: a leaf was drawn as the images of the three fixed points,
+  and in a thin cusp the copy reaches further than they do. It is now drawn 8 times finer than it is scored.
   Indra's pearls: not recovered by the scan (its limit set is cut by the frame).
 - **Fragile:** the candidate shortlist. Two earlier versions (by peak height only; by size only) scored 0 on the twin
   dragon or the Heighway dragon; the kept one takes the 200 largest and the 200 strongest.

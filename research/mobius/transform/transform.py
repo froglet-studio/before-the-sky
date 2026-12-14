@@ -92,9 +92,9 @@ def precision(pic, x, mirror, lev, pts):
 def refine(pic, x0, mirror, pts):
     cell = pic.side / 128; x0 = np.array(x0, float); lo = x0 - [1.5 * cell, 1.5 * cell, 0.1, 0.12]; hi = x0 + [1.5 * cell, 1.5 * cell, 0.1, 0.12]; hi[2] = min(hi[2], math.log(0.82))
     x = x0
-    for lev in (5, 3, 2):
+    for lev in (6, 5, 3, 2, 1):
         f = lambda y: 1.0 if np.any(y < lo) or np.any(y > hi) else -precision(pic, y, mirror, lev, pts)
-        simplex = np.vstack([x] + [x + d for d in np.diag([cell / 2, cell / 2, 0.03, 0.03]) * (1 if lev == 5 else 0.4)])
+        simplex = np.vstack([x] + [x + d for d in np.diag([cell / 2, cell / 2, 0.03, 0.03]) * (1 if lev >= 5 else 0.4 if lev >= 2 else 0.15)])
         x = minimize(f, x, method="Nelder-Mead", options=dict(initial_simplex=simplex, maxiter=140, xatol=1e-5, fatol=1e-4)).x
     return x
 
@@ -129,7 +129,7 @@ def attractor(pic, maps, n=512, iters=48):
         X = Y
     return X.reshape(n // 2, 2, n // 2, 2).any((1, 3))
 
-def analyse(pic, name, truth=None, seed=1, verbose=True):
+def analyse(pic, name, truth=None, seed=1, verbose=True, debug=False):
     t0 = time.time(); rng = np.random.default_rng(seed)
     # candidate fixed points: occupied cells of the 128 grid (centroid of the occupancy in each), at most 4000
     n = 128; occ = pic.mean[5]; iy, ix = np.nonzero(occ > 0)
@@ -148,27 +148,48 @@ def analyse(pic, name, truth=None, seed=1, verbose=True):
         key = (mirror, int((qq.real - pic.x0) / pic.side * 64), int((qq.imag - pic.y0) / pic.side * 64), k // 2, a // 3)
         if key in seen: continue
         seen.add(key); x = [qq.real, qq.imag, -k * DU, 2 * np.pi * a / NT]
-        if precision(pic, x, mirror, 5, small) >= 0.85: pre.append((s, mirror, x))
+        if precision(pic, x, mirror, 6, small) >= 0.9: pre.append((s, mirror, x))  # a peak is only known to a grid cell, a 4% zoom bin and a 3 degree bin: test it that loosely
     byscale = sorted(pre, key=lambda c: -c[2][2])[:200]; ids = {id(c) for c in byscale}
     short = byscale + [c for c in pre if id(c) not in ids][:200]  # the 200 largest maps and the 200 strongest other peaks
     good = []
-    for s, mirror, x in short:
+    def consider(s, mirror, x):
         x = refine(pic, x, mirror, small); p = precision(pic, x, mirror, 2, mid)
         if p >= 0.97 and not any(m == mirror and abs(y[2] - x[2]) < 0.03 and abs(np.exp(1j * y[3]) - np.exp(1j * x[3])) < 0.04 and abs(complex(y[0] - x[0], y[1] - x[1])) < 0.01 * pic.side for _, m, y, _ in good):
-            good.append((s, mirror, x, p))
+            good.append((s, mirror, x, p)); return True
+        return False
+    for s, mirror, x in short: consider(s, mirror, x)
     # collage: fewest maps whose images cover the picture
     big = pic.pts[rng.choice(len(pic.pts), min(len(pic.pts), 200000), replace=False)]; F = pic.any[4]; nF = F.sum()
-    cov = [cells(pic, apply(x, m, big)) & F for _, m, x, _ in good]; covered = np.zeros_like(F); chosen = []
-    while len(chosen) < 12 and cov:
-        gains = [(c & ~covered).sum() / nF for c in cov]; i = int(np.argmax(gains))
-        if gains[i] < 0.003: break
-        chosen.append(i); covered |= cov[i]
+    image = lambda m, x: dilate(cells(pic, apply(x, m, big))) & F
+    cov = [image(m, x) for _, m, x, _ in good]
+    def greedy():
+        covered = np.zeros_like(F); chosen = []
+        while len(chosen) < 14 and cov:
+            gains = [(c & ~covered).sum() / nF for c in cov]; i = int(np.argmax(gains))
+            if gains[i] < 0.003: break
+            chosen.append(i); covered |= cov[i]
+            if covered.sum() / nF >= 0.998: break
+        return covered, chosen
+    covered, chosen = greedy(); rounds = []
+    # residual pass: whatever is still uncovered, look again among the unrefined peaks for maps that would cover it
+    done = {id(c) for c in short}; F5 = pic.any[5]
+    for rnd in range(3):
         if covered.sum() / nF >= 0.995: break
+        unc5 = (F & ~covered).reshape(128, 2, 128, 2).any((1, 3)); rest = [c for c in pre if id(c) not in done]
+        if not rest or not unc5.any(): break
+        gain = [(cells(pic, apply(c[2], c[1], small), 5) & unc5).sum() for c in rest]; order = np.argsort(gain)[::-1][:80]; added = 0
+        for i in order:
+            if gain[i] == 0: break
+            done.add(id(rest[i]))
+            if consider(*rest[i]): cov.append(image(good[-1][1], good[-1][2])); added += 1
+        before = float(covered.sum() / nF); covered, chosen = greedy(); rounds.append([before, float(covered.sum() / nF), added])
+        if not added: break
     sel = [good[i] for i in chosen]
     maps = [(complex(x[0], x[1]), 0j if m else math.exp(x[2]) * np.exp(1j * x[3]), math.exp(x[2]) * np.exp(1j * x[3]) if m else 0j) for _, m, x, _ in sel]
     score = 0.0; rec = np.zeros_like(F)
     if maps: rec = attractor(pic, maps); score = f1(rec, F)
-    res = dict(name=name, f1=round(score, 4), coverage=round(float(covered.sum() / nF), 4), candidates=len(cand), shortlisted=len(short), contained=len(good),
+    res = dict(name=name, f1=round(score, 4), coverage=round(float(covered.sum() / nF), 4), candidates=len(cand), shortlisted=len(short), contained=len(good), residual_rounds=rounds,
+               contained_maps=[[bool(m), round(math.exp(x[2]), 4), round(math.degrees(x[3]) % 360, 2), round(x[0], 4), round(x[1], 4)] for _, m, x, _ in good],
                maps=[dict(q=[m[0].real, m[0].imag], A=[m[1].real, m[1].imag], B=[m[2].real, m[2].imag], scale=abs(m[1]) + abs(m[2]),
                           angle=math.degrees(np.angle(m[1] if abs(m[1]) else m[2])), mirror=bool(abs(m[2]) > 0), precision=round(s[3], 4), peak=round(s[0], 3)) for m, s in zip(maps, sel)],
                truth=[dict(q=[t[0].real, t[0].imag], A=[t[1].real, t[1].imag], B=[t[2].real, t[2].imag]) for t in (truth or [])],
@@ -177,6 +198,9 @@ def analyse(pic, name, truth=None, seed=1, verbose=True):
     res["amp_A"] = np.round(S.max(0)[KMIN:], 3).tolist(); res["amp_B"] = np.round(Sm.max(0)[KMIN:], 3).tolist()
     best = np.maximum(S.max((1, 2)), Sm.max((1, 2))); res["amp_q"] = [[round(float(a.real), 4), round(float(a.imag), 4), round(float(b), 3)] for a, b in zip(q, best)]
     res["orig_png"] = png(F); res["inv_png"] = png(rec)
+    if debug:
+        res["debug"] = dict(cand=[(m, [qq.real, qq.imag, -k * DU, 2 * np.pi * a / NT]) for s, m, qq, k, a in cand], pre=[(m, x) for s, m, x in pre],
+                            short=[(m, x) for s, m, x in short], good=[(m, x) for s, m, x, p in good], sel=[(m, x) for s, m, x, p in sel])
     if verbose:
         print(f"{name}: F1 {score:.3f} coverage {res['coverage']:.3f} maps {len(maps)} (true {len(truth or [])}) cand {len(cand)} short {len(short)} contained {len(good)} in {res['seconds']}s")
         for m in res["maps"]: print(f"   {'mirror' if m['mirror'] else 'conf  '} scale {m['scale']:.4f} angle {m['angle']:7.2f} q ({m['q'][0]:.4f}, {m['q'][1]:.4f}) precision {m['precision']} peak {m['peak']}")

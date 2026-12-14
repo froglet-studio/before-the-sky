@@ -1,0 +1,58 @@
+{
+"Cantor dust": {
+"f1": 1.0,
+"maps": 4
+},
+"Sierpinski triangle": {
+"f1": 1.0,
+"maps": 3
+},
+"Sierpinski carpet": {
+"f1": 1.0,
+"maps": 8
+},
+"Vicsek fractal": {
+"f1": 1.0,
+"maps": 5
+},
+"Koch curve": {
+"f1": 0.9528,
+"maps": 5
+},
+"Koch snowflake": {
+"f1": 0.983,
+"maps": 8
+},
+"Heighway dragon": {
+"f1": 0.9887,
+"maps": 6
+},
+"Twin dragon": {
+"f1": 1.0,
+"maps": 5
+},
+"L\u00e9vy C curve": {
+"f1": 0.9998,
+"maps": 6
+},
+"Pentaflake": {
+"f1": 1.0,
+"maps": 5
+},
+"Golden dragon": {
+"f1": 1.0,
+"maps": 3
+},
+"Barnsley fern": {
+"f1": 0.0019,
+"maps": 2
+},
+"Fractal tree": {
+"f1": 0.7279,
+"maps": 6
+},
+"Control: random discs": {
+"f1": 0.0087,
+"maps": 3
+}
+}

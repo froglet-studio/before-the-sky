@@ -50,7 +50,7 @@ def mob_score(pic, q, poles, NU=T.NU):
 
 if __name__ == "__main__":
     res = {}
-    for name in ["Apollonian gasket", "Indra's pearls"]:
+    for name in ["Apollonian gasket"]:
         P = json.load(open(T.GEN + "/presets.json"))[name]
         maps = [(complex(*m["q"]), complex(*m["p"]), complex(*m["A"])) for m in P["maps"]]
         pic = mob_pic(maps); rows = []
@@ -66,7 +66,7 @@ if __name__ == "__main__":
             # 2. the pole scan about the scan's own point, first tightened on a sub-grid (far pole = plain similarity chart)
             sub = [qs[i] + (a + 1j * b) * pic.side / n / 4 for a in range(-4, 5) for b in range(-4, 5)]
             far = [mob_score(pic, s_, [s_ + 1e6 * pic.side])[0][0] for s_ in sub]; q0 = sub[int(np.argmax(far))]
-            G = 41; ext = 1.6 * pic.side; gx = np.linspace(pic.x0 + pic.side / 2 - ext, pic.x0 + pic.side / 2 + ext, G); gy = np.linspace(pic.y0 + pic.side / 2 - ext, pic.y0 + pic.side / 2 + ext, G)
+            G = 45; ext = 2.2 * pic.side; gx = np.linspace(pic.x0 + pic.side / 2 - ext, pic.x0 + pic.side / 2 + ext, G); gy = np.linspace(pic.y0 + pic.side / 2 - ext, pic.y0 + pic.side / 2 + ext, G)
             poles = np.array([x + 1j * y for y in gy for x in gx]); ok = np.abs(poles - q0) > 0.05 * pic.side
             sc = np.zeros(len(poles)); a_ = np.zeros((len(poles), 2)); sc[ok], a_[ok] = mob_score(pic, q0, poles[ok])
             j = int(np.argmax(sc)); pb = poles[j]
