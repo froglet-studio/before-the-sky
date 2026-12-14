@@ -41,6 +41,25 @@ public class PhysicsSceneBars
     }
 
     [Fact]
+    public void A_kphys_file_carries_what_the_energy_field_layer_needs_give_take_and_hold()
+    {
+        var m = PhysicsFiles.ReadMaterial(File.ReadAllText(Path.Combine(Game, "test-scenes", "felt.kphys")));
+        Assert.Equal(1, m.FieldResponse);
+        Assert.Equal(5000, m.Give);
+        Assert.Equal(0.3, m.Take(Channel.Charge));
+        Assert.Equal(0.3, m.Take(Channel.Mass));
+        Assert.Equal(1, m.Take(Channel.Space));
+        Assert.Equal(0.6, m.Take(Channel.Time));
+        Assert.Equal(2, m.Hold);
+
+        // and a file that says nothing takes every channel in full and holds as the layer leaks
+        var rock = PhysicsFiles.ReadMaterial(File.ReadAllText(Path.Combine(Game, "test-scenes", "rock.kphys")));
+        Assert.Equal(0, rock.Give);
+        Assert.Equal(1, rock.Take(Channel.Time));
+        Assert.Equal(1, rock.Hold);
+    }
+
+    [Fact]
     public void Gfield_files_read_into_fields()
     {
         var earth = PhysicsFiles.ReadField(File.ReadAllText(Path.Combine(Game, "test-scenes", "earth.gfield")));

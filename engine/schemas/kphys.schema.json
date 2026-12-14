@@ -20,7 +20,20 @@
     },
     "restitution": { "type": "number", "minimum": 0, "maximum": 1 },
     "viscosity": { "type": "number", "minimum": 0, "description": "For liquids, Pa·s" },
-    "fieldResponse": { "type": "number", "description": "How strongly the material answers the game's energy-field layer; 0 is none. The layer's in-world name stays in canon." }
+    "fieldResponse": { "type": "number", "description": "How strongly the material answers the game's energy-field layer; 0 is none. The layer's in-world name stays in canon." },
+    "give": { "type": "number", "minimum": 0, "description": "Stress, Pa, at which the energy-field layer reads a part as fully strained; 0 means only a clamp can strain it" },
+    "take": {
+      "type": "object",
+      "description": "How strongly a unit of each channel shows in the material, 0 (refuses) to about 1 (in full); each defaults to 1",
+      "properties": {
+        "charge": { "type": "number", "minimum": 0 },
+        "mass": { "type": "number", "minimum": 0 },
+        "space": { "type": "number", "minimum": 0 },
+        "time": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "hold": { "type": "number", "minimum": 0, "description": "How fast what it holds leaks away, as a multiple of the layer's leak: under 1 keeps, over 1 fades; default 1" }
   },
   "additionalProperties": false
 }

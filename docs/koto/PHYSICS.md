@@ -36,7 +36,7 @@ compare worlds each second.
 | `Fluid.cs` | Position-based fluid for splashes; a particle that lands under a wet surface or rests goes back into the water. |
 | `Fields.cs` | Gravity and wind: uniform, latitude (strength runs geometrically between two values) or a grid. |
 | `Effects.cs` | Teleport, hold, set velocity, impulse, track, rewind. Each costs energy and logs what it added. |
-| `EnergyLayer.cs` | Channels charged into bodies; they leak to a reservoir at a set rate and the ledger always balances. Channel effects are data (`MassPerUnit`, `SizePerUnit`, `ClockPerUnit`). |
+| `EnergyLayer.cs` | Channels charged into bodies; they leak to a reservoir and the ledger always balances. A held channel shows only while the body is strained: factor = exp(`ShowPerUnit` × the material's response and take × units held × strain), so stretched and squeezed are mirror images and a body at rest shows nothing. Strain comes from a clamp (`Clamp`, `Release`) or from the hand (`Grip`), which is a force (`HandGrip`), so a soft or thin body answers it and a stiff one needs a clamp. A material's `Hold` and a body's `Door` set how fast it leaks. Every number is data on the layer or the material. |
 
 ## Bars (`engine/tests/Koto.Physics.Tests`)
 
@@ -49,6 +49,7 @@ compare worlds each second.
 | P5 field, clock, size | `OddBars`: free fall within 1% per field cell, 0.4× clock travels 0.4× as far, frozen bodies, growing bodies, wind |
 | P6 land in chunks | `LandBars`: dig, fill, raise, tunnels, chunk dirtiness, log replay, 20 edits a minute with 24 foes under budget |
 | P7 effects | `EffectBars`: no free energy except logged effects; unpaid effects refused; rewind; hold; energy ledger |
+| Field law | `FieldLawBars`: nothing shows at rest; the exponential law and its mirror; each material's take; half-lives by hold and door; the hand's reach by stiffness and shape; a bent bar's two faces; a body growing heavy gains only logged energy; same hash every run |
 | P8 step budget | `DeterminismBars`: the bench world (4 players, 24 foes, a contraption, land) steps under 4 ms in Release |
 
 Scene bridge bars are in `Koto.Core.Tests/PhysicsSceneBars`.
