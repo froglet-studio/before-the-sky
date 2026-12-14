@@ -44,6 +44,7 @@ th{color:var(--dim);font-weight:500}
 
 <h2>What the second version fixed</h2>
 <p>The first version left gaps in some rebuilds (a segment of the Koch curve, half of a dragon). The peaks were there. A peak is only known to within a grid cell, a 4% step of zoom and a 3° step of turn, and the first whole-picture test was stricter than that, so true maps were thrown away before they could be tightened. Now the first test is as loose as the peak is coarse, the tightening ends finer, coverage is counted exactly, and a residual pass looks again for maps that cover whatever the rebuild still misses. The twin dragon, the Lévy curve and the golden dragon now come back as exactly the two maps that made them.</p>
+<p>Two limits remain. A map whose fixed point sits inside a solid area leaves no peak, because a solid looks the same at every zoom (the snowflake's middle copy, which is why it stays at 98.5%). And the gaps in the first gasket were in the drawing, not in the maps: it is now drawn 8 times finer than it is scored.</p>
 
 <h2>One picture, its signature, and the way back</h2>
 <p><label for="pick" class="dim">Fractal </label><select id="pick"></select></p>

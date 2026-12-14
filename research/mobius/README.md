@@ -339,7 +339,7 @@ against each, and an inverse. `transform/` builds it (`python3 run_all.py`, `dia
   dragon is still rebuilt from a generator plus products (0.705, 0.5, 0.354).
 - **Inversion (Apollonian gasket).** The plain signature finds each q and the multiplier roughly (0.37 to 0.40 at
   131 to 132 degrees; true 0.346 at 128.17). Re-charting in (z - q)/(z - p) over a grid of poles raises the repeat
-  (0.55 to 0.66 against 0.46 to 0.51) but places the pole only to 5 to 55% (bar 5%: missed by the plot alone). The
+  (0.55 to 0.66 against 0.46 to 0.50) but places the pole only to 5 to 55% (bar 5%: missed by the plot alone). The
   whole-picture step then gives the pole to 0.21 to 0.43%, the multiplier 0.3460 to 0.3464 at 128.15 to 128.21
   degrees, and the three recovered maps redraw the gasket at 99.9% (256 grid; 99.8% on a 512 grid). The gaps in the
   first version's gasket were in the drawing, not the maps: a leaf was drawn as the images of the three fixed points,
