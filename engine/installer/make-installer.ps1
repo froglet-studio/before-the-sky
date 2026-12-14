@@ -1,12 +1,16 @@
 # Build KotoSetup.exe: publish the editor self-contained, stage the project, and compile engine/installer/KotoSetup.iss.
-#   pwsh engine/installer/make-installer.ps1 [-Version 0.1.42] [-Out artifacts/installer]
+#   pwsh engine/installer/make-installer.ps1 [-Version 0.1.42] [-Channel pr-6] [-Out artifacts/installer]
+# -Channel is empty for main's build; a pull request's build passes pr-<number>, and installs its project in
+# Documents\Koto\before-the-sky-pr-<number> beside main's (KotoSetup.iss).
 # Needs Windows, the .NET 10 SDK, engine/tools/fetch-wgpu.ps1 already run, and Inno Setup 6.3 or later
 # (CI installs it with Chocolatey). The result is <Out>/KotoSetup.exe.
 param(
     [string]$Version = '0.0.0',
+    [string]$Channel = '',
     [string]$Out = 'artifacts/installer'
 )
 $ErrorActionPreference = 'Stop'
+if ($Channel -notmatch '^([a-z0-9]+(-[a-z0-9]+)*)?$') { throw "-Channel takes lower-case letters, digits and dashes, such as pr-6 (got '$Channel')" }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $Out = [IO.Path]::GetFullPath((Join-Path $root $Out))
 $stage = Join-Path $root 'artifacts/installer-stage'
@@ -63,9 +67,9 @@ Get-ChildItem (Join-Path $root 'game') -File | ForEach-Object { Copy-Item $_.Ful
 Copy-Item (Join-Path $PSScriptRoot 'README.txt') (Join-Path $project 'README.txt')
 
 # 3. The installer.
-Write-Host "== compile KotoSetup $Version"
+Write-Host "== compile KotoSetup $Version $Channel"
 $numeric = if ($Version -match '^\d+(\.\d+){0,3}$') { $Version } else { '0.0.0' }
-& $iscc "/DStage=$stage" "/DAppVersion=$Version" "/DNumericVersion=$numeric" "/O$Out" (Join-Path $PSScriptRoot 'KotoSetup.iss')
+& $iscc "/DStage=$stage" "/DAppVersion=$Version" "/DNumericVersion=$numeric" "/DChannel=$Channel" "/O$Out" (Join-Path $PSScriptRoot 'KotoSetup.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
 $exe = Join-Path $Out 'KotoSetup.exe'
 Write-Host ("KotoSetup.exe: {0:N0} MB -> {1}" -f ((Get-Item $exe).Length / 1MB), $exe)

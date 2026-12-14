@@ -1,0 +1,19 @@
+# A pull request's test build (the koto-pr-<number> pre-release that koto.yml publishes) goes when the PR closes,
+# merged or not: main's koto-latest has the merged work, and a closed branch's build would only mislead.
+name: koto-pr-cleanup
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  contents: write
+jobs:
+  delete:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete koto-pr-${{ github.event.number }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.number }}
+        run: gh release delete "koto-pr-$PR" --cleanup-tag --yes || echo "no build to delete for PR $PR"

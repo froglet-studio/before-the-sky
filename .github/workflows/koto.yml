@@ -26,6 +26,17 @@ jobs:
       # M5's bar, CI's half: the editor builds the real game with NativeAOT and smoke-runs it with no .NET on its PATH.
       # The upload is what goes on a clean Windows PC with no .NET installed for the other half.
       - run: ./engine/editor/KotoEditor/bin/Release/net10.0/KotoEditor.exe --project game --build --mcp off
+      # scenes.txt: every scene the build holds, one project-relative path a line, so the Froglet Hub can offer them
+      # (Game.exe --scene <path>) without reading the pack
+      - name: List the build's scenes
+        shell: pwsh
+        run: |
+          $game = (Resolve-Path game).Path
+          Get-ChildItem $game -Recurse -Filter *.kscene |
+            ForEach-Object { $_.FullName.Substring($game.Length + 1).Replace('\', '/') } |
+            Where-Object { $_ -notmatch '^(tests|Library|Builds)/' } | Sort-Object |
+            Set-Content game/Builds/Game-win-x64/scenes.txt
+          Get-Content game/Builds/Game-win-x64/scenes.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Game-win-x64
@@ -45,7 +56,9 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-          ./engine/installer/make-installer.ps1 -Version "0.1.${{ github.run_number }}"
+          # a pull request from this repository gets its own channel (its project installs beside main's)
+          $channel = if ('${{ github.event_name }}' -eq 'pull_request') { 'pr-${{ github.event.number }}' } else { '' }
+          ./engine/installer/make-installer.ps1 -Version "0.1.${{ github.run_number }}" -Channel $channel
       # The installed copy must work on its own: install silently, open the editor's window and close it (it must
       # exit), draw a screenshot, build Game.exe from the installed project, then uninstall.
       - name: Installer - install, open, close, build, uninstall
@@ -55,7 +68,11 @@ jobs:
           $p = Start-Process artifacts/installer/KotoSetup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=desktopicon', "/LOG=$out\install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "KotoSetup exited with $($p.ExitCode)" }
           $app = "$env:LOCALAPPDATA\Programs\Koto Engine\KotoEditor.exe"
-          $proj = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Koto\before-the-sky\game'
+          # a pull request's build puts its project beside main's: Documents\Koto\before-the-sky-pr-<number>
+          $folder = if ('${{ github.event_name }}' -eq 'pull_request') { 'before-the-sky-pr-${{ github.event.number }}' } else { 'before-the-sky' }
+          $proj = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "Koto\$folder\game"
+          $reg = Get-ItemProperty 'HKCU:\Software\Froglet\Koto'
+          if ($reg.Project -ne $proj) { throw "HKCU\Software\Froglet\Koto says the project is '$($reg.Project)', not $proj" }
           foreach ($f in $app, "$proj\BeforeTheSky.kotoproj", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Koto Engine.lnk") {
             if (-not (Test-Path $f)) { throw "missing after install: $f" }
           }
@@ -90,21 +107,45 @@ jobs:
 
   # Every green push to main replaces the "koto-latest" pre-release, so KotoSetup.exe always has the same download link:
   # https://github.com/froglet-studio/before-the-sky/releases/download/koto-latest/KotoSetup.exe
+  # Every green run of a pull request from this repository does the same for "koto-pr-<number>" (koto-pr-6 for PR 6),
+  # so a branch can be installed or played before it merges; koto-pr-cleanup.yml deletes it when the PR closes.
+  # Each release also has Game-win-x64.zip (Game.exe, its data and scenes.txt): play it with no install at all.
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: koto-release-${{ github.event.number || 'main' }}
+      cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: KotoSetup, path: dist }
-      - name: Publish KotoSetup.exe as koto-latest
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: Game-win-x64, path: game }
+      - name: Publish KotoSetup.exe and Game-win-x64.zip
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_number }}
+          PR: ${{ github.event.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          gh release delete koto-latest --cleanup-tag --yes || true
-          gh release create koto-latest dist/KotoSetup.exe --prerelease --target "$GITHUB_SHA" \
-            --title "Koto Engine (latest, build ${{ github.run_number }})" \
-            --notes "KotoSetup.exe installs Koto Engine and the Before the Sky project, from main at $GITHUB_SHA. Not code-signed yet: Windows SmartScreen asks once (More info, then Run anyway)."
+          (cd game && zip -qr ../dist/Game-win-x64.zip .)
+          if [ -n "$PR" ]; then
+            tag="koto-pr-$PR"
+            title="Koto Engine (PR #$PR, build $RUN)"
+            notes="A test build of pull request #$PR, \"$PR_TITLE\" (branch $PR_BRANCH at $SHA). KotoSetup.exe installs the editor and puts this branch's project in Documents\\Koto\\before-the-sky-pr-$PR, beside your own. Game-win-x64.zip needs no install: unzip it and run Game.exe (add --scene <path> from scenes.txt). Deleted when the PR closes. Not code-signed yet: Windows SmartScreen asks once (More info, then Run anyway)."
+          else
+            tag="koto-latest"
+            title="Koto Engine (latest, build $RUN)"
+            notes="KotoSetup.exe installs Koto Engine and the Before the Sky project, from main at $SHA. Game-win-x64.zip needs no install: unzip it and run Game.exe (add --scene <path> from scenes.txt). Not code-signed yet: Windows SmartScreen asks once (More info, then Run anyway)."
+          fi
+          gh release delete "$tag" --cleanup-tag --yes || true
+          gh release create "$tag" dist/KotoSetup.exe dist/Game-win-x64.zip --prerelease --latest=false \
+            --target "$SHA" --title "$title" --notes "$notes"
