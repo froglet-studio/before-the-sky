@@ -177,5 +177,12 @@ P["Douady rabbit"]["kind"] = "maps"; P["Douady rabbit"]["maps"] = []
 P["Douady rabbit"]["note"] = "The Julia set of z^2 + c at c = -0.1226 + 0.7449i, made by two maps, plus and minus the square root of (z - c). Its chart over c is the Mandelbrot set."
 P["Koch curve"]["note"] = "Two anti-conformal maps meeting at the corner a = 1/2 + i root(3)/6 (the four-map version gives the same curve)."
 P["Mandelbrot set"]["note"] = "z -> z^2 + c over every c. It is the chart of the c slider of the two square-root maps: pick Douady rabbit to see that chart beside its Julia set."
+# the Mandelbrot set drawn only from basis atoms, placed right after the escape-time one
+Q = {}
+for k, v in P.items():
+    Q[k] = v
+    if k == "Mandelbrot set":
+        Q["Mandelbrot set (from the basis)"] = dict(kind="atoms", view=[-0.55, -1, 1.55], note="The Mandelbrot set rebuilt only from atoms of the Möbius basis about its spiral point c = i (rho = 4 + 4i): self-similar atoms for the limit pattern, dissimilar atoms for the rest of the shape. Slide the atom count; dive into c = i.")
+P = Q
 json.dump(P, open("presets.json", "w"), indent=0)
 print(len(P), list(P))

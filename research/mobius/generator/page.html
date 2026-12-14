@@ -77,6 +77,14 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
     <div id="maps"></div>
   </div>
 
+  <div id="atomUI" hidden>
+    <h2>Atoms</h2>
+    <div class="sl"><span>atoms used</span><input type="range" id="ak" min="1" max="4.477" step="0.001" value="3.6"><b id="akV"></b></div>
+    <div class="row" id="ashow" style="margin-top:6px"><button data-v="all" aria-pressed="true">All atoms</button><button data-v="ss" aria-pressed="false">Self-similar only</button><button data-v="dis" aria-pressed="false">Dissimilar only</button></div>
+    <div class="row" style="margin-top:6px"><button id="adive">Dive to c = i</button><button id="awhole">Whole set</button></div>
+    <div class="read" id="aread"></div>
+    <p class="note" id="anote"></p>
+  </div>
   <div id="quadUI" hidden>
     <h2>z &rarr; z<sup>d</sup> + c</h2>
     <p class="note">This family is not a set of maps: each point is iterated until it escapes. It has its own sliders. Near its Misiurewicz points it is self-similar in the limit, zooming by the cycle's multiplier each turn.</p>
@@ -344,6 +352,89 @@ function renderQuad() {
   };
   step();
 }
+
+/* ---------- the Mandelbrot set from atoms ---------- */
+const MS = /*MSET*/null;
+function fftInPlace(re, im, n, off, stride, tmpR, tmpI) { // radix 2, unnormalised, sign +1 (inverse direction)
+  for (let i = 0; i < n; i++) { tmpR[i] = re[off + i * stride]; tmpI[i] = im[off + i * stride]; }
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = tmpR[i]; tmpR[i] = tmpR[j]; tmpR[j] = t; t = tmpI[i]; tmpI[i] = tmpI[j]; tmpI[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) { const ang = 2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2, xr = tmpR[b] * cr - tmpI[b] * ci, xi = tmpR[b] * ci + tmpI[b] * cr;
+        tmpR[b] = tmpR[a] - xr; tmpI[b] = tmpI[a] - xi; tmpR[a] += xr; tmpI[a] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+  for (let i = 0; i < n; i++) { re[off + i * stride] = tmpR[i]; im[off + i * stride] = tmpI[i]; }
+}
+function synth(nl, cc, K, rows, cols) { // sum of the first K atoms on a rows x cols chart grid
+  const re = new Float64Array(rows * cols), im = new Float64Array(rows * cols);
+  for (let k = 0; k < K; k++) { const i = ((nl[2 * k] % rows) + rows) % rows, j = ((nl[2 * k + 1] % cols) + cols) % cols; re[i * cols + j] += cc[2 * k]; im[i * cols + j] += cc[2 * k + 1]; }
+  const n = Math.max(rows, cols), tR = new Float64Array(n), tI = new Float64Array(n);
+  for (let r = 0; r < rows; r++) fftInPlace(re, im, cols, r * cols, 1, tR, tI);
+  for (let c = 0; c < cols; c++) fftInPlace(re, im, rows, c, cols, tR, tI);
+  return Float32Array.from(re);
+}
+const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+let AT = null; // { nS, cS, nD, cD, order, gS, gD, K, show }
+function atomsInit() {
+  if (AT) return; const nS = b64(MS.S.n, Int16Array), cS = b64(MS.S.c, Float32Array), nD = b64(MS.D.n, Int16Array), cD = b64(MS.D.c, Float32Array);
+  // one ranking over both sets: an atom's weight is its amplitude times the root of the area it covers
+  const wS = Math.sqrt(MS.PT * MS.NT * MS.MD), wD = Math.sqrt(MS.PT * MS.MD * MS.NT), ord = [];
+  let i = 0, j = 0; while (i < MS.S.K || j < MS.D.K) { const a = i < MS.S.K ? Math.hypot(cS[2 * i], cS[2 * i + 1]) * wS : -1, b = j < MS.D.K ? Math.hypot(cD[2 * j], cD[2 * j + 1]) * wD : -1; if (a >= b) { ord.push(0); i++; } else { ord.push(1); j++; } }
+  AT = { nS, cS, nD, cD, ord, gS: null, gD: null, K: 0, kS: 0, kD: 0, show: "all" };
+}
+function atomsBuild(K) {
+  atomsInit(); let kS = 0, kD = 0; for (let k = 0; k < K && k < AT.ord.length; k++) AT.ord[k] ? kD++ : kS++;
+  if (kS !== AT.kS || !AT.gS) AT.gS = synth(AT.nS, AT.cS, kS, MS.PT, MS.NT);
+  if (kD !== AT.kD || !AT.gD) AT.gD = synth(AT.nD, AT.cD, kD, MS.PT * MS.MD, MS.NT);
+  AT.K = K; AT.kS = kS; AT.kD = kD;
+}
+function renderAtoms() {
+  const my = ++job, img = cx.createImageData(W, H), d = img.data, L = Math.log(Math.hypot(...MS.rho)), TW = Math.atan2(MS.rho[1], MS.rho[0]);
+  const { PT, NT, MD, R0 } = MS, gS = AT.gS, gD = AT.gD, show = AT.show, ph = +$("cph").value;
+  const samp = (g, rows, y, x) => { const y0 = Math.floor(y), x0 = Math.floor(x), fy = y - y0, fx = x - x0, r0 = Math.min(rows - 1, Math.max(0, y0)), r1 = Math.min(rows - 1, Math.max(0, y0 + 1)), c0 = ((x0 % NT) + NT) % NT, c1 = (c0 + 1) % NT;
+    return (g[r0 * NT + c0] * (1 - fx) + g[r0 * NT + c1] * fx) * (1 - fy) + (g[r1 * NT + c0] * (1 - fx) + g[r1 * NT + c1] * fx) * fy; };
+  const sampS = (y, x) => { y = ((y % PT) + PT) % PT; const y0 = Math.floor(y), fy = y - y0, y1 = (y0 + 1) % PT, x0 = Math.floor(x), fx = x - x0, c0 = ((x0 % NT) + NT) % NT, c1 = (c0 + 1) % NT;
+    return (gS[y0 * NT + c0] * (1 - fx) + gS[y0 * NT + c1] * fx) * (1 - fy) + (gS[y1 * NT + c0] * (1 - fx) + gS[y1 * NT + c1] * fx) * fy; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = view.c[0] + (x + 0.5 - W / 2) / W * 2 * view.s, dy = view.c[1] - (y + 0.5 - H / 2) / W * 2 * view.s, r = Math.hypot(dx, dy), q = (y * W + x) * 4;
+    let v = 0;
+    if (r <= R0 && r > 0) {
+      const sT = Math.log(R0 / r) / L; let t = (Math.atan2(dy, dx) + TW * sT) / (2 * Math.PI); t -= Math.floor(t);
+      if (show !== "dis") v += sampS(sT * PT - 0.5, t * NT - 0.5);
+      if (show !== "ss" && sT < MD) v += samp(gD, PT * MD, sT * PT - 0.5, t * NT - 0.5);
+    }
+    if (show === "dis") v = 0.5 + v;
+    const vv = Math.max(0, Math.min(1, (v - 0.04) / 0.74)), c = lut(0.1 + 0.78 * vv + ph), b = 0.12 + 0.88 * Math.pow(vv, 0.6);
+    d[q] = c[0] * b; d[q + 1] = c[1] * b; d[q + 2] = c[2] * b; d[q + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0); stats = ""; 
+  const [u, w] = [(0 - view.c[0]) / (2 * view.s) * W + W / 2, H / 2 + view.c[1] / (2 * view.s) * W];
+  if ($("hand").checked) { cx.strokeStyle = "#4fc1c6"; cx.lineWidth = 2; cx.beginPath(); cx.arc(u, w, 7, 0, 7); cx.stroke(); }
+  $("hud").textContent = `centre c = i + (${view.c[0].toExponential(2)}, ${view.c[1].toExponential(2)})   half-width ${view.s.toExponential(2)}\n${AT.K.toLocaleString()} atoms: ${AT.kS.toLocaleString()} self-similar, ${AT.kD.toLocaleString()} dissimilar` +
+    (Math.hypot(...view.c) + view.s < MS.R0 * Math.exp(-MS.MD * Math.log(Math.hypot(...MS.rho))) ? "\nbelow the outer turns: self-similar atoms only, exact at any depth" : "");
+}
+function atomsRead() {
+  const K = Math.round(Math.pow(10, +$("ak").value)); $("akV").textContent = K.toLocaleString();
+  atomsBuild(K);
+  const ks = Object.keys(MS.errAll).map(Number).sort((a, b) => a - b); let e = MS.errAll[ks[0]][0];
+  for (let i = 0; i < ks.length; i++) if (K >= ks[i]) e = MS.errAll[ks[i]][0];
+  const ff = (n, l, re, im) => `(${n}, ${l})  ${Math.hypot(re, im).toFixed(4)}`;
+  let topS = [], topD = [];
+  for (let k = 0; k < 6; k++) { topS.push(ff(AT.nS[2 * k] * MS.MD, AT.nS[2 * k + 1], AT.cS[2 * k], AT.cS[2 * k + 1])); topD.push(ff(AT.nD[2 * k], AT.nD[2 * k + 1], AT.cD[2 * k], AT.cD[2 * k + 1])); }
+  $("aread").textContent = `c0 = i, rho = 4 + 4i: one turn zooms by |rho| = 5.66 and turns 45°.
+atoms (n along, l around) on the 4-turn band, strongest first
+self-similar (eigenvalue 1, n a multiple of 4):
+  ${topS.join("\n  ")}
+dissimilar (eigenvalue e^(2πi n/4), n not a multiple of 4, mostly):
+  ${topD.join("\n  ")}
+error of the outer 4 turns with ${K.toLocaleString()} atoms: about ${(100 * e).toFixed(1)}% (relative, at the table's last point)
+check: the limit turn taken from turns 4-7 matches turns 8-15 to ${(100 * Math.max(...MS.held)).toFixed(2)}%; with the wrong twist, ${(100 * Math.min(...MS.ctrl)).toFixed(0)}%`;
+}
+$("ak").oninput = () => { atomsRead(); schedule(); };
+document.querySelectorAll("#ashow button").forEach((b) => b.onclick = () => { AT.show = b.dataset.v; document.querySelectorAll("#ashow button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); schedule(); });
+let diveT = null;
+$("adive").onclick = () => { if (diveT) { clearInterval(diveT); diveT = null; $("adive").textContent = "Dive to c = i"; return; } $("adive").textContent = "Stop";
+  diveT = setInterval(() => { if (engine !== "atoms" || view.s < 1e-290) { clearInterval(diveT); diveT = null; $("adive").textContent = "Dive to c = i"; return; } view.c = [view.c[0] * 0.93, view.c[1] * 0.93]; view.s *= 0.93; schedule(); }, 60); };
+$("awhole").onclick = () => { view = { c: [-0.55, -1], s: 1.55 }; schedule(); };
 
 /* ---------- overlay, readouts ---------- */
 function overlay() {
@@ -640,11 +731,13 @@ function loadPreset(name) {
   if (P.family) { engine = "maps"; fam = { type: P.family.type, p: famDefaults(P.family.type, P.family.p), last: null }; maps = FAM[fam.type].build(fam.p); group = false; }
   else if (P.kind === "maps") {
     engine = "maps"; maps = P.maps.map((m) => ({ q: m.q.slice(), A: m.A.slice(), B: m.B.slice(), p: m.p ? m.p.slice() : null })); group = !!P.group;
-  } else { engine = "quad"; quad = { d: P.d, variant: P.variant, julia: P.julia, c: P.c.slice(), it: 600 }; }
+  } else if (P.kind === "atoms") { engine = "atoms"; }
+  else { engine = "quad"; quad = { d: P.d, variant: P.variant, julia: P.julia, c: P.c.slice(), it: 600 }; }
   presetView = P.family && P.family.type === "julia" ? [0, 0, 1.6] : P.kind === "maps" && !P.group ? fitView(false) : P.view; group = !!P.group; view = { c: [presetView[0], presetView[1]], s: presetView[2] }; setQRange(); syncUI(); schedule();
 }
 function syncUI() {
-  $("mapsUI").hidden = engine !== "maps"; $("quadUI").hidden = engine !== "quad"; $("rand").hidden = $("add").hidden = engine !== "maps";
+  $("mapsUI").hidden = engine !== "maps"; $("quadUI").hidden = engine !== "quad"; $("atomUI").hidden = engine !== "atoms";
+  if (engine === "atoms") { atomsRead(); $("anote").textContent = "Every pixel here is a sum of basis atoms of the map c -> i + (c - i)/rho, read off a chart around c = i. Nothing iterates z^2 + c on this page. The self-similar atoms are one turn of the limit pattern and repeat forever, so the dive never runs out; the dissimilar atoms add what the outer four turns (radius 3 down to 0.003) do differently, which is the rest of the set's shape."; } $("rand").hidden = $("add").hidden = engine !== "maps";
   if (engine === "maps") { mapUI(); if (fam) famUI(); }
   else {
     $("qd").value = quad.d; $("qcx").value = quad.c[0]; $("qcy").value = quad.c[1]; $("qit").value = quad.it;
@@ -656,7 +749,7 @@ function syncUI() {
 function qVals() { $("qdV").textContent = quad.d; $("qcxV").textContent = quad.c[0].toFixed(4); $("qcyV").textContent = quad.c[1].toFixed(4); $("qitV").textContent = quad.it; }
 
 let pending = false;
-function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; readouts(); if (engine === "maps") renderMaps(); else renderQuad(); }); }
+function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; readouts(); if (engine === "maps") renderMaps(); else if (engine === "atoms") renderAtoms(); else renderQuad(); }); }
 
 /* ---------- controls ---------- */
 $("preset").innerHTML = Object.keys(PRESETS).map((k, i) => `<option value="${k}">${i + 1}. ${k}</option>`).join("");
@@ -704,7 +797,7 @@ cv.addEventListener("pointermove", (e) => {
 cv.addEventListener("pointerup", () => { if (drag && !drag.pan && engine === "maps") mapUI(); drag = null; });
 cv.addEventListener("wheel", (e) => {
   e.preventDefault(); const [x, y] = evPx(e), z = toZ(x, y), f = Math.exp(e.deltaY * 0.0015);
-  view.s = Math.max(view.s * f, 1e-13); view.c = [z[0] + (view.c[0] - z[0]) * view.s / (view.s / f) , z[1] + (view.c[1] - z[1]) * view.s / (view.s / f)]; schedule();
+  view.s = Math.max(view.s * f, engine === "atoms" ? 1e-300 : 1e-13); view.c = [z[0] + (view.c[0] - z[0]) * view.s / (view.s / f) , z[1] + (view.c[1] - z[1]) * view.s / (view.s / f)]; schedule();
 }, { passive: false });
 
 window.__FAMB = (p) => FAM.twin.build(p); window.__FAMF = (p) => FAM.flake.build(p);

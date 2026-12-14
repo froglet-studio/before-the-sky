@@ -1191,6 +1191,15 @@
 ],
 "note": "z -> z^2 + c over every c. It is the chart of the c slider of the two square-root maps: pick Douady rabbit to see that chart beside its Julia set."
 },
+"Mandelbrot set (from the basis)": {
+"kind": "atoms",
+"view": [
+-0.55,
+-1,
+1.55
+],
+"note": "The Mandelbrot set rebuilt only from atoms of the M\u00f6bius basis about its spiral point c = i (rho = 4 + 4i): self-similar atoms for the limit pattern, dissimilar atoms for the rest of the shape. Slide the atom count; dive into c = i."
+},
 "Douady rabbit": {
 "kind": "maps",
 "d": 2,

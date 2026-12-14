@@ -272,6 +272,19 @@ translation. The generator now has family sliders that drive the basis sliders, 
 - Not proved: the 'Mandelbrot set is no finite map set' argument (its local zoom factors are infinitely many and
   unrelated); the chart test has a tolerance of about 0.002 and runs out of budget near the real line (grey).
 
+### The Mandelbrot set rebuilt from the basis
+
+`mset/expand.py` and `expand2.py` write the whole Mandelbrot set in the atom basis of its spiral point c0 = i
+(rho = 4 + 4i, one turn = zoom 5.66 and 45 degrees): a chart from radius 3 (the whole set) down to 2.6e-12, 16 turns,
+256 samples a turn by 2048 around, of the picture v = 1 inside, exp(-DE / (0.012 |c - c0|)) outside (looks the same at
+every scale). Self-similar atoms = the limit turn (eigenvalue 1, repeats forever); dissimilar atoms = what the outer 4
+turns add (dissimilar share by turn 1.11, 1.09, 0.85, 0.29, 0.035, 0.002, 0.0005). Check, bar set before running: the
+limit taken from turns 4-7 predicts turns 8-15 to 0.39% (bar 1%); with the twist reversed, 74%. Rebuilding the outer
+four turns (the whole set's shape): 1,000 atoms 15%, 3,000 10%, 10,000 5.6%, 30,000 2.6%, 60,000 1.4% relative error.
+The generator's preset "Mandelbrot set (from the basis)" draws only from these atoms (no z^2 + c on the page), with
+an atom-count slider, self-similar/dissimilar views, and a dive to 1e-300. Only c0 = i is expanded; any other
+Misiurewicz point would serve.
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
