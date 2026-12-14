@@ -168,7 +168,13 @@
 ],
 "p": null
 }
-]
+],
+"family": {
+"type": "flake",
+"p": {
+"n": 3
+}
+}
 },
 "Sierpinski carpet": {
 "kind": "maps",
@@ -391,7 +397,7 @@
 },
 "Koch curve": {
 "kind": "maps",
-"note": "Four thirds; the middle two turn by plus and minus 60 degrees.",
+"note": "Two anti-conformal maps meeting at the corner a = 1/2 + i root(3)/6 (the four-map version gives the same curve).",
 "view": [
 0.5,
 0.15,
@@ -459,7 +465,15 @@
 ],
 "p": null
 }
-]
+],
+"family": {
+"type": "curve",
+"p": {
+"kind": 1,
+"ax": 0.5,
+"ay": 0.28867513459481287
+}
+}
 },
 "Koch snowflake": {
 "kind": "maps",
@@ -618,7 +632,15 @@
 ],
 "p": null
 }
-]
+],
+"family": {
+"type": "curve",
+"p": {
+"kind": 2,
+"ax": 0.5,
+"ay": 0.5
+}
+}
 },
 "Twin dragon": {
 "kind": "maps",
@@ -660,7 +682,15 @@
 ],
 "p": null
 }
-]
+],
+"family": {
+"type": "twin",
+"p": {
+"ax": 0.5,
+"ay": -0.5,
+"cj": 0
+}
+}
 },
 "L\u00e9vy C curve": {
 "kind": "maps",
@@ -702,7 +732,15 @@
 ],
 "p": null
 }
-]
+],
+"family": {
+"type": "curve",
+"p": {
+"kind": 0,
+"ax": 0.5,
+"ay": 0.5
+}
+}
 },
 "Pentaflake": {
 "kind": "maps",
@@ -789,7 +827,13 @@
 ],
 "p": null
 }
-]
+],
+"family": {
+"type": "flake",
+"p": {
+"n": 5
+}
+}
 },
 "Barnsley fern": {
 "kind": "maps",
@@ -933,7 +977,11 @@
 ],
 "p": null
 }
-]
+],
+"family": {
+"type": "tree",
+"p": {}
+}
 },
 "Golden dragon": {
 "kind": "maps",
@@ -1141,10 +1189,10 @@
 0,
 1.6
 ],
-"note": "z -> z^2 + c, coloured by escape, over every c."
+"note": "z -> z^2 + c over every c. It is the chart of the c slider of the two square-root maps: pick Douady rabbit to see that chart beside its Julia set."
 },
 "Douady rabbit": {
-"kind": "quad",
+"kind": "maps",
 "d": 2,
 "variant": "plain",
 "julia": true,
@@ -1157,7 +1205,15 @@
 0,
 1.5
 ],
-"note": "The Julia set of z^2 + c at c = -0.1226 + 0.7449i."
+"note": "The Julia set of z^2 + c at c = -0.1226 + 0.7449i, made by two maps, plus and minus the square root of (z - c). Its chart over c is the Mandelbrot set.",
+"family": {
+"type": "julia",
+"p": {
+"cx": -0.1226,
+"cy": 0.7449
+}
+},
+"maps": []
 },
 "Burning ship": {
 "kind": "quad",

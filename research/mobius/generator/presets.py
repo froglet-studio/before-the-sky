@@ -167,5 +167,15 @@ quad("Mandelbrot set", 2, "plain", False, [0, 0], [-0.6, 0, 1.6], "z -> z^2 + c,
 quad("Douady rabbit", 2, "plain", True, [-0.1226, 0.7449], [0, 0, 1.5], "The Julia set of z^2 + c at c = -0.1226 + 0.7449i.")
 quad("Burning ship", 2, "ship", False, [0, 0], [-0.5, 0.45, 1.7], "z -> (|x| + i|y|)^2 + c, folding each step into the first quadrant; drawn with the imaginary axis flipped, as is usual.")
 quad("Tricorn", 2, "conj", False, [0, 0], [-0.3, 0, 1.6], "z -> conj(z)^2 + c: the Mandelbrot set's anti-conformal twin.")
+FAMS = {"Fractal tree": ("tree", {}), "Lévy C curve": ("curve", {"kind": 0, "ax": 0.5, "ay": 0.5}),
+        "Heighway dragon": ("curve", {"kind": 2, "ax": 0.5, "ay": 0.5}), "Koch curve": ("curve", {"kind": 1, "ax": 0.5, "ay": r3 / 6}),
+        "Twin dragon": ("twin", {"ax": 0.5, "ay": -0.5, "cj": 0}), "Sierpinski triangle": ("flake", {"n": 3}),
+        "Pentaflake": ("flake", {"n": 5}), "Douady rabbit": ("julia", {"cx": -0.1226, "cy": 0.7449})}
+for k, (t, p) in FAMS.items():
+    P[k]["family"] = {"type": t, "p": p}
+P["Douady rabbit"]["kind"] = "maps"; P["Douady rabbit"]["maps"] = []
+P["Douady rabbit"]["note"] = "The Julia set of z^2 + c at c = -0.1226 + 0.7449i, made by two maps, plus and minus the square root of (z - c). Its chart over c is the Mandelbrot set."
+P["Koch curve"]["note"] = "Two anti-conformal maps meeting at the corner a = 1/2 + i root(3)/6 (the four-map version gives the same curve)."
+P["Mandelbrot set"]["note"] = "z -> z^2 + c over every c. It is the chart of the c slider of the two square-root maps: pick Douady rabbit to see that chart beside its Julia set."
 json.dump(P, open("presets.json", "w"), indent=0)
 print(len(P), list(P))

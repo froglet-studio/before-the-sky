@@ -8,6 +8,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0f1214;--panel:#181c20;--ink:#ecebe6;--dim:#a3a7a6;--line:#2b3136;--acc:#ff6b4a;--sup:#4fc1c6}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
@@ -35,6 +36,11 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
 .note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
 .chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px}
 .warn{color:var(--acc)}
+.chartbox{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
+@media(max-width:700px){.chartbox{grid-template-columns:minmax(0,1fr)}}
+#chart{width:300px;max-width:100%;aspect-ratio:1/1;cursor:crosshair}
+.chartbox h3{font:600 15px/1.3 system-ui;margin:0 0 4px}
+.eq{font:12px/1.5 ui-monospace,Menlo,monospace;background:#0c0f11;border-radius:6px;padding:8px;margin-top:8px;white-space:pre-wrap;color:#d9e6e4}
 </style>
 </head>
 <body>
@@ -46,6 +52,10 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
     <canvas id="cv" width="720" height="720" aria-label="fractal"></canvas>
     <div class="hud" id="hud"></div>
   </div>
+  <div class="chartbox" id="chartBox" hidden>
+    <canvas id="chart" width="300" height="300" aria-label="chart of a slider"></canvas>
+    <div><h3 id="chartTitle"></h3><p class="note" id="chartNote"></p></div>
+  </div>
 </div>
 <div class="panel">
   <h2>Classic fractals</h2>
@@ -53,8 +63,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
   <p class="note" id="pnote"></p>
   <div class="row" style="margin-top:8px"><button id="reset">Reset view</button><button id="rand">Random maps</button><button id="add">Add map</button></div>
 
+  <div id="famUI" hidden>
+    <h2 id="famTitle"></h2>
+    <div class="row" id="famKinds"></div>
+    <div id="famSl"></div>
+    <p class="note">Moving one of these draws the path each fixed point takes over that slider's range (dashed).</p>
+    <div class="eq" id="famEq"></div>
+  </div>
   <div id="mapsUI">
-    <h2>The vector</h2>
+    <h2 id="vecTitle">The vector</h2>
     <div class="read" id="vec"></div>
     <p class="note warn" id="warn"></p>
     <div id="maps"></div>
@@ -79,7 +96,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
 </div>
 </div>
 <script>
-const PRESETS = {"Cantor set":{"kind":"maps","note":"Two maps, each a third; the line is kept by the anti-conformal part being zero.","view":[0.5,0,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Cantor dust":{"kind":"maps","note":"Four thirds at the corners of a square.","view":[0.5,0.5,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Sierpinski triangle":{"kind":"maps","note":"Three halves, fixed at the corners.","view":[0.5,0.42,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,0.0],"B":[0.0,0.0],"p":null},{"q":[1.0,0.0],"A":[0.5,0.0],"B":[0.0,0.0],"p":null},{"q":[0.5,0.8660254037844386],"A":[0.5,0.0],"B":[0.0,0.0],"p":null}]},"Sierpinski carpet":{"kind":"maps","note":"Eight thirds round the square; the middle one is missing.","view":[0.5,0.5,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.49999999999999994],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.49999999999999994,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.49999999999999994,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.49999999999999994],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Vicsek fractal":{"kind":"maps","note":"Five thirds: the centre and the four corners.","view":[0.5,0.5,0.6],"group":false,"maps":[{"q":[0.49999999999999994,0.49999999999999994],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Koch curve":{"kind":"maps","note":"Four thirds; the middle two turn by plus and minus 60 degrees.","view":[0.5,0.15,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.35714285714285715,0.12371791482634839],"A":[0.1666666666666667,0.28867513459481287],"B":[0.0,0.0],"p":null},{"q":[0.6428571428571429,0.1237179148263484],"A":[0.16666666666666669,-0.2886751345948128],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Koch snowflake":{"kind":"maps","note":"A centre copy turned 30 degrees and shrunk by root 3, and six thirds round it.","view":[0,0,1.15],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5000000000000001,0.28867513459481287],"B":[0.0,0.0],"p":null},{"q":[0.8660254037844385,0.49999999999999983],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[6.123233995736765e-17,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.8660254037844384,0.5000000000000002],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.8660254037844387,-0.49999999999999967],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[-1.8369701987210292e-16,-0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.8660254037844387,-0.4999999999999996],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Heighway dragon":{"kind":"maps","note":"Two maps, each a turn of 45 degrees and a shrink of root 2.","view":[0.35,0.3,0.95],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,0.5],"B":[0.0,0.0],"p":null},{"q":[0.6,0.19999999999999998],"A":[-0.5,0.5],"B":[0.0,0.0],"p":null}]},"Twin dragon":{"kind":"maps","note":"Two copies under one turn, side by side; the pair tiles the plane.","view":[0.5,-0.1,0.8],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,-0.5],"B":[0.0,0.0],"p":null},{"q":[0.0,-1.0],"A":[0.5,-0.5],"B":[0.0,0.0],"p":null}]},"L\u00e9vy C curve":{"kind":"maps","note":"Two maps turning in opposite directions by 45 degrees.","view":[0.5,-0.35,0.95],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,-0.5],"B":[0.0,0.0],"p":null},{"q":[1.0,0.0],"A":[0.5,0.5],"B":[0.0,0.0],"p":null}]},"Pentaflake":{"kind":"maps","note":"Five copies shrunk by 1 over the golden ratio squared.","view":[0,0.05,1.1],"group":false,"maps":[{"q":[6.123233995736766e-17,1.0],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.9510565162951535,0.3090169943749475],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.5877852522924732,-0.8090169943749473],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[0.5877852522924729,-0.8090169943749476],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9510565162951536,0.3090169943749472],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null}]},"Barnsley fern":{"kind":"maps","note":"Four affine maps: one nearly a similarity, one mirrored, one squashed flat into the stem.","view":[0.2,5.0,5.4],"group":false,"maps":[{"q":[2.6556016597510372,9.95850622406639],"A":[0.85,-0.04],"B":[0.0,0.0],"p":null},{"q":[-0.6083650190114068,1.8718923661889442],"A":[0.21000000000000002,0.245],"B":[-0.009999999999999995,-0.015],"p":null},{"q":[0.15376934598102848,0.6315526709935098],"A":[0.045,-0.010000000000000009],"B":[-0.195,0.27],"p":null},{"q":[0.0,0.0],"A":[0.08,0.0],"B":[-0.08,0.0],"p":null}]},"Fractal tree":{"kind":"maps","note":"A trunk squashed flat, two branches turned 45 degrees, a small bud.","view":[0,0.3,0.42],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.25,0.0],"B":[-0.25,0.0],"p":null},{"q":[-0.16380655226209045,0.22620904836193448],"A":[0.42,0.42],"B":[0.0,0.0],"p":null},{"q":[0.16380655226209045,0.22620904836193448],"A":[0.42,-0.42],"B":[0.0,0.0],"p":null},{"q":[0.0,0.22222222222222224],"A":[0.1,0.0],"B":[0.0,0.0],"p":null}]},"Golden dragon":{"kind":"maps","note":"Two shrinks in the golden ratio, r and r squared with r = (1/phi)^(1/phi).","view":[0.45,0.2,0.75],"group":false,"maps":[{"q":[-0.0,0.0],"A":[0.6236652564755303,0.40337170160418273],"B":[0.0,0.0],"p":null},{"q":[1.130510188625976,0.7311868249842808],"A":[0.3763347439583531,0.4033717015609941],"B":[0.0,0.0],"p":null}]},"Indra's pearls":{"kind":"maps","note":"A Kleinian group (Grandma's recipe, traces 1.87 +- 0.1i): four M\u00f6bius maps, each with both fixed points. Its limit set repeats along a strip forever.","view":[0,0,1.9],"group":true,"maps":[{"q":[4.759057250188793,1.9805341261688996],"A":[0.550556441349001,-0.5337350570556744],"B":[0.0,0.0],"p":[-4.759057250188793,-1.9805341261688996]},{"q":[-4.759057250188793,-1.9805341261688996],"A":[0.550556441349001,-0.5337350570556744],"B":[0.0,0.0],"p":[4.759057250188793,1.9805341261688996]},{"q":[0.2102470188674383,-1.4634310502322772],"A":[0.5505564413490005,0.5337350570556745],"B":[0.0,0.0],"p":[-0.09618616740318199,-0.6695068721493134]},{"q":[-0.09618616740318199,-0.6695068721493134],"A":[0.5505564413490005,0.5337350570556745],"B":[0.0,0.0],"p":[0.2102470188674383,-1.4634310502322772]}]},"Apollonian gasket":{"kind":"maps","note":"One curvilinear triangle between three touching circles, mapped by three M\u00f6bius maps onto its three corners.","view":[0,0,0.55],"group":false,"maps":[{"q":[-0.05622262567388064,0.05492350143741369],"A":[-0.2138486222425771,-0.27201964951406993],"B":[0.0,0.0],"p":[0.22609560675168913,-0.8850505203596133]},{"q":[0.01945383467265097,-0.07615197281975067],"A":[-0.21384862224257692,0.2720196495140698],"B":[0.0,0.0],"p":[-0.6534284308882171,0.6383297993108266]},{"q":[0.05622262567388063,0.054923501437413674],"A":[-0.21384862224257714,0.2720196495140696],"B":[0.0,0.0],"p":[-0.22609560675169005,-0.885050520359614]}]},"Mandelbrot set":{"kind":"quad","d":2,"variant":"plain","julia":false,"c":[0,0],"view":[-0.6,0,1.6],"note":"z -> z^2 + c, coloured by escape, over every c."},"Douady rabbit":{"kind":"quad","d":2,"variant":"plain","julia":true,"c":[-0.1226,0.7449],"view":[0,0,1.5],"note":"The Julia set of z^2 + c at c = -0.1226 + 0.7449i."},"Burning ship":{"kind":"quad","d":2,"variant":"ship","julia":false,"c":[0,0],"view":[-0.5,0.45,1.7],"note":"z -> (|x| + i|y|)^2 + c, folding each step into the first quadrant; drawn with the imaginary axis flipped, as is usual."},"Tricorn":{"kind":"quad","d":2,"variant":"conj","julia":false,"c":[0,0],"view":[-0.3,0,1.6],"note":"z -> conj(z)^2 + c: the Mandelbrot set's anti-conformal twin."}};
+const PRESETS = {"Cantor set":{"kind":"maps","note":"Two maps, each a third; the line is kept by the anti-conformal part being zero.","view":[0.5,0,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Cantor dust":{"kind":"maps","note":"Four thirds at the corners of a square.","view":[0.5,0.5,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Sierpinski triangle":{"kind":"maps","note":"Three halves, fixed at the corners.","view":[0.5,0.42,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,0.0],"B":[0.0,0.0],"p":null},{"q":[1.0,0.0],"A":[0.5,0.0],"B":[0.0,0.0],"p":null},{"q":[0.5,0.8660254037844386],"A":[0.5,0.0],"B":[0.0,0.0],"p":null}],"family":{"type":"flake","p":{"n":3}}},"Sierpinski carpet":{"kind":"maps","note":"Eight thirds round the square; the middle one is missing.","view":[0.5,0.5,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.49999999999999994],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.49999999999999994,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.49999999999999994,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.49999999999999994],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Vicsek fractal":{"kind":"maps","note":"Five thirds: the centre and the four corners.","view":[0.5,0.5,0.6],"group":false,"maps":[{"q":[0.49999999999999994,0.49999999999999994],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.0,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Koch curve":{"kind":"maps","note":"Two anti-conformal maps meeting at the corner a = 1/2 + i root(3)/6 (the four-map version gives the same curve).","view":[0.5,0.15,0.6],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.35714285714285715,0.12371791482634839],"A":[0.1666666666666667,0.28867513459481287],"B":[0.0,0.0],"p":null},{"q":[0.6428571428571429,0.1237179148263484],"A":[0.16666666666666669,-0.2886751345948128],"B":[0.0,0.0],"p":null},{"q":[0.9999999999999999,0.0],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}],"family":{"type":"curve","p":{"kind":1,"ax":0.5,"ay":0.28867513459481287}}},"Koch snowflake":{"kind":"maps","note":"A centre copy turned 30 degrees and shrunk by root 3, and six thirds round it.","view":[0,0,1.15],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5000000000000001,0.28867513459481287],"B":[0.0,0.0],"p":null},{"q":[0.8660254037844385,0.49999999999999983],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[6.123233995736765e-17,0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.8660254037844384,0.5000000000000002],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.8660254037844387,-0.49999999999999967],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[-1.8369701987210292e-16,-0.9999999999999999],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null},{"q":[0.8660254037844387,-0.4999999999999996],"A":[0.3333333333333333,0.0],"B":[0.0,0.0],"p":null}]},"Heighway dragon":{"kind":"maps","note":"Two maps, each a turn of 45 degrees and a shrink of root 2.","view":[0.35,0.3,0.95],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,0.5],"B":[0.0,0.0],"p":null},{"q":[0.6,0.19999999999999998],"A":[-0.5,0.5],"B":[0.0,0.0],"p":null}],"family":{"type":"curve","p":{"kind":2,"ax":0.5,"ay":0.5}}},"Twin dragon":{"kind":"maps","note":"Two copies under one turn, side by side; the pair tiles the plane.","view":[0.5,-0.1,0.8],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,-0.5],"B":[0.0,0.0],"p":null},{"q":[0.0,-1.0],"A":[0.5,-0.5],"B":[0.0,0.0],"p":null}],"family":{"type":"twin","p":{"ax":0.5,"ay":-0.5,"cj":0}}},"L\u00e9vy C curve":{"kind":"maps","note":"Two maps turning in opposite directions by 45 degrees.","view":[0.5,-0.35,0.95],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.5,-0.5],"B":[0.0,0.0],"p":null},{"q":[1.0,0.0],"A":[0.5,0.5],"B":[0.0,0.0],"p":null}],"family":{"type":"curve","p":{"kind":0,"ax":0.5,"ay":0.5}}},"Pentaflake":{"kind":"maps","note":"Five copies shrunk by 1 over the golden ratio squared.","view":[0,0.05,1.1],"group":false,"maps":[{"q":[6.123233995736766e-17,1.0],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.9510565162951535,0.3090169943749475],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[-0.5877852522924732,-0.8090169943749473],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[0.5877852522924729,-0.8090169943749476],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null},{"q":[0.9510565162951536,0.3090169943749472],"A":[0.3819660112501051,0.0],"B":[0.0,0.0],"p":null}],"family":{"type":"flake","p":{"n":5}}},"Barnsley fern":{"kind":"maps","note":"Four affine maps: one nearly a similarity, one mirrored, one squashed flat into the stem.","view":[0.2,5.0,5.4],"group":false,"maps":[{"q":[2.6556016597510372,9.95850622406639],"A":[0.85,-0.04],"B":[0.0,0.0],"p":null},{"q":[-0.6083650190114068,1.8718923661889442],"A":[0.21000000000000002,0.245],"B":[-0.009999999999999995,-0.015],"p":null},{"q":[0.15376934598102848,0.6315526709935098],"A":[0.045,-0.010000000000000009],"B":[-0.195,0.27],"p":null},{"q":[0.0,0.0],"A":[0.08,0.0],"B":[-0.08,0.0],"p":null}]},"Fractal tree":{"kind":"maps","note":"A trunk squashed flat, two branches turned 45 degrees, a small bud.","view":[0,0.3,0.42],"group":false,"maps":[{"q":[0.0,0.0],"A":[0.25,0.0],"B":[-0.25,0.0],"p":null},{"q":[-0.16380655226209045,0.22620904836193448],"A":[0.42,0.42],"B":[0.0,0.0],"p":null},{"q":[0.16380655226209045,0.22620904836193448],"A":[0.42,-0.42],"B":[0.0,0.0],"p":null},{"q":[0.0,0.22222222222222224],"A":[0.1,0.0],"B":[0.0,0.0],"p":null}],"family":{"type":"tree","p":{}}},"Golden dragon":{"kind":"maps","note":"Two shrinks in the golden ratio, r and r squared with r = (1/phi)^(1/phi).","view":[0.45,0.2,0.75],"group":false,"maps":[{"q":[-0.0,0.0],"A":[0.6236652564755303,0.40337170160418273],"B":[0.0,0.0],"p":null},{"q":[1.130510188625976,0.7311868249842808],"A":[0.3763347439583531,0.4033717015609941],"B":[0.0,0.0],"p":null}]},"Indra's pearls":{"kind":"maps","note":"A Kleinian group (Grandma's recipe, traces 1.87 +- 0.1i): four M\u00f6bius maps, each with both fixed points. Its limit set repeats along a strip forever.","view":[0,0,1.9],"group":true,"maps":[{"q":[4.759057250188793,1.9805341261688996],"A":[0.550556441349001,-0.5337350570556744],"B":[0.0,0.0],"p":[-4.759057250188793,-1.9805341261688996]},{"q":[-4.759057250188793,-1.9805341261688996],"A":[0.550556441349001,-0.5337350570556744],"B":[0.0,0.0],"p":[4.759057250188793,1.9805341261688996]},{"q":[0.2102470188674383,-1.4634310502322772],"A":[0.5505564413490005,0.5337350570556745],"B":[0.0,0.0],"p":[-0.09618616740318199,-0.6695068721493134]},{"q":[-0.09618616740318199,-0.6695068721493134],"A":[0.5505564413490005,0.5337350570556745],"B":[0.0,0.0],"p":[0.2102470188674383,-1.4634310502322772]}]},"Apollonian gasket":{"kind":"maps","note":"One curvilinear triangle between three touching circles, mapped by three M\u00f6bius maps onto its three corners.","view":[0,0,0.55],"group":false,"maps":[{"q":[-0.05622262567388064,0.05492350143741369],"A":[-0.2138486222425771,-0.27201964951406993],"B":[0.0,0.0],"p":[0.22609560675168913,-0.8850505203596133]},{"q":[0.01945383467265097,-0.07615197281975067],"A":[-0.21384862224257692,0.2720196495140698],"B":[0.0,0.0],"p":[-0.6534284308882171,0.6383297993108266]},{"q":[0.05622262567388063,0.054923501437413674],"A":[-0.21384862224257714,0.2720196495140696],"B":[0.0,0.0],"p":[-0.22609560675169005,-0.885050520359614]}]},"Mandelbrot set":{"kind":"quad","d":2,"variant":"plain","julia":false,"c":[0,0],"view":[-0.6,0,1.6],"note":"z -> z^2 + c over every c. It is the chart of the c slider of the two square-root maps: pick Douady rabbit to see that chart beside its Julia set."},"Douady rabbit":{"kind":"maps","d":2,"variant":"plain","julia":true,"c":[-0.1226,0.7449],"view":[0,0,1.5],"note":"The Julia set of z^2 + c at c = -0.1226 + 0.7449i, made by two maps, plus and minus the square root of (z - c). Its chart over c is the Mandelbrot set.","family":{"type":"julia","p":{"cx":-0.1226,"cy":0.7449}},"maps":[]},"Burning ship":{"kind":"quad","d":2,"variant":"ship","julia":false,"c":[0,0],"view":[-0.5,0.45,1.7],"note":"z -> (|x| + i|y|)^2 + c, folding each step into the first quadrant; drawn with the imaginary axis flipped, as is usual."},"Tricorn":{"kind":"quad","d":2,"variant":"conj","julia":false,"c":[0,0],"view":[-0.3,0,1.6],"note":"z -> conj(z)^2 + c: the Mandelbrot set's anti-conformal twin."}};
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), cx = cv.getContext("2d"), W = cv.width, H = cv.height;
 
@@ -178,7 +195,7 @@ function renderMaps() {
   const cols = maps.map((m, i) => mapColour(i, maps.length));
   const allAff = maps.every((m) => !m.p), contract = maps.every((m) => norm(m) < 0.995);
   const allMob = maps.every((m) => m.p && mag(m.B) < 1e-9) && maps.every((m) => mag(m.A) < 0.999);
-  if (allAff && contract) dfs(my, cols); else if (allMob) mobDfs(my, cols); else chaos(my, cols);
+  if (maps.some((m) => m.sqrt)) miim(my, cols); else if (allAff && contract) dfs(my, cols); else if (allMob) mobDfs(my, cols); else chaos(my, cols);
 }
 function dfs(my, cols) { // deterministic descent: every copy until it is a pixel, pruned by the view
   const pts = seedPoints(6000); if (!pts.length) return;
@@ -202,6 +219,27 @@ function dfs(my, cols) { // deterministic descent: every copy until it is a pixe
     stats = `exact descent: ${leaves.toLocaleString()} copies drawn${st.length ? " (drawing...)" : ""}${cut ? ", some cut" : ""}`;
     paintMaps();
     if (st.length) requestAnimationFrame(step);
+  };
+  step();
+}
+const csqrt = (z) => { const r = Math.hypot(z[0], z[1]), x = Math.sqrt((r + z[0]) / 2), y = Math.sqrt(Math.max(0, (r - z[0]) / 2)); return [x, z[1] < 0 ? -y : y]; };
+function miim(my, cols) { // the two square-root maps, every branch, until each pixel has been hit a few times
+  const c = maps[0].c, hits = new Uint8Array(W * H), px = 2 * view.s / W;
+  const st = [[maps[0].q[0], maps[0].q[1], 0, 0], [maps[1].q[0], maps[1].q[1], 1, 0]]; let n = 0, cut = false;
+  const step = () => {
+    if (my !== job) return;
+    let budget = 300000;
+    while (st.length && budget-- > 0) {
+      const [x, y, col, d] = st.pop(); n++;
+      const X = (x - view.c[0]) / (2 * view.s) * W + W / 2, Y = H / 2 - (y - view.c[1]) / (2 * view.s) * W;
+      if (X >= 0 && X < W && Y >= 0 && Y < H) { const i = (Y | 0) * W + (X | 0); if (hits[i] >= 3) continue; hits[i]++; plot(x, y, cols[col], 1); }
+      else if (d > 24) continue;
+      if (d > 400 || st.length > 2e6) { cut = true; continue; }
+      const r = csqrt([x - c[0], y - c[1]]);
+      st.push([r[0], r[1], 0, d + 1], [-r[0], -r[1], 1, d + 1]);
+    }
+    stats = `every branch of the two maps: ${n.toLocaleString()} points${st.length ? " (drawing...)" : ""}`;
+    paintMaps(); if (st.length) requestAnimationFrame(step);
   };
   step();
 }
@@ -309,6 +347,7 @@ function renderQuad() {
 
 /* ---------- overlay, readouts ---------- */
 function overlay() {
+  famTraces();
   if (engine === "maps" && $("hand").checked) maps.forEach((m, i) => {
     const c = mapColour(i, maps.length), col = `rgb(${c.map((v) => v | 0)})`;
     const [x, y] = toPx(...m.q); cx.fillStyle = col; cx.strokeStyle = "#07090a"; cx.lineWidth = 2;
@@ -321,6 +360,7 @@ function overlay() {
 const deg = (v) => Math.atan2(v[1], v[0]) * 180 / Math.PI, mag = (v) => Math.hypot(v[0], v[1]);
 function vecText() {
   if (engine === "quad") return "";
+  if (maps.some((m) => m.sqrt)) return maps.map((m, i) => `map ${i + 1}: ${m.sign > 0 ? "+" : "−"}√(z − c), q = (${m.q[0].toFixed(4)}, ${m.q[1].toFixed(4)}), A = 1/(2q) = ${mag(m.A).toFixed(4)} at ${deg(m.A).toFixed(1)}°`).join("\n") + `\nc = (${maps[0].c[0].toFixed(4)}, ${maps[0].c[1].toFixed(4)}): two numbers set both maps`;
   const f = (v) => (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4);
   return maps.map((m, i) => `map ${i + 1}: q = (${f(m.q[0])}, ${f(m.q[1])})\n  A = ${mag(m.A).toFixed(4)} at ${deg(m.A).toFixed(1)}°   B = ${mag(m.B) < 5e-5 ? "0" : mag(m.B).toFixed(4) + " at " + deg(m.B).toFixed(1) + "°"}\n  p = ${m.p ? `(${f(m.p[0])}, ${f(m.p[1])})` : "infinity"}`).join("\n") +
     `\n${maps.length} maps = ${maps.length * (6)} numbers${maps.some((m) => m.p) ? ` (+2 for each finite p)` : ""}${group ? "\nmaps paired with their inverses: a group" : ""}`;
@@ -333,7 +373,7 @@ function slider(label, min, max, stepv, val, fmt, on) {
   const w = document.createElement("div"); w.className = "sl";
   w.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${stepv}"><b></b>`;
   const inp = w.querySelector("input"), out = w.querySelector("b"); inp.value = val; out.textContent = fmt(+inp.value);
-  inp.oninput = () => { out.textContent = fmt(+inp.value); on(+inp.value); };
+  inp.oninput = () => { out.textContent = fmt(+inp.value); if (!w.fam) detach(); on(+inp.value); };
   inp.setAttribute("aria-label", label); return w;
 }
 function mapUI() {
@@ -341,7 +381,8 @@ function mapUI() {
   maps.forEach((m, i) => {
     const c = mapColour(i, maps.length), el = document.createElement("div"); el.className = "map"; el.style.borderLeftColor = `rgb(${c.map((v) => v | 0)})`;
     el.innerHTML = `<header><span>Map ${i + 1}</span><button>Remove</button></header>`;
-    el.querySelector("button").onclick = () => { maps.splice(i, 1); group = false; mapUI(); schedule(); };
+    el.querySelector("button").onclick = () => { maps.splice(i, 1); group = false; detach(); mapUI(); schedule(); };
+    if (m.sqrt) { const t = document.createElement("p"); t.className = "note"; t.textContent = `${m.sign > 0 ? "+" : "−"}√(z − c): fixed point q = (${m.q[0].toFixed(4)}, ${m.q[1].toFixed(4)}), A = 1/(2q) = ${mag(m.A).toFixed(4)} at ${deg(m.A).toFixed(1)}°. Not a Möbius map, so it has no sliders of its own; the family sliders set c.`; el.appendChild(t); el.querySelector("button").hidden = true; box.appendChild(el); return; }
     const f3 = (v) => v.toFixed(3), fd = (v) => v.toFixed(1) + "°";
     const span = qRange[1] - qRange[0], st = span / 2000;
     const lo = (v, a) => Math.min(a, v), hi = (v, a) => Math.max(a, v);
@@ -368,9 +409,223 @@ function mapUI() {
 }
 function readouts() {
   $("vec").textContent = vecText();
-  const bad = maps.map((m, i) => (!m.p && norm(m) >= 0.995 ? i + 1 : 0)).filter(Boolean);
+  const bad = maps.map((m, i) => (!m.p && !m.sqrt && norm(m) >= 0.995 ? i + 1 : 0)).filter(Boolean);
   $("warn").textContent = bad.length ? `Map ${bad.join(", ")} stretches some direction (|A| + |B| ≥ 1), so the exact descent is off and the picture uses the random walk; it may not settle.` : "";
 }
+
+/* ---------- families: natural parameters, and how they become basis numbers ---------- */
+const D = Math.PI / 180, cx_ = (r, t) => [r * Math.cos(t), r * Math.sin(t)];
+const rFlake = (n) => { let s = 1; for (let k = 1; k <= Math.floor(n / 4); k++) s += Math.cos(2 * Math.PI * k / n); return 1 / (2 * s); };
+const FAM = {
+  tree: {
+    title: "Tree: trunk, branch angle, length", params: [["h", "trunk height", 0.2, 1.5, 0.001, 1], ["th", "branch angle", 2, 88, 0.1, 35], ["r", "length ratio", 0.2, 0.85, 0.001, 0.62], ["d", "lean", -30, 30, 0.1, 0], ["e", "trunk width", 0, 0.15, 0.001, 0.02]],
+    build(p) {
+      const tL = (p.th + p.d) * D, tR = -(p.th - p.d) * D, t = [0, p.h], AL = cx_(p.r, tL), AR = cx_(p.r, tR);
+      const s = Math.min(0.98, Math.max(0.05, 1 - p.r * Math.max(Math.cos(tL), Math.cos(tR))));
+      return [{ q: [0, 0], A: [(p.e + s) / 2, 0], B: [(p.e - s) / 2, 0], p: null }, { q: cdv(t, cs([1, 0], AL)), A: AL, B: [0, 0], p: null }, { q: cdv(t, cs([1, 0], AR)), A: AR, B: [0, 0], p: null }];
+    },
+    eq: (p) => `branches (maps 2, 3): A = r·e^(±i angle), B = 0, q = t / (1 − A),  t = i·h
+  q = t (1 + A + A² + …): the tip of the path that always takes that branch.
+  As the angle sweeps, q runs on a circle: centre t/(1 − r²) = ${(p.h / (1 - p.r * p.r)).toFixed(3)}i, radius r·h/(1 − r²) = ${(p.r * p.h / (1 - p.r * p.r)).toFixed(3)}.
+  As r sweeps, q runs on another circle, from t (r = 0) towards infinity (r = 1).
+trunk (map 1): A = (w + s)/2, B = (w − s)/2 with s = 1 − r·cos(angle):
+  |A| ≈ |B|, a map that flattens the whole tree onto one line. |A| = |B| exactly is a stem.`,
+  },
+  curve: {
+    title: "Two-map curve: its corner point a", kinds: ["Lévy family (conformal)", "Koch family (anti-conformal)", "dragon family (second copy flipped)"],
+    params: [["ax", "corner a (x)", -0.3, 1.3, 0.0005, 0.5], ["ay", "corner a (y)", -0.9, 0.9, 0.0005, 0.5]],
+    build(p) {
+      const a = [p.ax, p.ay], b = cs([1, 0], a);
+      if (p.kind === 1) return [{ q: [0, 0], A: [0, 0], B: a, p: null }, { q: [1, 0], A: [0, 0], B: b, p: null }];
+      if (p.kind === 2) return [{ q: [0, 0], A: a, B: [0, 0], p: null }, { q: cdv([1, 0], cs([2, 0], a)), A: [a[0] - 1, a[1]], B: [0, 0], p: null }];
+      return [{ q: [0, 0], A: a, B: [0, 0], p: null }, { q: [1, 0], A: b, B: [0, 0], p: null }];
+    },
+    eq: (p) => [
+      `f1(z) = a·z, f2(z) = a + (1 − a)·z: q1 = 0, q2 = 1, A1 = a, A2 = 1 − a, B = 0.
+  The conformal parts add to one: A1 + A2 = 1. Both copies contain the corner a,
+  so the set is always one piece (its chart is everything). a = (1+i)/2 is Lévy's C curve.`,
+      `f1(z) = a·conj(z), f2(z) = a + (1 − a)·conj(z): q1 = 0, q2 = 1, A = 0, B1 = a, B2 = 1 − a.
+  The same rule, B1 + B2 = 1, on the other half of the split: these copies are mirrored.
+  a = 1/2 + i·√3/6 is the Koch curve; other a give the Cesàro curves. Always one piece.`,
+      `f1(z) = a·z, f2(z) = 1 − (1 − a)·z: A1 = a, A2 = a − 1, so A1 − A2 = 1; q2 = 1/(2 − a).
+  The second copy is flipped end to end, yet the copies still share the corner:
+  f1(1) = f2(1) = a. So this family is always one piece too. a = (1+i)/2 is the Heighway dragon.`][p.kind],
+  },
+  flake: {
+    title: "n-flake: sides, size, twist", params: [["n", "sides", 3, 9, 1, 5], ["r", "size |A|", 0.05, 0.8, 0.0005, null], ["tw", "twist", -180, 180, 0.1, 0]],
+    build(p) { return Array.from({ length: p.n }, (_, k) => ({ q: cx_(1, Math.PI / 2 + 2 * Math.PI * k / p.n), A: cx_(p.r, p.tw * D), B: [0, 0], p: null })); },
+    eq: (p) => `q = the corners of the ${p.n}-gon, A = size·e^(i twist), B = 0.
+  Copies just touch at size r_n = 1 / (2(1 + Σ_{k=1}^{⌊n/4⌋} cos(2πk/n))) = ${rFlake(p.n).toFixed(4)}
+  (n = 3: 1/2, 5: 0.382, 6: 1/3, 8: 0.293). The chart is over A itself: size and twist together.
+  Measured on the chart: twisting changes the size at which the copies join. It lowers it for
+  squares (0.499 untwisted, 0.433 at 30 to 60 degrees) and raises it for triangles (0.500 to 0.553
+  at 30 degrees), pentagons (0.382 to 0.405) and hexagons (0.333 to 0.371).`,
+    chart: () => ({ keys: ["A"], range: [0, 0, 0.85], title: "Chart of A (size and twist)", note: "Each point is a value of A for all the maps at once, lit where the copies link into one piece (Hata), dark where they fall apart into dust. The circle |A| = r_n is where untwisted copies just touch. Click to move A." }),
+  },
+  twin: {
+    title: "Twin pair: one A for both maps", params: [["ax", "A (x)", -1, 1, 0.0005, 0.5], ["ay", "A (y)", -1, 1, 0.0005, -0.5]], kinds: ["conformal: A z and A z + 1", "anti-conformal: B conj(z) and B conj(z) + 1"],
+    build(p) { const a = [p.ax, p.ay];
+      if (p.kind === 1) return [{ q: [0, 0], A: [0, 0], B: a, p: null }, { q: cdv(ca([1, 0], a), [1 - (a[0] ** 2 + a[1] ** 2), 0]), A: [0, 0], B: a, p: null }];
+      return [{ q: [0, 0], A: a, B: [0, 0], p: null }, { q: cdv([1, 0], cs([1, 0], a)), A: a, B: [0, 0], p: null }]; },
+    eq: (p) => p.kind === 1 ? `f1 = B·conj(z), f2 = B·conj(z) + 1: q1 = 0, q2 = (1 + B)/(1 − |B|²), A = 0.
+  Applied twice, a mirror map is a plain zoom by |B|², and the four two-step maps
+  shift by 0, 1, B and 1 + B. So the set is C + B·C, with C the Cantor set of ratio |B|²:
+  a product of two Cantor sets in the slanted frame (1, B). It is one piece exactly
+  when C is an interval, |B|² ≥ 1/2: the chart is the disc edge |B| = 1/√2 (dashed),
+  except on the real line, where the two directions fold into one. (Measured edge on
+  rays at 30, 60 and 90 degrees: 0.704, 0.706, 0.707. Close to the real line the set is a
+  thin sliver and the test runs out of budget: grey.)` :
+      `f1 = A·z, f2 = A·z + 1: q1 = 0, q2 = 1/(1 − A), the same A for both.
+  The set is every sum Σ d_k·A^k with digits d_k in {0, 1}. A = (1 − i)/2 is the twin dragon.
+  The chart over A is Barnsley and Harrington's "Mandelbrot set for pairs of linear maps"
+  (1985): always one piece for |A| ≥ 1/√2 (dashed), and inside that a fractal edge
+  reaching in to about |A| = 1/2. Compare the mirror pair, whose edge is the plain circle.`,
+    chart: (p) => ({ keys: ["ax", "ay"], range: [0, 0, 1.0], title: p.kind === 1 ? "Chart of B (mirror pair)" : "Chart of A (Barnsley and Harrington's set)", note: "Each point is a value of the shared " + (p.kind === 1 ? "B" : "A") + ", lit where the two copies touch so the set is one piece, dark where it is dust, grey where the test ran out of budget or the maps do not shrink. Dashed: the circle of radius 1/√2. Click to move it." }),
+  },
+  julia: {
+    title: "Julia set: two square-root maps", params: [["cx", "c real", -2, 0.6, 0.0005, -0.1226], ["cy", "c imag", -1.3, 1.3, 0.0005, 0.7449]],
+    build(p) { const c = [p.cx, p.cy], s = csqrt(cs([1, 0], [4 * c[0], 4 * c[1]]));
+      const r1 = [(1 + s[0]) / 2, s[1] / 2], r2 = [(1 - s[0]) / 2, -s[1] / 2];
+      const fx = (q) => { const w = csqrt(cs(q, c)); return Math.hypot(w[0] - q[0], w[1] - q[1]) < Math.hypot(w[0] + q[0], w[1] + q[1]) ? 1 : -1; };
+      const out = []; for (const q of [r1, r2]) out.push({ sqrt: true, sign: fx(q), c, q, A: cdv([1, 0], [2 * q[0], 2 * q[1]]), B: [0, 0], p: null });
+      if (out[0].sign === out[1].sign) out[1].sign = -out[0].sign; out.sort((a, b) => b.sign - a.sign); return out; },
+    eq: (p) => `f(z) = ±√(z − c): conformal, but not Möbius (they bend circles).
+  Fixed points: q = (1 ± √(1 − 4c))/2, the fixed points of z² + c; A = 1/(2q) at each.
+  The chart of c is the Mandelbrot set: the c whose Julia set is one piece.
+  (Equivalently, the c where 0 does not escape under z² + c, which is how it is drawn.)`,
+    chart: () => ({ keys: ["cx", "cy"], range: [-0.6, 0, 1.45], title: "Chart of c: the Mandelbrot set", note: "Each point is a value of the c slider, lit where the two square-root maps make a set in one piece. That is the Mandelbrot set: a map of this slider, not a picture made by the maps. Click to move c." }),
+  },
+};
+let fam = null; // { type, p, last }
+function famDefaults(type, over) {
+  const F = FAM[type], p = { kind: 0 };
+  F.params.forEach(([k, , , , , v]) => (p[k] = v)); Object.assign(p, over || {});
+  if (type === "flake" && (over == null || over.r == null)) p.r = rFlake(p.n);
+  return p;
+}
+function detach() { if (!fam) return; fam = null; chartJob++; chartSpec = null; $("famUI").hidden = true; $("chartBox").hidden = true; $("vecTitle").textContent = "The vector"; }
+function famApply(rebuildUI) {
+  maps = FAM[fam.type].build(fam.p); group = false;
+  $("famEq").textContent = FAM[fam.type].eq(fam.p);
+  if (rebuildUI) famUI();
+  mapUI(); schedule();
+}
+function famUI() {
+  const F = FAM[fam.type]; $("famUI").hidden = false; $("famTitle").textContent = F.title; $("vecTitle").textContent = "The vector it makes";
+  const kb = $("famKinds"); kb.innerHTML = "";
+  (F.kinds || []).forEach((t, i) => { const b = document.createElement("button"); b.textContent = t; b.setAttribute("aria-pressed", String(fam.p.kind === i));
+    b.onclick = () => { fam.p.kind = i; famApply(true); chartRender(); }; kb.appendChild(b); });
+  const box = $("famSl"); box.innerHTML = "";
+  F.params.forEach(([k, label, mn, mx, st]) => {
+    const fmt = (v) => (st >= 1 ? v.toFixed(0) : k === "th" || k === "d" || k === "tw" ? v.toFixed(1) + "°" : v.toFixed(3));
+    const w = slider(label, mn, mx, st, fam.p[k], fmt, (v) => { fam.p[k] = v; fam.last = k; if (k === "n") { fam.p.r = rFlake(v); famApply(true); chartRender(); return; } famApply(false); chartMark(); });
+    w.fam = true; w.querySelector("input").id = "fam_" + k; box.appendChild(w);
+  });
+  $("famEq").textContent = F.eq(fam.p);
+  chartRender();
+}
+function famTraces() { // the path each fixed point takes over the last-moved slider's range
+  if (!fam || !fam.last || engine !== "maps") return;
+  const F = FAM[fam.type], spec = F.params.find((x) => x[0] === fam.last); if (!spec || spec[4] >= 1) return;
+  const paths = [];
+  for (let k = 0; k <= 80; k++) { const p = Object.assign({}, fam.p); p[fam.last] = spec[2] + (spec[3] - spec[2]) * k / 80;
+    F.build(p).forEach((m, i) => { (paths[i] = paths[i] || []).push(toPx(...m.q)); }); }
+  cx.save(); cx.setLineDash([5, 4]); cx.lineWidth = 1.5;
+  paths.forEach((pts, i) => { const c = mapColour(i, paths.length); cx.strokeStyle = `rgba(${c.map((v) => v | 0)},0.85)`; cx.beginPath();
+    pts.forEach(([x, y], j) => (j ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.stroke(); });
+  cx.restore();
+}
+
+/* ---------- charts: which slider positions make a set in one piece ---------- */
+const chv = $("chart"), chx = chv.getContext("2d"), CW = chv.width;
+let chartJob = 0, chartImg = null, chartSpec = null;
+function chartParam() { // current position of the charted parameter, as a point in the chart's plane
+  if (!chartSpec) return null;
+  if (chartSpec.keys[0] === "A") return cx_(fam.p.r, fam.p.tw * D);
+  return [fam.p[chartSpec.keys[0]], fam.p[chartSpec.keys[1]]];
+}
+function setChartParam(z) {
+  if (chartSpec.keys[0] === "A") { fam.p.r = Math.max(0.01, Math.min(0.95, Math.hypot(z[0], z[1]))); fam.p.tw = Math.atan2(z[1], z[0]) / D; }
+  else { fam.p[chartSpec.keys[0]] = z[0]; fam.p[chartSpec.keys[1]] = z[1]; }
+  fam.last = null; famApply(true);
+}
+function oneWayTouch(F, L, c0, R, i, j, budget) { // do copies i and j of the attractor meet? discs around c0, refined
+  const ap = (U, z) => [U[0] * z[0] + U[1] * z[1] + U[4], U[2] * z[0] + U[3] * z[1] + U[5]];
+  const comp = (U, g) => [U[0] * g[0] + U[1] * g[2], U[0] * g[1] + U[1] * g[3], U[2] * g[0] + U[3] * g[2], U[2] * g[1] + U[3] * g[3], U[0] * g[4] + U[1] * g[5] + U[4], U[2] * g[4] + U[3] * g[5] + U[5]];
+  const st = [[F[i], L[i], F[j], L[j]]], tol = 5e-3;
+  while (st.length) {
+    if (budget-- <= 0) return 0.5;
+    const [U, lu, V, lv] = st.pop(), a = ap(U, c0), b = ap(V, c0);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > (lu + lv) * R) continue;
+    if (Math.max(lu, lv) < tol) return 1;
+    // closest pair of pieces first, so a touch is found by a short dive instead of a wide search
+    const ch = [];
+    for (let k = 0; k < F.length; k++) ch.push(lu >= lv ? [comp(U, F[k]), lu * L[k], V, lv] : [U, lu, comp(V, F[k]), lv * L[k]]);
+    const dist = (e) => { const p = ap(e[0], c0), r = ap(e[2], c0); return Math.hypot(p[0] - r[0], p[1] - r[1]) - (e[1] + e[3]) * R * 0.5; };
+    ch.sort((x, y) => dist(y) - dist(x)); for (const e of ch) st.push(e);
+  }
+  return 0;
+}
+function connected(ms) { // Hata: the attractor is one piece iff the graph of touching copies is connected
+  const F = ms.map(affine), L = ms.map(norm); if (L.some((l) => l >= 0.999)) return 0.5;
+  const c0 = ms.reduce((s, m) => [s[0] + m.q[0] / ms.length, s[1] + m.q[1] / ms.length], [0, 0]);
+  // radius of the attractor about c0, from the images of the fixed points under every word up to ~4000 points (+8%):
+  // the Lipschitz bound |f(c0) - c0| / (1 - L) is safe but far too loose near L = 1, where it makes the test explode
+  let pts = ms.map((m) => m.q), R = 0;
+  while (pts.length * F.length <= 4000) { const nx = []; for (const a of F) for (const z of pts) nx.push([a[0] * z[0] + a[1] * z[1] + a[4], a[2] * z[0] + a[3] * z[1] + a[5]]); pts = nx; }
+  for (const z of pts) R = Math.max(R, Math.hypot(z[0] - c0[0], z[1] - c0[1]));
+  // every point of the attractor lies within (largest L)^depth x its diameter of some sample point
+  const depth = Math.round(Math.log(pts.length / ms.length) / Math.log(F.length)), slack = Math.pow(Math.max(...L), depth);
+  R = R * (1.03 + 2.2 * slack / Math.max(0.05, 1 - 2.2 * slack)) + 1e-12;
+  const n = ms.length;
+  if (fam && fam.type === "flake") { // rotational symmetry: copies i and j touch iff copies 0 and j - i do
+    let g = n, unk = false; const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    for (let j = 1; j <= n >> 1; j++) { const t = oneWayTouch(F, L, c0, R, 0, j, 12000); if (t === 1) g = gcd(g, j); else if (t === 0.5) unk = true; }
+    return g === 1 ? 1 : unk ? 0.5 : 0;
+  }
+  const par = ms.map((_, i) => i), find = (i) => (par[i] === i ? i : (par[i] = find(par[i]))); let unk = false;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (find(i) === find(j)) continue; const t = oneWayTouch(F, L, c0, R, i, j, 12000); if (t === 1) par[find(i)] = find(j); else if (t === 0.5) unk = true; }
+  const one = ms.every((_, i) => find(i) === find(0)); return one ? 1 : unk ? 0.5 : 0;
+}
+const CG = 160, chOff = document.createElement("canvas"); chOff.width = chOff.height = CG; const chOx = chOff.getContext("2d");
+function chartRender() { // computed on a 160 grid, upper half only: every chart here is symmetric under conjugation
+  const spec = fam && FAM[fam.type].chart ? FAM[fam.type].chart(fam.p) : null; chartSpec = spec;
+  $("chartBox").hidden = !spec; if (!spec) return;
+  $("chartTitle").textContent = spec.title; $("chartNote").textContent = spec.note;
+  const my = ++chartJob, img = chOx.createImageData(CG, CG), d = img.data, [ccx, ccy, cs_] = spec.range;
+  for (let i = 0; i < d.length; i += 4) { d[i] = 18; d[i + 1] = 21; d[i + 2] = 24; d[i + 3] = 255; }
+  const lit = lut(0.42 + +$("cph").value);
+  const rowOf = (zy) => Math.round(CG / 2 - (zy - ccy) / (2 * cs_) * CG - 0.5);
+  let y = 0;
+  const step = () => {
+    if (my !== chartJob || !fam) return; const t0 = performance.now();
+    for (; y < CG && performance.now() - t0 < 30; y++) {
+      const zy = ccy - (y + 0.5 - CG / 2) / CG * 2 * cs_; if (zy < -1e-9) continue;
+      for (let x = 0; x < CG; x++) {
+        const zx = ccx + (x + 0.5 - CG / 2) / CG * 2 * cs_; let v;
+        if (fam.type === "julia") { let a = 0, b = 0, n = 0; for (; n < 300 && a * a + b * b < 16; n++) { const t = a * a - b * b + zx; b = 2 * a * b + zy; a = t; } v = n >= 300 ? 1 : 0.15 * Math.min(1, n / 40); }
+        else { const p = Object.assign({}, fam.p); if (spec.keys[0] === "A") { p.r = Math.hypot(zx, zy); p.tw = Math.atan2(zy, zx) / D; } else { p[spec.keys[0]] = zx; p[spec.keys[1]] = zy; }
+          v = fam.type === "flake" && p.r > 0.95 ? 0.5 : connected(FAM[fam.type].build(p)); }
+        const col = v === 1 ? lit : v === 0.5 ? [70, 74, 78] : [10, 12, 14].map((c, i) => c + v * 120 * [0.6, 0.8, 1][i]);
+        for (const yy of [y, rowOf(-zy)]) { if (yy < 0 || yy >= CG) continue; const q = (yy * CG + x) * 4; d[q] = col[0]; d[q + 1] = col[1]; d[q + 2] = col[2]; }
+      }
+    }
+    chOx.putImageData(img, 0, 0); chartImg = true; chartMark(); if (y < CG) requestAnimationFrame(step);
+  };
+  step();
+}
+function chartMark() {
+  if (!chartSpec || !chartImg || !fam) return; chx.imageSmoothingEnabled = false; chx.drawImage(chOff, 0, 0, CW, CW);
+  const [ccx, ccy, cs_] = chartSpec.range, toC = (z) => [(z[0] - ccx) / (2 * cs_) * CW + CW / 2, CW / 2 - (z[1] - ccy) / (2 * cs_) * CW];
+  chx.strokeStyle = "rgba(255,255,255,.25)"; chx.lineWidth = 1; chx.beginPath(); const o = toC([0, 0]); chx.moveTo(0, o[1]); chx.lineTo(CW, o[1]); chx.moveTo(o[0], 0); chx.lineTo(o[0], CW); chx.stroke();
+  if (fam.type === "flake" || fam.type === "twin") { const rr = (fam.type === "twin" ? Math.SQRT1_2 : rFlake(fam.p.n)) / (2 * cs_) * CW; chx.setLineDash([3, 3]); chx.beginPath(); chx.arc(o[0], o[1], rr, 0, 7); chx.stroke(); chx.setLineDash([]); }
+  const [u, v] = toC(chartParam()); chx.strokeStyle = "#fff"; chx.lineWidth = 2; chx.beginPath(); chx.arc(u, v, 6, 0, 7); chx.stroke();
+}
+let chDrag = false;
+const chZ = (e) => { const r = chv.getBoundingClientRect(), [ccx, ccy, cs_] = chartSpec.range; return [ccx + ((e.clientX - r.left) / r.width - 0.5) * 2 * cs_, ccy - ((e.clientY - r.top) / r.height - 0.5) * 2 * cs_]; };
+chv.addEventListener("pointerdown", (e) => { if (!chartSpec) return; chDrag = true; chv.setPointerCapture(e.pointerId); setChartParam(chZ(e)); chartMark(); });
+chv.addEventListener("pointermove", (e) => { if (!chDrag) return; setChartParam(chZ(e)); chartMark(); });
+chv.addEventListener("pointerup", () => (chDrag = false));
 
 /* ---------- presets ---------- */
 function fitView(robust) { // frame the attractor: its extent from a random walk (1% to 99% for groups, whose walks stray)
@@ -381,14 +636,16 @@ function fitView(robust) { // frame the attractor: its extent from a random walk
 }
 function loadPreset(name) {
   const P = PRESETS[name]; $("pnote").textContent = P.note;
-  if (P.kind === "maps") {
+  detach();
+  if (P.family) { engine = "maps"; fam = { type: P.family.type, p: famDefaults(P.family.type, P.family.p), last: null }; maps = FAM[fam.type].build(fam.p); group = false; }
+  else if (P.kind === "maps") {
     engine = "maps"; maps = P.maps.map((m) => ({ q: m.q.slice(), A: m.A.slice(), B: m.B.slice(), p: m.p ? m.p.slice() : null })); group = !!P.group;
   } else { engine = "quad"; quad = { d: P.d, variant: P.variant, julia: P.julia, c: P.c.slice(), it: 600 }; }
-  presetView = P.kind === "maps" && !P.group ? fitView(false) : P.view; group = !!P.group; view = { c: [presetView[0], presetView[1]], s: presetView[2] }; setQRange(); syncUI(); schedule();
+  presetView = P.family && P.family.type === "julia" ? [0, 0, 1.6] : P.kind === "maps" && !P.group ? fitView(false) : P.view; group = !!P.group; view = { c: [presetView[0], presetView[1]], s: presetView[2] }; setQRange(); syncUI(); schedule();
 }
 function syncUI() {
   $("mapsUI").hidden = engine !== "maps"; $("quadUI").hidden = engine !== "quad"; $("rand").hidden = $("add").hidden = engine !== "maps";
-  if (engine === "maps") mapUI();
+  if (engine === "maps") { mapUI(); if (fam) famUI(); }
   else {
     $("qd").value = quad.d; $("qcx").value = quad.c[0]; $("qcy").value = quad.c[1]; $("qit").value = quad.it;
     document.querySelectorAll("#qmode button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "j") === quad.julia)));
@@ -405,14 +662,14 @@ function schedule() { if (pending) return; pending = true; requestAnimationFrame
 $("preset").innerHTML = Object.keys(PRESETS).map((k, i) => `<option value="${k}">${i + 1}. ${k}</option>`).join("");
 $("preset").onchange = (e) => loadPreset(e.target.value);
 $("reset").onclick = () => { if (presetView) { view = { c: [presetView[0], presetView[1]], s: presetView[2] }; schedule(); } };
-$("rand").onclick = () => { presetView = null;
+$("rand").onclick = () => { presetView = null; detach();
   const n = 2 + ((Math.random() * 4) | 0); group = false;
   maps = Array.from({ length: n }, () => { const a = 0.3 + Math.random() * 0.4, b = Math.random() * Math.min(0.25, 0.9 - a), ta = (Math.random() * 2 - 1) * Math.PI, tb = Math.random() * 2 * Math.PI;
     return { q: [(Math.random() * 2 - 1) * view.s * 0.8 + view.c[0], (Math.random() * 2 - 1) * view.s * 0.8 + view.c[1]], A: [a * Math.cos(ta), a * Math.sin(ta)], B: [b * Math.cos(tb), b * Math.sin(tb)], p: null }; });
   presetView = fitView(false); view = { c: [presetView[0], presetView[1]], s: presetView[2] };
   $("pnote").textContent = "Random maps: the slider positions below are all there is to it."; setQRange(); mapUI(); schedule();
 };
-$("add").onclick = () => { if (maps.length >= 9) return; group = false; maps.push({ q: [view.c[0] + view.s * 0.5, view.c[1]], A: [0.4, 0], B: [0, 0], p: null }); mapUI(); schedule(); };
+$("add").onclick = () => { if (maps.length >= 9) return; detach(); group = false; maps.push({ q: [view.c[0] + view.s * 0.5, view.c[1]], A: [0.4, 0], B: [0, 0], p: null }); mapUI(); schedule(); };
 document.querySelectorAll("#qmode button").forEach((b) => b.onclick = () => { quad.julia = b.dataset.v === "j"; view = quad.julia ? { c: [0, 0], s: 1.6 } : { c: [-0.5, 0], s: 1.6 }; syncUI(); schedule(); });
 document.querySelectorAll("#qvar button").forEach((b) => b.onclick = () => { quad.variant = b.dataset.v; syncUI(); schedule(); });
 $("qd").oninput = (e) => { quad.d = +e.target.value; qVals(); schedule(); };
@@ -420,7 +677,7 @@ $("qcx").oninput = (e) => { quad.c[0] = +e.target.value; qVals(); schedule(); };
 $("qcy").oninput = (e) => { quad.c[1] = +e.target.value; qVals(); schedule(); };
 $("qit").oninput = (e) => { quad.it = +e.target.value; qVals(); schedule(); };
 $("pal").onchange = (e) => { buildLUT(e.target.value); if (engine === "maps") mapUI(); schedule(); };
-$("cph").oninput = (e) => { $("cphV").textContent = (+e.target.value).toFixed(2); if (engine === "maps") mapUI(); schedule(); };
+$("cph").oninput = (e) => { $("cphV").textContent = (+e.target.value).toFixed(2); if (engine === "maps") mapUI(); chartRender(); schedule(); };
 $("glow").onchange = () => engine === "maps" ? paintMaps() : null;
 $("hand").onchange = () => schedule();
 
@@ -437,6 +694,7 @@ cv.addEventListener("pointerdown", (e) => {
 cv.addEventListener("pointermove", (e) => {
   if (!drag) return; const [x, y] = evPx(e);
   if (drag.pan) { view.c = [drag.c0[0] - (x - drag.pan[0]) / W * 2 * view.s, drag.c0[1] + (y - drag.pan[1]) / W * 2 * view.s]; schedule(); return; }
+  if (fam) { if (maps[drag.i].sqrt) return; detach(); }
   const m = maps[drag.i], z = toZ(x, y);
   if (group) { // keep the inverse paired: its fixed points swap
     const inv = detectGroup()[drag.i]; if (inv >= 0) { const o = maps[inv]; if (drag.key === "q") o.p = z.slice(); else o.q = z.slice(); }
@@ -449,7 +707,8 @@ cv.addEventListener("wheel", (e) => {
   view.s = Math.max(view.s * f, 1e-13); view.c = [z[0] + (view.c[0] - z[0]) * view.s / (view.s / f) , z[1] + (view.c[1] - z[1]) * view.s / (view.s / f)]; schedule();
 }, { passive: false });
 
-window.__gx = { loadPreset, get view() { return view; }, set view(v) { view = v; }, schedule, get maps() { return maps; }, get stats() { return stats; } };
+window.__FAMB = (p) => FAM.twin.build(p); window.__FAMF = (p) => FAM.flake.build(p);
+window.__gx = { get fam() { return fam; }, famApply, connected, loadPreset, get view() { return view; }, set view(v) { view = v; }, schedule, get maps() { return maps; }, get stats() { return stats; } };
 buildLUT("Ember"); $("cphV").textContent = "0.00";
 $("preset").value = "Barnsley fern"; loadPreset("Barnsley fern");
 </script>

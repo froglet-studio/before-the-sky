@@ -248,6 +248,30 @@ inside itself; a hull from random-walk points alone misses the fern's tip), so z
 by descent over reduced words. Checks: the 7-map snowflake tiling matches the level-4 snowflake on 99.3% of samples
 (the rest is the polygon's level); the Apollonian maps send 99%+ of the triangle into their corners.
 
+### Natural parameters and the basis, and charts of the sliders
+
+Garrett asked (Dec 14) to chart the familiar parameters (branch angle, length) against the basis and look for the
+translation. The generator now has family sliders that drive the basis sliders, with each fixed point's path drawn:
+
+- **Attach a turned, scaled copy at point t** (any branch): A = r e^(i angle), B = 0, q = t/(1 − A), the sum
+  t(1 + A + A² + …), so q is the tip of the path that always takes that branch. As the angle sweeps, q runs on a circle
+  (centre t/(1 − r²), radius r|t|/(1 − r²)); the design coordinates and the basis differ by a Möbius map of A with its
+  pole at A = 1, where a copy stops shrinking and its fixed point leaves for infinity.
+- **Stems are |A| = |B|** (rank-one maps; the fern's stem and the tree's trunk), mirrors |B| > |A|.
+- **Two-map curves with corner a:** Lévy family A1 + A2 = 1, Koch/Cesàro family B1 + B2 = 1 (the Koch curve is two
+  anti-conformal maps at a = 1/2 + i√3/6), dragon family A1 − A2 = 1. All three share the corner (f1(1) = f2(1) = a),
+  so all are always one piece. The conformal/anti-conformal split is exactly the Lévy/Koch split.
+- **Julia sets** are two maps ±√(z − c): conformal, not Möbius; fixed points are those of z² + c and A = 1/(2q). The
+  Mandelbrot set is the chart of the c slider (where the set is one piece), not a picture made by maps.
+- **Charts** (Hata: one piece iff the graph of touching copies is connected; tested by a closest-first descent):
+  the conformal twin pair Az, Az + 1 gives Barnsley and Harrington's set (fractal edge inside |A| = 1/√2). The mirror
+  twin pair B conj z, B conj z + 1 is C + B·C with C the Cantor set of ratio |B|² (two steps of a mirror are a plain
+  zoom), so its chart is the plain circle |B| = 1/√2 off the real line; measured 0.704, 0.706, 0.707 at 30, 60, 90
+  degrees. n-flakes over complex A: twist lowers the joining size for squares (0.499 to 0.433 at 30-60 degrees) and
+  raises it for triangles (0.500 to 0.553), pentagons (0.382 to 0.405) and hexagons (0.333 to 0.371).
+- Not proved: the 'Mandelbrot set is no finite map set' argument (its local zoom factors are infinitely many and
+  unrelated); the chart test has a tolerance of about 0.002 and runs out of budget near the real line (grey).
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
