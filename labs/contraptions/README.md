@@ -30,7 +30,7 @@ Or open `labs/contraptions/index.html` straight from the repository.
 |---|---|---|
 | LS, RS | W A S D, right-drag | move the eye, look |
 | LT / RT | Shift / Space, wheel | down / up; holding a part, pull it in or push it out |
-| A | click | grab or let go (let go over a chest stores the part); on a lamp or a chest, use it |
+| A | click | grab or let go (let go over a chest stores the part); on a lamp, a switch or a chest, use it |
 | X | F (1 to 6 choose the joint) | join what you hold, or point at, to what it touches: a part, the vessel or the land. Hold X for the joint strip |
 | B | X (Delete unmakes) | cut the joint nearest the hand; held, unmake the part |
 | Y | Tab | the part palette (shape, material, size, infused or plain); holding a part, change the axis it turns about |
@@ -57,10 +57,14 @@ together:
 | Mass | a 40 kg block on a balance against a plain twin | the balance tips: lead 40°, timber 36°, copper 25°, glass 18°, felt 14° |
 | Space | a block in a clamp | it swells: felt ×1.98, timber ×1.64, lead ×1.15 |
 | Time | a pendulum's bob | the swing quickens from 2.8 s: glass and fired clay to 1.3 s, lead to 2.3 s |
-| Charge | a bar in a bend clamp | volts across its faces: copper 19.7 kV, iron 15.8, timber 3.0; the last bar has a lamp to wire up |
+| Charge | a bar in a bend clamp | volts across its faces: copper 19.7 kV, iron 15.8, timber 3.0; the last bar has a lamp and a switch: close it and the charge flashes |
 
-A crystal bench and five plain blocks are there for infusing by hand. The scene card gives one experiment at a time
-and the sim ticks it when it really happens.
+A Hold row (reed, felt, timber, fired clay, each started at twice its size) shows how long each keeps an infusion. A
+crystal bench and five plain blocks are there for infusing by hand. The scene card gives one experiment at a time and
+the sim ticks it when it really happens.
+
+The hand's grip is a force (since round 5): soft or thin parts answer it, stiff blocks need a clamp, and long thin
+parts bend in it. The inspector says how far the hand reaches on the part you point at.
 
 Every worked etherion device in the Atlas is a scene (the Atlas keeps their text; this lab builds only the mechanics,
 and the names here are plain mechanical names). Each has bars in `checks/devices.js`.
@@ -106,9 +110,9 @@ and in a gale), **Crystal cell** and **Bench** (a ten-part rest contraption).
 - `src/scenes.js`, `src/devices.js`: the vessel, the Workshop and the sixteen devices.
 - `src/view.js`: the three.js view: materials, strain and bend you can see, auras, field beams, particles, scenery.
 - `src/ui.js`, `index.html`: the page (input, sound, the HUD). It calls the same functions the bars call.
-- `checks/bars.js`, `checks/devices.js`, `checks/round3.js`, `checks/round4.js`: the bars.
+- `checks/bars.js`, `checks/devices.js`, `checks/round3.js`, `checks/round4.js`, `checks/round5.js`: the bars.
 
-## Bars (138, all passing)
+## Bars (151, all passing)
 
 The round-1 bars (textbook physics, Time, joints, rest, Space growth, the crystal cell, determinism, cost); for each of
 the sixteen devices, what it should do, measured against the law it uses, with the ledger exact at every step and no
@@ -116,7 +120,8 @@ unpaid energy rise; and round 3's: the 3D solver (stacks rest, a tumbling frame 
 slides at the right slopes, the vessel holds on a hill and steers, overlapping parts come apart gently) and the hand
 (make, weld, lift, cut, unmake, rope and crank, infuse by crystal, grip, build with time stopped); and round 4's: the
 first lab's four lanes against the law (weights and sizes within 5%, balance angles within 4°, volts in proportion to
-take), the lamp wired by hand, ganged cranks, the experiments, and take and hold as rules.
+take), the switch and the lamp, ganged cranks, the experiments, and take and hold as rules; and round 5's: the
+force-limited hand, weight billed from the ground, hold's half-lives and the washes, the jar and the Hold row.
 
 `tools/pad-check.js` plays the built page with a pretend gamepad (12 checks) and loads all 23 scenes.
 

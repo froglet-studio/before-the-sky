@@ -375,6 +375,14 @@
       b.wake = true;
       return { lamp: b, on: b.on };
     }
+    if (b.spec.switch) {
+      b.on = !b.on;
+      b.wake = true;
+      // what it is wired to wakes with it: the charge it held apart is free to move
+      for (const j of W.joints) if (j.kind === "wire" && (j.A === b || j.B === b)) (j.A === b ? j.B : j.A).wake = true;
+      W.events.push({ t: W.t, type: "switch", body: b.id, on: b.on });
+      return { switch: b, on: b.on };
+    }
     if (b.spec.container) {
       const o = LAB.unstore(W, b);
       return o ? { took: o, from: b } : { empty: b };

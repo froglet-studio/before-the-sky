@@ -1,3 +1,61 @@
+# Lab 1 findings, round 5 (14 December 2026)
+
+Garrett adopted three rule changes from round 4 and asked for changes 1 to 5 of its list. This round builds them. The
+next work (material strength with metals that yield, and field contraptions worked backward from the fun) moves to
+Koto. Rounds 1 to 4 follow below; where they differ, this round wins.
+
+## Rules now in force
+
+- **Take and hold are part of the system** (`../shared/etherion.js`; values stay tunable). Hold is wider so it can be
+  seen: at 15 °C half an infusion fades from reed or silk in 23 s, felt or hide in 1.9 min, timber and the metals in
+  3.9 min, rock and lead in 9.6 min, glass and fired clay in 39 min.
+- **A base wash keeps an infusion and an acid wash lets it out, 32 times each way** (`leakDoor` 1 to 5). A wash still
+  wears off in about four minutes unless the part is glazed (`spec.glazed`), which the first lab's lane parts are, so
+  the lab does not fade while it is being read.
+- **The hand's grip is a force** (`handGrip`, 2500 N; `LAB.handShare`). Stretch and squeeze reach
+  force / (strength × smallest section); a bend reaches 1.5 F L / (strength × w t²), a lever over the part's length.
+  Half-metre blocks: felt in full, timber 5%, steel 0.3%. A thin copper rod: stretch 25%, bend in full. A crystal always
+  answers the hand. Carrying strength is unchanged (it still scales with the build).
+- **The cost of weight is counted from the part's lowest point above the ground under it** (`LAB.fallHeight`). On the
+  ground a change of weight is free. What the true height would have billed beyond that is the land's share, kept as
+  its own account (`W.work.land`) so the energy audit still closes to the joule.
+
+## What the new rules do
+
+- **A hill is a battery.** In the heavy-coat scene the plates are lightened at the foot, carried up 8 m and eased at
+  the top. Before, easing cost the lift (103 kJ). Now it costs 12 kJ (their height above the hill under them) and the
+  land carries 90 kJ. Lighten, climb, grow heavy, roll down: free speed, paid by the land. This is a consequence of the
+  adopted datum, counted honestly, and worth a look before it is relied on.
+- **Height is where weight costs.** Two lead blocks with the same 60 units and the same stretch: on the ground ×3.7
+  with all 60 units left; 3 m up ×1.6 with 15 left. A part that overshoots pays for a weight it then cannot keep.
+- **Lead drinks Mass anywhere on the ground now.** Round 4's "small beats big" is true only at height.
+- **Bending is the hand's machine.** Almost nothing stiff stretches in the hand, but long thin parts bend in full, so
+  the bar, the bow and the pane are the hand's parts, and blocks belong to clamps.
+
+## Charge
+
+- **A switch** (`PARTS.switch`): open it holds two halves of a circuit apart, closed its faces are one. In the first
+  lab the bent bar keeps 16.7 kV with the switch open and the lamp takes 0.64 J when it closes; opened, eased and
+  closed again, the release gives 0.75 J. Every stroke of the crank is a flash.
+- **Fittings are small** (`capX` 0.1 on lamps and switches): wiring one in no longer shares the bar's charge away,
+  which is what muddied copper's reading in round 4. The tension pile's lamp now passes 69% of the strings' charge.
+- **A jar** (`PARTS.jar`, fired clay): wired to a bent bar holding 1.87 J it takes 0.50 J, keeps all of it for 30 s
+  with the wires cut, and gives 0.46 J to a lamp it is carried to. It carries about a quarter: the rest is lost in the
+  sharing, as with any two stores.
+
+## What is shown
+
+Motes leave a part as units fade (one a unit) or are spent on its own rise; a toast says why and how high it stands;
+the inspector gives the hand's reach on the part ("stretch 5% · bend in full"), what it has spent rising, and how long
+it keeps ("half fades in 23 s"). The energy panel lists what was paid in units and what the land carried. The first
+lab has a Hold row (reed, felt, timber, fired clay, each started at twice its size) and ten experiments.
+
+## Bars
+
+151 (was 138): the hand's reach on felt, timber and a copper rod; the switch on the bend and on the release; weight
+on the ground against 3 m up, with the land's share audited; hold's half-lives and the base wash; the jar; the Hold
+row; the lanes keeping while read.
+
 # Lab 1 findings, round 4 (14 December 2026)
 
 Round 4 asks whether the etherion rules make a system a player can read and enjoy, not only one that is correct. It

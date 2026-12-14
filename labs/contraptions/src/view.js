@@ -501,6 +501,24 @@
         grp.add(fil);
         v.parts.fil = fil;
       }
+      if (sp.switch) {
+        const cu = new THREE.MeshStandardMaterial({ color: 0xd08a5a, metalness: 0.8, roughness: 0.35 });
+        for (const sx of [-1, 1]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.05), cu);
+          post.position.set(sx * b.hw * 0.75, b.hh + 0.035, 0);
+          grp.add(post);
+        }
+        const pivot = new THREE.Group();
+        pivot.position.set(-b.hw * 0.75, b.hh + 0.06, 0);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(b.hw * 1.7, 0.016, 0.03), cu);
+        blade.position.set(b.hw * 0.85, 0, 0);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2a2320, roughness: 0.6 }));
+        knob.position.set(b.hw * 1.7, 0.03, 0);
+        pivot.add(blade, knob);
+        grp.add(pivot);
+        v.parts.blade = pivot;
+        v.parts.bladeAt = 1;
+      }
       if (sp.pane) {
         const gl = sprite("#fff1c2", 0);
         grp.add(gl);
@@ -702,6 +720,10 @@
         }
       }
       // lamps, panes, forges, rings, rooms
+      if (v.parts.blade) {
+        v.parts.bladeAt += ((b.on ? 0 : 1) - v.parts.bladeAt) * 0.35; // the blade swings over
+        v.parts.blade.rotation.z = v.parts.bladeAt * 1.1;
+      }
       if (v.parts.bulb) {
         const P = b.lightP || 0;
         const k = Math.min(1, Math.sqrt(P / 60));
@@ -1124,6 +1146,16 @@
       for (const h of W.hits || []) if (h.v > 2.5) burst(h.p, "#d8c8a8", Math.min(18, 3 + h.v * 2), Math.min(5, h.v * 0.6), 0.5, 5);
       for (const b of W.bodies) {
         const ext = Math.max(b.hw || b.r, b.hh || b.r) * b.s;
+        // fading, seen: each unit that leaks out of a part leaves it as one slow mote
+        if (b.faded && b.faded !== b.fadeSeen) {
+          burst([b.x, b.y + ext * 0.5, b.z], COL[b.fadeEl], Math.min(6, b.faded - (b.fadeSeen || 0)), 0.5, 1.8, -0.6);
+          b.fadeSeen = b.faded;
+        }
+        // the bill, seen: units a part spends on its own rise leave it as motes that drift up and away
+        if (b.billed && b.billed !== b.billSeen) {
+          burst([b.x, b.y + ext * 0.6, b.z], COL[b.billEl], Math.min(12, 2 + (b.billed - (b.billSeen || 0))), 1.6, 1.1, -1.5);
+          b.billSeen = b.billed;
+        }
         // a crystal shedding or drawing: motes between it and what it feeds
         if (b.crystal && Math.abs(b.strain) > X.shedThreshold && prng() < 0.5) {
           const nb = LAB.neighbours(W, b);

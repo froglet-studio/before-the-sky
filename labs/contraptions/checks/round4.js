@@ -57,18 +57,27 @@ module.exports = function round4(LAB, { bar, run, scene, watch, energyBar }) {
     const vc = L.C.map((q) => ({ mat: q.mat, v: volts(q.part), take: E.takeOf(q.mat, "C") }));
     const cu = vc.find((r) => r.mat === "copper");
     bar("first lab, Charge: bent, each bar's volts are in proportion to what it takes (within 3%); copper holds most", vc.every((r) => Math.abs(r.v / cu.v / r.take - 1) < 0.03) && vc.every((r) => r.v <= cu.v), vc.map((r) => `${r.mat} ${(r.v / 1000).toFixed(1)} kV`).join(", "));
-    // the bar at the lane's end: a wire from its near face to the lamp, by hand, and the stored bend flashes through it
+    // the bar at the lane's end: its circuit to the lamp is whole but for an open switch. The hand closes it and the
+    // bend's charge goes through the lamp at once; opened, the lane eased, closed again, the release flashes too
     const H = T.makeHand();
     const b = L.lampBar,
-      lamp = W.parts.lamp;
-    const eye = [b.x + 0.5, 2, b.z + 5];
-    H.joint = "wire";
-    point(W, H, eye, [b.x - 0.3, b.y, b.z + 0.08]);
-    const a1 = T.join(W, H);
-    point(W, H, eye, [lamp.x + 0.08, lamp.y, lamp.z + 0.075]);
-    const a2 = T.join(W, H);
-    run(W, 2, (i) => i % 12 === 0 && st.check());
-    bar("first lab, Charge: wiring the last bar's near face to the lamp by hand lets the bend's charge flash through it", !!(a1 && a1.first) && !!(a2 && a2.j) && lamp.lampE > 0.3, `${f2(lamp.lampE)} J through the lamp`);
+      lamp = W.parts.lamp,
+      sw = W.parts.sw;
+    const eye = [sw.x, 2, sw.z + 4];
+    const idle = lamp.lampE || 0;
+    point(W, H, eye, [sw.x, sw.y, sw.z]);
+    const u1 = T.use(W, H);
+    run(W, 1, (i) => i % 12 === 0 && st.check());
+    const flash1 = (lamp.lampE || 0) - idle;
+    bar("first lab, Charge: with the switch open the bent bar keeps its charge; the hand closes the switch and it flashes through the lamp", !!(u1 && u1.on) && idle < 0.02 && flash1 > 0.3 && volts(b) < 50, `${idle.toFixed(3)} J while open, then ${f2(flash1)} J at once`);
+    T.use(W, H);
+    gang(W, "C", -1, 1.8);
+    run(W, 0.5);
+    const before = lamp.lampE;
+    T.use(W, H);
+    run(W, 1, (i) => i % 12 === 0 && st.check());
+    bar("first lab, Charge: opened, eased and closed again, the release flashes too", !sw.on === false && lamp.lampE - before > 0.3, `${f2(lamp.lampE - before)} J on the release`);
+    gang(W, "C", 1, 1.8);
     for (const g of "STC") gang(W, g, -1, 3.6);
     run(W, 3, (i) => i % 12 === 0 && st.check());
     bar("first lab, Space, Time, Charge: the ledger balances through stretch and squeeze", st.ledgerOk);
@@ -99,12 +108,20 @@ module.exports = function round4(LAB, { bar, run, scene, watch, energyBar }) {
     run(W, 5, look);
     const felt = L.S.find((q) => q.mat === "felt").part;
     run(W, 0.3, (i) => {
-      point(W, H, [felt.x, 2.5, felt.z + 4], [felt.x, felt.y, felt.z]);
+      point(W, H, [felt.x, 1.2, felt.z + 2.5], [felt.x, felt.y, felt.z]);
       T.grip(W, H, 1, 0);
       look(i);
     });
     T.grip(W, H, 0, 0);
-    bar("first lab: its experiments are seen done as the lanes are cranked and a part is gripped (6 of 8 here; wiring and infusing have their own bars)", done.slice(0, 5).every(Boolean) && done[6], done.map((d) => (d ? "✓" : "·")).join(""));
+    // then an iron block in the grip: the hand cannot move it, and the experiment wants both seen
+    const iron = L.S.find((q) => q.mat === "steel").part;
+    run(W, 0.3, (i) => {
+      point(W, H, [iron.x, 1.2, iron.z + 2.5], [iron.x, iron.y, iron.z]);
+      T.grip(W, H, 1, 0);
+      look(i);
+    });
+    T.grip(W, H, 0, 0);
+    bar("first lab: its experiments are seen done as the lanes are cranked and felt and iron are gripped (6 of 9 here; the switch and infusing have their own bars)", done.slice(0, 5).every(Boolean) && done[7], done.map((d) => (d ? "✓" : "·")).join(""));
     const t0 = process.hrtime.bigint();
     run(W, 2);
     const ms = Number(process.hrtime.bigint() - t0) / 1e6 / 240;
@@ -143,6 +160,6 @@ module.exports = function round4(LAB, { bar, run, scene, watch, energyBar }) {
     });
     const la = 2000 - a.e.T,
       lb = 2000 - b.e.T;
-    bar("hold: in a minute felt loses eight times what fired clay loses (hold 2 against 0.25), and the ledger keeps every unit", la / lb > 6 && la / lb < 10 && st.ledgerOk, `felt lost ${la}, clay lost ${lb} of 2000`);
+    bar("hold: in a minute felt loses about twenty times what fired clay loses (hold 2 against 0.1), and the ledger keeps every unit", la / lb > 14 && la / lb < 26 && st.ledgerOk, `felt lost ${la}, clay lost ${lb} of 2000`);
   }
 };

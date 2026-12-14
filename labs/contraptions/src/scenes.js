@@ -195,9 +195,10 @@
         const king = LAB.addBody(W, box("reed", 0.03, (pin + 0.04 - 1.61) / 2, 0.06), x, (pin + 0.04 + 1.61) / 2, 0, { z, tag: "prop" }); // the post the pin runs through
         LAB.addJoint(W, "weld", king, beam, x, 1.61, { z, unbreakable: true });
         LAB.addJoint(W, "hinge", king, null, x, pin, { z, land: false, unbreakable: true }).drag = 2.5;
-        const part = LAB.addBody(W, box(mat, half, half, 2 * half, { K: 200000, label: `${mat} block` }), x + 0.6, by, 0, { z });
+        const part = LAB.addBody(W, box(mat, half, half, 2 * half, { K: 200000, glazed: true, label: `${mat} block` }), x + 0.6, by, 0, { z });
         const ref = LAB.addBody(W, box(mat, half, half, 2 * half, { label: `plain ${mat} block` }), x - 0.6, by, 0, { z });
         part.e.M = units;
+        part.open = -1; // base-washed: it keeps its infusion while you read (the Hold row shows fading)
         LAB.addJoint(W, "weld", ref, beam, x - 0.6, 1.51, { z, unbreakable: true });
         const j = LAB.addJoint(W, "tension", part, beam, x + 0.6, 1.51, { z, unbreakable: true });
         j.gang = "M";
@@ -206,8 +207,9 @@
       // Space: a block in a clamp into the floor
       if (only.includes("S")) {
         const z = lanes.S;
-        const part = LAB.addBody(W, box(mat, 0.25, 0.25, 0.5, { K: 200000, label: `${mat} block` }), x, 0.26, 0, { z });
+        const part = LAB.addBody(W, box(mat, 0.25, 0.25, 0.5, { K: 200000, glazed: true, label: `${mat} block` }), x, 0.26, 0, { z });
         part.e.S = units;
+        part.open = -1;
         const j = LAB.addJoint(W, "tension", part, null, x, 0.01, { z, unbreakable: true });
         j.gang = "S";
         parts.S.push({ mat, part, j });
@@ -221,8 +223,9 @@
         const rod = LAB.addBody(W, box("reed", half, 0.03, 0.04), x + half * Math.sin(a0), top - half * Math.cos(a0), -Math.PI / 2 + a0, { z });
         LAB.addJoint(W, "hinge", rod, null, x, top, { z, land: false, unbreakable: true });
         const tip = [x + 2 * half * Math.sin(a0), top - 2 * half * Math.cos(a0)];
-        const part = LAB.addBody(W, box(mat, 0.15, 0.15, 0.3, { K: 20000, label: `${mat} bob` }), tip[0] + 0.15 * Math.sin(a0), tip[1] - 0.15 * Math.cos(a0), a0, { z });
+        const part = LAB.addBody(W, box(mat, 0.15, 0.15, 0.3, { K: 20000, glazed: true, label: `${mat} bob` }), tip[0] + 0.15 * Math.sin(a0), tip[1] - 0.15 * Math.cos(a0), a0, { z });
         part.e.T = units;
+        part.open = -1;
         const j = LAB.addJoint(W, "tension", part, rod, tip[0], tip[1], { z, unbreakable: true });
         j.gang = "T";
         parts.T.push({ mat, part, rod, j });
@@ -231,7 +234,7 @@
       if (only.includes("C")) {
         const z = lanes.C;
         fix(box("stone", 0.12, 0.6, 0.3), x, 0.6, z);
-        const part = fix(box(mat, 0.8, 0.08, 0.2, { K: 200000, label: `${mat} bar` }), x, 1.5, z, { kind: "part" });
+        const part = fix(box(mat, 0.8, 0.08, 0.2, { K: 200000, glazed: true, label: `${mat} bar` }), x, 1.5, z, { kind: "part" });
         part.e.C = 200;
         part.open = -1; // glazed with base: it holds its charge
         const j = LAB.addJoint(W, "bend", part, null, x, 1.5, { z, land: false, unbreakable: true });
@@ -244,26 +247,47 @@
     fix(box("oak", 9.6, 0.08, 0.2), 0, 3.72, lanes.T, { tag: "prop" });
     // at the lane's end, one more copper bar on the same shaft, stood on edge with a lamp beside it. One face is wired
     // to the lamp already; join a wire from the face toward you to the lamp and what the bend stored flashes through it
-    let lamp = null;
+    let lamp = null,
+      sw = null;
+    const seen = { soft: false, stiff: false, flashes: 0, last: 0 };
     if (only.includes("C")) {
       const x = 10.6,
         z = lanes.C;
       fix(box("stone", 0.12, 0.6, 0.3), x, 0.6, z - 0.25);
-      const bar = fix(box("copper", 0.8, 0.08, 0.2, { K: 200000, label: "copper bar" }), x, 1.5, z, { kind: "part", o: LAB.vec.qaxis(1, 0, 0, Math.PI / 2) });
+      const bar = fix(box("copper", 0.8, 0.08, 0.2, { K: 200000, glazed: true, label: "copper bar" }), x, 1.5, z, { kind: "part", o: LAB.vec.qaxis(1, 0, 0, Math.PI / 2) });
       bar.e.C = 200;
       bar.open = -1;
       LAB.addJoint(W, "bend", bar, null, x, 1.5, { z, land: false, unbreakable: true }).gang = "C";
       fix(box("stone", 0.1, 0.45, 0.2), x + 1.3, 0.45, z + 0.5);
       lamp = fix(P.lamp, x + 1.3, 1.11, z + 0.5, { kind: "part", tag: "lamp" });
       LAB.wireFaces(W, bar, 1, lamp, 1);
+      // the other half of the circuit runs through a switch, open: bend the lane, then close it, and the charge goes at once
+      fix(box("stone", 0.1, 0.4, 0.2), x + 0.6, 0.4, z + 1.2);
+      sw = fix(P.switch, x + 0.6, 0.94, z + 1.2, { kind: "part", tag: "switch" });
+      LAB.wireFaces(W, bar, 0, sw, 1);
+      LAB.wireFaces(W, sw, 0, lamp, 0);
       parts.lampBar = bar;
+    }
+    // the Hold row: the same Space in four stuffs, held swollen, and left unwashed so each fades at its own pace
+    const hold = [];
+    if (only === "MSTC" || only.includes("H")) {
+      ["reed", "felt", "timber", "terracotta"].forEach((mat, i) => {
+        const x = 10.4 + i * 0.95,
+          z = lanes.S;
+        const part = LAB.addBody(W, box(mat, 0.15, 0.15, 0.3, { K: 200000, label: `${mat} block` }), x, 0.16, 0, { z });
+        part.e.S = Math.round(units / E.takeOf(mat, "S")); // each starts at twice its size, whatever it takes
+        const j = LAB.addJoint(W, "tension", part, null, x, 0.01, { z, unbreakable: true });
+        j.set = 1; // wound to the full when the lab opens
+        hold.push(part);
+      });
+      W.signs.push({ p: [11.8, 0.1, lanes.S + 1.7], text: "Hold: how long it keeps", sub: "reed · felt · timber · fired clay", kind: "lane", col: E.colors.S });
     }
     // a bench of crystals and plain parts to infuse for yourself
     fix(box("stone", 2.2, 0.3, 0.9), 11.5, 0.3, 9.6);
     ["crystalM", "crystalC", "crystalS", "crystalT", "crystalO"].forEach((k, i) => LAB.addBody(W, P[k], 9.9 + i * 0.8, 0.6 + P[k].hh + 0.01, 0, { z: 9.6, tag: k }));
     const plain = ["timber", "glass", "lead", "felt", "copper"].map((m, i) => LAB.addBody(W, box(m, 0.25, 0.25, 0.5, { label: `${m} block` }), 8.2 + i * 0.9, 0.26, 0, { z: 11.4 }));
     for (const [el, name] of [["M", "Mass: weight"], ["S", "Space: size"], ["T", "Time: clock"], ["C", "Charge: volts"]])
-      W.signs.push({ p: [-10.4, el === "T" ? 2.4 : 1.2, lanes[el]], text: name, sub: el === "C" ? "bent" : "stretched ▲ or squeezed ▼", kind: "lane", col: E.colors[el] });
+      W.signs.push({ p: [el === "C" ? -9.6 : -10.4, el === "T" ? 2.4 : el === "C" ? 0.5 : 1.2, lanes[el]], text: name, sub: el === "C" ? "bent" : "stretched ▲ or squeezed ▼", kind: "lane", col: E.colors[el] });
     // experiments to try (the page ticks them off as the sim sees them done)
     const tilt = (q) => (-Math.asin(LAB.vec.qrot(q.beam.o, 1, 0, 0)[1]) * 180) / Math.PI; // degrees, + the infused side down
     W.tilt = tilt;
@@ -274,11 +298,13 @@
       { text: "Crank the Space lane up, then down: felt swells and shrinks most", done: () => of("S", "felt").part.s > 1.6 || of("S", "felt").part.s < 0.65 },
       { text: "Crank the Time lane: glass and clay run fast, lead hardly changes", done: () => Math.abs(Math.log(of("T", "glass").part.rate)) > 0.4 },
       { text: "Crank the Charge lane: copper holds the most volts", done: () => Math.abs(LAB.voltage(of("C", "copper").part, 0) - LAB.voltage(of("C", "copper").part, 1)) > 2000 },
-      { text: "At the Charge lane's end, choose the wire joint and join the bar's near face to the lamp: it flashes", done: () => (lamp.lampE || 0) > 0.3 },
-      { text: "Stretch or squeeze any part in your own grip", done: () => W.bodies.some((b) => b.gripped) },
+      { text: "At the Charge lane's end, with the lane cranked, point at the switch and use it: the lamp flashes", done: () => (lamp.lampE || 0) > 0.3 },
+      { text: "Open the switch, crank the lane back to rest, close it again: the release flashes too", done: () => { const e = lamp.lampE || 0; if (e > seen.last + 0.3) seen.flashes++, (seen.last = e); return seen.flashes >= 2; } },
+      { text: "Grip a felt block, then an iron one: soft things answer your hand, stiff ones need a clamp", done: () => { for (const b of W.bodies) if (b.gripped) b.gripShare > 0.99 ? (seen.soft = true) : b.gripShare < 0.15 && (seen.stiff = true); return seen.soft && seen.stiff; } },
+      { text: "Look at the Hold row on the right: the reed has faded and shrunk back, the fired clay has not", done: () => hold.includes(W.look) && hold[0].s < 1.3 && hold[3].s > 1.8 },
       { text: "Infuse a plain block: hold a crystal on it and stretch the crystal", done: () => plain.some((b) => b.e.M + b.e.C + b.e.S + b.e.T > 20) },
     ];
-    W.parts = { lanes: parts, lamp, plain, mats };
+    W.parts = { lanes: parts, lamp, sw, plain, mats, hold };
     return W;
   }
 

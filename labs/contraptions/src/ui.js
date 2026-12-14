@@ -396,6 +396,7 @@
       const r = T.use(W, H);
       if (!r) return null;
       if (r.lamp) say(r.on ? "Lit the lamp" : "Doused the lamp"), snd.ui("light");
+      if (r.switch) say(r.on ? "Switch closed: the circuit is whole" : "Switch open"), snd.tick(r.on), snd.snap(r.on ? 9000 : 5000);
       else if (r.took) say(`Took the ${nameOf(r.took)} out`), snd.ui("grab");
       else if (r.empty) say("The chest is empty"), snd.ui("no");
       else if (r.washed) say(`Washed the ${nameOf(r.washed)} in ${r.with.spec.wash > 0 ? "acid: its doors open" : "base: its doors shut"}`), snd.ui("light");
@@ -462,10 +463,12 @@
   /* ── the part palette ── */
   const SPECIALS = [
     { id: "crystal", name: "Crystal", variants: [["Mass", "crystalM"], ["Charge", "crystalC"], ["Space", "crystalS"], ["Time", "crystalT"], ["Omni", "crystalO"]], about: "Holds 600 units. Stretch it and it sheds them into whatever it touches; squeeze it and it draws them back." },
-    { id: "cell", name: "Felt cell", part: "cell", about: "Soft felt takes an infusion easily and strains under a light load: a good store." },
+    { id: "cell", name: "Felt cell", part: "cell", about: "Soft felt takes an infusion easily and strains under a light load, or in your hand." },
     { id: "bar", name: "Copper bar", part: "bar", about: "Infuse it with Charge and bow it: one face goes positive, the other negative. A battery." },
     { id: "bow", name: "Ash bow", part: "bow", about: "Springy ash for a bending clamp: every machine starts as a bow." },
     { id: "lamp", name: "Lamp", part: "lamp", about: "Wire its two faces into a circuit and it lights with the current." },
+    { id: "jar", name: "Jar", part: "jar", about: "Wire its two faces to a bent bar's and it takes a share of the charge. Cut the wires and carry it: it keeps what it took." },
+    { id: "switch", name: "Switch", part: "switch", about: "Wire one face to each half of a circuit. Open, it holds a charge back; closed, the charge goes all at once." },
     { id: "oilLamp", name: "Signal lamp", part: "oilLamp", about: "A lamp you light by hand. Its light travels through panes." },
     { id: "pane", name: "Glass pane", part: "pane", about: "Light passes through. Infused with Time and squeezed, it holds the light inside for a while." },
     { id: "lodestone", name: "Lodestone", part: "lodestone", about: "Confines a field line into a channel. A row of them is a rail a line follows round a corner." },
@@ -989,6 +992,12 @@
         snd.snap(e.force || 20000);
       }
     }
+    // the bill, said once in a while: a part paying units for its own rise
+    for (const b of W.bodies)
+      if (b.billT !== undefined && W.t - b.billT < 0.2 && !(W.t - (b.billSaid ?? -1e9) < 15)) {
+        b.billSaid = W.t;
+        say(`${nameOf(b)} is spending ${NAMES[b.billEl]} to rise: it stands ${LAB.fallHeight(W, b).toFixed(1)} m above the ground. On the ground it is free.`);
+      }
     // held voices: reeds, lamps, the wind
     let ri = 0,
       lampP = 0;
@@ -1090,11 +1099,14 @@
     h += `</div>`;
     const wk = W.work || {};
     if (wk.player || W.paid) h += `<div class="rowline"><em>your cranking</em><span>${fmt((wk.player || 0) / 1000, 2)} kJ</span></div>`;
+    if (W.paid > 1) h += `<div class="rowline"><em>paid in units</em><span>${fmt(W.paid / 1000, 2)} kJ</span></div>`;
+    if (Math.abs(wk.land || 0) > 100) h += `<div class="rowline"><em>carried by the land</em><span>${fmt(wk.land / 1000, 2)} kJ</span></div>`;
     h += `<div class="rowline"><em>step</em><span>${stepMs.toFixed(2)} ms · ${W.bodies.length} parts</span></div>`;
     $("ledger").innerHTML = h;
 
     // the inspector: what the hand holds or points at
     const b = mode === "build" ? (W.grab ? W.grab.b : H.hit && H.hit.b) : null;
+    W.look = b; // what the player is looking at (an experiment may ask them to look)
     const el = $("inspect");
     el.classList.toggle("hide", !b);
     const cross = $("cross");
@@ -1123,6 +1135,15 @@
         return `<div class="rowline"><em>${name}</em><span>${v > 0.01 ? "stretched" : v < -0.01 ? "squeezed" : "at rest"} ${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}</span></div><div class="bar mid" style="color:${v >= 0 ? "#ffb36b" : "#7fb6ff"}"><i style="left:${(v >= 0 ? 0.5 : 0.5 - w) * 100}%;width:${w * 100}%"></i></div>`;
       };
       if (!b.fixed || Math.abs(st) > 0.01) s += gauge(st, "strain");
+      if (!b.fixed && !b.crystal) {
+        // the grip is a force: say how far the hand can take this part, so nobody squeezes iron and wonders
+        const ks = LAB.handShare(b, false),
+          kb = LAB.handShare(b, true);
+        const pc = (v) => (v >= 1 ? "in full" : `${Math.max(1, Math.round(v * 100))}%`);
+        s += line("your grip", `stretch ${pc(ks)} · bend ${pc(kb)}`, ks < 0.15 && kb < 0.15 ? "#ffb36b" : "");
+        if (ks < 0.15 && kb < 0.15) s += `<div class="sub" style="margin:2px 0 0">Too stiff for the hand. Clamp it, or use a thinner piece.</div>`;
+      }
+      if (b.billed) s += line("spent rising", `${b.billed} unit${b.billed === 1 ? "" : "s"} · ${LAB.fallHeight(W, b).toFixed(1)} m above the ground`, COL[b.billEl]);
       if (Math.abs(bd) > 0.01) s += gauge(bd, "bend").replace("stretched", "bowed").replace("squeezed", "bowed");
       // infusion
       const full = (e) => (e === "C" ? `${fmt((X.k.C * LAB.take(b, "C") * b.e.C * 1e6) / 2, 0)} µC a face` : `×${times(Math.min(X.clamp[e][1], Math.exp(X.k[e] * LAB.take(b, e) * b.e[e])))}`);
@@ -1132,6 +1153,10 @@
         s += `<div class="rowline"><em>${NAMES[ce]} stored</em><span style="color:${COL[ce]}">${b.crystal.store}</span></div><div class="bar" style="color:${COL[ce]}"><i style="width:${clamp(b.crystal.store / (b.spec.store || 600), 0, 1) * 100}%"></i></div>`;
       }
       for (const e of inf) s += `<div class="rowline"><em>${NAMES[e]} held</em><span style="color:${COL[e]}">${b.e[e]} · stretched, ${full(e)}</span></div><div class="bar" style="color:${COL[e]}"><i style="width:${clamp(b.e[e] / 300, 0, 1) * 100}%"></i></div>`;
+      if (inf.length && !b.crystal) {
+        const hl = LAB.halfLife(W, b, inf[0]);
+        s += line("keeps", `half fades in ${hl < 90 ? `${Math.round(hl)} s` : hl < 5400 ? `${(hl / 60).toFixed(hl < 600 ? 1 : 0)} min` : `${(hl / 3600).toFixed(1)} h`}${b.open < 0 ? " · base-washed" : b.open > 0 ? " · acid-washed" : ""}`);
+      }
       if (!inf.length && !b.crystal && !b.fixed) s += `<div class="sub" style="margin:4px 0 0">Plain: stretch a crystal against it to infuse it.</div>`;
       el.innerHTML = s;
     }

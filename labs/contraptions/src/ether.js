@@ -83,6 +83,11 @@
     return Math.max(0, b.y - low - (g > -1000 ? g : 0)); // a world with no land counts from zero
   }
   LAB.fallHeight = fallHeight;
+  /** seconds for half of a part's infusion of el to fade, as it stands now (its stuff, its heat, its wash, its clock) */
+  LAB.halfLife = function (W, b, el = "M") {
+    const heat = Math.min(X.leakHeatMax, Math.pow(2, (b.temp - X.leakRefC) / X.leakDoubleC));
+    return Math.log(2) / (X.leak[el] * heat * Math.pow(2, b.open * X.leakDoor) * SHR.holdOf(b.mat) * b.rate);
+  };
   function landShare(W, b, m0, V0, r0, m1, V1, r1) {
     if (b.fixed) return; // a fixed part has no energy of its own to audit
     const gg = LAB.gravityAt(W, b.x, b.y);
@@ -205,7 +210,8 @@
   }
   LAB.take = (b, el) => SHR.takeOf(b.mat, el);
   LAB.shown = shown;
-  const capOf = (b) => X.cap * b.s;
+  // every part holds charge alike, but a fitting (a lamp, a switch) is small: wiring one in hardly shares the charge out
+  const capOf = (b) => X.cap * b.s * (b.spec.capX ?? 1);
   LAB.capOf = capOf;
 
   /* conversion (shared rules, ETHERION.convert): a unit of el brought into a part holding another element turns some of
@@ -386,6 +392,7 @@
         j.acc[el] -= n;
       }
     }
+    // (LAB.halfLife gives the same rate as a time, for the page)
     // Law 5: every infusion leaks, faster when the part is warm (heat is noise) and when acid opens it; on its own clock
     for (const b of W.bodies) {
       if (b.crystal) continue;
@@ -402,6 +409,8 @@
           b.e[el] -= n;
           W.ambient[el] += n;
           b.acc[el] -= n;
+          b.faded = (b.faded || 0) + n; // seen by the page: units that have faded out of this part
+          b.fadeEl = el;
         }
       }
     }

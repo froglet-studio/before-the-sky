@@ -323,6 +323,7 @@ if (!process.env.NO_DEVICES) require("./devices.js")(LAB, { bar, run, scene, wat
 require("./round3.js")(LAB, { bar, run, scene, watch, energyBar });
 // round 4: what each material takes and holds, and the first lab
 require("./round4.js")(LAB, { bar, run, scene, watch, energyBar });
+require("./round5.js")(LAB, { bar, run, scene, watch, energyBar });
 
 console.log(`\n${count - fails}/${count} contraptions-lab bars pass`);
 process.exit(fails ? 1 : 0);

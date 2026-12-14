@@ -67,6 +67,9 @@
     }
     for (const b of W.bodies) {
       if (b.spec.lamp) links.push({ a: b, fa: 0, b, fb: 1, G: 1 / X.lampR, kind: "lamp" });
+      else if (b.spec.switch) {
+        if (b.on) links.push({ a: b, fa: 0, b, fb: 1, G: X.gConductor, kind: "conductor" }); // closed: its faces are one
+      }
       else if (b.spec.conductor) {
         // a conductor carries current face to face; infused with Charge, its door decides (closed unless acid opens it)
         const door = b.e.C > 0 ? Math.pow(2, (b.open - 1) * X.chargeDoorBits) : 1;
@@ -570,7 +573,7 @@
     }
     wash(W);
     const wear = W.washWear ?? X.washWear;
-    for (const b of W.bodies) if (b.open) b.open = Math.sign(b.open) * Math.max(0, Math.abs(b.open) - wear * dt);
+    for (const b of W.bodies) if (b.open && !b.spec.glazed) b.open = Math.sign(b.open) * Math.max(0, Math.abs(b.open) - wear * dt);
     if (W.ether) {
       circuitStep(W, dt);
       rhythm(W, dt);

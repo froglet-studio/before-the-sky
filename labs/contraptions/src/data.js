@@ -101,7 +101,11 @@
     bar: { shape: "box", hw: 0.8, hh: 0.08, depth: 0.2, mat: "copper" }, // a bar to infuse and bend: a battery
     bob: { shape: "box", hw: 0.15, hh: 0.15, depth: 0.3, mat: "lead" },
     lodestone: { shape: "box", hw: 0.2, hh: 0.2, depth: 0.3, mat: "lodestone", lodestone: true },
-    lamp: { shape: "box", hw: 0.15, hh: 0.2, depth: 0.15, mat: "glass", lamp: true },
+    lamp: { shape: "box", hw: 0.15, hh: 0.2, depth: 0.15, mat: "glass", lamp: true, capX: 0.1 },
+    // a jar: fired clay that takes on the charge wired into its two faces and keeps it when the wires are cut
+    jar: { shape: "box", hw: 0.16, hh: 0.24, depth: 0.32, mat: "terracotta", jar: true, capX: 2, label: "jar" },
+    // a knife switch: open it holds two halves of a circuit apart, closed it joins its two faces (use it: A / E)
+    switch: { shape: "box", hw: 0.08, hh: 0.14, depth: 0.14, mat: "oak", switch: true, capX: 0.1, label: "switch" },
     pane: { shape: "box", hw: 0.5, hh: 0.05, depth: 0.5, mat: "glass", pane: true },
     jar: { shape: "box", hw: 0.25, hh: 0.3, depth: 0.5, mat: "terracotta" },
     stave: { shape: "box", hw: 0.1, hh: 1.2, depth: 0.4, mat: "oak" },

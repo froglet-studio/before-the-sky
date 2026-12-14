@@ -50,12 +50,12 @@
     leakRefC: 15,
     leakDoubleC: 10, // heat is noise: the leak doubles every 10 °C…
     leakHeatMax: 4, // …up to this many times (the noise saturates; past it, an infusion is annealed only slowly)
-    leakDoor: 1, // × 2^(open × leakDoor): acid lets an infusion out, base holds it
+    leakDoor: 5, // × 2^(open × leakDoor): acid lets an infusion out 32 times as fast, base holds it 32 times as long
     doorBits: 6, // an element's door is 2^(open × doorBits), open from −1 (base) to +1 (acid)
     diffusion: 0.02, // Downhill for infusion itself, across a joint, per second
   };
 
-  /* What each material is to each element (round 4; PROVISIONAL, a proposal for Garrett). The law is the same for all
+  /* What each material is to each element (round 4; PROVISIONAL, adopted by Garrett on 14 Dec 2026; the values stay tunable). The law is the same for all
      matter, factor = exp(k × take × units × σ); the material sets four things:
        give  how easily it strains under load (its `strength`, in each lab's own materials table)
        take  how strongly it shows a unit of each element (this table: 1 full, 0 refuses)
@@ -84,7 +84,10 @@
     lead: { M: 1.25, C: 0.3, S: 0.2, T: 0.3 },
     lodestone: { M: 0, C: 0, S: 0, T: 0 },
   };
-  E.hold = { terracotta: 0.25, glass: 0.25, rock: 0.5, lead: 0.5, lodestone: 0.5, felt: 2, hide: 1.5, reed: 3, silk: 3 };
+  /* how long an infusion stays (× the leak; at 15 °C a unit's half-life is 3.9 min ÷ hold). Wide on purpose, so the
+     difference can be seen: reed and silk fade in under half a minute (timers), felt and hide in a couple of minutes, timber and
+     the metals in a few minutes, stone and lead in ten, glass and fired clay in most of an hour (stores). */
+  E.hold = { terracotta: 0.1, glass: 0.1, rock: 0.4, lead: 0.4, lodestone: 0.4, felt: 2, hide: 2, reed: 10, silk: 10 };
   E.takeOf = (mat, el) => (E.take[mat] && E.take[mat][el] !== undefined ? E.take[mat][el] : 1);
   E.holdOf = (mat) => E.hold[mat] ?? 1;
   E.materialLine = {
