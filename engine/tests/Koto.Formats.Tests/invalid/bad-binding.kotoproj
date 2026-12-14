@@ -1,0 +1,2 @@
+{ "format": "koto.project/0", "name": "X", "version": "0.0.1", "startupScene": "a.kscene",
+  "input": { "jump": ["Space"] } }

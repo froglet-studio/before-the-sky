@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Before the Sky's game code, on Koto. MIT like the rest of this repo: no canon names here (see CLAUDE.md). -->
+  <PropertyGroup>
+    <RootNamespace>BeforeTheSky</RootNamespace>
+    <AssemblyName>BeforeTheSky.Game</AssemblyName>
+    <!-- Game.exe is NativeAOT: reflection and dynamic code in game scripts are build errors, not crashes on a player's PC. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\engine\src\Koto.Sim\Koto.Sim.csproj" />
+    <ProjectReference Include="..\..\engine\src\Koto.Runtime\Koto.Runtime.csproj" />
+  </ItemGroup>
+</Project>

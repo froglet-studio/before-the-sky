@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime core: entities and components, scenes and prefabs. Shared by the editor, the game and the server. -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Sim\Koto.Sim.csproj" />
+    <ProjectReference Include="..\Koto.Physics\Koto.Physics.csproj" />
+  </ItemGroup>
+</Project>

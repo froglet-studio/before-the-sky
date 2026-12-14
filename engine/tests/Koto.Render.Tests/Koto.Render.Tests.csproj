@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Koto.Render.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Koto.Render\Koto.Render.csproj" />
+    <ProjectReference Include="..\..\src\Koto.Present\Koto.Present.csproj" />
+  </ItemGroup>
+</Project>

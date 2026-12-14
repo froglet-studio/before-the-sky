@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kscene.schema.json",
+  "title": "Koto scene (.kscene)",
+  "type": "object",
+  "required": ["format", "id", "entities"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.scene/0" },
+    "id": { "$ref": "common.schema.json#/$defs/guid" },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "gravityField": { "$ref": "common.schema.json#/$defs/assetRef", "description": "A .gfield asset. Gravity is a field, never a constant." },
+        "land": { "$ref": "common.schema.json#/$defs/assetRef", "description": "A .kland asset." }
+      },
+      "additionalProperties": false
+    },
+    "entities": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/entity" } },
+    "prefabInstances": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/prefabInstance" } }
+  },
+  "additionalProperties": false
+}

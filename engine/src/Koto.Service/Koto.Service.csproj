@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    M10 (scale): the engine's side of running the game as a service. Fleet scaling policy, server lifecycle,
+    matchmaking, the save queue and session tokens, as pure logic driven by the caller's clock. No network, files or
+    threads here (bar: Koto.Service.Tests/ArchitectureBars): the hosts and the backend adapters wire it to the world.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Service</RootNamespace>
+  </PropertyGroup>
+</Project>

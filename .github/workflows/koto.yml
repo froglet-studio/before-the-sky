@@ -1,0 +1,33 @@
+# Koto Engine: build, bars and style on every push and pull request.
+# The JS prototype's own checks (npm run check) are not run here yet; they take ~6 minutes with a browser.
+name: koto
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # the triangle bar must draw, not skip: the runner has no GPU, so wgpu falls back to its software adapter (WARP)
+      KOTO_REQUIRE_GPU: '1'
+      # the NativeAOT build bar must build and run, not skip: the runner has MSVC
+      KOTO_REQUIRE_AOT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { lfs: true, submodules: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - run: pwsh engine/tools/fetch-wgpu.ps1
+      - run: dotnet build Koto.slnx -c Release
+      - run: dotnet test --solution Koto.slnx -c Release --no-build
+      - run: dotnet format Koto.slnx --verify-no-changes
+      # M5's bar, CI's half: the editor builds the real game with NativeAOT and smoke-runs it with no .NET on its PATH.
+      # The upload is what goes on a clean Windows PC with no .NET installed for the other half.
+      - run: ./engine/editor/KotoEditor/bin/Release/net10.0/KotoEditor.exe --project game --build --mcp off
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Game-win-x64
+          path: game/Builds/Game-win-x64/
+          if-no-files-found: error

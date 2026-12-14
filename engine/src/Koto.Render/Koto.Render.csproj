@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The renderer (M3): a render graph, clustered forward+ lighting, PBR materials, cascaded sun shadows, sky and SH
+    ambient, height fog, bloom and AgX tonemapping, glTF meshes. The maths each pass relies on has a CPU twin here, so
+    bars check it without a GPU; the GPU passes are checked against those twins on a real or software adapter.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Koto.Render</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Shaders\*.wgsl" LogicalName="Koto.Render.Shaders.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Koto.Core\Koto.Core.csproj" />
+    <ProjectReference Include="..\Koto.Gpu\Koto.Gpu.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Koto.Render.Tests" />
+    <InternalsVisibleTo Include="Koto.Present" />
+  </ItemGroup>
+</Project>

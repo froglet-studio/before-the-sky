@@ -1,0 +1,7 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "8ba24e3f-391f-450b-93cf-1784fa0ab5c1",
+  "settings": { "seed": 1 },
+  "entities": []
+}

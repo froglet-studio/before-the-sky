@@ -1,0 +1,14 @@
+# Text files are stored and checked out with LF endings, on Windows too.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+
+# Large binaries for Koto go through Git LFS. Only under game/ and engine/: the JS prototype's
+# assets/ stay plain git files as they were.
+game/**/*.glb  filter=lfs diff=lfs merge=lfs -text
+game/**/*.png  filter=lfs diff=lfs merge=lfs -text
+game/**/*.exr  filter=lfs diff=lfs merge=lfs -text
+game/**/*.wav  filter=lfs diff=lfs merge=lfs -text
+game/**/*.bank filter=lfs diff=lfs merge=lfs -text
+engine/**/*.glb filter=lfs diff=lfs merge=lfs -text
+engine/**/*.png filter=lfs diff=lfs merge=lfs -text
+engine/**/*.exr filter=lfs diff=lfs merge=lfs -text

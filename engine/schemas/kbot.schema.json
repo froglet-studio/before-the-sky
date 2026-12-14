@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kbot.schema.json",
+  "title": "Koto autopilot bot script (.kbot)",
+  "description": "The steps one bot client plays, in order. Bots stand in for people in a multiplayer test and fill the server in a load test.",
+  "type": "object",
+  "required": ["format", "name", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.bot/0" },
+    "name": { "type": "string", "minLength": 1 },
+    "loop": { "type": "boolean", "default": false },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["do"],
+        "additionalProperties": false,
+        "properties": {
+          "do": { "enum": ["goto", "dig", "raise", "shoot", "wander", "wait"] },
+          "to": { "$ref": "common.schema.json#/$defs/vec3" },
+          "toward": { "$ref": "common.schema.json#/$defs/vec3" },
+          "mode": { "enum": ["walk", "drive"], "default": "walk" },
+          "within": { "type": "number", "exclusiveMinimum": 0 },
+          "strokes": { "type": "integer", "minimum": 1 },
+          "interval": { "type": "number", "exclusiveMinimum": 0 },
+          "targets": { "type": "string", "description": "Shoot targets whose id starts with this." },
+          "shots": { "type": "integer", "minimum": 1 },
+          "aimError": { "type": "number", "minimum": 0, "description": "Standard deviation of the aim, in radians." },
+          "projectileSpeed": { "type": "number", "minimum": 0, "description": "m/s; 0 is hitscan." },
+          "seconds": { "type": "number", "minimum": 0 },
+          "radius": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "allOf": [
+          { "if": { "properties": { "do": { "const": "goto" } } }, "then": { "required": ["to"] } },
+          { "if": { "properties": { "do": { "const": "dig" } } }, "then": { "required": ["to", "toward"] } },
+          { "if": { "properties": { "do": { "const": "raise" } } }, "then": { "required": ["to"] } },
+          { "if": { "properties": { "do": { "const": "wander" } } }, "then": { "required": ["seconds"] } },
+          { "if": { "properties": { "do": { "const": "wait" } } }, "then": { "required": ["seconds"] } }
+        ]
+      }
+    }
+  }
+}

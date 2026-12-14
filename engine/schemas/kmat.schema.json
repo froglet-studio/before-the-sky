@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kmat.schema.json",
+  "title": "Koto material (.kmat)",
+  "type": "object",
+  "required": ["format", "id"],
+  "oneOf": [{ "required": ["shader"] }, { "required": ["graph"] }],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.material/0" },
+    "id": { "$ref": "common.schema.json#/$defs/guid" },
+    "shader": { "type": "string", "description": "Path of a hand-written WGSL shader." },
+    "graph": { "$ref": "common.schema.json#/$defs/assetRef", "description": "A .kgraph operator graph compiled to WGSL." },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 4 }
+        ]
+      }
+    },
+    "textures": { "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/assetRef" } }
+  },
+  "additionalProperties": false
+}

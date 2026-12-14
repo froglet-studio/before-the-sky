@@ -1,0 +1,11019 @@
+{
+ "seeds": 20,
+ "physics": {
+  "runs": [
+   {
+    "name": "fall",
+    "hash": "826ef2ab"
+   },
+   {
+    "name": "buggy.sag",
+    "hash": "8cbb6fc3"
+   },
+   {
+    "name": "buggy.top",
+    "hash": "e21395e6"
+   },
+   {
+    "name": "buggy.brake",
+    "hash": "1f410691"
+   },
+   {
+    "name": "buggy.energy",
+    "hash": "8abeea0d"
+   },
+   {
+    "name": "hauler.sag",
+    "hash": "7775b245"
+   },
+   {
+    "name": "hauler.top",
+    "hash": "7a7d7789"
+   },
+   {
+    "name": "hauler.brake",
+    "hash": "e397f5c2"
+   },
+   {
+    "name": "hauler.energy",
+    "hash": "6f66449f"
+   },
+   {
+    "name": "skimmer.sag",
+    "hash": "0bf1fc81"
+   },
+   {
+    "name": "skimmer.top",
+    "hash": "367b623f"
+   },
+   {
+    "name": "skimmer.brake",
+    "hash": "86636c3f"
+   },
+   {
+    "name": "skimmer.energy",
+    "hash": "4841d014"
+   },
+   {
+    "name": "strider.sag",
+    "hash": "66aa9e07"
+   },
+   {
+    "name": "strider.top",
+    "hash": "e1b89ed3"
+   },
+   {
+    "name": "strider.brake",
+    "hash": "af72dc63"
+   },
+   {
+    "name": "strider.energy",
+    "hash": "678a419d"
+   },
+   {
+    "name": "glider.sag",
+    "hash": "2d4e3480"
+   },
+   {
+    "name": "glider.top",
+    "hash": "7b68894b"
+   },
+   {
+    "name": "glider.brake",
+    "hash": "734bf953"
+   },
+   {
+    "name": "glider.energy",
+    "hash": "e33ece84"
+   },
+   {
+    "name": "weave",
+    "hash": "07d79b0a"
+   }
+  ],
+  "weaveHash": "13245a4c",
+  "landSum": null
+ },
+ "missions": {
+  "tier1": [
+   {
+    "seed": 1,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "ec4d2b28",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "c895cbb3",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "6ffc9a44",
+    "ticks": 6480,
+    "won": true,
+    "beat": 9,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "5b56c017",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "3cc16ef3",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "f030ed4d",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "acda026d",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "ddfc17d4",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "540e02f7",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "a190e30d",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "43f90a9a",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "2f0d2e2d",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "63ba2c08",
+    "ticks": 5040,
+    "won": true,
+    "beat": 7,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "a632dcdd",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "a7aed0ca",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "89c93ce8",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "b184b64e",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "7f817414",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "b2bad882",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 1,
+    "pilot": "Charge",
+    "hash": "5a07928d",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "0bf257fd",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "22caeb61",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "9d27b30a",
+    "ticks": 6480,
+    "won": true,
+    "beat": 9,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "78e5eb3d",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "d2c09968",
+    "ticks": 6480,
+    "won": true,
+    "beat": 9,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "447ef301",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "4e469a97",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "9a98f553",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "2fea6fdd",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "cf7abf49",
+    "ticks": 5760,
+    "won": true,
+    "beat": 8,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "8af43c4a",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "789d88d9",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "eaa32f62",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "05d3ff8d",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "cf022bbf",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "81603e6c",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "f39e8d93",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "4405d93e",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "11451c90",
+    "ticks": 5760,
+    "won": true,
+    "beat": 8,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 1,
+    "pilot": "Mass",
+    "hash": "84457c97",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "cd02a1c1",
+    "ticks": 6480,
+    "won": true,
+    "beat": 9,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "29a61e0e",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "87559523",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "59d586b4",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "c9fe0e14",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "1fb4c451",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "b3d06aa1",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "97996a12",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "969cb3d9",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "5d591a38",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "6840d28f",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "0adea3f0",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "f66ef45a",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "f9ae52b6",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "216ed234",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "0cc8bbe8",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "b90926ef",
+    "ticks": 6480,
+    "won": true,
+    "beat": 9,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "ade2b3c0",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "5e1bde27",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 1,
+    "pilot": "Space",
+    "hash": "bdef87aa",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "ab776892",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "76010cf3",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "82611283",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "cd5d9c62",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "fdde2ab3",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "7a4472d0",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "d26513f4",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "9296f282",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "1686f1d5",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "0d4f7a1d",
+    "ticks": 6480,
+    "won": true,
+    "beat": 9,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "7c87a7da",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "10e72a42",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "46fbfcdb",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "de843df4",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "87942f89",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "c7b0e163",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "d8718249",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "093232b0",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "a37a336a",
+    "ticks": 7200,
+    "won": true,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 1,
+    "pilot": "Time",
+    "hash": "c41a6d85",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   }
+  ],
+  "tier3": [
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "29d9f55e",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "00979588",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "2326d578",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "bfa99c8e",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "46659f24",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "d9cfea7f",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "6689fe1d",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "710d8f32",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "54bfd196",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "c3440223",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "152c0952",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "7ac3811b",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "1b72f3d3",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "3ec0cccf",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "e345f6eb",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "6880038e",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "13f744cd",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "bf6ce439",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "f4cee09f",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 3,
+    "pilot": "Charge",
+    "hash": "aeac2127",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "783168cb",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "600d0a3d",
+    "ticks": 8640,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "93996279",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "7ba454ab",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "1d35d39f",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "bb0a878f",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "c83f10aa",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "4c327f1f",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "194e3936",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "0f588901",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "743c28ec",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "4c6b7445",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "690199ba",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "4f181384",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "ee14e5d7",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "c29e59ed",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "d769489b",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "8be65013",
+    "ticks": 10800,
+    "won": false,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "bb9ff862",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 3,
+    "pilot": "Mass",
+    "hash": "452129f1",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "71bf86b6",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "622e73fa",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "3061a913",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "152bca90",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "399239d9",
+    "ticks": 14193,
+    "won": false,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "dd1c2632",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "57dd2486",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "badd5735",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "3afde654",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "5a06e66b",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "1cfda4cc",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "c51bc6d9",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "e5eb881d",
+    "ticks": 5760,
+    "won": false,
+    "beat": 8,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "76604d08",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "048eba79",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "08287f8c",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "980d0490",
+    "ticks": 12240,
+    "won": false,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "b76e2793",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "dd577246",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 3,
+    "pilot": "Space",
+    "hash": "9d7417e6",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "01afef24",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "9b5ed5cc",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "40a0dfa0",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "c83e7c99",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "698bcc3d",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "9955df63",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "08ebbef8",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "c32c7a84",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "26f7d595",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "4c8852c0",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "96b331b1",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "b69dfa5c",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "55121c80",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "a07ac46a",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "668b27f2",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "7e1babc7",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "8775eb11",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 18,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "eada0cc9",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 19,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "495734a1",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 20,
+    "tier": 3,
+    "pilot": "Time",
+    "hash": "e5540516",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   }
+  ],
+  "convoy": [
+   {
+    "seed": 8,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "fa3a315d",
+    "ticks": 11915,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "ae14c695",
+    "ticks": 12440,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "b336d6ab",
+    "ticks": 17452,
+    "won": true,
+    "beat": 25,
+    "wave": 0
+   },
+   {
+    "seed": 29,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "6487c917",
+    "ticks": 16529,
+    "won": true,
+    "beat": 23,
+    "wave": 0
+   },
+   {
+    "seed": 36,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "a397212b",
+    "ticks": 13107,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 43,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "e22e76ec",
+    "ticks": 15928,
+    "won": true,
+    "beat": 23,
+    "wave": 0
+   },
+   {
+    "seed": 50,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "e5cf3675",
+    "ticks": 17711,
+    "won": true,
+    "beat": 25,
+    "wave": 0
+   },
+   {
+    "seed": 57,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "00cc1f80",
+    "ticks": 14842,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 64,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "af3760ec",
+    "ticks": 15337,
+    "won": true,
+    "beat": 22,
+    "wave": 0
+   },
+   {
+    "seed": 71,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "convoy",
+    "hash": "596be99f",
+    "ticks": 13231,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "d615678d",
+    "ticks": 13438,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "ae64f130",
+    "ticks": 11406,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "ec755acc",
+    "ticks": 17371,
+    "won": true,
+    "beat": 25,
+    "wave": 0
+   },
+   {
+    "seed": 29,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "52f1aa3e",
+    "ticks": 17384,
+    "won": true,
+    "beat": 25,
+    "wave": 0
+   },
+   {
+    "seed": 36,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "ab47c18c",
+    "ticks": 13054,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 43,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "cce15daf",
+    "ticks": 17094,
+    "won": true,
+    "beat": 24,
+    "wave": 0
+   },
+   {
+    "seed": 50,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "c4ba2a9f",
+    "ticks": 18347,
+    "won": true,
+    "beat": 26,
+    "wave": 0
+   },
+   {
+    "seed": 57,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "eb7165da",
+    "ticks": 14153,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 64,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "4266bb38",
+    "ticks": 14825,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 71,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "convoy",
+    "hash": "c5670051",
+    "ticks": 12523,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "ac184141",
+    "ticks": 11513,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "0744a35e",
+    "ticks": 11959,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "96d3dfc4",
+    "ticks": 17397,
+    "won": true,
+    "beat": 25,
+    "wave": 0
+   },
+   {
+    "seed": 29,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "b3fc5837",
+    "ticks": 13680,
+    "won": false,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 36,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "6838a67f",
+    "ticks": 15181,
+    "won": true,
+    "beat": 22,
+    "wave": 0
+   },
+   {
+    "seed": 43,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "6759bd6c",
+    "ticks": 13023,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 50,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "aeec88c5",
+    "ticks": 19440,
+    "won": false,
+    "beat": 27,
+    "wave": 0
+   },
+   {
+    "seed": 57,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "82bc91a1",
+    "ticks": 15366,
+    "won": true,
+    "beat": 22,
+    "wave": 0
+   },
+   {
+    "seed": 64,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "ca068d5a",
+    "ticks": 18553,
+    "won": true,
+    "beat": 26,
+    "wave": 0
+   },
+   {
+    "seed": 71,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "convoy",
+    "hash": "2a45e088",
+    "ticks": 12707,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "5fb66e82",
+    "ticks": 12570,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "b2087c11",
+    "ticks": 13194,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "66026121",
+    "ticks": 16620,
+    "won": true,
+    "beat": 24,
+    "wave": 0
+   },
+   {
+    "seed": 29,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "51547700",
+    "ticks": 17410,
+    "won": true,
+    "beat": 25,
+    "wave": 0
+   },
+   {
+    "seed": 36,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "c80ab456",
+    "ticks": 14349,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 43,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "b779f23f",
+    "ticks": 13439,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 50,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "b6e557b1",
+    "ticks": 15628,
+    "won": true,
+    "beat": 22,
+    "wave": 0
+   },
+   {
+    "seed": 57,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "41f0d234",
+    "ticks": 14118,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 64,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "2f901882",
+    "ticks": 17795,
+    "won": true,
+    "beat": 25,
+    "wave": 0
+   },
+   {
+    "seed": 71,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "convoy",
+    "hash": "da4381b9",
+    "ticks": 11270,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   }
+  ],
+  "rally1": [
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "f16e0015",
+    "ticks": 10379,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "ec190300",
+    "ticks": 12300,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "40cd9a90",
+    "ticks": 7430,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "370d6f4d",
+    "ticks": 9850,
+    "won": false,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "7424a31c",
+    "ticks": 10808,
+    "won": false,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "7edd56ca",
+    "ticks": 10919,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "bd5050db",
+    "ticks": 11654,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "af042dca",
+    "ticks": 9310,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "28d675d4",
+    "ticks": 9870,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 1,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "596df2b3",
+    "ticks": 10103,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "20651ab4",
+    "ticks": 9932,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "f4eb0358",
+    "ticks": 12793,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "8f7d355a",
+    "ticks": 8090,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "801eaa47",
+    "ticks": 15860,
+    "won": true,
+    "beat": 23,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "5430f452",
+    "ticks": 11700,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "a514002c",
+    "ticks": 10512,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "4f9a2ec9",
+    "ticks": 11994,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "6506399b",
+    "ticks": 10309,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "977fc9df",
+    "ticks": 8544,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 1,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "5050844d",
+    "ticks": 8972,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "3218ceec",
+    "ticks": 10767,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "0014159e",
+    "ticks": 11409,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "2dcdd9c8",
+    "ticks": 7662,
+    "won": false,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "a93454cb",
+    "ticks": 14250,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "0bde2699",
+    "ticks": 11654,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "23ea856b",
+    "ticks": 10337,
+    "won": false,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "ddfa84a5",
+    "ticks": 9944,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "4896b376",
+    "ticks": 10112,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "57ece767",
+    "ticks": 10037,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 1,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "b2ab3bbe",
+    "ticks": 10258,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "8d01e5ff",
+    "ticks": 11683,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "4c5d5f3a",
+    "ticks": 12390,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "25759dca",
+    "ticks": 8756,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "b9cb07ac",
+    "ticks": 16780,
+    "won": true,
+    "beat": 24,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "fd3750d9",
+    "ticks": 15675,
+    "won": true,
+    "beat": 22,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "07011b4f",
+    "ticks": 13088,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "6b550b01",
+    "ticks": 12631,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "f1f48f9c",
+    "ticks": 13249,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "71e40649",
+    "ticks": 8890,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 1,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "902289d8",
+    "ticks": 10294,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   }
+  ],
+  "rally3": [
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "f1cad93e",
+    "ticks": 14140,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "98719125",
+    "ticks": 14770,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "685e95a8",
+    "ticks": 9886,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "ba50c2af",
+    "ticks": 15695,
+    "won": true,
+    "beat": 22,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "d4f64b3d",
+    "ticks": 22328,
+    "won": true,
+    "beat": 32,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "9e8e5619",
+    "ticks": 6489,
+    "won": false,
+    "beat": 10,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "35b55377",
+    "ticks": 14059,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "ce1db91c",
+    "ticks": 12593,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "35d1d993",
+    "ticks": 8302,
+    "won": false,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 3,
+    "pilot": "Charge",
+    "kind": "rally",
+    "hash": "a10ccee1",
+    "ticks": 13535,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "f39c7b2f",
+    "ticks": 14752,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "6d1ed882",
+    "ticks": 13042,
+    "won": false,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "644e588a",
+    "ticks": 8118,
+    "won": true,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "8c503b9d",
+    "ticks": 14931,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "c5bf35e4",
+    "ticks": 7219,
+    "won": false,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "24ccde83",
+    "ticks": 11968,
+    "won": false,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "b449ea19",
+    "ticks": 11591,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "fdf72747",
+    "ticks": 8777,
+    "won": false,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "75ce01f4",
+    "ticks": 10193,
+    "won": false,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 3,
+    "pilot": "Mass",
+    "kind": "rally",
+    "hash": "81641c04",
+    "ticks": 7720,
+    "won": false,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "e6c5068b",
+    "ticks": 12882,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "dffee92c",
+    "ticks": 13989,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "c500ed9c",
+    "ticks": 3600,
+    "won": false,
+    "beat": 5,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "564f0df3",
+    "ticks": 7923,
+    "won": false,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "f2afae60",
+    "ticks": 7453,
+    "won": false,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "c6ed9d74",
+    "ticks": 7975,
+    "won": false,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "f33f487e",
+    "ticks": 9079,
+    "won": false,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "8b376138",
+    "ticks": 9917,
+    "won": false,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "0549c7f2",
+    "ticks": 14632,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 3,
+    "pilot": "Space",
+    "kind": "rally",
+    "hash": "243a1251",
+    "ticks": 9962,
+    "won": false,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "f11af0d3",
+    "ticks": 19909,
+    "won": true,
+    "beat": 28,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "ef953aa1",
+    "ticks": 15582,
+    "won": true,
+    "beat": 22,
+    "wave": 0
+   },
+   {
+    "seed": 17,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "dcd0d2be",
+    "ticks": 5504,
+    "won": false,
+    "beat": 8,
+    "wave": 0
+   },
+   {
+    "seed": 22,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "765287e8",
+    "ticks": 16434,
+    "won": true,
+    "beat": 23,
+    "wave": 0
+   },
+   {
+    "seed": 27,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "10be5adb",
+    "ticks": 9398,
+    "won": false,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 32,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "89de75e2",
+    "ticks": 5958,
+    "won": false,
+    "beat": 9,
+    "wave": 0
+   },
+   {
+    "seed": 37,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "b368e1e7",
+    "ticks": 11273,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 42,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "4247f4d8",
+    "ticks": 10226,
+    "won": false,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 47,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "793344ff",
+    "ticks": 12063,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 52,
+    "tier": 3,
+    "pilot": "Time",
+    "kind": "rally",
+    "hash": "8c0e6403",
+    "ticks": 12357,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   }
+  ],
+  "vehicles": [
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "29d9f55e",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "00979588",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "2326d578",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "bfa99c8e",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "46659f24",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "d9cfea7f",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "6689fe1d",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "710d8f32",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "54bfd196",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "c3440223",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "152c0952",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "7ac3811b",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "1b72f3d3",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "3ec0cccf",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "e345f6eb",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "buggy",
+    "hash": "6880038e",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "7850dc06",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "ec616487",
+    "ticks": 9360,
+    "won": true,
+    "beat": 13,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "a9ea6be7",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "5efbc0b4",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "2c18f270",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "caf0c4da",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "def10a42",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "5b448ae5",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "104c2014",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "7538be36",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "1ad1f131",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "b8ad7c5d",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "f88ac236",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "2058615b",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "120667e7",
+    "ticks": 8640,
+    "won": false,
+    "beat": 12,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "hauler",
+    "hash": "c7cdb787",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "39a74b8b",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "885e9947",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "22c89bf8",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "7ce9a894",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "cb0504d4",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "62e5c83a",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "f9649b58",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "8f523bcf",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "61ba64fe",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "83416705",
+    "ticks": 7920,
+    "won": true,
+    "beat": 11,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "b735b670",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "59e91d68",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "4514f0b7",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "4ce2af70",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "f0a756c0",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "skimmer",
+    "hash": "4f8ffab9",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "798efc77",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "517fc5da",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "b9f1b605",
+    "ticks": 10800,
+    "won": true,
+    "beat": 15,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "c37934ae",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "e16d2cf3",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "72e3a4c2",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "3d10980c",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "fae85079",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "3d167ae3",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "ed441002",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "95eb0ca5",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "c3008477",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "e39a5b27",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "5196f244",
+    "ticks": 13680,
+    "won": true,
+    "beat": 19,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "7ba10c5b",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "strider",
+    "hash": "d4daf397",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 1,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "d17b47ec",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 2,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "87254c16",
+    "ticks": 10080,
+    "won": true,
+    "beat": 14,
+    "wave": 0
+   },
+   {
+    "seed": 3,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "1ad2f301",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 4,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "7a44b747",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 5,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "f9449c69",
+    "ticks": 11520,
+    "won": true,
+    "beat": 16,
+    "wave": 0
+   },
+   {
+    "seed": 6,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "f4cd0450",
+    "ticks": 15120,
+    "won": true,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 7,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "9d4753aa",
+    "ticks": 14400,
+    "won": true,
+    "beat": 20,
+    "wave": 0
+   },
+   {
+    "seed": 8,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "dc0c3f8d",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   },
+   {
+    "seed": 9,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "c2ced365",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 10,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "b8d0bd0c",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 11,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "28fa6b29",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 12,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "a6164883",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 13,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "f989a7c9",
+    "ticks": 12240,
+    "won": true,
+    "beat": 17,
+    "wave": 0
+   },
+   {
+    "seed": 14,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "29d944bc",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 15,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "d5b262e9",
+    "ticks": 15120,
+    "won": false,
+    "beat": 21,
+    "wave": 0
+   },
+   {
+    "seed": 16,
+    "tier": 3,
+    "pilot": "Charge",
+    "vehicle": "glider",
+    "hash": "131537bb",
+    "ticks": 12960,
+    "won": true,
+    "beat": 18,
+    "wave": 0
+   }
+  ],
+  "survive": [
+   {
+    "seed": 1,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "survive",
+    "hash": "7fb54051",
+    "ticks": 107280,
+    "won": false,
+    "beat": 149,
+    "wave": 38
+   },
+   {
+    "seed": 2,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "survive",
+    "hash": "ae1da0c3",
+    "ticks": 34560,
+    "won": false,
+    "beat": 48,
+    "wave": 12
+   },
+   {
+    "seed": 3,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "survive",
+    "hash": "d6eca358",
+    "ticks": 26640,
+    "won": false,
+    "beat": 37,
+    "wave": 10
+   },
+   {
+    "seed": 4,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "survive",
+    "hash": "17b3b5ef",
+    "ticks": 57600,
+    "won": false,
+    "beat": 80,
+    "wave": 20
+   },
+   {
+    "seed": 5,
+    "tier": 2,
+    "pilot": "Charge",
+    "kind": "survive",
+    "hash": "b207bdbc",
+    "ticks": 59760,
+    "won": false,
+    "beat": 83,
+    "wave": 21
+   },
+   {
+    "seed": 1,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "survive",
+    "hash": "ea795b85",
+    "ticks": 30960,
+    "won": false,
+    "beat": 43,
+    "wave": 11
+   },
+   {
+    "seed": 2,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "survive",
+    "hash": "c8da3b81",
+    "ticks": 66960,
+    "won": false,
+    "beat": 93,
+    "wave": 24
+   },
+   {
+    "seed": 3,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "survive",
+    "hash": "25e0f92e",
+    "ticks": 18720,
+    "won": false,
+    "beat": 26,
+    "wave": 7
+   },
+   {
+    "seed": 4,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "survive",
+    "hash": "2ef0f193",
+    "ticks": 31680,
+    "won": false,
+    "beat": 44,
+    "wave": 11
+   },
+   {
+    "seed": 5,
+    "tier": 2,
+    "pilot": "Mass",
+    "kind": "survive",
+    "hash": "211039e6",
+    "ticks": 29520,
+    "won": false,
+    "beat": 41,
+    "wave": 11
+   },
+   {
+    "seed": 1,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "survive",
+    "hash": "73886f81",
+    "ticks": 38880,
+    "won": false,
+    "beat": 54,
+    "wave": 14
+   },
+   {
+    "seed": 2,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "survive",
+    "hash": "b9661ea3",
+    "ticks": 40320,
+    "won": false,
+    "beat": 56,
+    "wave": 14
+   },
+   {
+    "seed": 3,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "survive",
+    "hash": "64651e2e",
+    "ticks": 48240,
+    "won": false,
+    "beat": 67,
+    "wave": 17
+   },
+   {
+    "seed": 4,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "survive",
+    "hash": "88393dc8",
+    "ticks": 39600,
+    "won": false,
+    "beat": 55,
+    "wave": 14
+   },
+   {
+    "seed": 5,
+    "tier": 2,
+    "pilot": "Space",
+    "kind": "survive",
+    "hash": "c827a496",
+    "ticks": 29520,
+    "won": false,
+    "beat": 41,
+    "wave": 11
+   },
+   {
+    "seed": 1,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "survive",
+    "hash": "b7d636bc",
+    "ticks": 21600,
+    "won": false,
+    "beat": 30,
+    "wave": 8
+   },
+   {
+    "seed": 2,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "survive",
+    "hash": "d1d64bb4",
+    "ticks": 91440,
+    "won": false,
+    "beat": 127,
+    "wave": 32
+   },
+   {
+    "seed": 3,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "survive",
+    "hash": "77a4da1e",
+    "ticks": 76320,
+    "won": false,
+    "beat": 106,
+    "wave": 27
+   },
+   {
+    "seed": 4,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "survive",
+    "hash": "d3a723bd",
+    "ticks": 67509,
+    "won": false,
+    "beat": 94,
+    "wave": 24
+   },
+   {
+    "seed": 5,
+    "tier": 2,
+    "pilot": "Time",
+    "kind": "survive",
+    "hash": "330d79a4",
+    "ticks": 101074,
+    "won": false,
+    "beat": 141,
+    "wave": 36
+   }
+  ]
+ },
+ "expeditions": {
+  "base": [
+   {
+    "pilot": "Charge",
+    "seed": 1,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "e0806774",
+     "59d31489",
+     "8ec8b9af",
+     "7d0fdec9",
+     "d549b19c"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 22,
+      "offer": [
+       "coolant",
+       "rankC",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 64,
+      "hull": 22,
+      "offer": [
+       "allyTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 68,
+      "hull": 20,
+      "offer": [
+       "hangTime",
+       "staticTyres",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 96,
+      "hull": 22,
+      "offer": [
+       "quake",
+       "rankM",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 28,
+    "shards": 81,
+    "taken": [
+     "coolant",
+     "allyTime",
+     "rankS",
+     "hangTime",
+     "staticTyres",
+     "quake",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 2,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "8f6526d5",
+     "e77356f7",
+     "6d67e8c9",
+     "ea4f1a04",
+     "d0d98e6f"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 22,
+      "offer": [
+       "rankC",
+       "coils",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 78,
+      "hull": 22,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 51,
+      "hull": 26,
+      "offer": [
+       "staticTyres",
+       "burner",
+       "scrap"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 67,
+      "hull": 28,
+      "offer": [
+       "blink",
+       "rankC",
+       "scrap"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 103,
+    "taken": [
+     "rankC",
+     "overload",
+     "beacon",
+     "staticTyres",
+     "burner",
+     "blink",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 3,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "989d3940",
+     "3a9904e8",
+     "1e8bebc7",
+     "b34c3863",
+     "fb50f04c"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "burner"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 77,
+      "hull": 22,
+      "offer": [
+       "rankM",
+       "blink",
+       "overcharger"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 60,
+      "hull": 20,
+      "offer": [
+       "beacon",
+       "quake",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 109,
+      "hull": 22,
+      "offer": [
+       "rewind",
+       "barrels",
+       "rankS"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 19,
+    "shards": 115,
+    "taken": [
+     "staticTyres",
+     "rankM",
+     "blink",
+     "beacon",
+     "quake",
+     "rewind",
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 4,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "ec69962a",
+     "ba6fb36f"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "overcharger"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 22,
+    "shards": 97,
+    "taken": [
+     "staticTyres"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 5,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "1dc5c781",
+     "0ef5a9a6",
+     "18b083ce",
+     "3e5ee725",
+     "74c238e9"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 46,
+      "hull": 22,
+      "offer": [
+       "quake",
+       "plating",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 55,
+      "hull": 22,
+      "offer": [
+       "overcharger",
+       "rankT",
+       "rankC"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 79,
+      "hull": 22,
+      "offer": [
+       "rewind",
+       "rankT",
+       "burner"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 19,
+    "shards": 108,
+    "taken": [
+     "afterimage",
+     "quake",
+     "overcharger",
+     "rankT",
+     "rewind",
+     "rankT"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 6,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "da7d73d6",
+     "24c53403",
+     "c0ea755f",
+     "38632709"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 22,
+      "offer": [
+       "hangTime",
+       "rankC",
+       "staticTyres"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 68,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 83,
+      "hull": 22,
+      "offer": [
+       "quake",
+       "afterimage",
+       "rankM"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 22,
+    "shards": 133,
+    "taken": [
+     "hangTime",
+     "staticTyres",
+     "scrap",
+     "quake",
+     "afterimage"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 7,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "5e760b2b",
+     "da17d043",
+     "c8dff0dd",
+     "620f059a",
+     "511ea674"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 55,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "overload"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 77,
+      "hull": 24,
+      "offer": [
+       "overcharger",
+       "overload",
+       "beacon"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 130,
+      "hull": 28,
+      "offer": [
+       "spikes",
+       "rankC",
+       "beacon"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 102,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "overcharger",
+     "overload",
+     "spikes",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 8,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "91272e6b",
+     "cb604b68",
+     "22583fc5",
+     "b79e7f5d"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "allyMass"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 48,
+      "hull": 22,
+      "offer": [
+       "overload",
+       "rankC",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 45,
+      "hull": 19,
+      "offer": [
+       "turboRams",
+       "plating",
+       "coolant"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 22,
+    "shards": 90,
+    "taken": [
+     "staticTyres",
+     "overload",
+     "rankC",
+     "turboRams",
+     "plating"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 9,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "7e71beb0",
+     "56b02943",
+     "71146d1b",
+     "ae7e1933",
+     "6453eb27"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "coils",
+       "coolant",
+       "rankS"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 84,
+      "hull": 22,
+      "offer": [
+       "beacon",
+       "rankC",
+       "staticTyres"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 60,
+      "hull": 22,
+      "offer": [
+       "turboRams",
+       "allyTime",
+       "overload"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 138,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "quake",
+       "rankM"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 22,
+    "shards": 146,
+    "taken": [
+     "coils",
+     "beacon",
+     "rankC",
+     "turboRams",
+     "allyTime",
+     "staticTyres",
+     "quake"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 10,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "32460383",
+     "16cf68c5",
+     "b286b755",
+     "19b7a03c",
+     "8f53005f"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 22,
+      "offer": [
+       "barrels",
+       "rankC",
+       "allyMass"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 63,
+      "hull": 22,
+      "offer": [
+       "rankM",
+       "burner",
+       "afterimage"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 40,
+      "hull": 22,
+      "offer": [
+       "beacon",
+       "allyMass",
+       "rankC"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 112,
+      "hull": 22,
+      "offer": [
+       "rankC",
+       "coils",
+       "staticTyres"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 22,
+    "shards": 114,
+    "taken": [
+     "barrels",
+     "rankM",
+     "burner",
+     "beacon",
+     "allyMass",
+     "rankC",
+     "coils"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 11,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "b95ded8c",
+     "6188ce22",
+     "db4894a9",
+     "52c80e25",
+     "3e044d33"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 22,
+      "offer": [
+       "overload",
+       "rewind",
+       "turboRams"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 68,
+      "hull": 22,
+      "offer": [
+       "overcharger",
+       "scrap",
+       "plating"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 72,
+      "hull": 22,
+      "offer": [
+       "allySpace",
+       "plating",
+       "barrels"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 129,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "rewind"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 158,
+    "taken": [
+     "overload",
+     "overcharger",
+     "scrap",
+     "allySpace",
+     "plating",
+     "staticTyres",
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 12,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "6c7c5036",
+     "3a567f11",
+     "d9408508",
+     "0f3ec452"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 22,
+      "offer": [
+       "allySpace",
+       "rankT",
+       "blink"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 71,
+      "hull": 22,
+      "offer": [
+       "deepStill",
+       "rankT",
+       "rankC"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 49,
+      "hull": 28,
+      "offer": [
+       "blink",
+       "afterimage",
+       "overload"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 28,
+    "shards": 164,
+    "taken": [
+     "allySpace",
+     "deepStill",
+     "rankT",
+     "blink"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 13,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "43eb8c65",
+     "36686410",
+     "8a03a70e",
+     "0bb6929c",
+     "df7e5684"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 22,
+      "offer": [
+       "rankC",
+       "rankT",
+       "coils"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 28,
+      "hull": 28,
+      "offer": [
+       "blink",
+       "overload",
+       "deepStill"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 71,
+      "hull": 26,
+      "offer": [
+       "staticTyres",
+       "deepStill",
+       "rankC"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 119,
+      "hull": 28,
+      "offer": [
+       "plating",
+       "overcharger",
+       "rankC"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 31,
+    "shards": 153,
+    "taken": [
+     "rankC",
+     "blink",
+     "staticTyres",
+     "deepStill",
+     "plating",
+     "overcharger"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 14,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "b6fe4f4f",
+     "dea51f88",
+     "3dc9124e",
+     "3e9e24df",
+     "746fc190"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 22,
+      "offer": [
+       "coolant",
+       "allyTime",
+       "rankS"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 52,
+      "hull": 22,
+      "offer": [
+       "allyMass",
+       "plating",
+       "awaken"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 34,
+      "hull": 28,
+      "offer": [
+       "scrap",
+       "rankM",
+       "deepStill"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 116,
+      "hull": 34,
+      "offer": [
+       "rankS",
+       "rankC",
+       "awaken"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 31,
+    "shards": 121,
+    "taken": [
+     "coolant",
+     "allyMass",
+     "plating",
+     "scrap",
+     "rankS",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 15,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "b54083bc",
+     "82e68a4a",
+     "5161605c",
+     "64bdad8e",
+     "82107f78"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 22,
+      "offer": [
+       "rankS",
+       "overload",
+       "blink"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 46,
+      "hull": 28,
+      "offer": [
+       "overload",
+       "omni",
+       "coils"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 63,
+      "hull": 26,
+      "offer": [
+       "afterimage",
+       "rankC",
+       "blink"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 102,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "omni",
+       "allyTime"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 99,
+    "taken": [
+     "rankS",
+     "overload",
+     "afterimage",
+     "rankC",
+     "hangTime",
+     "omni"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 16,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "fda71613",
+     "f819060b",
+     "3ffc8998",
+     "fdb61ceb",
+     "f2830697"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 22,
+      "offer": [
+       "coolant",
+       "overload",
+       "allySpace"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 108,
+      "hull": 22,
+      "offer": [
+       "rankT",
+       "afterimage",
+       "allyMass"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 76,
+      "hull": 28,
+      "offer": [
+       "beacon",
+       "allyMass",
+       "overcharger"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 142,
+      "hull": 28,
+      "offer": [
+       "omni",
+       "staticTyres",
+       "overload"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 28,
+    "shards": 137,
+    "taken": [
+     "coolant",
+     "rankT",
+     "afterimage",
+     "beacon",
+     "allyMass",
+     "omni",
+     "staticTyres"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 1,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "ae727d0f",
+     "0d411fc3",
+     "a31fa409",
+     "ba5006dc",
+     "81dbb7ea"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 30,
+      "offer": [
+       "coolant",
+       "rankM",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 47,
+      "hull": 30,
+      "offer": [
+       "allyTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 43,
+      "hull": 24,
+      "offer": [
+       "hangTime",
+       "overcharger",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 95,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "rankC",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 36,
+    "shards": 79,
+    "taken": [
+     "coolant",
+     "allyTime",
+     "rankS",
+     "hangTime",
+     "quake",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 2,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "d939ae2e",
+     "88211021",
+     "a86a5276",
+     "8813796e",
+     "596c86ee"
+    ],
+    "havens": [
+     {
+      "shards": 11,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "coils",
+       "overcharger"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 62,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 39,
+      "hull": 26,
+      "offer": [
+       "hangTime",
+       "burner",
+       "scrap"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 102,
+      "hull": 36,
+      "offer": [
+       "blink",
+       "rankM",
+       "burner"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 33,
+    "shards": 131,
+    "taken": [
+     "rankM",
+     "quake",
+     "beacon",
+     "hangTime",
+     "blink",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 3,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "bf25f45e",
+     "7c2cbb97",
+     "621b7791",
+     "c5fc10de",
+     "619f7d84"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "quake",
+       "scrap"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 72,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "blink",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 42,
+      "hull": 22,
+      "offer": [
+       "beacon",
+       "quake",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 103,
+      "hull": 30,
+      "offer": [
+       "rewind",
+       "coolant",
+       "rankS"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 27,
+    "shards": 127,
+    "taken": [
+     "staticTyres",
+     "rankM",
+     "blink",
+     "beacon",
+     "rewind",
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 4,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "992fc98b",
+     "59bf25d4",
+     "d50108c0",
+     "8c0c58e0"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "quake",
+       "staticTyres"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 54,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "turboRams",
+       "rewind"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 45,
+      "hull": 24,
+      "offer": [
+       "omni",
+       "afterimage",
+       "blink"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 19,
+    "shards": 81,
+    "taken": [
+     "hangTime",
+     "rankM",
+     "turboRams",
+     "omni",
+     "afterimage"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 5,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "1a044830",
+     "f8348df7",
+     "10daa6d4",
+     "e0f85b78",
+     "cdf2df1e"
+    ],
+    "havens": [
+     {
+      "shards": 13,
+      "hull": 30,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 42,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "plating",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 57,
+      "hull": 26,
+      "offer": [
+       "hangTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 65,
+      "hull": 30,
+      "offer": [
+       "allyCharge",
+       "rankS",
+       "spikes"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 27,
+    "shards": 77,
+    "taken": [
+     "afterimage",
+     "quake",
+     "hangTime",
+     "rankS",
+     "allyCharge",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 6,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "4d46bba1",
+     "38d07c59",
+     "ebd6fc80",
+     "9b561203"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "rankM",
+       "turboRams"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 34,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 29,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "turboRams",
+       "rankM"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 30,
+    "shards": 101,
+    "taken": [
+     "hangTime",
+     "staticTyres",
+     "scrap",
+     "quake"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 7,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "ffefdd25",
+     "9dea0717",
+     "2655ecf9",
+     "839c35e4",
+     "66849661"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 30,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 54,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 64,
+      "hull": 26,
+      "offer": [
+       "hangTime",
+       "quake",
+       "beacon"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 116,
+      "hull": 30,
+      "offer": [
+       "spikes",
+       "rankM",
+       "beacon"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 36,
+    "shards": 88,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "quake",
+     "spikes",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 8,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "e284223a",
+     "b4fedb96",
+     "b9ebc15a",
+     "b476aab7",
+     "326cef30"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 58,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "rankM",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 45,
+      "hull": 24,
+      "offer": [
+       "turboRams",
+       "plating",
+       "coolant"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 45,
+      "hull": 36,
+      "offer": [
+       "burner",
+       "blink",
+       "overcharger"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 42,
+    "shards": 88,
+    "taken": [
+     "hangTime",
+     "quake",
+     "rankM",
+     "turboRams",
+     "plating",
+     "burner"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 9,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "bf23cf94",
+     "24826892",
+     "51df5d33",
+     "86950865"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 30,
+      "offer": [
+       "coils",
+       "coolant",
+       "rankS"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 49,
+      "hull": 30,
+      "offer": [
+       "beacon",
+       "rankC",
+       "overcharger"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 72,
+      "hull": 23,
+      "offer": [
+       "scrap",
+       "allyTime",
+       "quake"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 18,
+    "shards": 149,
+    "taken": [
+     "coils",
+     "beacon",
+     "scrap",
+     "allyTime"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 10,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "541f9ae8",
+     "81aa18ff",
+     "4ef89378",
+     "8ec1e509",
+     "281914c4"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 30,
+      "offer": [
+       "barrels",
+       "rankM",
+       "allyCharge"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 51,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "scrap",
+       "afterimage"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 57,
+      "hull": 26,
+      "offer": [
+       "beacon",
+       "allySpace",
+       "rankS"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 163,
+      "hull": 26,
+      "offer": [
+       "awaken",
+       "burner",
+       "staticTyres"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 26,
+    "shards": 169,
+    "taken": [
+     "barrels",
+     "rankM",
+     "beacon",
+     "allySpace",
+     "awaken",
+     "burner"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 11,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "f71af698",
+     "219ee439",
+     "5a273b2f",
+     "177c2094",
+     "2667a267"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "rewind",
+       "turboRams"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 71,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "burner",
+       "coolant"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 72,
+      "hull": 18,
+      "offer": [
+       "allyTime",
+       "coolant",
+       "barrels"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 109,
+      "hull": 30,
+      "offer": [
+       "turboRams",
+       "coolant",
+       "rewind"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 25,
+    "shards": 135,
+    "taken": [
+     "quake",
+     "hangTime",
+     "burner",
+     "allyTime",
+     "coolant",
+     "turboRams",
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 12,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "aa97cb9e",
+     "35412079",
+     "9bce613b",
+     "0e2acded",
+     "00577643"
+    ],
+    "havens": [
+     {
+      "shards": 13,
+      "hull": 30,
+      "offer": [
+       "allySpace",
+       "rankT",
+       "blink"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 76,
+      "hull": 30,
+      "offer": [
+       "deepStill",
+       "rankT",
+       "rankM"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 66,
+      "hull": 32,
+      "offer": [
+       "blink",
+       "afterimage",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 112,
+      "hull": 36,
+      "offer": [
+       "rankT",
+       "hangTime",
+       "spikes"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 36,
+    "shards": 113,
+    "taken": [
+     "allySpace",
+     "deepStill",
+     "rankT",
+     "blink",
+     "afterimage",
+     "rankT",
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 13,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "d2fa85b1",
+     "b7539bc0",
+     "5d592146",
+     "7b01b97e",
+     "ef653b68"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "rankT",
+       "coils"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 52,
+      "hull": 36,
+      "offer": [
+       "blink",
+       "quake",
+       "deepStill"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 47,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "hangTime",
+       "rankM"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 63,
+      "hull": 36,
+      "offer": [
+       "coolant",
+       "scrap",
+       "rankM"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 33,
+    "shards": 82,
+    "taken": [
+     "rankM",
+     "blink",
+     "quake",
+     "staticTyres",
+     "hangTime",
+     "coolant",
+     "scrap"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 14,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "e4f254d2"
+    ],
+    "havens": [],
+    "hull": 30,
+    "shards": 17,
+    "taken": []
+   },
+   {
+    "pilot": "Mass",
+    "seed": 15,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "103cba93",
+     "db7314f2",
+     "51472c8e",
+     "878374c8",
+     "69a72ddb"
+    ],
+    "havens": [
+     {
+      "shards": 12,
+      "hull": 30,
+      "offer": [
+       "rankS",
+       "quake",
+       "blink"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 51,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "omni",
+       "coils"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 63,
+      "hull": 25,
+      "offer": [
+       "afterimage",
+       "rankM",
+       "blink"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 95,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "awaken",
+       "allyTime"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 36,
+    "shards": 97,
+    "taken": [
+     "rankS",
+     "quake",
+     "afterimage",
+     "rankM",
+     "hangTime",
+     "awaken"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 16,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "b5631254",
+     "87dfcc92",
+     "e30d7b21",
+     "18fe10f0",
+     "6042a3f4"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 30,
+      "offer": [
+       "coolant",
+       "quake",
+       "allySpace"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 86,
+      "hull": 30,
+      "offer": [
+       "rankT",
+       "afterimage",
+       "allyCharge"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 53,
+      "hull": 32,
+      "offer": [
+       "beacon",
+       "allyCharge",
+       "hangTime"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 119,
+      "hull": 36,
+      "offer": [
+       "omni",
+       "staticTyres",
+       "overload"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 36,
+    "shards": 121,
+    "taken": [
+     "coolant",
+     "rankT",
+     "afterimage",
+     "beacon",
+     "allyCharge",
+     "omni",
+     "staticTyres"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 1,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "403d63e1",
+     "f1f67056",
+     "ca992b75",
+     "d943d357",
+     "59d3a504"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 23,
+      "offer": [
+       "coolant",
+       "rankS",
+       "afterimage"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 35,
+      "hull": 23,
+      "offer": [
+       "allyTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 77,
+      "hull": 20,
+      "offer": [
+       "afterimage",
+       "overcharger",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 88,
+      "hull": 23,
+      "offer": [
+       "quake",
+       "rankM",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 29,
+    "shards": 79,
+    "taken": [
+     "coolant",
+     "allyTime",
+     "afterimage",
+     "overcharger",
+     "quake",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 2,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "0cde3ca6",
+     "258ccb13",
+     "ab203af8",
+     "4f009b25",
+     "bba16949"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 23,
+      "offer": [
+       "rankC",
+       "spikes",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 78,
+      "hull": 23,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 42,
+      "hull": 29,
+      "offer": [
+       "afterimage",
+       "scrap",
+       "turboRams"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 53,
+      "hull": 29,
+      "offer": [
+       "blink",
+       "rankS",
+       "burner"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 26,
+    "shards": 81,
+    "taken": [
+     "rankC",
+     "overload",
+     "beacon",
+     "afterimage",
+     "scrap",
+     "blink",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 3,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "fbca5324",
+     "62294bc2",
+     "dacfa64d",
+     "afcbb160",
+     "f7dd32a3"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 23,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "turboRams"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 64,
+      "hull": 23,
+      "offer": [
+       "rankM",
+       "blink",
+       "overcharger"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 48,
+      "hull": 22,
+      "offer": [
+       "beacon",
+       "afterimage",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 116,
+      "hull": 23,
+      "offer": [
+       "rewind",
+       "coolant",
+       "rankC"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 20,
+    "shards": 121,
+    "taken": [
+     "staticTyres",
+     "rankM",
+     "blink",
+     "beacon",
+     "rewind",
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 4,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "69e89164",
+     "1aa1c0c9",
+     "bfb9190d",
+     "470be004",
+     "8611e381"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 23,
+      "offer": [
+       "hangTime",
+       "overload",
+       "afterimage"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 55,
+      "hull": 23,
+      "offer": [
+       "rankM",
+       "scrap",
+       "blink"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 46,
+      "hull": 23,
+      "offer": [
+       "barrels",
+       "afterimage",
+       "blink"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 96,
+      "hull": 23,
+      "offer": [
+       "allyTime",
+       "barrels",
+       "blink"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 20,
+    "shards": 106,
+    "taken": [
+     "hangTime",
+     "rankM",
+     "scrap",
+     "barrels",
+     "afterimage",
+     "allyTime",
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 5,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "bf924cf3",
+     "f9100e2b",
+     "c60e06c7",
+     "7378f532",
+     "51fa4462"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 23,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 51,
+      "hull": 23,
+      "offer": [
+       "quake",
+       "plating",
+       "blink"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 66,
+      "hull": 22,
+      "offer": [
+       "hangTime",
+       "rankS",
+       "rankT"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 102,
+      "hull": 13,
+      "offer": [
+       "rewind",
+       "rankC",
+       "coils"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 18,
+    "shards": 111,
+    "taken": [
+     "afterimage",
+     "quake",
+     "hangTime",
+     "rankS",
+     "rewind",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 6,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "bdc16954",
+     "7ea8bab2",
+     "f299a2af",
+     "94f84007",
+     "ba2b1f75"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 23,
+      "offer": [
+       "afterimage",
+       "rankS",
+       "turboRams"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 48,
+      "hull": 23,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 51,
+      "hull": 23,
+      "offer": [
+       "quake",
+       "hangTime",
+       "rankM"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 94,
+      "hull": 23,
+      "offer": [
+       "hangTime",
+       "rankT",
+       "rankC"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 18,
+    "shards": 117,
+    "taken": [
+     "afterimage",
+     "staticTyres",
+     "scrap",
+     "quake",
+     "hangTime",
+     "rankT"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 7,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "fd6afbcd",
+     "5bb3605f",
+     "87063441",
+     "6e8300c9"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 23,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 36,
+      "hull": 29,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 38,
+      "hull": 26,
+      "offer": [
+       "hangTime",
+       "blink",
+       "beacon"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 26,
+    "shards": 107,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "blink"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 8,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "6da3cb30",
+     "be61cddf",
+     "fd809cc4",
+     "dd09a05e"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 23,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 53,
+      "hull": 23,
+      "offer": [
+       "overload",
+       "rankC",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 49,
+      "hull": 23,
+      "offer": [
+       "overcharger",
+       "coils",
+       "spikes"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 20,
+    "shards": 69,
+    "taken": [
+     "hangTime",
+     "overload",
+     "rankC",
+     "overcharger",
+     "coils"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 9,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "74b4eda3",
+     "8f201af1",
+     "489d3314",
+     "985585d3"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 23,
+      "offer": [
+       "coils",
+       "coolant",
+       "rankS"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 51,
+      "hull": 23,
+      "offer": [
+       "beacon",
+       "rankS",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 59,
+      "hull": 22,
+      "offer": [
+       "scrap",
+       "allyTime",
+       "quake"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 17,
+    "shards": 156,
+    "taken": [
+     "coils",
+     "beacon",
+     "scrap",
+     "allyTime"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 10,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "1ca50693",
+     "d38e728b"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 23,
+      "offer": [
+       "barrels",
+       "rankC",
+       "rewind"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 23,
+    "shards": 54,
+    "taken": [
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 11,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "cf5a01e0",
+     "44aa83ec",
+     "43b8d9f1",
+     "fd681b8f",
+     "68aaa7f9"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 23,
+      "offer": [
+       "overload",
+       "blink",
+       "turboRams"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 77,
+      "hull": 23,
+      "offer": [
+       "afterimage",
+       "scrap",
+       "plating"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 82,
+      "hull": 23,
+      "offer": [
+       "allyMass",
+       "plating",
+       "barrels"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 143,
+      "hull": 29,
+      "offer": [
+       "overcharger",
+       "plating",
+       "rewind"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 30,
+    "shards": 180,
+    "taken": [
+     "overload",
+     "afterimage",
+     "scrap",
+     "allyMass",
+     "plating",
+     "overcharger",
+     "plating"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 12,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "aecd1901",
+     "2d41c66d"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 23,
+      "offer": [
+       "allyMass",
+       "rankT",
+       "blink"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 23,
+    "shards": 96,
+    "taken": [
+     "allyMass"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 13,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "15588d07",
+     "15b4fe17",
+     "e4d6b5a7",
+     "e89a379b"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 23,
+      "offer": [
+       "rankS",
+       "rankT",
+       "coils"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 57,
+      "hull": 29,
+      "offer": [
+       "blink",
+       "quake",
+       "deepStill"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 51,
+      "hull": 26,
+      "offer": [
+       "staticTyres",
+       "afterimage",
+       "rankC"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 26,
+    "shards": 95,
+    "taken": [
+     "rankS",
+     "blink",
+     "quake",
+     "staticTyres",
+     "afterimage"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 14,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "56c65f4b",
+     "2941e3d5",
+     "2515d541",
+     "d5afee53",
+     "8250a818"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 23,
+      "offer": [
+       "coolant",
+       "allyTime",
+       "rankS"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 47,
+      "hull": 23,
+      "offer": [
+       "allyCharge",
+       "plating",
+       "awaken"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 61,
+      "hull": 22,
+      "offer": [
+       "scrap",
+       "rankM",
+       "deepStill"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 104,
+      "hull": 29,
+      "offer": [
+       "rankS",
+       "rankC",
+       "awaken"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 26,
+    "shards": 123,
+    "taken": [
+     "coolant",
+     "allyCharge",
+     "scrap",
+     "rankM",
+     "rankS",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 15,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "9a648a4b",
+     "e0945eaf",
+     "81a00e99",
+     "02bd15e2"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 23,
+      "offer": [
+       "rankS",
+       "blink",
+       "rewind"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 62,
+      "hull": 23,
+      "offer": [
+       "overload",
+       "omni",
+       "coils"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 33,
+      "hull": 22,
+      "offer": [
+       "blink",
+       "rankC",
+       "rewind"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 17,
+    "shards": 52,
+    "taken": [
+     "rankS",
+     "overload",
+     "omni",
+     "blink",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 16,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "614a1a38",
+     "c6d9804f",
+     "e90fd57b",
+     "d8c15752",
+     "0011a69e"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 23,
+      "offer": [
+       "coolant",
+       "overload",
+       "allyMass"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 74,
+      "hull": 23,
+      "offer": [
+       "rankT",
+       "afterimage",
+       "allyCharge"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 43,
+      "hull": 28,
+      "offer": [
+       "beacon",
+       "allyCharge",
+       "hangTime"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 116,
+      "hull": 29,
+      "offer": [
+       "awaken",
+       "scrap",
+       "blink"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 29,
+    "shards": 107,
+    "taken": [
+     "coolant",
+     "rankT",
+     "afterimage",
+     "beacon",
+     "allyCharge",
+     "awaken",
+     "scrap"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 1,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "3d6fda21",
+     "8b0cdd66",
+     "adbb928b",
+     "c6821e11",
+     "8b1a136c"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 28,
+      "offer": [
+       "coolant",
+       "rankS",
+       "afterimage"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 55,
+      "hull": 28,
+      "offer": [
+       "allySpace",
+       "rankT",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 59,
+      "hull": 26,
+      "offer": [
+       "deepStill",
+       "hangTime",
+       "turboRams"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 70,
+      "hull": 28,
+      "offer": [
+       "quake",
+       "rankM",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 61,
+    "taken": [
+     "coolant",
+     "allySpace",
+     "rankT",
+     "deepStill",
+     "hangTime",
+     "quake",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 2,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "fc264ee2",
+     "1f754d8a",
+     "ff3a57e2",
+     "20b0af5d",
+     "c48f14b9"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 28,
+      "offer": [
+       "rankC",
+       "spikes",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 76,
+      "hull": 28,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 57,
+      "hull": 31,
+      "offer": [
+       "deepStill",
+       "scrap",
+       "turboRams"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 84,
+      "hull": 34,
+      "offer": [
+       "rewind",
+       "rankS",
+       "coils"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 31,
+    "shards": 109,
+    "taken": [
+     "rankC",
+     "overload",
+     "beacon",
+     "deepStill",
+     "scrap",
+     "rewind",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 3,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "cd51c5d0",
+     "8a6d30c6"
+    ],
+    "havens": [
+     {
+      "shards": 20,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "turboRams"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 38,
+    "taken": [
+     "staticTyres",
+     "overload"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 4,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "73a202ca",
+     "f246c725",
+     "b2a76178",
+     "5201d302",
+     "c5a7d6b0"
+    ],
+    "havens": [
+     {
+      "shards": 13,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "overload",
+       "deepStill"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 63,
+      "hull": 28,
+      "offer": [
+       "rankM",
+       "scrap",
+       "rewind"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 54,
+      "hull": 28,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "rewind"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 92,
+      "hull": 28,
+      "offer": [
+       "allySpace",
+       "barrels",
+       "rewind"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 106,
+    "taken": [
+     "hangTime",
+     "rankM",
+     "scrap",
+     "barrels",
+     "deepStill",
+     "allySpace",
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 5,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "dd65299b",
+     "88eae592",
+     "6c989286",
+     "1832c0af",
+     "320e1e13"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 28,
+      "offer": [
+       "deepStill",
+       "rewind",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 56,
+      "hull": 26,
+      "offer": [
+       "quake",
+       "plating",
+       "rewind"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 37,
+      "hull": 31,
+      "offer": [
+       "hangTime",
+       "rankT",
+       "rankS"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 99,
+      "hull": 34,
+      "offer": [
+       "rewind",
+       "rankC",
+       "spikes"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 31,
+    "shards": 109,
+    "taken": [
+     "deepStill",
+     "quake",
+     "plating",
+     "hangTime",
+     "rewind",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 6,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "1e7a6957",
+     "6ac41f79",
+     "10abce46",
+     "c187af42",
+     "46bce435"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 28,
+      "offer": [
+       "deepStill",
+       "rankS",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 59,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 65,
+      "hull": 28,
+      "offer": [
+       "quake",
+       "hangTime",
+       "rankM"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 81,
+      "hull": 28,
+      "offer": [
+       "overcharger",
+       "rankS",
+       "rankC"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 118,
+    "taken": [
+     "deepStill",
+     "staticTyres",
+     "scrap",
+     "quake",
+     "hangTime",
+     "overcharger",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 7,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "fee50b4d",
+     "687363bf",
+     "e3c9cd01",
+     "54e3e8dd",
+     "69ce7b45"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 28,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 41,
+      "hull": 34,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 59,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "blink",
+       "beacon"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 107,
+      "hull": 34,
+      "offer": [
+       "coils",
+       "rankS",
+       "beacon"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 40,
+    "shards": 89,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "blink",
+     "coils",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 8,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "06116cfd",
+     "11c85b10"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 75,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 9,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "b82a2026",
+     "549633d4",
+     "5584e441",
+     "f54b4a29"
+    ],
+    "havens": [
+     {
+      "shards": 22,
+      "hull": 28,
+      "offer": [
+       "coils",
+       "coolant",
+       "rankT"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 69,
+      "hull": 28,
+      "offer": [
+       "beacon",
+       "rankT",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 53,
+      "hull": 26,
+      "offer": [
+       "turboRams",
+       "allySpace",
+       "overload"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 21,
+    "shards": 138,
+    "taken": [
+     "coils",
+     "beacon",
+     "rankT",
+     "turboRams",
+     "allySpace"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 10,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "1ddd256c",
+     "1a1325d3",
+     "05706545",
+     "1e787b27",
+     "d94d3115"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 28,
+      "offer": [
+       "barrels",
+       "rankC",
+       "rewind"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 93,
+      "hull": 26,
+      "offer": [
+       "rankM",
+       "burner",
+       "deepStill"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 79,
+      "hull": 26,
+      "offer": [
+       "beacon",
+       "allyCharge",
+       "rankC"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 142,
+      "hull": 28,
+      "offer": [
+       "rankT",
+       "coils",
+       "staticTyres"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 28,
+    "shards": 139,
+    "taken": [
+     "barrels",
+     "rankM",
+     "burner",
+     "beacon",
+     "allyCharge",
+     "rankT",
+     "coils"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 11,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "0196516b",
+     "e0168588",
+     "918b2669",
+     "2eacbf58",
+     "cba45094"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 28,
+      "offer": [
+       "overload",
+       "rewind",
+       "turboRams"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 66,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "scrap",
+       "coolant"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 94,
+      "hull": 28,
+      "offer": [
+       "allyMass",
+       "plating",
+       "barrels"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 144,
+      "hull": 34,
+      "offer": [
+       "staticTyres",
+       "plating",
+       "blink"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 35,
+    "shards": 169,
+    "taken": [
+     "overload",
+     "rewind",
+     "hangTime",
+     "scrap",
+     "allyMass",
+     "plating",
+     "staticTyres",
+     "plating"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 12,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "1fd76d81",
+     "6a388ed3",
+     "af8c3859",
+     "71191dc6"
+    ],
+    "havens": [
+     {
+      "shards": 26,
+      "hull": 28,
+      "offer": [
+       "allyMass",
+       "rankT",
+       "rewind"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 81,
+      "hull": 28,
+      "offer": [
+       "deepStill",
+       "rankT",
+       "rankS"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 60,
+      "hull": 34,
+      "offer": [
+       "rewind",
+       "hangTime",
+       "overload"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 34,
+    "shards": 120,
+    "taken": [
+     "allyMass",
+     "deepStill",
+     "rankT",
+     "rewind",
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 13,
+    "heat": 0,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "e5b66172",
+     "7c27abf5"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 28,
+      "offer": [
+       "rankS",
+       "rankT",
+       "coils"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 74,
+    "taken": [
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 14,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "799dbf52",
+     "c682355e",
+     "21835b71",
+     "9f4513f9",
+     "993ac5a0"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 28,
+      "offer": [
+       "coolant",
+       "allySpace",
+       "rankT"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 73,
+      "hull": 28,
+      "offer": [
+       "allyCharge",
+       "plating",
+       "awaken"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 59,
+      "hull": 32,
+      "offer": [
+       "scrap",
+       "rankM",
+       "deepStill"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 91,
+      "hull": 40,
+      "offer": [
+       "rankT",
+       "rankC",
+       "awaken"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 37,
+    "shards": 92,
+    "taken": [
+     "coolant",
+     "allyCharge",
+     "plating",
+     "scrap",
+     "rankM",
+     "rankT",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 15,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "607e11d4",
+     "02dbb3e7",
+     "c3398720",
+     "007e238c",
+     "04b1a015"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 28,
+      "offer": [
+       "rankT",
+       "rewind",
+       "blink"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 53,
+      "hull": 34,
+      "offer": [
+       "overload",
+       "omni",
+       "coils"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 24,
+      "hull": 32,
+      "offer": [
+       "blink",
+       "rankC",
+       "rewind"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 65,
+      "hull": 34,
+      "offer": [
+       "deepStill",
+       "awaken",
+       "allySpace"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 40,
+    "shards": 59,
+    "taken": [
+     "rankT",
+     "overload",
+     "omni",
+     "blink",
+     "rankC",
+     "deepStill",
+     "awaken"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 16,
+    "heat": 0,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "ba3bcba3",
+     "5a5ac59a",
+     "f0efcfb7",
+     "39a94438",
+     "fc52b9c7"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 28,
+      "offer": [
+       "coolant",
+       "overload",
+       "allyMass"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 100,
+      "hull": 28,
+      "offer": [
+       "rankT",
+       "deepStill",
+       "allyMass"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 77,
+      "hull": 31,
+      "offer": [
+       "beacon",
+       "allyCharge",
+       "hangTime"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 146,
+      "hull": 34,
+      "offer": [
+       "awaken",
+       "scrap",
+       "rewind"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 34,
+    "shards": 134,
+    "taken": [
+     "coolant",
+     "rankT",
+     "deepStill",
+     "beacon",
+     "allyCharge",
+     "awaken",
+     "scrap"
+    ]
+   }
+  ],
+  "hard": [
+   {
+    "pilot": "Charge",
+    "seed": 1,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "e0806774",
+     "ef6d06b4"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 22,
+      "offer": [
+       "coolant",
+       "rankC",
+       "hangTime"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 22,
+    "shards": 75,
+    "taken": [
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 2,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "8f6526d5",
+     "b3e9b448",
+     "d2c56043"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 22,
+      "offer": [
+       "rankC",
+       "coils",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 105,
+      "hull": 22,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 28,
+    "shards": 121,
+    "taken": [
+     "rankC",
+     "overload",
+     "beacon"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 3,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "989d3940",
+     "f65c2ba0"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "burner"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 17,
+    "shards": 108,
+    "taken": [
+     "staticTyres"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 4,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "ec69962a",
+     "e061dc85",
+     "d4e28c16",
+     "c13abc06",
+     "2daa39fe"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "overcharger"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 92,
+      "hull": 22,
+      "offer": [
+       "rankM",
+       "burner",
+       "blink"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 137,
+      "hull": 22,
+      "offer": [
+       "omni",
+       "afterimage",
+       "blink"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 200,
+      "hull": 18,
+      "offer": [
+       "allyTime",
+       "coolant",
+       "blink"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 15,
+    "shards": 211,
+    "taken": [
+     "staticTyres",
+     "rankM",
+     "burner",
+     "omni",
+     "afterimage",
+     "allyTime",
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 5,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "1dc5c781",
+     "bc3e3dd7"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 19,
+    "shards": 78,
+    "taken": [
+     "afterimage"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 6,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "da7d73d6",
+     "6bc6c919"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 22,
+      "offer": [
+       "hangTime",
+       "rankC",
+       "staticTyres"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 22,
+    "shards": 83,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 7,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "5e760b2b",
+     "8ff3d2b0"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 28,
+    "shards": 81,
+    "taken": [
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 8,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "91272e6b",
+     "91844d3d",
+     "5caf6a5e",
+     "d580bfa0",
+     "12983773"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "allyMass"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 73,
+      "hull": 22,
+      "offer": [
+       "overload",
+       "rankC",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 131,
+      "hull": 22,
+      "offer": [
+       "turboRams",
+       "plating",
+       "coolant"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 159,
+      "hull": 21,
+      "offer": [
+       "burner",
+       "blink",
+       "hangTime"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 27,
+    "shards": 153,
+    "taken": [
+     "staticTyres",
+     "overload",
+     "rankC",
+     "turboRams",
+     "plating",
+     "burner",
+     "blink"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 1,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "ae727d0f",
+     "bb13c9c9",
+     "09f2a242",
+     "637e551b",
+     "3b6328c1"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 30,
+      "offer": [
+       "coolant",
+       "rankM",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 39,
+      "hull": 30,
+      "offer": [
+       "allyTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 142,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "overcharger",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 166,
+      "hull": 26,
+      "offer": [
+       "quake",
+       "rankC",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 32,
+    "shards": 138,
+    "taken": [
+     "coolant",
+     "allyTime",
+     "hangTime",
+     "overcharger",
+     "quake",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 2,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "d939ae2e",
+     "4f00439b",
+     "fd9493e6",
+     "8ccb79c8",
+     "32a7f4a2"
+    ],
+    "havens": [
+     {
+      "shards": 11,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "coils",
+       "overcharger"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 68,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 72,
+      "hull": 36,
+      "offer": [
+       "hangTime",
+       "burner",
+       "scrap"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 73,
+      "hull": 29,
+      "offer": [
+       "blink",
+       "rankM",
+       "scrap"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 26,
+    "shards": 112,
+    "taken": [
+     "rankM",
+     "quake",
+     "beacon",
+     "hangTime",
+     "burner",
+     "blink",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 3,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "bf25f45e",
+     "f13cddd7"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "quake",
+       "scrap"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 25,
+    "shards": 85,
+    "taken": [
+     "staticTyres"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 4,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "992fc98b",
+     "a080fd9b"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "quake",
+       "staticTyres"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 30,
+    "shards": 84,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 5,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "1a044830",
+     "f25a30d1"
+    ],
+    "havens": [
+     {
+      "shards": 13,
+      "hull": 30,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 27,
+    "shards": 87,
+    "taken": [
+     "afterimage"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 6,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "4d46bba1",
+     "42a293a8",
+     "1af4f13f",
+     "4095f816",
+     "9985614b"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "rankM",
+       "turboRams"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 39,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 91,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "turboRams",
+       "rankM"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 96,
+      "hull": 29,
+      "offer": [
+       "overcharger",
+       "rankT",
+       "rankS"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 24,
+    "shards": 137,
+    "taken": [
+     "hangTime",
+     "staticTyres",
+     "scrap",
+     "quake",
+     "turboRams",
+     "overcharger",
+     "rankT"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 7,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "ffefdd25",
+     "b3a71017",
+     "30ecfff9",
+     "939cdd09",
+     "1b1471f2"
+    ],
+    "havens": [
+     {
+      "shards": 14,
+      "hull": 30,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 68,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 110,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "quake",
+       "beacon"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 155,
+      "hull": 23,
+      "offer": [
+       "spikes",
+       "rankM",
+       "beacon"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 29,
+    "shards": 127,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "quake",
+     "spikes",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 8,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "e284223a",
+     "c0d6e108",
+     "2daecb21",
+     "2e3975ff",
+     "0b416feb"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 77,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "rankM",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 160,
+      "hull": 30,
+      "offer": [
+       "turboRams",
+       "plating",
+       "coolant"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 172,
+      "hull": 28,
+      "offer": [
+       "burner",
+       "blink",
+       "overcharger"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 158,
+    "taken": [
+     "hangTime",
+     "quake",
+     "rankM",
+     "turboRams",
+     "plating",
+     "burner",
+     "blink"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 1,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "403d63e1",
+     "16a25c3a",
+     "aeebc744"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 23,
+      "offer": [
+       "coolant",
+       "rankS",
+       "afterimage"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 54,
+      "hull": 23,
+      "offer": [
+       "allyTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 20,
+    "shards": 51,
+    "taken": [
+     "coolant",
+     "allyTime",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 2,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "0cde3ca6",
+     "4683c6a2",
+     "5b53b1ef"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 23,
+      "offer": [
+       "rankC",
+       "spikes",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 94,
+      "hull": 23,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 29,
+    "shards": 59,
+    "taken": [
+     "rankC",
+     "overload",
+     "beacon"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 3,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "fbca5324",
+     "0e6706c1"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 23,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "turboRams"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 18,
+    "shards": 105,
+    "taken": [
+     "staticTyres"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 4,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "69e89164",
+     "5f1f58fc"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 23,
+      "offer": [
+       "hangTime",
+       "overload",
+       "afterimage"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 23,
+    "shards": 85,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 5,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "bf924cf3",
+     "a0cdab15",
+     "cc2e308b"
+    ],
+    "havens": [
+     {
+      "shards": 15,
+      "hull": 23,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 80,
+      "hull": 23,
+      "offer": [
+       "quake",
+       "plating",
+       "blink"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 29,
+    "shards": 77,
+    "taken": [
+     "afterimage",
+     "quake",
+     "plating"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 6,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "bdc16954",
+     "b65b1d69",
+     "59806a2e",
+     "14dcbf91",
+     "4f4b811d"
+    ],
+    "havens": [
+     {
+      "shards": 16,
+      "hull": 23,
+      "offer": [
+       "afterimage",
+       "rankS",
+       "turboRams"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 47,
+      "hull": 23,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 95,
+      "hull": 23,
+      "offer": [
+       "quake",
+       "hangTime",
+       "rankM"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 95,
+      "hull": 23,
+      "offer": [
+       "overcharger",
+       "rankT",
+       "rankC"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 18,
+    "shards": 118,
+    "taken": [
+     "afterimage",
+     "staticTyres",
+     "scrap",
+     "quake",
+     "hangTime",
+     "overcharger",
+     "rankT"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 7,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "fd6afbcd",
+     "6b8ba6ec",
+     "a1a9a181",
+     "9b6de370",
+     "1843d72b"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 23,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 47,
+      "hull": 29,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 115,
+      "hull": 29,
+      "offer": [
+       "hangTime",
+       "blink",
+       "beacon"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 152,
+      "hull": 29,
+      "offer": [
+       "coils",
+       "rankS",
+       "beacon"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 35,
+    "shards": 154,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "blink",
+     "coils",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 8,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "6da3cb30",
+     "62d8604d"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 23,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 20,
+    "shards": 68,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 1,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "3d6fda21",
+     "6740e6df"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 28,
+      "offer": [
+       "coolant",
+       "rankS",
+       "afterimage"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 28,
+    "shards": 48,
+    "taken": [
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 2,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "fc264ee2",
+     "14cdaa2c"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 28,
+      "offer": [
+       "rankC",
+       "spikes",
+       "staticTyres"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 116,
+    "taken": [
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 3,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "cd51c5d0",
+     "4e601b39"
+    ],
+    "havens": [
+     {
+      "shards": 20,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "turboRams"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 49,
+    "taken": [
+     "staticTyres",
+     "overload"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 4,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "73a202ca",
+     "eacea82e"
+    ],
+    "havens": [
+     {
+      "shards": 13,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "overload",
+       "deepStill"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 28,
+    "shards": 98,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 5,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "dd65299b",
+     "0211c3a9",
+     "301651c1"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 28,
+      "offer": [
+       "deepStill",
+       "rewind",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 90,
+      "hull": 28,
+      "offer": [
+       "quake",
+       "plating",
+       "rewind"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 34,
+    "shards": 106,
+    "taken": [
+     "deepStill",
+     "quake",
+     "plating"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 6,
+    "heat": 0,
+    "hard": true,
+    "won": true,
+    "legs": [
+     "1e7a6957",
+     "f8c96fd7",
+     "aa1384d6",
+     "37b6db16",
+     "46bce435"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 28,
+      "offer": [
+       "deepStill",
+       "rankS",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 60,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 128,
+      "hull": 28,
+      "offer": [
+       "quake",
+       "hangTime",
+       "rankM"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 140,
+      "hull": 28,
+      "offer": [
+       "overcharger",
+       "rankS",
+       "rankC"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 177,
+    "taken": [
+     "deepStill",
+     "staticTyres",
+     "scrap",
+     "quake",
+     "hangTime",
+     "overcharger",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 7,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "fee50b4d",
+     "bb6b0891"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 28,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 93,
+    "taken": [
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 8,
+    "heat": 0,
+    "hard": true,
+    "won": false,
+    "legs": [
+     "06116cfd",
+     "15b52fd6",
+     "ed5c4f04"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 90,
+      "hull": 28,
+      "offer": [
+       "overload",
+       "rankC",
+       "omni"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 28,
+    "shards": 166,
+    "taken": [
+     "hangTime",
+     "overload",
+     "rankC"
+    ]
+   }
+  ],
+  "hot": [
+   {
+    "pilot": "Charge",
+    "seed": 1,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "049a9c5e",
+     "22f29b3d",
+     "bb88ac50",
+     "f453f934",
+     "2cce696b"
+    ],
+    "havens": [
+     {
+      "shards": 31,
+      "hull": 22,
+      "offer": [
+       "coolant",
+       "rankC",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 71,
+      "hull": 22,
+      "offer": [
+       "allyTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 82,
+      "hull": 18,
+      "offer": [
+       "hangTime",
+       "staticTyres",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 113,
+      "hull": 22,
+      "offer": [
+       "quake",
+       "rankM",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 28,
+    "shards": 100,
+    "taken": [
+     "coolant",
+     "allyTime",
+     "rankS",
+     "hangTime",
+     "staticTyres",
+     "quake",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 2,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "75033486",
+     "7052e3fd",
+     "7afc8a43",
+     "03d278b5",
+     "4dbe28e7"
+    ],
+    "havens": [
+     {
+      "shards": 17,
+      "hull": 22,
+      "offer": [
+       "rankC",
+       "coils",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 72,
+      "hull": 22,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 48,
+      "hull": 26,
+      "offer": [
+       "staticTyres",
+       "burner",
+       "scrap"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 77,
+      "hull": 28,
+      "offer": [
+       "blink",
+       "rankC",
+       "scrap"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 107,
+    "taken": [
+     "rankC",
+     "overload",
+     "beacon",
+     "staticTyres",
+     "burner",
+     "blink",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 3,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "fe722806",
+     "d68b8f09"
+    ],
+    "havens": [
+     {
+      "shards": 33,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "burner"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 17,
+    "shards": 60,
+    "taken": [
+     "staticTyres",
+     "overload"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 4,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "c00c312c",
+     "0a3cf5be",
+     "0836307e",
+     "d2c3bd19",
+     "e0b26808"
+    ],
+    "havens": [
+     {
+      "shards": 32,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "overcharger"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 30,
+      "hull": 22,
+      "offer": [
+       "rankM",
+       "coils",
+       "rewind"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 81,
+      "hull": 14,
+      "offer": [
+       "omni",
+       "overcharger",
+       "blink"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 106,
+      "hull": 22,
+      "offer": [
+       "beacon",
+       "barrels",
+       "blink"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 19,
+    "shards": 117,
+    "taken": [
+     "staticTyres",
+     "overload",
+     "rankM",
+     "omni",
+     "overcharger",
+     "beacon",
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 5,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "9b054ad5",
+     "36a02978",
+     "e5ea97fe",
+     "6a149559",
+     "11b797f3"
+    ],
+    "havens": [
+     {
+      "shards": 24,
+      "hull": 22,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 45,
+      "hull": 22,
+      "offer": [
+       "quake",
+       "plating",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 84,
+      "hull": 18,
+      "offer": [
+       "overcharger",
+       "rankT",
+       "rankC"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 130,
+      "hull": 22,
+      "offer": [
+       "rewind",
+       "rankT",
+       "burner"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 19,
+    "shards": 166,
+    "taken": [
+     "afterimage",
+     "quake",
+     "overcharger",
+     "rankT",
+     "rewind",
+     "rankT"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 6,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "d7685059",
+     "89be90af"
+    ],
+    "havens": [
+     {
+      "shards": 34,
+      "hull": 22,
+      "offer": [
+       "hangTime",
+       "rankC",
+       "staticTyres"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 22,
+    "shards": 92,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 7,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "f088f4b7",
+     "eaaa5617",
+     "55181a0b",
+     "ef1a80f0"
+    ],
+    "havens": [
+     {
+      "shards": 35,
+      "hull": 22,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 50,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "overload"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 72,
+      "hull": 24,
+      "offer": [
+       "overcharger",
+       "overload",
+       "beacon"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 24,
+    "shards": 148,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "overcharger",
+     "overload"
+    ]
+   },
+   {
+    "pilot": "Charge",
+    "seed": 8,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "bc6b45fb",
+     "f5bb61c0",
+     "84807840",
+     "9753b05f",
+     "f1212647"
+    ],
+    "havens": [
+     {
+      "shards": 28,
+      "hull": 22,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "allyMass"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 64,
+      "hull": 22,
+      "offer": [
+       "overload",
+       "rankC",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 73,
+      "hull": 21,
+      "offer": [
+       "turboRams",
+       "plating",
+       "coolant"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 106,
+      "hull": 28,
+      "offer": [
+       "burner",
+       "blink",
+       "hangTime"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 117,
+    "taken": [
+     "staticTyres",
+     "overload",
+     "rankC",
+     "turboRams",
+     "plating",
+     "burner",
+     "blink"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 1,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "a8543625",
+     "2515670e",
+     "a78fa669",
+     "a6288d6d",
+     "fac64a63"
+    ],
+    "havens": [
+     {
+      "shards": 31,
+      "hull": 30,
+      "offer": [
+       "coolant",
+       "rankM",
+       "hangTime"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 72,
+      "hull": 30,
+      "offer": [
+       "allyTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 89,
+      "hull": 18,
+      "offer": [
+       "hangTime",
+       "overcharger",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 107,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "rankC",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 36,
+    "shards": 118,
+    "taken": [
+     "coolant",
+     "allyTime",
+     "rankS",
+     "hangTime",
+     "overcharger",
+     "quake",
+     "rankC"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 2,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "d1b17cfd",
+     "9f4e0c73",
+     "58a64194",
+     "0bf00f6a",
+     "51677c91"
+    ],
+    "havens": [
+     {
+      "shards": 20,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "coils",
+       "overcharger"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 44,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 51,
+      "hull": 27,
+      "offer": [
+       "hangTime",
+       "scrap",
+       "turboRams"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 96,
+      "hull": 36,
+      "offer": [
+       "rewind",
+       "rankM",
+       "turboRams"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 33,
+    "shards": 142,
+    "taken": [
+     "rankM",
+     "coils",
+     "quake",
+     "hangTime",
+     "scrap",
+     "rewind",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 3,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "f78c817a",
+     "5d1b4f54",
+     "5f506671",
+     "4e8ec3e7"
+    ],
+    "havens": [
+     {
+      "shards": 25,
+      "hull": 30,
+      "offer": [
+       "staticTyres",
+       "quake",
+       "scrap"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 38,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "rewind",
+       "overcharger"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 62,
+      "hull": 28,
+      "offer": [
+       "beacon",
+       "deepStill",
+       "blink"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 28,
+    "shards": 98,
+    "taken": [
+     "staticTyres",
+     "quake",
+     "rankM",
+     "beacon",
+     "deepStill"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 4,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "2342124f",
+     "58bc5fef",
+     "00252168",
+     "d29a5524",
+     "55eccf02"
+    ],
+    "havens": [
+     {
+      "shards": 33,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "quake",
+       "staticTyres"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 30,
+      "hull": 30,
+      "offer": [
+       "rankM",
+       "burner",
+       "rewind"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 48,
+      "hull": 14,
+      "offer": [
+       "omni",
+       "staticTyres",
+       "blink"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 85,
+      "hull": 27,
+      "offer": [
+       "beacon",
+       "barrels",
+       "blink"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 24,
+    "shards": 96,
+    "taken": [
+     "hangTime",
+     "quake",
+     "rankM",
+     "omni",
+     "staticTyres",
+     "beacon",
+     "barrels"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 5,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "31d08312",
+     "30d83994",
+     "55b89dd3",
+     "14e13692"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 30,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 45,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "plating",
+       "overload"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 75,
+      "hull": 18,
+      "offer": [
+       "hangTime",
+       "rankS",
+       "rankM"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 18,
+    "shards": 92,
+    "taken": [
+     "afterimage",
+     "quake",
+     "hangTime",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 6,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "c936000d",
+     "6bbe3255"
+    ],
+    "havens": [
+     {
+      "shards": 10,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "rankM",
+       "turboRams"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 30,
+    "shards": 39,
+    "taken": [
+     "hangTime"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 7,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "5d3b1a5e",
+     "514307f3",
+     "6a75b450",
+     "d394b410"
+    ],
+    "havens": [
+     {
+      "shards": 27,
+      "hull": 30,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 43,
+      "hull": 36,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 38,
+      "hull": 26,
+      "offer": [
+       "hangTime",
+       "quake",
+       "beacon"
+      ],
+      "event": "wreck"
+     }
+    ],
+    "hull": 26,
+    "shards": 111,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "quake"
+    ]
+   },
+   {
+    "pilot": "Mass",
+    "seed": 8,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "401af8f1",
+     "e50763de",
+     "06a21c68",
+     "549aa551"
+    ],
+    "havens": [
+     {
+      "shards": 26,
+      "hull": 30,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 63,
+      "hull": 30,
+      "offer": [
+       "quake",
+       "rankM",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 75,
+      "hull": 24,
+      "offer": [
+       "turboRams",
+       "plating",
+       "coolant"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 27,
+    "shards": 84,
+    "taken": [
+     "hangTime",
+     "quake",
+     "rankM",
+     "turboRams",
+     "plating"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 1,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "6e1221f7",
+     "b84e2a34"
+    ],
+    "havens": [
+     {
+      "shards": 21,
+      "hull": 23,
+      "offer": [
+       "coolant",
+       "rankS",
+       "afterimage"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 23,
+    "shards": 67,
+    "taken": [
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 2,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "db33544d",
+     "b30a8832",
+     "cbf1d566",
+     "1c9ec7be"
+    ],
+    "havens": [
+     {
+      "shards": 30,
+      "hull": 23,
+      "offer": [
+       "rankC",
+       "spikes",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 53,
+      "hull": 23,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 58,
+      "hull": 28,
+      "offer": [
+       "afterimage",
+       "turboRams",
+       "scrap"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 66,
+    "taken": [
+     "rankC",
+     "spikes",
+     "overload",
+     "afterimage",
+     "turboRams"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 3,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "d0967254",
+     "2a7b71e3"
+    ],
+    "havens": [
+     {
+      "shards": 25,
+      "hull": 23,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "turboRams"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 18,
+    "shards": 37,
+    "taken": [
+     "staticTyres",
+     "overload"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 4,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "9a0cb8f0",
+     "f5942824",
+     "aed4664c",
+     "fd53feb0"
+    ],
+    "havens": [
+     {
+      "shards": 18,
+      "hull": 23,
+      "offer": [
+       "hangTime",
+       "overload",
+       "afterimage"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 48,
+      "hull": 23,
+      "offer": [
+       "rankM",
+       "scrap",
+       "blink"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 45,
+      "hull": 23,
+      "offer": [
+       "barrels",
+       "afterimage",
+       "blink"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 18,
+    "shards": 65,
+    "taken": [
+     "hangTime",
+     "rankM",
+     "scrap",
+     "barrels",
+     "afterimage"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 5,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "d184d577",
+     "20841eb8",
+     "b5c37bc6",
+     "d0a27850"
+    ],
+    "havens": [
+     {
+      "shards": 26,
+      "hull": 23,
+      "offer": [
+       "afterimage",
+       "blink",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 50,
+      "hull": 23,
+      "offer": [
+       "quake",
+       "plating",
+       "blink"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 62,
+      "hull": 17,
+      "offer": [
+       "hangTime",
+       "rankS",
+       "rankT"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 17,
+    "shards": 86,
+    "taken": [
+     "afterimage",
+     "quake",
+     "hangTime",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 6,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "dab4c085",
+     "79c1dee9",
+     "ac39fc31",
+     "9540e8d4"
+    ],
+    "havens": [
+     {
+      "shards": 33,
+      "hull": 23,
+      "offer": [
+       "afterimage",
+       "rankS",
+       "turboRams"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 45,
+      "hull": 23,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 50,
+      "hull": 23,
+      "offer": [
+       "quake",
+       "hangTime",
+       "rankM"
+      ],
+      "event": "shrine"
+     }
+    ],
+    "hull": 23,
+    "shards": 98,
+    "taken": [
+     "afterimage",
+     "staticTyres",
+     "scrap",
+     "quake"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 7,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "b6558c97",
+     "46cc251d",
+     "f3d8b980",
+     "ff3697b9",
+     "4bae7701"
+    ],
+    "havens": [
+     {
+      "shards": 35,
+      "hull": 23,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 46,
+      "hull": 29,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 74,
+      "hull": 24,
+      "offer": [
+       "hangTime",
+       "blink",
+       "beacon"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 139,
+      "hull": 29,
+      "offer": [
+       "coils",
+       "rankS",
+       "beacon"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 35,
+    "shards": 150,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "blink",
+     "coils",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Space",
+    "seed": 8,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "4591e7d9",
+     "b9b34962",
+     "497a5be0",
+     "4620e98b"
+    ],
+    "havens": [
+     {
+      "shards": 20,
+      "hull": 23,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 58,
+      "hull": 23,
+      "offer": [
+       "overload",
+       "rankC",
+       "omni"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 63,
+      "hull": 22,
+      "offer": [
+       "overcharger",
+       "coils",
+       "spikes"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 19,
+    "shards": 112,
+    "taken": [
+     "hangTime",
+     "overload",
+     "rankC",
+     "overcharger",
+     "coils"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 1,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "ada5a6e3",
+     "a7848790",
+     "55b760dd",
+     "85725c0e",
+     "681bc0cc"
+    ],
+    "havens": [
+     {
+      "shards": 29,
+      "hull": 28,
+      "offer": [
+       "coolant",
+       "rankS",
+       "afterimage"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 68,
+      "hull": 28,
+      "offer": [
+       "allySpace",
+       "rankT",
+       "rankM"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 86,
+      "hull": 18,
+      "offer": [
+       "deepStill",
+       "hangTime",
+       "turboRams"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 107,
+      "hull": 28,
+      "offer": [
+       "quake",
+       "rankM",
+       "rewind"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 34,
+    "shards": 99,
+    "taken": [
+     "coolant",
+     "allySpace",
+     "rankT",
+     "deepStill",
+     "hangTime",
+     "quake",
+     "rankM"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 2,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "9cc32394",
+     "562e7d80",
+     "35029415",
+     "9a416b34",
+     "459eaa24"
+    ],
+    "havens": [
+     {
+      "shards": 19,
+      "hull": 28,
+      "offer": [
+       "rankC",
+       "spikes",
+       "staticTyres"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 93,
+      "hull": 28,
+      "offer": [
+       "overload",
+       "beacon",
+       "coolant"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 103,
+      "hull": 32,
+      "offer": [
+       "deepStill",
+       "scrap",
+       "turboRams"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 150,
+      "hull": 34,
+      "offer": [
+       "rewind",
+       "rankS",
+       "coils"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 31,
+    "shards": 187,
+    "taken": [
+     "rankC",
+     "overload",
+     "beacon",
+     "deepStill",
+     "scrap",
+     "rewind",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 3,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "3abec7ea",
+     "28c0e852"
+    ],
+    "havens": [
+     {
+      "shards": 37,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "overload",
+       "turboRams"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 56,
+    "taken": [
+     "staticTyres",
+     "overload"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 4,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "0ada4848",
+     "25b08ef8",
+     "f35c85cf",
+     "8685a9d8",
+     "b506a27d"
+    ],
+    "havens": [
+     {
+      "shards": 32,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "overload",
+       "deepStill"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 63,
+      "hull": 28,
+      "offer": [
+       "rankM",
+       "scrap",
+       "rewind"
+      ],
+      "event": "storm"
+     },
+     {
+      "shards": 52,
+      "hull": 28,
+      "offer": [
+       "omni",
+       "deepStill",
+       "rewind"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 99,
+      "hull": 28,
+      "offer": [
+       "beacon",
+       "coolant",
+       "rewind"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 134,
+    "taken": [
+     "hangTime",
+     "overload",
+     "rankM",
+     "scrap",
+     "omni",
+     "deepStill",
+     "beacon",
+     "coolant"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 5,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "5919bc8e",
+     "32c32bd5"
+    ],
+    "havens": [
+     {
+      "shards": 30,
+      "hull": 28,
+      "offer": [
+       "deepStill",
+       "rewind",
+       "rankM"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 68,
+    "taken": [
+     "deepStill"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 6,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "089b2836",
+     "1d13a567",
+     "6a708f8d",
+     "3d867d7e",
+     "68c327ae"
+    ],
+    "havens": [
+     {
+      "shards": 36,
+      "hull": 28,
+      "offer": [
+       "deepStill",
+       "rankS",
+       "scrap"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 49,
+      "hull": 28,
+      "offer": [
+       "staticTyres",
+       "scrap",
+       "quake"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 49,
+      "hull": 28,
+      "offer": [
+       "quake",
+       "hangTime",
+       "rankM"
+      ],
+      "event": "shrine"
+     },
+     {
+      "shards": 103,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "rankS",
+       "rankC"
+      ],
+      "event": "brood"
+     }
+    ],
+    "hull": 23,
+    "shards": 153,
+    "taken": [
+     "deepStill",
+     "staticTyres",
+     "scrap",
+     "quake",
+     "hangTime",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 7,
+    "heat": 3,
+    "hard": false,
+    "won": true,
+    "legs": [
+     "2208c947",
+     "34ff63d7",
+     "ad714869",
+     "8b28b238",
+     "e14b616b"
+    ],
+    "havens": [
+     {
+      "shards": 29,
+      "hull": 28,
+      "offer": [
+       "barrels",
+       "deepStill",
+       "plating"
+      ],
+      "event": "trader"
+     },
+     {
+      "shards": 56,
+      "hull": 34,
+      "offer": [
+       "staticTyres",
+       "coolant",
+       "quake"
+      ],
+      "event": "brood"
+     },
+     {
+      "shards": 110,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "blink",
+       "beacon"
+      ],
+      "event": "wreck"
+     },
+     {
+      "shards": 172,
+      "hull": 34,
+      "offer": [
+       "coils",
+       "rankS",
+       "beacon"
+      ],
+      "event": "trader"
+     }
+    ],
+    "hull": 40,
+    "shards": 159,
+    "taken": [
+     "barrels",
+     "staticTyres",
+     "coolant",
+     "hangTime",
+     "blink",
+     "coils",
+     "rankS"
+    ]
+   },
+   {
+    "pilot": "Time",
+    "seed": 8,
+    "heat": 3,
+    "hard": false,
+    "won": false,
+    "legs": [
+     "eebff797",
+     "6119e9be"
+    ],
+    "havens": [
+     {
+      "shards": 24,
+      "hull": 28,
+      "offer": [
+       "hangTime",
+       "quake",
+       "allyCharge"
+      ],
+      "event": "storm"
+     }
+    ],
+    "hull": 25,
+    "shards": 66,
+    "taken": [
+     "hangTime"
+    ]
+   }
+  ]
+ }
+}

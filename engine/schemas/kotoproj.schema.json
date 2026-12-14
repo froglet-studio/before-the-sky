@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://froglet-studio.github.io/before-the-sky/schemas/kotoproj.schema.json",
+  "title": "Koto project (.kotoproj)",
+  "type": "object",
+  "required": ["format", "name", "version", "startupScene"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "koto.project/0" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+    "startupScene": { "type": "string", "description": "Path to a .kscene, relative to the project file." },
+    "scripts": { "type": "string", "description": "Path to the game's .csproj, relative to the project file." },
+    "contentRoots": {
+      "description": "Folders the editor scans for assets. A root marked optional (such as canon/) may be absent: the project must still open and its test scenes must still run.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path"],
+        "properties": { "path": { "type": "string" }, "optional": { "type": "boolean", "default": false } },
+        "additionalProperties": false
+      }
+    },
+    "buildTargets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "platform", "kind"],
+        "properties": {
+          "name": { "type": "string" },
+          "platform": { "enum": ["windows-x64", "linux-x64"] },
+          "kind": { "enum": ["client", "server"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "input": {
+      "description": "Input map: action name to bindings, e.g. pad/rt, key/w, pad/ls_x. An action takes its binding of largest magnitude; a leading - negates one (-key/a).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string", "pattern": "^-?(pad|key|mouse)/[a-z0-9_]+$" }
+      }
+    },
+    "sim": {
+      "type": "object",
+      "properties": { "tickHz": { "type": "integer", "minimum": 30, "maximum": 1000, "default": 120 } },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

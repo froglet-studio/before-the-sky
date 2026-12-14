@@ -1,0 +1,19 @@
+{
+  "$schema": "../../engine/schemas/kprefab.schema.json",
+  "format": "koto.prefab/0",
+  "id": "2ec58831-1b1c-4888-a96f-ee20385d29a6",
+  "variantOf": { "guid": "4f7c5204-b98b-430a-8d26-ac9196db4797", "path": "test-scenes/crate.kprefab" },
+  "baseOverrides": [
+    { "entity": "41aa53d5-d554-4079-839d-b16519be571a", "component": "RigidBody", "path": "mass", "value": 200 },
+    { "entity": "41aa53d5-d554-4079-839d-b16519be571a", "component": "Transform", "path": "scale.1", "value": 2 }
+  ],
+  "root": "41aa53d5-d554-4079-839d-b16519be571a",
+  "entities": [
+    {
+      "id": "17d5e20f-dbc1-42d3-a191-ad6655189191",
+      "name": "Strap",
+      "parent": "41aa53d5-d554-4079-839d-b16519be571a",
+      "components": { "Transform": { "position": [0, 0.25, 0] } }
+    }
+  ]
+}

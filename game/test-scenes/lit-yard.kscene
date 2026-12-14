@@ -1,0 +1,1329 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "7861fb3f-2f0a-4750-835d-900d41d264cf",
+  "settings": {
+    "seed": 5
+  },
+  "entities": [
+    {
+      "id": "73b72321-b7e0-4a5b-b3a2-4b18a9e2c5a8",
+      "name": "Environment",
+      "components": {
+        "Environment": {
+          "preset": "noon"
+        }
+      }
+    },
+    {
+      "id": "e95ca972-b872-4335-81cc-fb56bfe49a01",
+      "name": "Camera",
+      "components": {
+        "Transform": {
+          "position": [
+            14,
+            7,
+            16
+          ],
+          "rotation": [
+            -0.128338,
+            0.348405,
+            0.048221,
+            0.927264
+          ]
+        },
+        "Camera": {
+          "fov": 55,
+          "near": 0.1,
+          "far": 600
+        }
+      }
+    },
+    {
+      "id": "e5cac2ca-3c15-4046-acf7-a0e99e7bac7d",
+      "name": "Ground",
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1200,
+            1,
+            1200
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:plane",
+          "material": {
+            "guid": "a5c5c99b-22ed-47f1-b35c-61f97e605907",
+            "path": "test-scenes/materials/ground.kmat"
+          }
+        }
+      }
+    },
+    {
+      "id": "1ecbe45a-9a90-4220-a2ce-662242d26bed",
+      "name": "Red crate",
+      "components": {
+        "Transform": {
+          "position": [
+            -2,
+            1,
+            0
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:cube",
+          "material": {
+            "guid": "466624d2-a684-4ed3-b75c-ed52e86ae1b2",
+            "path": "test-scenes/materials/red-paint.kmat"
+          }
+        }
+      }
+    },
+    {
+      "id": "56b471db-efc7-4807-b1ef-1043aabe23c6",
+      "name": "Metal ball",
+      "components": {
+        "Transform": {
+          "position": [
+            2.5,
+            1.2,
+            1
+          ],
+          "scale": [
+            2.4,
+            2.4,
+            2.4
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "fc05e25e-81a6-4882-9475-079bfb1be244",
+            "path": "test-scenes/materials/brushed-metal.kmat"
+          }
+        }
+      }
+    },
+    {
+      "id": "2bcbe2cd-e153-43d0-8297-078335e0a82b",
+      "name": "Grey ball",
+      "components": {
+        "Transform": {
+          "position": [
+            0.5,
+            0.6,
+            4
+          ],
+          "scale": [
+            1.2,
+            1.2,
+            1.2
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere"
+        }
+      }
+    },
+    {
+      "id": "ffe897a9-66b1-4888-91fb-12b6775c1c89",
+      "name": "Beacon",
+      "components": {
+        "Transform": {
+          "position": [
+            -5,
+            0,
+            -4
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": {
+            "guid": "7d3e9a42-5b1c-4f08-8e6a-2c9d41b7f053",
+            "path": "test-scenes/meshes/beacon.gltf"
+          }
+        }
+      }
+    },
+    {
+      "id": "90b5de2f-ce67-4916-a879-f0459e23df7d",
+      "name": "Glow pod",
+      "components": {
+        "Transform": {
+          "position": [
+            5,
+            0.4,
+            -3
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "MeshRenderer": {
+          "mesh": "koto:sphere",
+          "material": {
+            "guid": "2bcd2690-a805-43c1-ba63-416840a20cd7",
+            "path": "test-scenes/materials/glow.kmat"
+          },
+          "castShadows": false
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.55,
+            0.15
+          ],
+          "intensity": 12,
+          "range": 8
+        }
+      }
+    },
+    {
+      "id": "c953a26e-dfcd-46eb-8a80-dfadca18b624",
+      "name": "Ring light 1",
+      "components": {
+        "Transform": {
+          "position": [
+            11.0,
+            0.5,
+            0.0
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "62bd01b2-45e3-4b74-a4f3-26dbbbbb9295",
+      "name": "Ring light 2",
+      "components": {
+        "Transform": {
+          "position": [
+            10.906,
+            0.5,
+            1.436
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "6bb85568-e3db-484b-bcca-c1922b469236",
+      "name": "Ring light 3",
+      "components": {
+        "Transform": {
+          "position": [
+            10.625,
+            0.5,
+            2.847
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "4317828b-c57f-4ab6-b1d7-faa7d4ec764a",
+      "name": "Ring light 4",
+      "components": {
+        "Transform": {
+          "position": [
+            10.163,
+            0.5,
+            4.21
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "c8244a7f-73c1-43bb-b037-20368d97262a",
+      "name": "Ring light 5",
+      "components": {
+        "Transform": {
+          "position": [
+            9.526,
+            0.5,
+            5.5
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "bce22fc9-4074-45ec-a265-4f69669bb3f5",
+      "name": "Ring light 6",
+      "components": {
+        "Transform": {
+          "position": [
+            8.727,
+            0.5,
+            6.696
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "e353a23a-a255-4ca7-bc5f-b0b0ba05726b",
+      "name": "Ring light 7",
+      "components": {
+        "Transform": {
+          "position": [
+            7.778,
+            0.5,
+            7.778
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "2e8ee31d-a5c0-4185-9a6d-68cd2bbcf9c0",
+      "name": "Ring light 8",
+      "components": {
+        "Transform": {
+          "position": [
+            6.696,
+            0.5,
+            8.727
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "c97f9235-672d-4311-9e16-8365d36f0436",
+      "name": "Ring light 9",
+      "components": {
+        "Transform": {
+          "position": [
+            5.5,
+            0.5,
+            9.526
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "1ab826ef-0c2c-4ca0-a04b-66528b51f36f",
+      "name": "Ring light 10",
+      "components": {
+        "Transform": {
+          "position": [
+            4.21,
+            0.5,
+            10.163
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "d823bea5-0d38-4a71-97d8-58b9ecf1cece",
+      "name": "Ring light 11",
+      "components": {
+        "Transform": {
+          "position": [
+            2.847,
+            0.5,
+            10.625
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "02eec66f-4f22-43be-a931-67fb31851e05",
+      "name": "Ring light 12",
+      "components": {
+        "Transform": {
+          "position": [
+            1.436,
+            0.5,
+            10.906
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "fb1bb7f6-9dee-472a-af90-a434a6706cd2",
+      "name": "Ring light 13",
+      "components": {
+        "Transform": {
+          "position": [
+            0.0,
+            0.5,
+            11.0
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "a55712c8-90f8-462f-a866-4dd177c49c45",
+      "name": "Ring light 14",
+      "components": {
+        "Transform": {
+          "position": [
+            -1.436,
+            0.5,
+            10.906
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "a330ccb1-36c9-4445-a488-e7fd88a14db0",
+      "name": "Ring light 15",
+      "components": {
+        "Transform": {
+          "position": [
+            -2.847,
+            0.5,
+            10.625
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "bd0fa19e-8c03-4cb7-bb75-59a7f605dd76",
+      "name": "Ring light 16",
+      "components": {
+        "Transform": {
+          "position": [
+            -4.21,
+            0.5,
+            10.163
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "2684d04c-aa87-44ea-b2f2-8b2ed95b3e0d",
+      "name": "Ring light 17",
+      "components": {
+        "Transform": {
+          "position": [
+            -5.5,
+            0.5,
+            9.526
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "488d6f92-e5c6-4180-9c85-3000cacfb845",
+      "name": "Ring light 18",
+      "components": {
+        "Transform": {
+          "position": [
+            -6.696,
+            0.5,
+            8.727
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "33825817-8275-4a67-9eef-13a6b9146b51",
+      "name": "Ring light 19",
+      "components": {
+        "Transform": {
+          "position": [
+            -7.778,
+            0.5,
+            7.778
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "8115d884-e167-4eb7-b1e0-11df7d5d42a3",
+      "name": "Ring light 20",
+      "components": {
+        "Transform": {
+          "position": [
+            -8.727,
+            0.5,
+            6.696
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "56ea3518-c395-4cca-be2e-d1d29528ddc1",
+      "name": "Ring light 21",
+      "components": {
+        "Transform": {
+          "position": [
+            -9.526,
+            0.5,
+            5.5
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "34693e28-ceb2-463f-9949-7ef22bd4605e",
+      "name": "Ring light 22",
+      "components": {
+        "Transform": {
+          "position": [
+            -10.163,
+            0.5,
+            4.21
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "b1e9ce4e-ace7-469e-b546-d0ae3aa67695",
+      "name": "Ring light 23",
+      "components": {
+        "Transform": {
+          "position": [
+            -10.625,
+            0.5,
+            2.847
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "12af1de4-f3e3-42c8-b178-b931d8ae0732",
+      "name": "Ring light 24",
+      "components": {
+        "Transform": {
+          "position": [
+            -10.906,
+            0.5,
+            1.436
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "9df2c073-7a0a-4c0f-9ac3-5369bd809618",
+      "name": "Ring light 25",
+      "components": {
+        "Transform": {
+          "position": [
+            -11.0,
+            0.5,
+            0.0
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "ebadf8ee-6b78-4990-93e8-7a883e406df7",
+      "name": "Ring light 26",
+      "components": {
+        "Transform": {
+          "position": [
+            -10.906,
+            0.5,
+            -1.436
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "dabf513e-edc5-4fe4-b0e7-553f8e6f3ed3",
+      "name": "Ring light 27",
+      "components": {
+        "Transform": {
+          "position": [
+            -10.625,
+            0.5,
+            -2.847
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "c919e45e-757d-4c97-85f7-3c805e4ae4af",
+      "name": "Ring light 28",
+      "components": {
+        "Transform": {
+          "position": [
+            -10.163,
+            0.5,
+            -4.21
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "e8510ead-8863-4490-9ea0-bdea3e504f6e",
+      "name": "Ring light 29",
+      "components": {
+        "Transform": {
+          "position": [
+            -9.526,
+            0.5,
+            -5.5
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "6064eed1-7d82-4a03-8d03-f919478b1d61",
+      "name": "Ring light 30",
+      "components": {
+        "Transform": {
+          "position": [
+            -8.727,
+            0.5,
+            -6.696
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "7ad475da-c171-43ff-8ad8-f6f27292798c",
+      "name": "Ring light 31",
+      "components": {
+        "Transform": {
+          "position": [
+            -7.778,
+            0.5,
+            -7.778
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "c42d7a77-b774-44a4-85ee-9c7207bb73ae",
+      "name": "Ring light 32",
+      "components": {
+        "Transform": {
+          "position": [
+            -6.696,
+            0.5,
+            -8.727
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "b0f38f55-2095-44f1-8a93-b30169a46164",
+      "name": "Ring light 33",
+      "components": {
+        "Transform": {
+          "position": [
+            -5.5,
+            0.5,
+            -9.526
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "54e16e86-6b56-4472-8c63-f56483953e45",
+      "name": "Ring light 34",
+      "components": {
+        "Transform": {
+          "position": [
+            -4.21,
+            0.5,
+            -10.163
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "9d53abba-592c-4cc5-9a6d-66d5e66ae029",
+      "name": "Ring light 35",
+      "components": {
+        "Transform": {
+          "position": [
+            -2.847,
+            0.5,
+            -10.625
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "68de1d21-2e1d-459e-bb64-141021612cd2",
+      "name": "Ring light 36",
+      "components": {
+        "Transform": {
+          "position": [
+            -1.436,
+            0.5,
+            -10.906
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "211c445b-60a5-40b1-b50c-f243d8118a19",
+      "name": "Ring light 37",
+      "components": {
+        "Transform": {
+          "position": [
+            -0.0,
+            0.5,
+            -11.0
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "67643e89-4398-4c09-ac45-84f3f15dbd6b",
+      "name": "Ring light 38",
+      "components": {
+        "Transform": {
+          "position": [
+            1.436,
+            0.5,
+            -10.906
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "95ba1b56-12b1-4690-83da-0f5ee3b20232",
+      "name": "Ring light 39",
+      "components": {
+        "Transform": {
+          "position": [
+            2.847,
+            0.5,
+            -10.625
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "d789c705-37f8-4f0a-94ae-556012636ae2",
+      "name": "Ring light 40",
+      "components": {
+        "Transform": {
+          "position": [
+            4.21,
+            0.5,
+            -10.163
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "6092cb53-d9bf-4891-a6ad-384c2ca3db3d",
+      "name": "Ring light 41",
+      "components": {
+        "Transform": {
+          "position": [
+            5.5,
+            0.5,
+            -9.526
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "122216aa-6437-4335-be5c-416a44541720",
+      "name": "Ring light 42",
+      "components": {
+        "Transform": {
+          "position": [
+            6.696,
+            0.5,
+            -8.727
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "b3944bde-9cf0-4c50-89db-e02b8bf078d9",
+      "name": "Ring light 43",
+      "components": {
+        "Transform": {
+          "position": [
+            7.778,
+            0.5,
+            -7.778
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "7e02de04-efd2-42db-bd39-d6dcececf7bb",
+      "name": "Ring light 44",
+      "components": {
+        "Transform": {
+          "position": [
+            8.727,
+            0.5,
+            -6.696
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "4049a6c1-3d84-4434-93ad-8e54a6401d10",
+      "name": "Ring light 45",
+      "components": {
+        "Transform": {
+          "position": [
+            9.526,
+            0.5,
+            -5.5
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.2,
+            0.1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "6aef6b64-2198-4df1-ae3d-ebceb050e66f",
+      "name": "Ring light 46",
+      "components": {
+        "Transform": {
+          "position": [
+            10.163,
+            0.5,
+            -4.21
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.2,
+            0.5,
+            1
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "0e803744-a161-441f-b9b2-84d7ec81319e",
+      "name": "Ring light 47",
+      "components": {
+        "Transform": {
+          "position": [
+            10.625,
+            0.5,
+            -2.847
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            0.3,
+            1,
+            0.4
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "cdd7ac40-3344-4a12-b2e3-39f2d36f1941",
+      "name": "Ring light 48",
+      "components": {
+        "Transform": {
+          "position": [
+            10.906,
+            0.5,
+            -1.436
+          ]
+        },
+        "Light": {
+          "type": "point",
+          "color": [
+            1,
+            0.8,
+            0.3
+          ],
+          "intensity": 3,
+          "range": 4
+        }
+      }
+    },
+    {
+      "id": "19a75590-2e63-4e26-8202-69e3f3ed25ab",
+      "name": "Spot",
+      "components": {
+        "Transform": {
+          "position": [
+            -2,
+            6,
+            5
+          ],
+          "rotation": [
+            -0.58471,
+            -0.0,
+            -0.0,
+            0.811242
+          ]
+        },
+        "Light": {
+          "type": "spot",
+          "color": [
+            0.6,
+            0.8,
+            1
+          ],
+          "intensity": 60,
+          "range": 14,
+          "innerAngle": 12,
+          "outerAngle": 20
+        }
+      }
+    }
+  ]
+}

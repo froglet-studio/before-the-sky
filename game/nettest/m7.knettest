@@ -1,0 +1,35 @@
+{
+  "$schema": "../../engine/schemas/knettest.schema.json",
+  "format": "koto.nettest/0",
+  "name": "M7 prototype multiplayer test",
+  "scene": { "guid": "686ab710-b005-4706-8885-ba5d61bb2ccd", "path": "nettest/m7-yard.kscene" },
+  "server": { "mode": "host", "host": "p1" },
+  "participants": [
+    { "id": "p1", "app": "KotoEditor", "human": true, "machine": "A", "link": "local" },
+    { "id": "p2", "app": "KotoEditor", "human": true, "machine": "B", "link": "relay" },
+    { "id": "p3", "app": "Game", "human": true, "machine": "C", "link": "relay",
+      "conditions": { "rttMs": 120, "jitterMs": 10, "lossPct": 2 } },
+    { "id": "p4", "app": "Game", "human": true, "machine": "D", "link": "relay",
+      "conditions": { "rttMs": 120, "jitterMs": 10, "lossPct": 2 } },
+    { "id": "ai1", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-player.kbot" },
+    { "id": "ai2", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-player.kbot" },
+    { "id": "ai3", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-gunner.kbot" },
+    { "id": "ai4", "app": "AI", "human": false, "machine": "server", "link": "local", "bot": "bots/m7-player.kbot" }
+  ],
+  "roster": { "players": 8, "editorClients": 2, "gameClients": 2, "minHumans": 4, "minMachines": 3, "minInternetMachines": 2,
+    "maxEditorsPerMachine": 1, "maxClientsPerMachine": 4 },
+  "gameplay": {
+    "everyPlayer": ["dig", "raise"],
+    "everyPlayerAnyOf": ["drive", "walk"],
+    "trenchFilled": true,
+    "contraptionJoints": 3,
+    "slowClockRate": 0.4,
+    "clockTolerance": 0.02
+  },
+  "lagComp": { "clients": 2, "minRttMs": 120, "minLossPct": 2, "minShotsEach": 20, "minLandedShare": 0.95 },
+  "soak": { "minutes": 30, "maxCorrectionsPerSecond": 1, "maxHashGapSeconds": 60 },
+  "frames": { "p95Ms": 16.7, "resolution": [1920, 1080], "minSpecGpu": true, "peopleOnly": true },
+  "recovery": { "serverRestart": true, "rejoinSeconds": 10 },
+  "load": { "bots": 64, "seconds": 300, "avgDownKbps": 256, "peakDownKbps": 512, "bot": "bots/load-wander.kbot" },
+  "claude": { "startedBy": "mcp" }
+}

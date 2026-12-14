@@ -1,0 +1,62 @@
+# Koto Physics (M4)
+
+`engine/src/Koto.Physics` is Koto's own solver: rigid bodies and joints, soft and plastic links, land you dig and fill,
+shallow water and splash particles, gravity and wind fields, per-body clock rate and size, and an effects API that
+logs every bit of energy it adds. It references only the base library, `Koto.Math` and `Koto.Sim` (rule 1, checked by
+`Koto.Physics.Tests/ArchitectureBars`). `Koto.Core/Physics` is the bridge that builds a world from a scene.
+
+## The tick
+
+One `PhysicsWorld.Step()` is one sim tick (120 Hz, `SimLayer.Dt`). In order:
+
+1. **Land edits** queued with `Edit()` are applied (they are sim inputs, like player input), then everything wakes.
+2. **Energy layer** leaks each body's channels toward the reservoir and applies their effects (mass, size, clock).
+3. **Water forces** (buoyancy and drag on submerged bodies) and **air** (wind drag on bodies with a `DragArea`).
+4. **8 substeps** (`PhysicsSettings.Substeps`), each: predict, find contacts (land first, then body pairs), then
+   **4 coupled iterations** of joints and contact normals, then static friction (anchored), velocity update, and a
+   velocity pass for dynamic friction, restitution (above 0.5 m/s) and motors.
+5. **Links** (soft and plastic lattices): yield moves the rest length, break snaps the link.
+6. Broken joints are removed and their bodies wake; **sleep** updates (islands of touching or jointed bodies).
+7. **Fluid** (PBF splash particles, 2 substeps × 3 iterations) and, every 4th tick, **water** (virtual pipes, 30 Hz).
+8. Forces clear, holds count down, **effects** record history for rewind; `Tick++`.
+
+`Hash()` folds every body, joint, the land's chunk hashes, water and particles into one FNV hash, so two machines can
+compare worlds each second.
+
+## The parts
+
+| File | What it does |
+|---|---|
+| `Body.cs`, `Shape.cs` | A rigid body (sphere or box), its mass, inertia, clock rate, size scale, sleep state. A particle is a sphere with locked rotation. |
+| `Collide.cs` | Sphere/box contacts. Box-box is SAT with face clipping and edge-edge; land contacts sample box corners or the sphere. Each contact has a feature id so friction can be anchored across ticks. |
+| `Joint.cs` | Fixed, hinge, slider (with limits), rope, motor and link. Each has a compliance and a break force or torque; force is λ/h². |
+| `SoftBody.cs` | Builds a block of particles joined by links (13 neighbours each), stiffness from the material. |
+| `Land.cs` | A layered heightfield: up to 8 solid spans per column (so 4 voids: tunnels and overhangs), 32 m chunks, chunk hashes, an edit log. |
+| `Water.cs` | Shallow water on the land's columns (virtual pipes), volume kept exact; buoyancy and drag. |
+| `Fluid.cs` | Position-based fluid for splashes; a particle that lands under a wet surface or rests goes back into the water. |
+| `Fields.cs` | Gravity and wind: uniform, latitude (strength runs geometrically between two values) or a grid. |
+| `Effects.cs` | Teleport, hold, set velocity, impulse, track, rewind. Each costs energy and logs what it added. |
+| `EnergyLayer.cs` | Channels charged into bodies; they leak to a reservoir at a set rate and the ledger always balances. Channel effects are data (`MassPerUnit`, `SizePerUnit`, `ClockPerUnit`). |
+
+## Bars (`engine/tests/Koto.Physics.Tests`)
+
+| Spec bar | Where |
+|---|---|
+| P1 deterministic tick | `DeterminismBars`: same seed same hash every second; the bench world's hash after 10 s is recorded |
+| P2 rigid and joints | `RigidBars`: ten-part contraption still after 60 s; joints made and broken while playing (breaks at 101% of rating, holds at 99%); hinge, slider, rope, motor; stacks |
+| P3 soft and plastic | `SoftBars`: springs back below yield, dent stays past yield, snaps past break, ball dents a slab |
+| P4 water and splashes | `LiquidBars`: trench fills level, volume within 0.1% while land changes, floating and sinking, splash returns with no volume lost |
+| P5 field, clock, size | `OddBars`: free fall within 1% per field cell, 0.4× clock travels 0.4× as far, frozen bodies, growing bodies, wind |
+| P6 land in chunks | `LandBars`: dig, fill, raise, tunnels, chunk dirtiness, log replay, 20 edits a minute with 24 foes under budget |
+| P7 effects | `EffectBars`: no free energy except logged effects; unpaid effects refused; rewind; hold; energy ledger |
+| P8 step budget | `DeterminismBars`: the bench world (4 players, 24 foes, a contraption, land) steps under 4 ms in Release |
+
+Scene bridge bars are in `Koto.Core.Tests/PhysicsSceneBars`.
+
+## Known limits
+
+- Shapes are spheres and boxes only; capsules, convex hulls and meshes come when content needs them.
+- Water runs on the CPU at 30 Hz; the spec's GPU water and 32,000 splash particles are not measured yet.
+- Charge forces between bodies, net sync of physics, `physics.*` MCP tools and a physics debugger wait for M5's play
+  mode and M6's netcode.
+- The Jolt fallback decision is due at week 16.
