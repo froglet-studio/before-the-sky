@@ -5,9 +5,10 @@ tight loop driven from the Froglet Atlas: pick a change there, play it at once, 
 
 ## 1. Every pull request is a build you can play
 
-CI (`.github/workflows/koto.yml`) builds every push. For a green run of a pull request from this repository it
-publishes the pre-release `koto-pr-<number>`, replaced on every push to the PR and deleted when it closes
-(`koto-pr-cleanup.yml`). `main` publishes `koto-latest` the same way. Each holds:
+CI (`.github/workflows/koto.yml`) builds every push. A green push to the branch of an open pull request publishes
+the pre-release `koto-pr-<number>`, replaced on every push; once the PR closes, the next publish deletes it. `main`
+publishes `koto-latest` the same way. A branch's first push, made before its PR is opened, has no build until the next
+push. Each holds:
 
 | File | What it is |
 |---|---|
