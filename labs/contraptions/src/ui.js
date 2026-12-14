@@ -334,6 +334,7 @@
   let wheelOpen = false;
   let overlay = null; // "palette" | "menu" | null
   let crankTick = 0;
+  let crankHeld = null;
 
   /* what the hand can do: every verb in one place, used by the pad, the keys and the bars' page hooks */
   const act = {
@@ -929,6 +930,12 @@
       const gs = W.grab || (H.hit && H.hit.b) ? inp.grip || (inp.bend ? 0.5 : 0) : 0;
       snd.strain(gs);
       gripWas = gs;
+      // while the crank is held it stays on the clamp it started on (things move as they strain; the crank must not
+      // jump to a neighbour's clamp half way)
+      if (inp.crank) {
+        if (!crankHeld || !W.joints.includes(crankHeld)) crankHeld = H.crank;
+        H.crank = crankHeld;
+      } else crankHeld = null;
       const j = T.crank(W, H, inp.crank, dt);
       if (j && inp.crank) {
         crankTick -= dt;

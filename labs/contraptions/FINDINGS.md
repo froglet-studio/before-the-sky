@@ -1,3 +1,73 @@
+# Lab 1 findings, round 4 (14 December 2026)
+
+Round 4 asks whether the etherion rules make a system a player can read and enjoy, not only one that is correct. It
+adds a first lab (every material against every element, side by side) and gives materials a character. Rounds 1 to 3
+follow below and still hold.
+
+## What changed in the rules (a proposal, as data)
+
+Before this round a material was a density, a strength and a few flags: sixty units of Mass did the same to glass as
+to lead, so there was no reason to choose one material over another. Now each material is four things:
+
+- **give**: how easily it strains under load (its strength; unchanged)
+- **take**: how strongly it shows a unit of each element (`ETHERION.take`, 0 to 1; lead takes Mass at 1.25)
+- **hold**: how long an infusion stays (`ETHERION.hold`, a multiplier on the leak)
+- **pass**: what crosses it (conduction, heat, light, field lines; unchanged)
+
+The law is the same for all matter: factor = exp(k × take × units × strain). One line each: lead drinks Mass; copper
+carries Charge; soft and fibrous things swell with Space; glass, fired clay and oak keep Time; timber takes anything
+but Charge; lodestone takes nothing.
+
+## Measured in the first lab (60 units, 200 for Charge, clamps at full stretch)
+
+| Material | Mass: weight | Balance | Space: size | Time: clock | Charge: bent bar | Half-life |
+|---|---|---|---|---|---|---|
+| lead | ×9.45 | 40° | ×1.15 | ×1.24 | 6.0 kV | 7.7 min |
+| steel | ×5.86 | 35° | ×1.24 | ×1.23 | 15.8 kV | 3.9 min |
+| copper | ×2.89 | 25° | ×1.33 | ×1.32 | 19.7 kV | 3.9 min |
+| rock | ×6.04 | 36° | ×1.24 | ×1.42 | 4.0 kV | 7.7 min |
+| glass | ×2.05 | 18° | ×1.33 | ×2.04 | 10.0 kV | 15.4 min |
+| timber | ×5.86 | 36° | ×1.64 | ×1.63 | 3.0 kV | 3.9 min |
+| felt | ×1.67 | 14° | ×1.98 | ×1.50 | 5.8 kV | 1.9 min |
+| terracotta | ×2.94 | 26° | ×1.43 | ×2.04 | 4.0 kV | 15.4 min |
+
+The Time lane's pendulums swing every 2.82 s plain; stretched, glass and terracotta swing every 1.33 s and lead every
+2.29 s, so the row drifts out of step. `tools/matrix.js` measures plain blocks of every material by hand.
+
+## What building it found
+
+- **The hand is a universal clamp.** A grip strains any part to the full, so give never shows in the hand and clamps
+  have no job the hand cannot do. Proposed: limit the grip by force.
+- **Weight is billed by the kilogram, in units when nothing else pays.** A 0.5 m lead block (1043 kg at rest) gripped
+  to full stretch spends 36 of its 60 units and reaches only ×2.46; a 0.16 m one (41 kg) keeps 58 and reaches ×8.80.
+  Small and dense takes Mass far better than big. Nothing on screen says why, and the bill depends on height above a
+  fixed zero (the open datum question). Proposed: measure from the ground under the part and show the bill.
+- **A soft heavy part squeezes itself.** Standing on the ground, big lead reads about a quarter lighter than it is.
+- **Charge needs a switch.** A bar bent slowly while wired to a lamp passes 8 mJ; bent first and wired after, 1.18 J.
+  Anything wired to a bar shares its charge, which hid copper's signature until the lamp had its own bar.
+- **Hold shows only over minutes** (half-lives 1.3 to 15.4 min). Proposed: a visible fade and a wider range.
+- **Heavy on light gains energy.** A lead end 150 times its beam's mass, landing, added about 25 kJ unpaid. The Mass
+  lane uses hanging balances that never land; the solver limit remains for free building.
+- **About 2.8 kJ is unaccounted for while a scene settles at load** (the vessel landing on its wheels). Not traced.
+- **Cost.** A step with all four lanes awake (111 parts) is about 5.7 ms here, against 8.3 ms at 120 Hz.
+
+## What it needed (for the engine)
+
+- **Ganged clamps** (`j.gang`): cranking one turns all of its gang. Built for teaching, and a shaft in its own right.
+- **Pin drag on a hinge** (`j.drag`) that slows the hinged body and everything welded to it as one, so a balance
+  settles instead of swinging for ever.
+- **Scene data for teaching**: `W.signs` (labels in the world), `W.tasks` (experiments with a `done()` the sim
+  answers), shown one at a time by the page.
+
+## Calls for Garrett
+
+1. Adopt take and hold as rules, and the values (lead's 1.25 above all)?
+2. Limit the hand's grip by force, so soft things answer the hand and stiff things need a clamp?
+3. Where is height measured from (proposed: the ground under the part)?
+
+Next, if agreed: the force-limited grip, a switch and a jar for Charge, a visible fade, a conversion lane, a clear
+look and sound for every join, and scenery that is physical.
+
 # Lab 1 findings, round 3 (13 December 2026)
 
 Round 3 moves the lab to 3D and to free building: its own 3D solver, a three.js view, a hand that does everything a

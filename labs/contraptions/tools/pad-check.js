@@ -21,6 +21,7 @@ require("./build.js");
   });
   await page.goto("file://" + path.join(__dirname, "..", "dist", "index.html"));
   await page.waitForFunction(() => window.LAB && LAB.page && LAB.page.W && LAB.page.W.t > 1.5, null, { timeout: 120000 });
+  const opened = await page.evaluate(() => ({ tasks: (LAB.page.W.tasks || []).length, signs: document.querySelectorAll("#labels .sign").length, card: document.getElementById("scene").innerText }));
   // wait in the sim's own time (a software renderer runs the page slowly)
   const simWait = async (s) => {
     const t0 = await page.evaluate(() => LAB.page.W.t);
@@ -38,6 +39,25 @@ require("./build.js");
   const A = 0, B = 1, X = 2, Y = 3, RT = 7, VIEW = 8, L3 = 10, UP = 12;
   const results = [];
   const check = (name, ok, detail = "") => results.push(`${ok ? "ok  " : "FAIL"}  ${name}${detail ? ": " + detail : ""}`);
+
+  // 0. the page opens on the first lab: point at the lead block on its balance, hold d-pad up, and the first experiment ticks
+  check("the page opens on the first lab, with its signs and an experiment to try", opened.tasks === 8 && opened.signs >= 8 && /Try/i.test(opened.card), `${opened.signs} signs, ${opened.tasks} experiments`);
+  await page.evaluate(() => {
+    const q = LAB.page.W.parts.lanes.M[5].part; // the timber block on its balance (any part of the lane turns the lane)
+    LAB.page.aim(q.x, q.y, q.z, [q.x + 0.5, 2.4, q.z + 4]);
+  });
+  await frames(3);
+  const onMass = await page.evaluate(() => LAB.page.hand.crank && LAB.page.hand.crank.gang);
+  await page.screenshot({ path: path.join(outDir, "first-lab.png") });
+  await press(UP, true);
+  await simWait(1.8);
+  await press(UP, false);
+  await simWait(5);
+  const exp0 = await page.evaluate(() => ({ ok: LAB.page.W.tasks[0].ok, tilt: LAB.page.W.tilt(LAB.page.W.parts.lanes.M[0]), space: LAB.page.W.parts.lanes.S[0].j.set, card: document.getElementById("scene").innerText }));
+  check("d-pad up on a Mass block strains the whole Mass lane, no other, and ticks the first experiment", onMass === "M" && exp0.ok && exp0.tilt > 30 && exp0.space === 0 && /1 of 8/.test(exp0.card), `lead's balance at ${exp0.tilt.toFixed(0)}°, Space clamps at ${exp0.space}`);
+  await page.screenshot({ path: path.join(outDir, "first-lab-mass.png") });
+  await page.evaluate(() => LAB.page.load("toybox"));
+  await simWait(1.5);
 
   // 1. grab a block with A, look up with the right stick: it rises with the hand
   const t1 = await page.evaluate(() => {

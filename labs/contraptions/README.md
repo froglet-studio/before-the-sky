@@ -9,12 +9,17 @@ Since round 3 it is **3D**: its own rigid-body solver (boxes and balls, turning 
 vendored copy), a free-flying eye and a hand that is a ray through the middle of the screen. Everything the player can
 do is a plain function in `src/tools.js`, and the bars build with those same functions.
 
+Since round 4 the page opens on the **First lab**: eight materials in a row, each met by each of the four elements,
+one crank an element, with signs in the world and eight experiments on the scene card, one at a time. Each material
+now has a character of its own (what it takes of each element, how long it holds it), in the shared rules file.
+
 ## Run it
 
 ```
 node labs/contraptions/checks/bars.js       # the bars (about 50 s), also part of npm run check
 node labs/contraptions/tools/build.js       # labs/contraptions/dist/index.html, one file that opens from disk
 node labs/contraptions/tools/pad-check.js   # a pretend gamepad plays the built page; screenshots in labs/contraptions/out
+node labs/contraptions/tools/matrix.js      # every material against every element, measured on the running sim
 ```
 
 Or open `labs/contraptions/index.html` straight from the repository.
@@ -30,7 +35,7 @@ Or open `labs/contraptions/index.html` straight from the repository.
 | B | X (Delete unmakes) | cut the joint nearest the hand; held, unmake the part |
 | Y | Tab | the part palette (shape, material, size, infused or plain); holding a part, change the axis it turns about |
 | d-pad left / right | R, T, B | turn what you hold by 15° (B stands it square); empty-handed, choose the joint |
-| d-pad up / down | arrow up / down | crank the winch or clamp nearest the hand; at the wheel, every clamp aboard |
+| d-pad up / down | arrow up / down | crank the winch or clamp nearest the hand, and every clamp ganged with it; at the wheel, every clamp aboard |
 | RB / LB | C / Z | stretch / squeeze what you hold or point at (both together bend it); on the land, raise / dig |
 | LB tap | E | use: light a lamp, take from a chest, wash a part with the pot in your hand |
 | R3 | V | sing (reeds hum, hum pumps run) |
@@ -42,6 +47,20 @@ A rope or a wire takes two presses of join: one end, then the other. A crystal h
 infuses it. Backspace starts the scene again.
 
 ## Scenes
+
+**First lab** (the opening scene). Lead, iron, copper, rock, glass, timber, felt and fired clay stand in a row. Four
+lanes cross them, one an element, and pointing at any part of a lane and cranking turns that lane's eight clamps
+together:
+
+| Lane | Each part is | What you see |
+|---|---|---|
+| Mass | a 40 kg block on a balance against a plain twin | the balance tips: lead 40°, timber 36°, copper 25°, glass 18°, felt 14° |
+| Space | a block in a clamp | it swells: felt ×1.98, timber ×1.64, lead ×1.15 |
+| Time | a pendulum's bob | the swing quickens from 2.8 s: glass and fired clay to 1.3 s, lead to 2.3 s |
+| Charge | a bar in a bend clamp | volts across its faces: copper 19.7 kV, iron 15.8, timber 3.0; the last bar has a lamp to wire up |
+
+A crystal bench and five plain blocks are there for infusing by hand. The scene card gives one experiment at a time
+and the sim ticks it when it really happens.
 
 Every worked etherion device in the Atlas is a scene (the Atlas keeps their text; this lab builds only the mechanics,
 and the names here are plain mechanical names). Each has bars in `checks/devices.js`.
@@ -72,7 +91,9 @@ and in a gale), **Crystal cell** and **Bench** (a ten-part rest contraption).
 ## How it works
 
 - `../shared/etherion.js`: **the etherion rules shared by every lab**: elements, colours, which door each passes,
-  what each shows, rates, handles and the conversion table. The vessel kits lab loads the same file.
+  what each shows, rates, handles, the conversion table, and what each material is to each element: `take` (how
+  strongly a unit shows, 0 to 1; lead takes Mass at 1.25) and `hold` (how long an infusion stays). The law for all
+  matter is factor = exp(k × take × units × strain). The vessel kits lab loads the same file.
 - `src/data.js`: materials (with heat tables), joints, parts and this lab's etherion constants, all provisional.
 - `src/physics.js`: rigid bodies in 3D by extended position-based dynamics (Müller et al. 2020), 12 substeps of a
   120 Hz step; boxes and balls, a heightfield land, weld, hinge, rope, wire and the two clamps, made and broken at
@@ -85,17 +106,19 @@ and in a gale), **Crystal cell** and **Bench** (a ten-part rest contraption).
 - `src/scenes.js`, `src/devices.js`: the vessel, the Workshop and the sixteen devices.
 - `src/view.js`: the three.js view: materials, strain and bend you can see, auras, field beams, particles, scenery.
 - `src/ui.js`, `index.html`: the page (input, sound, the HUD). It calls the same functions the bars call.
-- `checks/bars.js`, `checks/devices.js`, `checks/round3.js`: the bars.
+- `checks/bars.js`, `checks/devices.js`, `checks/round3.js`, `checks/round4.js`: the bars.
 
-## Bars (120, all passing)
+## Bars (138, all passing)
 
 The round-1 bars (textbook physics, Time, joints, rest, Space growth, the crystal cell, determinism, cost); for each of
 the sixteen devices, what it should do, measured against the law it uses, with the ledger exact at every step and no
 unpaid energy rise; and round 3's: the 3D solver (stacks rest, a tumbling frame gains no energy, friction holds and
 slides at the right slopes, the vessel holds on a hill and steers, overlapping parts come apart gently) and the hand
-(make, weld, lift, cut, unmake, rope and crank, infuse by crystal, grip, build with time stopped).
+(make, weld, lift, cut, unmake, rope and crank, infuse by crystal, grip, build with time stopped); and round 4's: the
+first lab's four lanes against the law (weights and sizes within 5%, balance angles within 4°, volts in proportion to
+take), the lamp wired by hand, ganged cranks, the experiments, and take and hold as rules.
 
-`tools/pad-check.js` plays the built page with a pretend gamepad (10 checks) and loads all 22 scenes.
+`tools/pad-check.js` plays the built page with a pretend gamepad (12 checks) and loads all 23 scenes.
 
 ## Not in this round
 
