@@ -133,6 +133,43 @@ public sealed class EnergyLayer
         return line;
     }
 
+    /// <summary>
+    /// Whether a body lies on a line's path, whatever the line's power, and how much of the source's state reaches
+    /// it there (1 at the source, falling with distance).
+    /// </summary>
+    /// <param name="line">The line.</param>
+    /// <param name="o">The body.</param>
+    /// <param name="strength">The share that reaches it, 0 to 1.</param>
+    public bool Covers(FieldLine line, Body o, out double strength)
+    {
+        strength = 0;
+        var src = line.Source;
+        if (o == src || !o.Alive || !src.Alive)
+        {
+            return false;
+        }
+
+        var d = src.Rotation.Rotate(line.Axis);
+        var rel = o.Position - src.Position;
+        double along = Vec3d.Dot(rel, d);
+        if (along <= 0 || along > LineRange)
+        {
+            return false;
+        }
+
+        double aside = QMath.Len(rel - (d * along));
+        double width = line.Confined ? ConfinedHalfWidth : KMath.Tan(OpenHalfAngle) * along;
+        if (aside > width + o.BoundRadius)
+        {
+            return false;
+        }
+
+        strength = line.Confined
+            ? KMath.Exp(-along / ConfinedLength)
+            : OpenReach * OpenReach / ((OpenReach * OpenReach) + (along * along));
+        return true;
+    }
+
     /// <summary>Take a line away.</summary>
     /// <param name="line">The line.</param>
     public void Drop(FieldLine line) => _lines.Remove(line);
@@ -500,33 +537,15 @@ public sealed class EnergyLayer
                 continue;
             }
 
-            var d = src.Rotation.Rotate(line.Axis);
-            double slope = KMath.Tan(OpenHalfAngle);
             foreach (var o in _world.Bodies)
             {
                 double r = o.Material.FieldResponse;
-                if (o == src || !o.Alive || r == 0)
+                if (r == 0 || !Covers(line, o, out double f))
                 {
                     continue;
                 }
 
-                var rel = o.Position - src.Position;
-                double along = Vec3d.Dot(rel, d);
-                if (along <= 0 || along > LineRange)
-                {
-                    continue;
-                }
-
-                double aside = QMath.Len(rel - (d * along));
-                double width = line.Confined ? ConfinedHalfWidth : slope * along;
-                if (aside > width + o.BoundRadius)
-                {
-                    continue;
-                }
-
-                double f = line.Power * (line.Confined
-                    ? KMath.Exp(-along / ConfinedLength)
-                    : OpenReach * OpenReach / ((OpenReach * OpenReach) + (along * along)));
+                f *= line.Power;
                 var t = Of(o);
                 t.Lent[0] += f * charge * r * o.Material.TakeCharge;
                 for (int c = 1; c < 4; c++)

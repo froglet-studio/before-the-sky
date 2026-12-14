@@ -56,7 +56,7 @@ compare worlds each second.
 | Field law | `FieldLawBars`: nothing shows at rest; the exponential law and its mirror; each material's take; half-lives by hold and door; the hand's reach by stiffness and shape; a bent bar's two faces; a body growing heavy gains only logged energy; same hash every run |
 | P8 step budget | `DeterminismBars`: the bench world (4 players, 24 foes, a contraption, land) steps under 4 ms in Release |
 
-Scene bridge bars are in `Koto.Core.Tests/PhysicsSceneBars`.
+Scene bridge bars are in `Koto.Core.Tests/PhysicsSceneBars`. The contraptions yard (`game/scenes/yard.kscene`) plays the lines, charge forces and strength with a pad; its bars are `game/tests/BeforeTheSky.Tests/YardBars`.
 
 ## Known limits
 
