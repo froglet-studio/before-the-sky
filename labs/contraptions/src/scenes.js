@@ -245,11 +245,12 @@
     // the rail the pendulums hang from (looks only: the hinges hold to the world)
     for (const x of [-9.5, 9.5]) fix(box("oak", 0.12, 1.9, 0.24), x, 1.9, lanes.T, { tag: "prop" });
     fix(box("oak", 9.6, 0.08, 0.2), 0, 3.72, lanes.T, { tag: "prop" });
-    // at the lane's end, one more copper bar on the same shaft, stood on edge with a lamp beside it. One face is wired
-    // to the lamp already; join a wire from the face toward you to the lamp and what the bend stored flashes through it
+    // at the lane's end, one more copper bar on the same shaft, stood on edge with a lamp wired across its faces through
+    // a switch. The switch starts closed, so the lamp glows for as long as the bend is changing, either way. Open the
+    // switch and the bend stores its charge instead; close it and all of it goes through the lamp in one bright flash
     let lamp = null,
       sw = null;
-    const seen = { soft: false, stiff: false, flashes: 0, last: 0 };
+    const seen = { soft: false, stiff: false, glow: false, flashes: 0, last: 0 };
     if (only.includes("C")) {
       const x = 10.6,
         z = lanes.C;
@@ -261,11 +262,12 @@
       fix(box("stone", 0.1, 0.45, 0.2), x + 1.3, 0.45, z + 0.5);
       lamp = fix(P.lamp, x + 1.3, 1.11, z + 0.5, { kind: "part", tag: "lamp" });
       LAB.wireFaces(W, bar, 1, lamp, 1);
-      // the other half of the circuit runs through a switch, open: bend the lane, then close it, and the charge goes at once
+      // the other half of the circuit runs through the switch
       fix(box("stone", 0.1, 0.4, 0.2), x + 0.6, 0.4, z + 1.2);
       sw = fix(P.switch, x + 0.6, 0.94, z + 1.2, { kind: "part", tag: "switch" });
       LAB.wireFaces(W, bar, 0, sw, 1);
       LAB.wireFaces(W, sw, 0, lamp, 0);
+      sw.on = true;
       parts.lampBar = bar;
     }
     // the Hold row: the same Space in four stuffs, held swollen, and left unwashed so each fades at its own pace
@@ -298,8 +300,8 @@
       { text: "Crank the Space lane up, then down: felt swells and shrinks most", done: () => of("S", "felt").part.s > 1.6 || of("S", "felt").part.s < 0.65 },
       { text: "Crank the Time lane: glass and clay run fast, lead hardly changes", done: () => Math.abs(Math.log(of("T", "glass").part.rate)) > 0.4 },
       { text: "Crank the Charge lane: copper holds the most volts", done: () => Math.abs(LAB.voltage(of("C", "copper").part, 0) - LAB.voltage(of("C", "copper").part, 1)) > 2000 },
-      { text: "At the Charge lane's end, with the lane cranked, point at the switch and use it: the lamp flashes", done: () => (lamp.lampE || 0) > 0.3 },
-      { text: "Open the switch, crank the lane back to rest, close it again: the release flashes too", done: () => { const e = lamp.lampE || 0; if (e > seen.last + 0.3) seen.flashes++, (seen.last = e); return seen.flashes >= 2; } },
+      { text: "Watch the lamp at the Charge lane's end as you crank: it glows while the bend is changing, either way", done: () => (seen.glow = seen.glow || (sw.on && (lamp.lightP || 0) > 0.08)) },
+      { text: "Point at its switch and use it to open it, crank the lane, then close it: the stored charge goes in one bright flash", done: () => { const e = lamp.lampE || 0; if (e > seen.last + 0.3) seen.flashes++; seen.last = e; return seen.flashes >= 1; } },
       { text: "Grip a felt block, then an iron one: soft things answer your hand, stiff ones need a clamp", done: () => { for (const b of W.bodies) if (b.gripped) b.gripShare > 0.99 ? (seen.soft = true) : b.gripShare < 0.15 && (seen.stiff = true); return seen.soft && seen.stiff; } },
       { text: "Look at the Hold row on the right: the reed has faded and shrunk back, the fired clay has not", done: () => hold.includes(W.look) && hold[0].s < 1.3 && hold[3].s > 1.8 },
       { text: "Infuse a plain block: hold a crystal on it and stretch the crystal", done: () => plain.some((b) => b.e.M + b.e.C + b.e.S + b.e.T > 20) },

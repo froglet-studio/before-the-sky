@@ -57,7 +57,7 @@ together:
 | Mass | a 40 kg block on a balance against a plain twin | the balance tips: lead 40°, timber 36°, copper 25°, glass 18°, felt 14° |
 | Space | a block in a clamp | it swells: felt ×1.98, timber ×1.64, lead ×1.15 |
 | Time | a pendulum's bob | the swing quickens from 2.8 s: glass and fired clay to 1.3 s, lead to 2.3 s |
-| Charge | a bar in a bend clamp | volts across its faces: copper 19.7 kV, iron 15.8, timber 3.0; the last bar has a lamp and a switch: close it and the charge flashes |
+| Charge | a bar in a bend clamp | volts across its faces: copper 19.7 kV, iron 15.8, timber 3.0; the last bar has a lamp and a switch: the lamp glows while the bend changes, and with the switch opened first the stored charge goes in one flash when it closes |
 
 A Hold row (reed, felt, timber, fired clay, each started at twice its size) shows how long each keeps an infusion. A
 crystal bench and five plain blocks are there for infusing by hand. The scene card gives one experiment at a time and

@@ -239,7 +239,7 @@
         hold("strain", "sawtooth", 82 * Math.pow(2, s * 0.9), Math.abs(s) > 0.02 ? 0.035 + 0.03 * Math.abs(s) : 0, lp(520));
       },
       hum(P) {
-        hold("hum", "sine", 120, clamp(Math.sqrt(P) / 60, 0, 0.06));
+        hold("hum", "sine", 120, clamp(Math.sqrt(P) / 25, 0, 0.06));
       },
       wind: windBed,
       toggle() {

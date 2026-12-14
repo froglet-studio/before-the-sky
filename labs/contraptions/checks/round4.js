@@ -57,31 +57,64 @@ module.exports = function round4(LAB, { bar, run, scene, watch, energyBar }) {
     const vc = L.C.map((q) => ({ mat: q.mat, v: volts(q.part), take: E.takeOf(q.mat, "C") }));
     const cu = vc.find((r) => r.mat === "copper");
     bar("first lab, Charge: bent, each bar's volts are in proportion to what it takes (within 3%); copper holds most", vc.every((r) => Math.abs(r.v / cu.v / r.take - 1) < 0.03) && vc.every((r) => r.v <= cu.v), vc.map((r) => `${r.mat} ${(r.v / 1000).toFixed(1)} kV`).join(", "));
-    // the bar at the lane's end: its circuit to the lamp is whole but for an open switch. The hand closes it and the
-    // bend's charge goes through the lamp at once; opened, the lane eased, closed again, the release flashes too
+    // the bar at the lane's end: a lamp across its faces through a switch that starts closed, so the crank above has
+    // already run its charge through the lamp. The hand opens the switch, the lane is eased, and the bar keeps what the
+    // release stored until the hand closes the switch again; then the same with the lane bent
     const H = T.makeHand();
     const b = L.lampBar,
       lamp = W.parts.lamp,
       sw = W.parts.sw;
     const eye = [sw.x, 2, sw.z + 4];
-    const idle = lamp.lampE || 0;
+    const glowed = lamp.lampE || 0;
     point(W, H, eye, [sw.x, sw.y, sw.z]);
-    const u1 = T.use(W, H);
-    run(W, 1, (i) => i % 12 === 0 && st.check());
-    const flash1 = (lamp.lampE || 0) - idle;
-    bar("first lab, Charge: with the switch open the bent bar keeps its charge; the hand closes the switch and it flashes through the lamp", !!(u1 && u1.on) && idle < 0.02 && flash1 > 0.3 && volts(b) < 50, `${idle.toFixed(3)} J while open, then ${f2(flash1)} J at once`);
-    T.use(W, H);
+    const u0 = T.use(W, H);
     gang(W, "C", -1, 1.8);
+    run(W, 0.5, (i) => i % 12 === 0 && st.check());
+    const idle = (lamp.lampE || 0) - glowed,
+      kept = volts(b);
+    const u1 = T.use(W, H);
+    run(W, 3, (i) => i % 12 === 0 && st.check());
+    const flash1 = (lamp.lampE || 0) - glowed - idle;
+    bar("first lab, Charge: the hand opens the switch and the eased bar keeps its charge; closed again, it goes through the lamp", !!(u0 && !u0.on && u1 && u1.on) && glowed > 0.3 && idle < 0.05 && kept > 5000 && flash1 > 0.3 && volts(b) < 50, `${f2(glowed)} J while cranked closed; opened and eased it keeps ${(kept / 1000).toFixed(1)} kV and passes ${idle.toFixed(3)} J; closed, ${f2(flash1)} J`);
+    T.use(W, H);
+    gang(W, "C", 1, 1.8);
     run(W, 0.5);
     const before = lamp.lampE;
     T.use(W, H);
-    run(W, 1, (i) => i % 12 === 0 && st.check());
-    bar("first lab, Charge: opened, eased and closed again, the release flashes too", !sw.on === false && lamp.lampE - before > 0.3, `${f2(lamp.lampE - before)} J on the release`);
-    gang(W, "C", 1, 1.8);
+    run(W, 3, (i) => i % 12 === 0 && st.check());
+    bar("first lab, Charge: opened, bent and closed again, the bend flashes too", sw.on === true && lamp.lampE - before > 0.3, `${f2(lamp.lampE - before)} J on the bend`);
     for (const g of "STC") gang(W, g, -1, 3.6);
     run(W, 3, (i) => i % 12 === 0 && st.check());
     bar("first lab, Space, Time, Charge: the ledger balances through stretch and squeeze", st.ledgerOk);
     energyBar("first lab, Space, Time and Charge lanes", st, 0.01);
+  }
+
+  /* ── the lamp on the last Charge bar, as the lab opens: point at the bar and crank ── */
+  {
+    const W = scene("primer");
+    const b = W.parts.lanes.lampBar,
+      lamp = W.parts.lamp,
+      sw = W.parts.sw;
+    run(W, 2);
+    const H = T.makeHand();
+    const eye = [b.x, 2.2, b.z + 4];
+    const stroke = (dir, secs) => {
+      let peak = 0,
+        lit = 0;
+      run(W, secs, () => {
+        point(W, H, eye, [b.x, b.y, b.z]);
+        if (dir) T.crank(W, H, dir, LAB.DT);
+        peak = Math.max(peak, lamp.lightP || 0);
+        if ((lamp.lightP || 0) > 0.05) lit += LAB.DT;
+      });
+      return { peak, lit };
+    };
+    const up = stroke(1, 1.8);
+    const held = stroke(0, 4);
+    const dark = lamp.lightP || 0;
+    const down = stroke(-1, 3.6);
+    bar("first lab, Charge: the switch starts closed, and cranking the bar by hand lights its lamp while the bend changes, either way (over 0.1 W of light for over a second)", sw.on === true && H.crank && H.crank.gang === "C" && up.peak > 0.1 && up.lit > 1 && down.peak > 0.1 && down.lit > 2, `up: ${f2(up.peak)} W at most, lit ${up.lit.toFixed(1)} s; down: ${f2(down.peak)} W, lit ${down.lit.toFixed(1)} s`);
+    bar("first lab, Charge: held still, the lamp fades within two seconds and stays dark", held.lit < 2 && dark < 0.001, `lit ${held.lit.toFixed(1)} s after the crank stopped, then ${dark.toExponential(1)} W`);
   }
 
   /* ── the whole lab, by hand ── */

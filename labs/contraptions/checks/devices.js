@@ -189,9 +189,9 @@ module.exports = function devices(LAB, { bar, run, scene, watch, energyBar }) {
     const e0 = lamp.lampE || 0,
       h0 = W.loss.heat;
     LAB.wireFaces(W, lamp, 1, rod, 1);
-    run(W, 1, every(st));
+    run(W, 3, every(st));
     const lit = (lamp.lampE || 0) - e0 + (W.loss.heat - h0) * 0; // the lamp's own share
-    bar("strain battery: wired to the lamp, it lights it with what the bend stored (≥ 85% of it through the filament; the wires take the rest)", lit >= 0.85 * stored && LAB.voltage(rod, 0) - LAB.voltage(rod, 1) < 0.01 * v0, `${lit.toFixed(3)} J of ${stored.toFixed(3)} J`);
+    bar("strain battery: wired to the lamp, it lights it with what the bend stored (≥ 85% of it through the lamp, spent within 3 s)", lit >= 0.85 * stored && LAB.voltage(rod, 0) - LAB.voltage(rod, 1) < 0.01 * v0, `${lit.toFixed(3)} J of ${stored.toFixed(3)} J`);
     bar("strain battery: the ledger balances", st.ledgerOk);
     energyBar("strain battery", st);
   }

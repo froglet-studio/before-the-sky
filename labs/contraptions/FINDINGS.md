@@ -34,9 +34,18 @@ Koto. Rounds 1 to 4 follow below; where they differ, this round wins.
 
 ## Charge
 
-- **A switch** (`PARTS.switch`): open it holds two halves of a circuit apart, closed its faces are one. In the first
-  lab the bent bar keeps 16.7 kV with the switch open and the lamp takes 0.64 J when it closes; opened, eased and
-  closed again, the release gives 0.75 J. Every stroke of the crank is a flash.
+- **A lamp lights while you bend** (14 December, from Garrett's play: "when i flexed the bow in either direction it
+  did not light up"). Two things were wrong. The first lab's switch started open, so the natural thing to do, crank
+  the bar, did nothing. And the lamp was a 500 Ω filament on a source of kilovolts across nanofarads: with the switch
+  closed the charge ran off faster than any bend could build it and a full stroke passed 0.013 J, and a stored flash
+  was over in one step of the solver. `lampR` is now 3e7 Ω, a glow lamp matched to these sources (a bar and a lamp
+  settle in about a third of a second). The switch starts closed. Cranked by hand the lamp gives about 0.25 W of light
+  for the whole stroke, either way, and fades within half a second of the crank stopping.
+- **A switch** (`PARTS.switch`): open it holds two halves of a circuit apart, closed its faces are one. Opened, the
+  bar keeps 18 kV through a stroke and passes 0.02 J; closed again, 1.9 J goes through the lamp in a flash that
+  is about 3 W of light in its first frames and fades in about half a second. The switch turns a long glow into a short bright one.
+- **A lit lamp has to read in daylight.** An added glow vanishes against pale ground. The lamp's glass now goes
+  amber, its core is drawn over the glass, and its halo is laid over the scene instead of added to it.
 - **Fittings are small** (`capX` 0.1 on lamps and switches): wiring one in no longer shares the bar's charge away,
   which is what muddied copper's reading in round 4. The tension pile's lamp now passes 69% of the strings' charge.
 - **A jar** (`PARTS.jar`, fired clay): wired to a bent bar holding 1.87 J it takes 0.50 J, keeps all of it for 30 s

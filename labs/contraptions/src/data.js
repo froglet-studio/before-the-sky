@@ -164,7 +164,8 @@
     cap: 2e-8, // F per face (× size)
     gWire: 0.05, // S, a wire or a weld between conductors (20 Ω)
     gConductor: 2e-3, // S, face to face through a conductor (a rod, a valve) at an open door
-    lampR: 500, // Ω, a lamp's filament, face to face
+    lampR: 3e7, // Ω, a lamp, face to face: a glow lamp matched to these sources (kilovolts across nanofarads), so a bent bar
+    // lights it for about a third of a second and a bar being bent lights it for as long as the bend is changing
     lampLight: 0.6, // of a lamp's electrical power, this much leaves as light (the rest is heat)
     circuitSub: 24,
     // Law 5, Doors. Openness −1 (base) … +1 (acid). For a part infused with an element, that element's door is

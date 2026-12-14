@@ -434,7 +434,10 @@
         geo = new THREE.BoxGeometry(2 * b.hw, 2 * b.hh, 2 * b.hd, sx, sy, 1);
         if (sp.porous) mat = material(b.mat, { surface: "lattice", alphaTest: 0.5 });
         else mat = material(b.mat);
-        if (sp.lamp || sp.glowW) mat = material("glass", { color: "#fff3d6" });
+        if (sp.lamp || sp.glowW) {
+          mat = material("glass", { color: "#fff3d6" });
+          mat.depthWrite = false; // so the glow inside shows through the glass
+        }
         if (sp.heat !== undefined) mat = material("stone", { color: "#4a3f3a" });
         if (b.kind === "vessel") mat = material("metal", { color: "#5c86c8" });
         // texture scale by size, so grain does not stretch
@@ -494,10 +497,15 @@
         v.parts.core = core;
       }
       if (sp.lamp || sp.glowW) {
-        const bulb = sprite("#ffd98a", 0);
+        // the halo is laid over the scene, not added to it: an added glow vanishes against pale ground in daylight
+        const bulb = sprite("#ffab2e", 0);
+        bulb.material.blending = THREE.NormalBlending;
+        bulb.renderOrder = 3;
         grp.add(bulb);
         v.parts.bulb = bulb;
-        const fil = new THREE.Mesh(new THREE.SphereGeometry(Math.min(b.hw, b.hh) * 0.45, 12, 8), new THREE.MeshBasicMaterial({ color: 0x3a2a12 }));
+        // the core is drawn after the glass and the halo and writes no depth, so neither hides the other
+        const fil = new THREE.Mesh(new THREE.SphereGeometry(Math.min(b.hw, b.hh) * 0.45, 12, 8), new THREE.MeshBasicMaterial({ color: 0x3a2a12, transparent: true, depthWrite: false, toneMapped: false }));
+        fil.renderOrder = 4;
         grp.add(fil);
         v.parts.fil = fil;
       }
@@ -725,12 +733,18 @@
         v.parts.blade.rotation.z = v.parts.bladeAt * 1.1;
       }
       if (v.parts.bulb) {
+        // a glow lamp on a bent bar gives a tenth of a watt to a few watts: 0.1 W is a plain glow, 1.5 W is full
         const P = b.lightP || 0;
-        const k = Math.min(1, Math.sqrt(P / 60));
-        v.parts.bulb.material.opacity = k;
-        v.parts.bulb.scale.setScalar(0.6 + 2.4 * k);
-        v.parts.fil.material.color.setRGB(0.25 + 0.75 * k, 0.18 + 0.72 * k, 0.08 + 0.5 * k);
-        em.setRGB(k * 0.9, k * 0.75, k * 0.4);
+        const k = Math.min(1, Math.pow(P / 1.5, 0.45));
+        const hot = Math.sqrt(k);
+        v.parts.bulb.material.opacity = k > 0.02 ? Math.min(1, 0.3 + 0.9 * k) : 0;
+        v.parts.bulb.scale.setScalar(0.9 + 3.2 * k);
+        v.parts.fil.material.color.setRGB(0.23 + 0.77 * hot, 0.16 + 0.8 * hot, 0.07 + 0.7 * hot);
+        v.parts.fil.scale.setScalar(1 + 0.6 * k);
+        // lit, the glass itself goes amber, so the lamp reads as on from any side and against any ground
+        em.setRGB(k, k * 0.55, k * 0.08);
+        v.mat.color.setRGB(1, 0.953 - 0.42 * k, 0.839 - 0.7 * k); // from clear cream to amber
+        v.mat.opacity = 0.42 + 0.2 * k;
       }
       if (v.parts.paneGlow) {
         const k = Math.min(1, Math.sqrt((b.glow || 0) / 6));
@@ -1277,7 +1291,7 @@
       drawBeams();
       drawFurniture();
       // lamps that are lit cast real light (the four brightest)
-      const lit = W.bodies.filter((b) => (b.lightP || 0) > 0.5 || (b.glow || 0) > 0.5 || b.spec.heat !== undefined).sort((a, c) => (c.lightP || c.glow || 20) - (a.lightP || a.glow || 20));
+      const lit = W.bodies.filter((b) => (b.lightP || 0) > 0.03 || (b.glow || 0) > 0.5 || b.spec.heat !== undefined).sort((a, c) => (c.lightP || c.glow || 20) - (a.lightP || a.glow || 20));
       lampLights.forEach((l, i) => {
         const b = lit[i];
         if (!b) {
@@ -1285,7 +1299,7 @@
           return;
         }
         l.position.set(b.x, b.y + 0.1, b.z);
-        const Pw = b.spec.heat !== undefined ? 30 : b.lightP || b.glow || 0;
+        const Pw = b.spec.heat !== undefined ? 30 : (b.spec.lamp ? 8 : 1) * (b.lightP || 0) || b.glow || 0; // a glow lamp is bright for its watts
         l.intensity = Math.min(60, 6 * Math.sqrt(Pw)) * (b.spec.heat !== undefined ? 0.8 + 0.2 * Math.sin(time * 11) : 1);
         l.color.set(b.spec.heat !== undefined ? 0xff7a2a : 0xffe2a8);
       });
