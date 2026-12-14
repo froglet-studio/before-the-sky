@@ -1194,11 +1194,11 @@
 "Mandelbrot set (from the basis)": {
 "kind": "atoms",
 "view": [
--0.55,
--1,
+1.3746610631862937,
+0,
 1.55
 ],
-"note": "The Mandelbrot set rebuilt only from atoms of the M\u00f6bius basis about its spiral point c = i (rho = 4 + 4i): self-similar atoms for the limit pattern, dissimilar atoms for the rest of the shape. Slide the atom count; dive into c = i."
+"note": "The Mandelbrot set rebuilt only from atoms of the M\u00f6bius basis about a spiral point on its mirror line, c = -1.9247 (rho = 6.74): self-similar atoms for the limit pattern, dissimilar atoms for the rest of the shape. Slide the atom count; dive into the centre; switch to c = i to compare."
 },
 "Douady rabbit": {
 "kind": "maps",

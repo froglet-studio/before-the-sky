@@ -274,7 +274,7 @@ translation. The generator now has family sliders that drive the basis sliders, 
 
 ### The Mandelbrot set rebuilt from the basis
 
-`mset/expand.py` and `expand2.py` write the whole Mandelbrot set in the atom basis of its spiral point c0 = i
+`mset/expand.py` and `expand2.py` (generalised in `expand3.py`) write the whole Mandelbrot set in the atom basis of its spiral point c0 = i
 (rho = 4 + 4i, one turn = zoom 5.66 and 45 degrees): a chart from radius 3 (the whole set) down to 2.6e-12, 16 turns,
 256 samples a turn by 2048 around, of the picture v = 1 inside, exp(-DE / (0.012 |c - c0|)) outside (looks the same at
 every scale). Self-similar atoms = the limit turn (eigenvalue 1, repeats forever); dissimilar atoms = what the outer 4
@@ -284,6 +284,17 @@ four turns (the whole set's shape): 1,000 atoms 15%, 3,000 10%, 10,000 5.6%, 30,
 The generator's preset "Mandelbrot set (from the basis)" draws only from these atoms (no z^2 + c on the page), with
 an atom-count slider, self-similar/dissimilar views, and a dive to 1e-300. Only c0 = i is expanded; any other
 Misiurewicz point would serve.
+
+### A centre on the mirror line needs fewer numbers (Garrett's suggestion, Dec 14)
+
+`mset/compare.py` writes the whole set about 11 Misiurewicz points by one procedure (chart without twist and with the
+mirror kept: rho, or rho² when rho is negative; 148 samples per unit of ln radius; error measured in the plane on one
+grid over the whole set, each point against its own picture; cost in unique real numbers, conjugate twins once, and
+on the real line mirror twins once too). Relative squared error at about 5,400 numbers: c = -1.9247 (rho 6.74) 0.033,
+-2 (rho 4) 0.034, -1.8393 (rho² 11.27) 0.035, -1.6612 0.038; off the line c = i about 0.058 (interpolated), and c = i
+needs about 13,600 numbers to reach 0.033. So the mirror line wins by about 2.5 times: a factor 2 from the mirror
+twins, and the rest from the point (per atom, in the plane, -1.9247 is 20% better than i; in chart space the two are
+equal). `mset/expand3.py` builds the page data for any centre; the preset now centres on -1.9247 and can switch to i.
 
 ### The studio: fractals built from the basis
 

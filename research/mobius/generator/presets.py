@@ -182,7 +182,7 @@ Q = {}
 for k, v in P.items():
     Q[k] = v
     if k == "Mandelbrot set":
-        Q["Mandelbrot set (from the basis)"] = dict(kind="atoms", view=[-0.55, -1, 1.55], note="The Mandelbrot set rebuilt only from atoms of the Möbius basis about its spiral point c = i (rho = 4 + 4i): self-similar atoms for the limit pattern, dissimilar atoms for the rest of the shape. Slide the atom count; dive into c = i.")
+        Q["Mandelbrot set (from the basis)"] = dict(kind="atoms", view=[-0.55 + 1.9246610631862937, 0, 1.55], note="The Mandelbrot set rebuilt only from atoms of the Möbius basis about a spiral point on its mirror line, c = -1.9247 (rho = 6.74): self-similar atoms for the limit pattern, dissimilar atoms for the rest of the shape. Slide the atom count; dive into the centre; switch to c = i to compare.")
 P = Q
 json.dump(P, open("presets.json", "w"), indent=0)
 print(len(P), list(P))
