@@ -597,6 +597,103 @@ with a floor of 0.50; on the 20 zoom-and-turn sets, no worse than the earlier me
   recorded; this version's are `classics_v3.json`, `random_ifs_v3.json` and `squash.json`. `hybrid/` calls the
   transform with squash off, as its layer fit handles zoom-and-turn maps only.
 
+### Is there one super transform? (Garrett's question, Dec 14; `super/`)
+
+Garrett: conformal and affine overlap too much to be orthogonal, but the insight holds for maps that keep angles
+and not lengths, and lengths and not angles; the issue is the overlap that keeps both and the maps that keep
+neither. There must be a super transform that does it all, whose eigenvectors form the complete basis and recover
+the reversibility of the Fourier transform.
+
+**The four classes are exactly orthogonal (`super/classes.py`).** Möbius and projective maps together span 10
+motions. Sorted from the fields themselves (keeps angles: no anti-conformal part; keeps areas: no divergence):
+
+| Keeps | Motions | Count |
+|---|---|---|
+| lengths and angles | shift (2), turn | 3 |
+| angles only | zoom, inversion (2) | 3 |
+| areas only | squash (2) | 2 |
+| neither | bend (2): the part of perspective that is not conformal | 2 |
+
+Every motion in one class is orthogonal to every motion in the others (largest cosine over the unit disc: 0). A
+map that keeps every length keeps every angle, so the class opposite "angles only" is "areas only". The two groups
+overlap because each is a mixture of classes: perspective is bend/2 + inversion/2 + shift/4 (12%, 50%, 38% by size).
+
+**Why there is no single eigenbasis.** Fourier is reversible with one number a wave because the two shifts commute.
+Of the 45 pairs among the ten motions, 5 commute and no three do: shift x and y (plane waves), zoom and turn
+(log-polar atoms, this project's basis), zoom and either squash (log-log along the affine matrix's eigen
+directions), the two inversions (waves in 1/z). Each pair is its own complete, reversible Fourier transform. No
+basis serves two pairs, because a motion of one pair does not commute with the other pair.
+
+**Which sets close into one finite group** (Poisson brackets of the motions as operators on pictures; the Fourier
+transform is a quarter turn of the oscillator):
+
+| Set of motions | Size, round by round | Closes? |
+|---|---|---|
+| affine maps (shift, zoom, turn, squash) | 6 → 6 | yes, 6 numbers |
+| affine maps and the Fourier transform | 7 → 12 → 15 → 15 | yes, 15 numbers |
+| Mobius maps (shift, zoom, turn, inversion) | 6 → 6 | yes, 6 numbers |
+| projective maps (affine and perspective) | 8 → 8 | yes, 8 numbers |
+| Mobius maps and the Fourier transform | 7 → 12 → 27 → 98 | no, still growing at the cut |
+| affine, inversion and Fourier | 9 → 20 → 53 → 122 | no, still growing at the cut |
+| Mobius and projective together | 10 → 16 → 30 → 30 | no, still growing at the cut |
+
+Affine maps and the Fourier transform close at 15 numbers (from memory: the linear canonical transforms of optics),
+so for the affine classes a finite super transform exists and Fourier is one of its elements. With inversion
+nothing closes.
+
+**One operator for a whole map set (`super/transfer.py`).** T sends a picture to the union of its copies, whatever
+classes the maps are. The fractal is its eigenvector with eigenvalue 1; every other eigenvector is a way of not
+being that fractal, and its coefficient is multiplied by its eigenvalue at each application of the maps. Affine
+maps keep polynomial degree, so the eigenvalues at degree n are those of Σ p·Symⁿ(L). Calibration (four quarters
+of a square: eigenvalues 2⁻ⁿ, n + 1 times, Bernoulli polynomials): worst error 9e-16. Coefficient size on the
+other eigenvectors, in units of the sampling noise (2 million points), by degree 1 to 6:
+
+| Map set | Picture | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| Barnsley fern | the fractal | 1 | 1 | 1 | 1 | 0 | 0 |
+| Barnsley fern | edited: 10% of it moved into one disc | 732 | 418 | 380 | 374 | 375 | 378 |
+| Barnsley fern | fractal of maps 3% off | 126 | 9 | 13 | 15 | 16 | 18 |
+| Barnsley fern | not a fractal (a square) | 1,302 | 781 | 693 | 793 | 941 | 1,176 |
+| One map of each kind | the fractal | 2 | 2 | 1 | 1 | 1 | 1 |
+| One map of each kind | edited: 10% of it moved into one disc | 422 | 337 | 381 | 276 | 191 | 162 |
+| One map of each kind | fractal of maps 3% off | 26 | 4 | 5 | 7 | 7 | 8 |
+| One map of each kind | not a fractal (a square) | 335 | 203 | 298 | 254 | 246 | 279 |
+
+- The fractal is a single peak: at the noise floor on everything else. An edit, a 3% error in the maps or a
+  non-fractal picture is 4 to 1,300 times above it.
+- Decay rates match the maps: predicted and measured within 1.0% on the 9 strongest modes (bar 2%). The fern's
+  slowest modes are 0.757 and 0.726; the grid (Ulam) estimate of Dec 13, 0.714 ± 0.060i, was 2% to 6% off and wrongly
+  complex.
+- With two or more maps the self-similar part of any picture is one-dimensional: its mass times the fractal.
+  That answers the whole-map-set split left open on Dec 13.
+- **Not reversible in practice:** the eigenvectors are complete but nearly parallel. Condition number of going
+  back: 2e+02 at degree 4, 2e+05 at degree 8, 2e+11 at degree 16 (fern). Bar (under 1e6 at degree 16): missed. And it is
+  one operator per map set. Known theory: the transfer (Hutchinson) operator; moments, Barnsley and Demko (from
+  memory).
+
+**The reversible transform is the lift over the shared motions (`super/lift.py`).** Shift, zoom and turn do not
+commute, so what replaces the eigenbasis is one complex number for every placed, zoomed and turned copy of an atom:
+four numbers for a picture of two, with windows that sum to one (11 scales, 16 directions, 512 px).
+
+- Exactly reversible for any picture: worst error 1e-15 on a fractal, a photograph and noise (bar 1e-10).
+- The shared motions are enough. A family squashed by any one value is complete by itself too (1e-15), so squash
+  adds descriptions, not missing pieces. Summed over every squash with the group's own measure the total diverges:
+  the squash number lives on the hyperbolic disc (against 20 million random matrices: within 0.2%), of infinite area.
+- A motion of the picture only moves the lift's coefficients (shift 5e-16, quarter turn 1e-15; inner products
+  kept, 3e-16). So self-similarity is a symmetry of the lift, and the signature is, up to normalisation, the
+  lift's autocorrelation with the phase dropped: its diffractogram.
+- A fractal's lift repeats along the zoom axis: correlation 0.77 between octaves about the Sierpinski triangle's
+  corner (bar 0.8: just missed), -0.04 for a photograph, -0.09 about the wrong corner.
+- Cost: 354 numbers a pixel in this undecimated form. Prior art (from memory): the 2-D wavelet transform on the
+  similitude group (Antoine and Murenzi), in discrete form a steerable pyramid.
+
+**Verdict.** Holds: four orthogonal classes; a reversible transform carried by the shared motions alone; for a map
+set, one operator whose eigenvectors separate the fractal from the rest; affine maps and Fourier in one finite
+group. Does not hold: one finite super transform for all four classes (inversion never closes); one eigenbasis
+for several motions (they do not commute, so the reversible object is the redundant lift); reading a picture back
+from transfer-operator coefficients (too badly conditioned). Untested idea: use those coefficients as a cheap
+whole-picture test of "is this the fractal of these maps", to restore the control that squash weakened.
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
@@ -687,6 +784,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
 | `transform/` | the fractal transform: signature over the space of maps (fixed point, zoom and turn, squash), and the inverse that rebuilds the picture; `random_ifs.py` is the held-out test on random map sets, `collect.py` the checks on what collects affine maps, `squash_table.py` the summary the page reads |
+| `super/` | is there one super transform: the four classes and closure (`classes.py`), the transfer operator of a map set (`transfer.py`), the reversible lift (`lift.py`) |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
 | `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |
 | `explorer/` | the escape-time explorer (`python3 build.py` there inlines the special points) |

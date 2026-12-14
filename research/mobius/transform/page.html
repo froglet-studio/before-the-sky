@@ -101,6 +101,30 @@ a{color:var(--sup)}
 <h3 style="margin-top:18px">What it still cannot do</h3>
 <div id="sqlimits"></div>
 
+<h2>Is there one super transform?</h2>
+<p>Garrett (Dec 14): conformal and affine overlap too much to be orthogonal, but the insight holds for the maps that keep angles and not lengths, and lengths and not angles. The issue is the overlap that keeps both, and the maps that keep neither. There must be a super transform that does it all, whose eigenvectors form the complete basis and recover the reversibility of the Fourier transform.</p>
+<div class="bars" id="sutiles"></div>
+<h3 style="margin-top:18px">The four classes are exactly orthogonal</h3>
+<div id="suclasses"></div>
+<div class="wrap"><table id="suclasstab"></table></div>
+<h3 style="margin-top:18px">Why there is no single eigenbasis: the motions do not commute</h3>
+<div id="sucommute"></div>
+<div class="wrap"><table id="supairs"></table></div>
+<h3 style="margin-top:18px">Which sets close into one finite group</h3>
+<div id="suclose"></div>
+<div class="wrap"><table id="suclosetab"></table></div>
+<h3 style="margin-top:18px">The operator whose eigenvectors do what you describe</h3>
+<div id="sutransfer"></div>
+<div class="grid" id="supics" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div>
+<div class="wrap"><table id="suspec"></table></div>
+<div id="sutransfer2"></div>
+<h3 style="margin-top:18px">The reversible transform is the lift over the overlap</h3>
+<div id="sulift"></div>
+<div class="grid" id="suliftpics" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div>
+<div id="sulift2"></div>
+<h3 style="margin-top:18px">What holds, and what does not</h3>
+<div id="suverdict"></div>
+
 <h2>What is known, what is new here, what is open</h2>
 <p><b>Known.</b> Lifting a picture to the group of zooms, turns and shifts, reversibly, is the two-dimensional continuous wavelet transform (Antoine and Murenzi). Reading zoom and turn as shifts in log-polar coordinates is the Fourier–Mellin method. Rebuilding a picture from maps that send it into itself is Barnsley's collage theorem, and "fractal transform" is the name he gave his block-matching image coder. These are from memory; I did not re-search the literature for this page.</p>
 <p><b>What this page adds.</b> One signature over the four kinds of motion you named, in the basis coordinates (q, A, B, p), whose peaks are the maps themselves; a test that the peaks alone rebuild the picture; and the pole of an inversion recovered from a picture.</p>
@@ -213,7 +237,17 @@ function squash() {
     `<tr><td>${i + 1}</td><td>given</td><td>(${m.q[0].toFixed(3)}, ${m.q[1].toFixed(3)})</td><td>${e(m.eig)}</td><td>${m.mu.toFixed(3)}</td></tr><tr><td></td><td class="${m.found ? "ok" : "bad"}">found</td>` + (m.found ? `<td>(${m.found.q[0].toFixed(3)}, ${m.found.q[1].toFixed(3)})</td><td>${e(m.found.eig)}</td><td>${m.found.mu.toFixed(3)}</td>` : `<td colspan="3">not found</td>`) + "</tr>").join("");
 }
 $("pick").onchange = (e) => show(D.items[+e.target.value]);
-const start = D.items.findIndex((v) => v.name === "Sierpinski triangle"); $("pick").value = start; show(D.items[start]); squash();
+function superT() {
+  const Q = D.sup; if (!Q) return;
+  for (const id of ["suclasses", "sucommute", "suclose", "sutransfer", "sutransfer2", "sulift", "sulift2", "suverdict"]) $(id).innerHTML = Q.text[id];
+  $("sutiles").innerHTML = Q.tiles.map(([a, b, cls]) => `<div class="tile"><span class="big ${cls}">${a}</span><span>${b}</span></div>`).join("");
+  const tab = (id, head, rows) => { $(id).innerHTML = "<tr>" + head.map((h) => `<th>${h}</th>`).join("") + "</tr>" + rows.map((r) => "<tr>" + r.map((c) => `<td>${c}</td>`).join("") + "</tr>").join(""); };
+  tab("suclasstab", ["Keeps", "Motions", "Count"], Q.classes); tab("supairs", ["Commuting pair", "Chart in which both are shifts", "Its eigenvectors"], Q.pairs); tab("suclosetab", ["Set of motions", "Size, round by round", "Closes?"], Q.closure);
+  tab("suspec", Q.spec.head, Q.spec.rows);
+  const card = (x) => `<div class="card"><img src="data:image/png;base64,${x.png}" alt="${x.alt}"><p>${x.cap}</p></div>`;
+  $("supics").innerHTML = Q.pics.map(card).join(""); $("suliftpics").innerHTML = Q.liftpics.map(card).join("");
+}
+const start = D.items.findIndex((v) => v.name === "Sierpinski triangle"); $("pick").value = start; show(D.items[start]); squash(); superT();
 </script>
 </body>
 </html>
