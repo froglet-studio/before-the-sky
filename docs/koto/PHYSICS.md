@@ -29,7 +29,8 @@ compare worlds each second.
 |---|---|
 | `Body.cs`, `Shape.cs` | A rigid body (sphere or box), its mass, inertia, clock rate, size scale, sleep state. A particle is a sphere with locked rotation. |
 | `Collide.cs` | Sphere/box contacts. Box-box is SAT with face clipping and edge-edge; land contacts sample box corners or the sphere. Each contact has a feature id so friction can be anchored across ticks. |
-| `Joint.cs` | Fixed, hinge, slider (with limits), rope, motor and link. Each has a compliance and a break force or torque; force is λ/h². |
+| `Joint.cs` | Fixed, hinge, slider (with limits), rope, motor and link. Each has a compliance and a break force or torque; force is λ/h². A fixed joint is a weld, and a rated weld can also yield: it carries no more than its limit, what it could not hold becomes its new rest angle or position, the limit rises toward the break value as it is worked, and it parts when its allowance of bend or slip is used up. |
+| `Structure.cs` | Strength for built things. `Rate` gives a weld the strength of a section of material (force = stress × area, torque = stress × section modulus), `Weld` joins two bodies with it, and `Beam` makes a beam of rigid segments welded end to end. A material that yields (a metal) bends and stays bent; one that does not (glass, stone, timber) snaps at its break stress. Rated welds get extra solver sweeps (`WeldSweeps`) and add up what they carry as vectors, so a beam holds loads far above its own weight without sagging. |
 | `SoftBody.cs` | Builds a block of particles joined by links (13 neighbours each), stiffness from the material. |
 | `Land.cs` | A layered heightfield: up to 8 solid spans per column (so 4 voids: tunnels and overhangs), 32 m chunks, chunk hashes, an edit log. |
 | `Water.cs` | Shallow water on the land's columns (virtual pipes), volume kept exact; buoyancy and drag. |
@@ -49,6 +50,7 @@ compare worlds each second.
 | P5 field, clock, size | `OddBars`: free fall within 1% per field cell, 0.4× clock travels 0.4× as far, frozen bodies, growing bodies, wind |
 | P6 land in chunks | `LandBars`: dig, fill, raise, tunnels, chunk dirtiness, log replay, 20 edits a minute with 24 foes under budget |
 | P7 effects | `EffectBars`: no free energy except logged effects; unpaid effects refused; rewind; hold; energy ledger |
+| Strength | `StrengthBars`: a steel beam holds below its yield and bends and stays bent above it (the onset is within 1% of stress × w·t²/4); glass holds then snaps without bending; twice the thickness carries four times the load; bending hardens the metal and bent far enough it breaks; a pulled rod stays longer; a crate bends a shelf; bending never adds energy; same hash every run |
 | Field law | `FieldLawBars`: nothing shows at rest; the exponential law and its mirror; each material's take; half-lives by hold and door; the hand's reach by stiffness and shape; a bent bar's two faces; a body growing heavy gains only logged energy; same hash every run |
 | P8 step budget | `DeterminismBars`: the bench world (4 players, 24 foes, a contraption, land) steps under 4 ms in Release |
 
@@ -56,6 +58,8 @@ Scene bridge bars are in `Koto.Core.Tests/PhysicsSceneBars`.
 
 ## Known limits
 
+- A single rigid body never deforms or breaks: a part that should bend or break is a beam, or bodies welded with `Structure.Weld`. A weld bends about any axis at the strength of its thin side, and a twist counts as a bend.
+- A load put on all at once strains a beam up to twice as hard for a moment, as in life, so a beam can yield under a sudden load below its steady limit.
 - Shapes are spheres and boxes only; capsules, convex hulls and meshes come when content needs them.
 - Water runs on the CPU at 30 Hz; the spec's GPU water and 32,000 splash particles are not measured yet.
 - Charge forces between bodies, net sync of physics, `physics.*` MCP tools and a physics debugger wait for M5's play

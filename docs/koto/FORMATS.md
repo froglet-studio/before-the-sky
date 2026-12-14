@@ -15,7 +15,7 @@ the GUID is the truth, the path is a hint for people. Public files refer to cano
 | `.kscene` | `kscene.schema.json` | Scene: settings (seed, gravity field, land), entities, prefab instances with overrides |
 | `.kprefab` | `kprefab.schema.json` | Prefab: root, entity tree, nested prefab instances, variant base and its overrides |
 | `.kmat` | `kmat.schema.json` | Material: a WGSL shader or a `.kgraph`, never both; parameters; textures by GUID |
-| `.kphys` | `kphys.schema.json` | Physics material, SI units: density, stiffness, yield, break, friction, restitution, viscosity, field response, and for the energy-field layer its give, take (per channel) and hold |
+| `.kphys` | `kphys.schema.json` | Physics material, SI units: density, stiffness, yield, break, stretch, friction, restitution, viscosity, field response, and for the energy-field layer its give, take (per channel) and hold |
 | — | `common.schema.json` | Shared: guid, asset reference, vec3, quat, transform, entity, components, override, prefab instance |
 
 The project's `input` map names actions and lists bindings for each: `key/<name>` (`key/w`, `key/space`,
@@ -101,7 +101,7 @@ every kind of line a rehearsal writes against these schemas.
 
 | Extension | Schema | Holds |
 |---|---|---|
-| `.kphys` | `kphys.schema.json` | Read as a `PhysMaterial` (density kg/m³, stiffness and yield and break in Pa, friction, restitution, viscosity; `give` in Pa, `take` per channel and `hold` for the energy-field layer) |
+| `.kphys` | `kphys.schema.json` | Read as a `PhysMaterial` (density kg/m³, stiffness and yield and break in Pa, `stretch` as the strain at break, friction, restitution, viscosity; `give` in Pa, `take` per channel and `hold` for the energy-field layer) |
 | `.gfield` | `gfield.schema.json` | Gravity and wind: `uniform`, `latitude` (strength runs geometrically from `poleG` to `rimG` along z) or `grid` (one value per cell, held or `smooth`) |
 | `.kland` | `kland.schema.json` | Land: column count, cell size, origin, bedrock, material layers bottom up, materials by reference, and the edit log (`dig`, `fill`, `raise`, as `box` or `ellipsoid`) replayed in order |
 

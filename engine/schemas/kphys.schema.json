@@ -13,6 +13,7 @@
     "stiffness": { "type": "number", "minimum": 0, "description": "Young's modulus, Pa" },
     "yield": { "type": "number", "minimum": 0, "description": "Stress where it starts to deform for good, Pa" },
     "break": { "type": "number", "minimum": 0, "description": "Stress where it breaks, Pa" },
+    "stretch": { "type": "number", "minimum": 0, "description": "Strain at which it breaks, such as 0.2 for a metal that draws out a fifth first; 0 or absent means break / stiffness" },
     "friction": {
       "type": "object",
       "properties": { "static": { "type": "number", "minimum": 0 }, "dynamic": { "type": "number", "minimum": 0 } },

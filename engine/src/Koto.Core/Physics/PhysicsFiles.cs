@@ -52,7 +52,8 @@ public static class PhysicsFiles
             Num(take?["mass"], 1),
             Num(take?["space"], 1),
             Num(take?["time"], 1),
-            Num(o["hold"], 1));
+            Num(o["hold"], 1),
+            Num(o["stretch"], 0));
     }
 
     /// <summary>A gravity and wind field from a <c>.gfield</c> file's text.</summary>

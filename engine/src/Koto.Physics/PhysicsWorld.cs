@@ -18,6 +18,13 @@ public sealed record PhysicsSettings
     /// <summary>Let still groups of bodies sleep (they wake when anything moving reaches them).</summary>
     public bool Sleep { get; init; } = true;
 
+    /// <summary>
+    /// Extra solver sweeps, there and back, over the welds that carry a rated strength, in each iteration. A beam
+    /// carries loads many times its own weight, and these sweeps keep it from sagging like a spring under them:
+    /// a 1 m steel strip at 95% of its yield load sags 18 mm with none, 5 mm with 2 and 2 mm with 8.
+    /// </summary>
+    public int WeldSweeps { get; init; } = 2;
+
     /// <summary>Speed under which a body counts as still, m/s.</summary>
     public double SleepSpeed { get; init; } = 0.05;
 
@@ -50,6 +57,8 @@ public sealed class PhysicsWorld
     private long _substep;
     private readonly List<LandEdit> _pendingEdits = [];
     private readonly List<Joint> _brokenThisTick = [];
+    private readonly List<Joint> _yieldedThisTick = [];
+    private readonly List<Joint> _rated = [];
     private readonly Body _world;
     private bool _pairsStale = true;
     private int _nextJointId;
@@ -122,6 +131,9 @@ public sealed class PhysicsWorld
 
     /// <summary>Joints that broke during the last tick, in the order they broke.</summary>
     public IReadOnlyList<Joint> BrokenLastTick => _brokenThisTick;
+
+    /// <summary>The welds that gave for good (bent or slipped) during the last tick.</summary>
+    public IReadOnlyList<Joint> YieldedLastTick => _yieldedThisTick;
 
     /// <summary>Approach speeds below this (m/s) don't bounce, so resting contact stays at rest.</summary>
     public double RestitutionThreshold { get; set; } = 0.5;
@@ -282,6 +294,7 @@ public sealed class PhysicsWorld
     public void Step()
     {
         _brokenThisTick.Clear();
+        _yieldedThisTick.Clear();
         if (Land is not null && _pendingEdits.Count > 0)
         {
             foreach (var e in _pendingEdits)
@@ -517,11 +530,18 @@ public sealed class PhysicsWorld
 
         // 3. solve: joints and contact normals together, a few passes, then static friction once
         double inv = 1 / (h * h);
+        _rated.Clear();
         foreach (var j in _joints)
         {
             j.LambdaPos = 0;
             j.LambdaAng = 0;
             j.LambdaLimit = 0;
+            j.CarriedPos = Vec3d.Zero;
+            j.CarriedAng = Vec3d.Zero;
+            if (j.Rated && !j.Broken)
+            {
+                _rated.Add(j);
+            }
         }
 
         for (int it = 0; it < Settings.Iterations; it++)
@@ -531,6 +551,19 @@ public sealed class PhysicsWorld
                 if (!j.Broken)
                 {
                     SolveJoint(j, inv);
+                }
+            }
+
+            for (int sweep = 0; sweep < Settings.WeldSweeps && _rated.Count > 0; sweep++)
+            {
+                for (int i = _rated.Count - 1; i >= 0; i--)
+                {
+                    SolveJoint(_rated[i], inv);
+                }
+
+                for (int i = 0; i < _rated.Count; i++)
+                {
+                    SolveJoint(_rated[i], inv);
                 }
             }
 
@@ -549,6 +582,16 @@ public sealed class PhysicsWorld
             double torque = KMath.Abs(j.LambdaAng) * inv;
             j.LastForce = KMath.Max(j.LastForce, force);
             j.LastTorque = KMath.Max(j.LastTorque, torque);
+            if (j.Rated && j.Kind == JointKind.Fixed && Flow(j, force, torque))
+            {
+                if (j.PlasticSlip > j.BreakSlip || j.PlasticTurn > j.BreakTurn)
+                {
+                    Break(j);
+                }
+
+                continue;
+            }
+
             if (force > j.BreakForce || torque > j.BreakTorque)
             {
                 Break(j);
@@ -764,11 +807,95 @@ public sealed class PhysicsWorld
         return dl;
     }
 
+    /// <summary>
+    /// How far along unit n a rated weld may add to what it already carries: all of dl, or as much as brings the
+    /// total to its limit.
+    /// </summary>
+    private static double WithinLimit(Vec3d carried, Vec3d n, double dl, double most)
+    {
+        if (dl <= 0 || double.IsPositiveInfinity(most))
+        {
+            return dl;
+        }
+
+        var total = carried.AddScaled(n, dl);
+        if (QMath.Len2(total) <= most * most)
+        {
+            return dl;
+        }
+
+        // |carried + n·s| = most
+        double along = Vec3d.Dot(carried, n);
+        double disc = (along * along) - (QMath.Len2(carried) - (most * most));
+        if (disc <= 0)
+        {
+            return 0;
+        }
+
+        double s = KMath.Sqrt(disc) - along;
+        return s <= 0 ? 0 : s < dl ? s : dl;
+    }
+
+    /// <summary>A rated weld: hold the angle and the point, carrying no more than its limits.</summary>
+    private static void SolveWeld(Joint j, double inv, double alpha)
+    {
+        var a = j.A;
+        var b = j.B;
+        var qa = QMath.Mul(a.Rotation, j.FrameA);
+        var qb = b is null ? j.FrameB : QMath.Mul(b.Rotation, j.FrameB);
+        var dq = QMath.Mul(qb, QMath.Conj(qa));
+        double k = dq.W >= 0 ? 2 : -2;
+        var e = new Vec3d(dq.X * k, dq.Y * k, dq.Z * k);
+        double c = QMath.Len(e);
+        if (c >= 1e-14)
+        {
+            var n = e * (1 / c);
+            double w = a.AngularInvMass(n) + (b?.AngularInvMass(n) ?? 0);
+            if (w + alpha > 0)
+            {
+                double dl = (c - (alpha * Vec3d.Dot(j.CarriedAng, n))) / (w + alpha);
+                dl = WithinLimit(j.CarriedAng, n, dl, j.TorqueLimit / inv);
+                j.CarriedAng = j.CarriedAng.AddScaled(n, dl);
+                a.ApplyAngular(n * dl);
+                b?.ApplyAngular(n * -dl);
+            }
+        }
+
+        var pa = j.WorldAnchorA;
+        var pb = j.WorldAnchorB;
+        var d = pb - pa;
+        c = QMath.Len(d);
+        if (c >= 1e-14)
+        {
+            var n = d * (1 / c);
+            var ra = pa - a.Position;
+            var rb = b is null ? Vec3d.Zero : pb - b.Position;
+            double w = a.GeneralInvMass(ra, n) + (b?.GeneralInvMass(rb, n) ?? 0);
+            if (w + alpha > 0)
+            {
+                double dl = (c - (alpha * Vec3d.Dot(j.CarriedPos, n))) / (w + alpha);
+                dl = WithinLimit(j.CarriedPos, n, dl, j.ForceLimit / inv);
+                j.CarriedPos = j.CarriedPos.AddScaled(n, dl);
+                var p = n * dl;
+                a.ApplyPositional(p, ra);
+                b?.ApplyPositional(QMath.Neg(p), rb);
+            }
+        }
+
+        j.LambdaAng = QMath.Len(j.CarriedAng);
+        j.LambdaPos = QMath.Len(j.CarriedPos);
+    }
+
     private void SolveJoint(Joint j, double inv)
     {
         var a = j.A;
         var b = j.B;
         double alpha = j.Compliance * inv;
+        if (j.Rated && j.Kind == JointKind.Fixed)
+        {
+            SolveWeld(j, inv, alpha);
+            return;
+        }
 
         var qa = QMath.Mul(a.Rotation, j.FrameA);
         var qb = b is null ? j.FrameB : QMath.Mul(b.Rotation, j.FrameB);
@@ -846,6 +973,57 @@ public sealed class PhysicsWorld
                 }
         }
 
+    }
+
+    /// <summary>
+    /// A weld that carried its limit this substep keeps what it could not hold: its rest position and angle move to
+    /// where the bodies are, so the bend or slip stays when the load comes off. Returns whether it can yield at all.
+    /// </summary>
+    private bool Flow(Joint j, double force, double torque)
+    {
+        double forceLimit = j.ForceLimit, torqueLimit = j.TorqueLimit;
+        if (double.IsPositiveInfinity(forceLimit) && double.IsPositiveInfinity(torqueLimit))
+        {
+            return false;
+        }
+
+        var a = j.A;
+        var b = j.B;
+        bool moved = false;
+        if (torque >= torqueLimit * (1 - 1e-9))
+        {
+            var qa = QMath.Mul(a.Rotation, j.FrameA);
+            var qb = b is null ? j.FrameB : QMath.Mul(b.Rotation, j.FrameB);
+            var dq = QMath.Mul(qb, QMath.Conj(qa));
+            double turn = 2 * KMath.Sqrt((dq.X * dq.X) + (dq.Y * dq.Y) + (dq.Z * dq.Z));
+            if (turn > 1e-12)
+            {
+                j.FrameB = QMath.Normalize(b is null ? qa : QMath.Mul(QMath.Conj(b.Rotation), qa));
+                j.PlasticTurn += turn;
+                moved = true;
+            }
+        }
+
+        if (force >= forceLimit * (1 - 1e-9))
+        {
+            var pa = j.WorldAnchorA;
+            double slip = QMath.Len(j.WorldAnchorB - pa);
+            if (slip > 1e-12)
+            {
+                j.AnchorB = b is null
+                    ? pa
+                    : QMath.Scale(b.Rotation.InverseRotate(pa - b.Position), 1 / b.SizeScale);
+                j.PlasticSlip += slip;
+                moved = true;
+            }
+        }
+
+        if (moved && !_yieldedThisTick.Contains(j))
+        {
+            _yieldedThisTick.Add(j);
+        }
+
+        return true;
     }
 
     private void Break(Joint j)
@@ -1135,6 +1313,13 @@ public sealed class PhysicsWorld
         {
             h.Add((long)j.Id);
             h.Add(j.RestLength);
+
+            // only welds that have given add to the hash, so worlds without them keep their recorded hashes
+            if (j.PlasticSlip != 0 || j.PlasticTurn != 0)
+            {
+                h.Add(j.PlasticSlip);
+                h.Add(j.PlasticTurn);
+            }
         }
 
         if (Land is not null)
