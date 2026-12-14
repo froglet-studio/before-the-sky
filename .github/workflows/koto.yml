@@ -109,7 +109,8 @@ jobs:
   # https://github.com/froglet-studio/before-the-sky/releases/download/koto-latest/KotoSetup.exe
   # Every green run of a pull request from this repository does the same for "koto-pr-<number>" (koto-pr-6 for PR 6),
   # so a branch can be installed or played before it merges; koto-pr-cleanup.yml deletes it when the PR closes.
-  # Each release also has Game-win-x64.zip (Game.exe, its data and scenes.txt): play it with no install at all.
+  # Each release also has Game-win-x64.zip (Game.exe and its data: play it with no install at all) and scenes.txt (the
+  # scenes in it, also inside the zip), which the Hub reads to offer them before downloading the game.
   release:
     needs: build
     if: >-
@@ -137,6 +138,7 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           (cd game && zip -qr ../dist/Game-win-x64.zip .)
+          cp game/scenes.txt dist/scenes.txt
           if [ -n "$PR" ]; then
             tag="koto-pr-$PR"
             title="Koto Engine (PR #$PR, build $RUN)"
@@ -147,5 +149,5 @@ jobs:
             notes="KotoSetup.exe installs Koto Engine and the Before the Sky project, from main at $SHA. Game-win-x64.zip needs no install: unzip it and run Game.exe (add --scene <path> from scenes.txt). Not code-signed yet: Windows SmartScreen asks once (More info, then Run anyway)."
           fi
           gh release delete "$tag" --cleanup-tag --yes || true
-          gh release create "$tag" dist/KotoSetup.exe dist/Game-win-x64.zip --prerelease --latest=false \
+          gh release create "$tag" dist/KotoSetup.exe dist/Game-win-x64.zip dist/scenes.txt --prerelease --latest=false \
             --target "$SHA" --title "$title" --notes "$notes"

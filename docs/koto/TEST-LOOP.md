@@ -12,7 +12,8 @@ publishes the pre-release `koto-pr-<number>`, replaced on every push to the PR a
 | File | What it is |
 |---|---|
 | `KotoSetup.exe` | The editor and the branch's project. A PR build puts its project in `Documents\Koto\before-the-sky-pr-<number>`, beside your own, so trying a branch never touches your project. The editor is one install: the last KotoSetup you ran. `HKCU\Software\Froglet\Koto` says which (`Channel`, `Project`, `Version`). |
-| `Game-win-x64.zip` | Game.exe and its cooked data: unzip and run, no install. `scenes.txt` lists its scenes: `Game.exe --scene scenes/yard.kscene`. |
+| `Game-win-x64.zip` | Game.exe and its cooked data: unzip and run, no install: `Game.exe --scene scenes/yard.kscene`. |
+| `scenes.txt` | The scenes in that build, one path a line (also inside the zip); the Hub offers them. |
 
 Links: `https://github.com/froglet-studio/before-the-sky/releases/tag/koto-pr-<number>` (or `koto-latest`), and the
 files under `.../releases/download/<tag>/<file>`.
