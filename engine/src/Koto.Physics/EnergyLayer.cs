@@ -66,7 +66,8 @@ public sealed class FieldLine
 /// <para>
 /// A body's state reaches others only along a line (<see cref="Aim"/>): the line lends what its source shows, in
 /// mass, size, clock and charge, to every responsive body along it, weakened by distance and by the target's take.
-/// Lines add in the exponent, so where two cross their factors multiply.
+/// Lines add in the exponent, so where two cross their factors multiply. Charged bodies push and pull each other
+/// (<see cref="ChargeForce"/>), so a line that lends charge to a far body gives a near one a grip on it.
 /// </para>
 /// <para>
 /// Strain comes from a clamp (<see cref="Clamp"/>, which holds any strain for nothing) or from the hand
@@ -83,6 +84,7 @@ public sealed class EnergyLayer
     private readonly double[] _reservoir = new double[4];
     private readonly double[] _created = new double[4];
     private readonly List<FieldLine> _lines = [];
+    private readonly List<Body> _charged = [];
 
     internal EnergyLayer(PhysicsWorld world) => _world = world;
 
@@ -103,6 +105,18 @@ public sealed class EnergyLayer
 
     /// <summary>No line reaches further than this, metres.</summary>
     public double LineRange { get; set; } = 80;
+
+    /// <summary>
+    /// The force between two charged bodies is ChargeForce × q₁ × q₂ / (distance² + ChargeSoftening²), newtons with
+    /// charges in coulombs: like charges push apart, unlike pull together. The default is the real constant.
+    /// </summary>
+    public double ChargeForce { get; set; } = 8.9875517923e9;
+
+    /// <summary>Keeps the force between charged bodies finite when they touch, metres.</summary>
+    public double ChargeSoftening { get; set; } = 0.2;
+
+    /// <summary>Charged bodies further apart than this do not feel each other, metres.</summary>
+    public double ChargeRange { get; set; } = 40;
 
     /// <summary>
     /// Point a line out of a body along an axis of its own frame. Whatever the body shows of its own (its mass, size
@@ -415,12 +429,54 @@ public sealed class EnergyLayer
         }
 
         Lend();
+        _charged.Clear();
         for (int id = 0; id < _states.Count; id++)
         {
             var b = _world.Bodies[id];
             if (b.Alive && b.Material.FieldResponse != 0)
             {
                 Show(b, _states[id], dt);
+                if (b.Charge != 0)
+                {
+                    _charged.Add(b);
+                }
+            }
+        }
+
+        PushAndPull(dt);
+    }
+
+    /// <summary>
+    /// Charged bodies push and pull each other, equal and opposite, for the coming tick. The work those forces do
+    /// goes on the layer's log like every other energy it adds.
+    /// </summary>
+    private void PushAndPull(double dt)
+    {
+        if (ChargeForce == 0)
+        {
+            return;
+        }
+
+        double soft = ChargeSoftening * ChargeSoftening, range = ChargeRange * ChargeRange;
+        for (int i = 0; i < _charged.Count; i++)
+        {
+            var a = _charged[i];
+            for (int k = i + 1; k < _charged.Count; k++)
+            {
+                var b = _charged[k];
+                var d = b.Position - a.Position;
+                double r2 = QMath.Len2(d);
+                if (r2 > range || r2 < 1e-12 || (a.InvMass == 0 && b.InvMass == 0))
+                {
+                    continue;
+                }
+
+                // along d from a to b: positive pushes them apart
+                double f = ChargeForce * a.Charge * b.Charge / (r2 + soft);
+                var push = d * (f / KMath.Sqrt(r2));
+                a.Force -= push;
+                b.Force += push;
+                EnergyAdded += dt * (Vec3d.Dot(push, b.Velocity * b.ClockRate) - Vec3d.Dot(push, a.Velocity * a.ClockRate));
             }
         }
     }
