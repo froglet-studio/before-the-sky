@@ -106,7 +106,32 @@ public sealed class ClaudeSession : IDisposable
             }
         }
 
-        return null;
+        // the native installer's place (KotoSetup installs it there too): found even before a new PATH reaches us
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string native = Path.Combine(home, ".local", "bin", OperatingSystem.IsWindows() ? "claude.exe" : "claude");
+        return File.Exists(native) ? native : null;
+    }
+
+    /// <summary>
+    /// Open Claude Code's sign-in (<c>claude auth login</c>) in its own window: it opens the browser, and the window
+    /// takes a pasted code if the browser shows one. Signing in once covers every later Claude session in the editor.
+    /// </summary>
+    /// <param name="claude">The command (from <see cref="FindClaude"/>).</param>
+    public static void SignIn(string claude)
+    {
+        var psi = new ProcessStartInfo { UseShellExecute = true };
+        if (claude.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase))
+        {
+            psi.FileName = Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe";
+            psi.Arguments = $"/c \"\"{claude}\" auth login\"";
+        }
+        else
+        {
+            psi.FileName = claude;
+            psi.Arguments = "auth login";
+        }
+
+        using Process? p = Process.Start(psi);
     }
 
     /// <summary>The arguments the panel starts Claude Code with.</summary>
