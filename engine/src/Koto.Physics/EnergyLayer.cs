@@ -20,6 +20,37 @@ public enum Channel
 }
 
 /// <summary>
+/// A line from a body: it lends what the body shows of its own to whatever lies along it. Open, it spreads as a cone
+/// and fades with the square of the distance; confined, it stays a narrow channel and fades slowly.
+/// </summary>
+public sealed class FieldLine
+{
+    internal FieldLine(Body source, Vec3d axis, bool confined)
+    {
+        Source = source;
+        Axis = axis;
+        Confined = confined;
+    }
+
+    /// <summary>The body whose state it carries.</summary>
+    public Body Source { get; }
+
+    /// <summary>The way it points, in the source's own frame (unit): it turns with the body.</summary>
+    public Vec3d Axis { get; set; }
+
+    /// <summary>Whether it is a narrow channel that holds its strength, rather than an open cone.</summary>
+    public bool Confined { get; set; }
+
+    /// <summary>How strongly it is driven, 0 (off) to 1.</summary>
+    public double Power { get; set; } = 1;
+
+    /// <summary>The bodies it reached in the last tick.</summary>
+    public IReadOnlyList<Body> Reached => Hits;
+
+    internal List<Body> Hits { get; } = [];
+}
+
+/// <summary>
 /// The energy-field layer under the rigid-body physics (its in-world name stays in canon). Each body can hold an
 /// amount in each of four channels. Sources (crystals) give it out; every body leaks back toward zero into the
 /// ambient reservoir. Nothing is made or destroyed, only moved, which the ledger bar checks: per channel, bodies plus
@@ -31,6 +62,11 @@ public enum Channel
 /// <c>charge = ShowPerUnit × response × take × held × strain</c> (linear and signed) for charge. A material sets how
 /// strongly each channel shows in it (<see cref="PhysMaterial.Take"/>), how long it keeps what it holds
 /// (<see cref="PhysMaterial.Hold"/>) and how easily a force strains it (<see cref="PhysMaterial.Give"/>).
+/// </para>
+/// <para>
+/// A body's state reaches others only along a line (<see cref="Aim"/>): the line lends what its source shows, in
+/// mass, size, clock and charge, to every responsive body along it, weakened by distance and by the target's take.
+/// Lines add in the exponent, so where two cross their factors multiply.
 /// </para>
 /// <para>
 /// Strain comes from a clamp (<see cref="Clamp"/>, which holds any strain for nothing) or from the hand
@@ -46,8 +82,52 @@ public sealed class EnergyLayer
     private readonly List<double[]> _sources = [];
     private readonly double[] _reservoir = new double[4];
     private readonly double[] _created = new double[4];
+    private readonly List<FieldLine> _lines = [];
 
     internal EnergyLayer(PhysicsWorld world) => _world = world;
+
+    /// <summary>The lines in the world.</summary>
+    public IReadOnlyList<FieldLine> Lines => _lines;
+
+    /// <summary>An open line fades as OpenReach² / (OpenReach² + distance²): half strength at this distance, metres.</summary>
+    public double OpenReach { get; set; } = 4;
+
+    /// <summary>Half the angle of an open line's cone, radians.</summary>
+    public double OpenHalfAngle { get; set; } = 0.35;
+
+    /// <summary>Half the width of a confined line, metres.</summary>
+    public double ConfinedHalfWidth { get; set; } = 0.4;
+
+    /// <summary>A confined line fades as exp(−distance / ConfinedLength), metres.</summary>
+    public double ConfinedLength { get; set; } = 60;
+
+    /// <summary>No line reaches further than this, metres.</summary>
+    public double LineRange { get; set; } = 80;
+
+    /// <summary>
+    /// Point a line out of a body along an axis of its own frame. Whatever the body shows of its own (its mass, size
+    /// and clock factors and its charge) is lent to the responsive bodies along the line.
+    /// </summary>
+    /// <param name="source">The body whose state the line carries.</param>
+    /// <param name="axis">The way it points, in the body's frame.</param>
+    /// <param name="confined">True for a narrow channel that keeps its strength; false for an open cone.</param>
+    public FieldLine Aim(Body source, Vec3d axis, bool confined = false)
+    {
+        Of(source);
+        var line = new FieldLine(source, axis * (1 / QMath.Len(axis)), confined);
+        _lines.Add(line);
+        return line;
+    }
+
+    /// <summary>Take a line away.</summary>
+    /// <param name="line">The line.</param>
+    public void Drop(FieldLine line) => _lines.Remove(line);
+
+    /// <summary>What the lines lend a body now in a channel: the factor for mass, size and clock (1 is none).</summary>
+    /// <param name="b">The body.</param>
+    /// <param name="c">The channel.</param>
+    public double Lent(Body b, Channel c) =>
+        b.Id < _states.Count && c != Channel.Charge ? KMath.Exp(_states[b.Id].Lent[(int)c]) : 1;
 
     /// <summary>Share of what a body holds that leaks away per second, per channel, before the material's hold.</summary>
     public double[] LeakPerSecond { get; } = [0.003, 0.003, 0.003, 0.003];
@@ -320,13 +400,86 @@ public sealed class EnergyLayer
             b.Strain = Settle(b.Strain, wantStrain, follow);
             b.Bend = Settle(b.Bend, wantBend, follow);
 
+            for (int c = 0; c < 4; c++)
+            {
+                s.Lent[c] = 0;
+            }
+
             double r = b.Material.FieldResponse;
             if (r == 0)
             {
                 continue;
             }
 
-            Show(b, s, r, dt);
+            Own(b, s, r, dt);
+        }
+
+        Lend();
+        for (int id = 0; id < _states.Count; id++)
+        {
+            var b = _world.Bodies[id];
+            if (b.Alive && b.Material.FieldResponse != 0)
+            {
+                Show(b, _states[id], dt);
+            }
+        }
+    }
+
+    /// <summary>Every line lends what its source shows of its own to the responsive bodies along it.</summary>
+    private void Lend()
+    {
+        foreach (var line in _lines)
+        {
+            line.Hits.Clear();
+            var src = line.Source;
+            if (!src.Alive || line.Power <= 0)
+            {
+                continue;
+            }
+
+            double[] own = _states[src.Id].Own;
+            double charge = _states[src.Id].OwnCharge;
+            if (own[1] == 0 && own[2] == 0 && own[3] == 0 && charge == 0)
+            {
+                continue;
+            }
+
+            var d = src.Rotation.Rotate(line.Axis);
+            double slope = KMath.Tan(OpenHalfAngle);
+            foreach (var o in _world.Bodies)
+            {
+                double r = o.Material.FieldResponse;
+                if (o == src || !o.Alive || r == 0)
+                {
+                    continue;
+                }
+
+                var rel = o.Position - src.Position;
+                double along = Vec3d.Dot(rel, d);
+                if (along <= 0 || along > LineRange)
+                {
+                    continue;
+                }
+
+                double aside = QMath.Len(rel - (d * along));
+                double width = line.Confined ? ConfinedHalfWidth : slope * along;
+                if (aside > width + o.BoundRadius)
+                {
+                    continue;
+                }
+
+                double f = line.Power * (line.Confined
+                    ? KMath.Exp(-along / ConfinedLength)
+                    : OpenReach * OpenReach / ((OpenReach * OpenReach) + (along * along)));
+                var t = Of(o);
+                t.Lent[0] += f * charge * r * o.Material.TakeCharge;
+                for (int c = 1; c < 4; c++)
+                {
+                    t.Lent[c] += f * own[c] * r * o.Material.Take((Channel)c);
+                }
+
+                line.Hits.Add(o);
+            }
         }
     }
 
@@ -336,16 +489,30 @@ public sealed class EnergyLayer
         return KMath.Abs(next - want) < 1e-9 ? want : next;
     }
 
-    private void Show(Body b, State s, double r, double dt)
+    /// <summary>What a body shows of its own: what it holds, as far as it is strained.</summary>
+    private void Own(Body b, State s, double r, double dt)
     {
         double[] h = s.Held;
-        double[] log = s.Log;
-        bool changed = false;
         for (int c = 1; c < 4; c++)
         {
             double take = b.Material.Take((Channel)c);
             double want = ShowPerUnit[c] * r * take * h[c] * b.Strain;
             want = KMath.Clamp(want, LeastLog[c], MostLog[c]);
+            double step = MaxRatePerSecond[c] * dt;
+            s.Own[c] += KMath.Clamp(want - s.Own[c], -step, step);
+        }
+
+        s.OwnCharge = ShowPerUnit[0] * r * b.Material.TakeCharge * h[0] * b.Strain;
+    }
+
+    /// <summary>Show a body's own state and what the lines lend it, together.</summary>
+    private void Show(Body b, State s, double dt)
+    {
+        double[] log = s.Log;
+        bool changed = false;
+        for (int c = 1; c < 4; c++)
+        {
+            double want = KMath.Clamp(s.Own[c] + s.Lent[c], LeastLog[c], MostLog[c]);
             double step = MaxRatePerSecond[c] * dt;
             double next = log[c] + KMath.Clamp(want - log[c], -step, step);
             if (next != log[c])
@@ -355,7 +522,7 @@ public sealed class EnergyLayer
             }
         }
 
-        b.Charge = ShowPerUnit[0] * r * b.Material.TakeCharge * h[0] * b.Strain;
+        b.Charge = s.OwnCharge + s.Lent[0];
         if (!changed)
         {
             return;
@@ -397,12 +564,27 @@ public sealed class EnergyLayer
                 hs.Add(v);
             }
 
+            foreach (double v in s.Own)
+            {
+                hs.Add(v);
+            }
+
             hs.Add(s.Clamped ? 1.0 : 0.0);
             hs.Add(s.Clamp);
             hs.Add(s.ClampBend);
             hs.Add(s.Gripped ? 1.0 : 0.0);
             hs.Add(s.Grip);
             hs.Add(s.GripBend);
+        }
+
+        foreach (var line in _lines)
+        {
+            hs.Add((long)line.Source.Id);
+            hs.Add(line.Axis.X);
+            hs.Add(line.Axis.Y);
+            hs.Add(line.Axis.Z);
+            hs.Add(line.Confined ? 1.0 : 0.0);
+            hs.Add(line.Power);
         }
 
         foreach (double v in _reservoir)
@@ -427,6 +609,11 @@ public sealed class EnergyLayer
 
         // ln of the mass, size and clock factors shown now (index by channel; charge unused)
         public readonly double[] Log = new double[4];
+
+        // ln of the factors it shows of its own, before any line; and what the lines lend it this tick
+        public readonly double[] Own = new double[4];
+        public readonly double[] Lent = new double[4];
+        public double OwnCharge;
         public bool Clamped;
         public double Clamp;
         public double ClampBend;

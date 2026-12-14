@@ -37,7 +37,7 @@ compare worlds each second.
 | `Fluid.cs` | Position-based fluid for splashes; a particle that lands under a wet surface or rests goes back into the water. |
 | `Fields.cs` | Gravity and wind: uniform, latitude (strength runs geometrically between two values) or a grid. |
 | `Effects.cs` | Teleport, hold, set velocity, impulse, track, rewind. Each costs energy and logs what it added. |
-| `EnergyLayer.cs` | Channels charged into bodies; they leak to a reservoir and the ledger always balances. A held channel shows only while the body is strained: factor = exp(`ShowPerUnit` × the material's response and take × units held × strain), so stretched and squeezed are mirror images and a body at rest shows nothing. Strain comes from a clamp (`Clamp`, `Release`) or from the hand (`Grip`), which is a force (`HandGrip`), so a soft or thin body answers it and a stiff one needs a clamp. A material's `Hold` and a body's `Door` set how fast it leaks. Every number is data on the layer or the material. |
+| `EnergyLayer.cs` | Channels charged into bodies; they leak to a reservoir and the ledger always balances. A held channel shows only while the body is strained: factor = exp(`ShowPerUnit` × the material's response and take × units held × strain), so stretched and squeezed are mirror images and a body at rest shows nothing. Strain comes from a clamp (`Clamp`, `Release`) or from the hand (`Grip`), which is a force (`HandGrip`), so a soft or thin body answers it and a stiff one needs a clamp. A material's `Hold` and a body's `Door` set how fast it leaks. A body's state reaches others only along a line (`Aim`): the line lends what its source shows of its own, in mass, size, clock and charge, to every responsive body along it, weakened by distance and by the target's take. An open line is a cone that fades with the square of the distance; a confined one is a narrow channel that fades slowly. Lines add in the exponent, so where two cross their factors multiply. Every number is data on the layer or the material. |
 
 ## Bars (`engine/tests/Koto.Physics.Tests`)
 
@@ -51,6 +51,7 @@ compare worlds each second.
 | P6 land in chunks | `LandBars`: dig, fill, raise, tunnels, chunk dirtiness, log replay, 20 edits a minute with 24 foes under budget |
 | P7 effects | `EffectBars`: no free energy except logged effects; unpaid effects refused; rewind; hold; energy ledger |
 | Strength | `StrengthBars`: a steel beam holds below its yield and bends and stays bent above it (the onset is within 1% of stress × w·t²/4); glass holds then snaps without bending; twice the thickness carries four times the load; bending hardens the metal and bent far enough it breaks; a pulled rod stays longer; a crate bends a shelf; bending never adds energy; same hash every run |
+| Lines | `FieldLineBars`, each a contraption: a line makes a far boulder light enough to shove, and the energy of its getting heavy again is logged; a line grows what it points at and nothing beside or behind it; crossed lines multiply; a confined line reaches 30 m where an open one has faded; felt takes size in full and iron a third; a ball falls down a slow line in twice the time; a spinning lamp sweeps; a rock that sinks floats where a light line and a growing line cross; a block grown between glass posts snaps them; same hash every run |
 | Field law | `FieldLawBars`: nothing shows at rest; the exponential law and its mirror; each material's take; half-lives by hold and door; the hand's reach by stiffness and shape; a bent bar's two faces; a body growing heavy gains only logged energy; same hash every run |
 | P8 step budget | `DeterminismBars`: the bench world (4 players, 24 foes, a contraption, land) steps under 4 ms in Release |
 
@@ -60,6 +61,7 @@ Scene bridge bars are in `Koto.Core.Tests/PhysicsSceneBars`.
 
 - A single rigid body never deforms or breaks: a part that should bend or break is a beam, or bodies welded with `Structure.Weld`. A weld bends about any axis at the strength of its thin side, and a twist counts as a bend.
 - A load put on all at once strains a beam up to twice as hard for a moment, as in life, so a beam can yield under a sudden load below its steady limit.
+- Lines pass through everything: no material blocks, bends or carries one round a corner yet, and a line's power and shape are set by code, not yet by a circuit or by what the source is made of.
 - Shapes are spheres and boxes only; capsules, convex hulls and meshes come when content needs them.
 - Water runs on the CPU at 30 Hz; the spec's GPU water and 32,000 splash particles are not measured yet.
 - Charge forces between bodies, net sync of physics, `physics.*` MCP tools and a physics debugger wait for M5's play
