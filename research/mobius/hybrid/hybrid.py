@@ -22,6 +22,7 @@ def render(maps, nf=N * SS, pool=SS, frame=(0.0, 0.0, 1.0), leaf=0.6, chunk=4000
     x0, y0, side = frame; px = side / nf
     q = np.array([m[0] for m in maps]); A = np.array([m[1] for m in maps]); B = np.array([m[2] for m in maps]); t = q - A * q - B * np.conj(q)
     if np.any(np.abs(A) + np.abs(B) >= 0.999): return np.zeros((nf // pool, nf // pool), np.float32)
+    if crowded(maps): return render_iter(maps, nf, pool, frame)
     rng = np.random.default_rng(0); z = np.concatenate(list(T.chaos(maps, 400, 60, 30, rng))); diam = 1.05 * max(np.ptp(z.real), np.ptp(z.imag), 1e-9)
     out = np.zeros(nf * nf, bool); stack = [(np.ones(1, complex), np.zeros(1, complex), np.zeros(1, complex))]
     while stack:
@@ -39,6 +40,25 @@ def render(maps, nf=N * SS, pool=SS, frame=(0.0, 0.0, 1.0), leaf=0.6, chunk=4000
         keep = (cx.real + r > x0) & (cx.real - r < x0 + side) & (cx.imag + r > y0) & (cx.imag - r < y0 + side); a2, b2, c2 = a2[keep], b2[keep], c2[keep]
         for s in range(0, len(a2), chunk): stack.append((a2[s:s + chunk], b2[s:s + chunk], c2[s:s + chunk]))
     n = nf // pool; return out.reshape(n, pool, n, pool).mean((1, 3), dtype=np.float32)
+
+def crowded(maps):
+    """Maps whose copies overlap many times over (the transform returns such sets for solid shapes: a generator plus its products, or zooms
+    near 0.82). Descending words then visits the same place again and again: the count of words grows like (1/pixel)^D with D well above 2."""
+    return sum((abs(m[1]) + abs(m[2])) ** 2 for m in maps) > 1.5
+
+def render_iter(maps, nf, pool, frame=(0.0, 0.0, 1.0), iters=80):
+    """The same picture by iterating the whole frame through the maps until it stops changing; its cost does not depend on how much the copies overlap."""
+    x0, y0, side = frame; n = min(nf, 2048); cell = side / n; X = np.ones((n, n), bool); sub = np.array([0.25, 0.75])
+    for _ in range(iters):
+        iy, ix = np.nonzero(X)
+        if not len(iy): break
+        z = np.concatenate([(x0 + (ix + a) * cell) + 1j * (y0 + (iy + b) * cell) for a in sub for b in sub]); Y = np.zeros((n, n), bool)
+        for q, A, B in maps:
+            w = q + A * (z - q) + B * np.conj(z - q); jx = np.floor((w.real - x0) / cell).astype(np.int64); jy = np.floor((w.imag - y0) / cell).astype(np.int64)
+            ok = (jx >= 0) & (jx < n) & (jy >= 0) & (jy < n); Y[jy[ok], jx[ok]] = True
+        if (Y == X).all(): break
+        X = Y
+    m = nf // pool; f = n // m; return X.reshape(m, f, m, f).mean((1, 3), dtype=np.float32)
 
 def place(maps, frac=0.8, centre=0.5 + 0.5j):
     """Move a preset's maps so its attractor sits in the unit picture, filling frac of the side."""
@@ -131,7 +151,7 @@ def polish(R, maps, verbose=False):
     par = [[m[0].real, m[0].imag, math.log(abs(m[1]) + abs(m[2])), float(np.angle(m[1] if abs(m[1]) > 0 else m[2])), abs(m[2]) > 0] for m in maps]
     def build(par): return [(complex(p[0], p[1]), 0j if p[4] else math.exp(p[2]) * np.exp(1j * p[3]), math.exp(p[2]) * np.exp(1j * p[3]) if p[4] else 0j) for p in par]
     t0 = time.time(); render(build(par), 2048, 4, leaf=0.9); fine = 2048 if time.time() - t0 < 0.5 else 1024; px = 1.0 / N
-    stages = [(512, 128, 1.5, 0.01, 40), (1024, 256, 0.8, 0.005, 40), (fine, 512, 0.3, 0.002, 40)]
+    its = 40 if fine == 2048 else 28; stages = [(512, 128, 1.5, 0.01, its), (1024, 256, 0.8, 0.005, its), (fine, 512, 0.3, 0.002, its)]
     if fine == 2048: stages += [(2048, 512, 0.1, 0.0006, 50), (4096, 512, 0.04, 0.0002, 50)]  # thin sets draw fast and need their maps to a few hundredths of a pixel
     for st, (nf, out, step, zs, its) in enumerate(stages):
         Rp = pooled(R, out); pool = nf // out; lf = 0.6 if nf == 4096 else 0.9; best = explain(Rp, build(par), nf, pool, lf)[0]
@@ -153,7 +173,7 @@ def one_layer(R, mask, seed, verbose, do_polish):
     gain0, a0, L0 = explain(R, maps)
     if verbose: print(f"   maps {len(maps)} coverage {res['coverage']} set match {res['f1']} explains {gain0:.5f} of {float((R * R).mean()):.5f} before polish", flush=True)
     found = list(maps)
-    if do_polish and res["coverage"] >= 0.9 and gain0 > 0: maps = polish(R, maps, verbose=verbose)
+    if do_polish and res["coverage"] >= 0.9 and gain0 > 0 and not crowded(maps): maps = polish(R, maps, verbose=verbose)  # a crowded set is too slow to fit
     gain, a, L = explain(R, maps)
     if gain < gain0: maps, gain, a, L = found, gain0, a0, L0
     return dict(maps=maps, gain=gain, amp=a, layer=a * L, numbers=4 * len(maps) + 1, coverage=res["coverage"], set_match=res["f1"], gain_before_polish=gain0)

@@ -30,7 +30,7 @@ def picture(kind, name, ratio):
 
 def png(a, lo, hi, n=256):
     from PIL import Image
-    f = a.shape[0] // n; a = a.reshape(n, f, n, f).mean((1, 3)); im = Image.fromarray(np.clip((a[::-1] - lo) / (hi - lo) * 255, 0, 255).astype(np.uint8)); bio = io.BytesIO(); im.save(bio, "PNG", optimize=True); return base64.b64encode(bio.getvalue()).decode()
+    f = a.shape[0] // n; a = a.reshape(n, f, n, f).mean((1, 3)); im = Image.fromarray(np.clip((a[::-1] - lo) / (hi - lo) * 255, 0, 255).astype(np.uint8)); bio = io.BytesIO(); im.save(bio, "JPEG", quality=82); return base64.b64encode(bio.getvalue()).decode()  # the page shows them as pictures only
 
 def thin(curve, top=60000):
     n, e = curve; keep = np.unique(np.round(np.geomspace(1, len(n), 160)).astype(int) - 1); return [[int(n[i]), float(e[i])] for i in keep if n[i] <= top]
@@ -63,7 +63,12 @@ def job(j):
     print(f"{kind:13s} {name[:22]:22s} ratio {ratio:4} order {str(enc['order']):13s} head {enc['head']:4d} err {enc['err_head']:.4f} | 5%: F {out['n5']['fourier']} H {out['n5']['haar']} two {out['n5']['two']} (raw {out['n5']['two_raw']}) | 2%: F {out['n2']['fourier']} two {out['n2']['two']} (raw {out['n2']['two_raw']}) | set {out.get('set_match', -1):.3f} | {out['seconds']} s", flush=True)
     return out
 
+def job_saved(i):
+    f = f"parts/{i:02d}.json"
+    if os.path.exists(f): return json.load(open(f))
+    out = job(JOBS[i]); json.dump(out, open(f, "w"), separators=(",", ":")); return out
+
 if __name__ == "__main__":
-    jobs = JOBS if len(sys.argv) < 2 else [JOBS[int(i)] for i in sys.argv[1:]]
-    with Pool(4) as p: res = p.map(job, jobs, chunksize=1)
-    json.dump(res, open("results.json" if len(sys.argv) < 2 else "results_part.json", "w"), separators=(",", ":"))
+    os.makedirs("parts", exist_ok=True); order = sorted(range(len(JOBS)), key=lambda i: 0 if JOBS[i][1] in ("Sierpinski carpet", "Koch snowflake", "Heighway dragon") else 1)  # the slow ones first, one per core
+    with Pool(4) as p: res = dict(zip(order, p.map(job_saved, order, chunksize=1)))
+    json.dump([res[i] for i in range(len(JOBS))], open("results.json", "w"), separators=(",", ":"))

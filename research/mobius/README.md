@@ -351,6 +351,81 @@ against each, and an inverse. `transform/` builds it (`python3 run_all.py`, `dia
   similitude group (Antoine and Murenzi); log-polar shifts are Fourier-Mellin; the inverse is Barnsley's collage theorem
   (his 'fractal transform' is a block-matching coder).
 
+### Two-basis compression: Fourier peaks plus fractal maps (Garrett's proposal, Dec 14)
+
+Garrett: an FFT code keeps the high-amplitude periodic components and trims the rest, which suits periodic pictures;
+the fractal transform suits fractal ones. Measure both; whichever wins runs until its returns diminish (not to a loss
+target), then hands the remainder to the other, and the picture is a sum of components from both bases. `hybrid/`
+builds and tests it (`python3 run_set.py`, `bits.py`, `table.py`, `build.py` for the page).
+
+- **The code.** The mean (1 number). Fourier peaks: coefficients over 30 times the 90th percentile of their own ring of
+  equal |k| (3 numbers each); the step stops by itself when nothing stands out. Fractal layer: threshold the remainder,
+  run the fractal transform, then fit each map to the grey picture coarse to fine (4 numbers a map, 1 amplitude). Both
+  orders are measured for the first layer and the better kept. After a layer the Fourier peaks are found again without
+  it. A layer is kept only if it removes more energy than the same count of Fourier numbers would. The rest goes to
+  plain Fourier, and where plain Fourier alone is better the code sends that (one flag).
+- **Pictures.** 512 pixels: a fractal's fill fraction (8 times supersampled) + six waves at integer frequencies holding
+  0.25 or 4 times the fractal's energy + noise holding 0.5% of the energy. The peak rule was chosen on seed 0; the run
+  reported is seed 1.
+- **Bars (set first).** 5% error with at least 10 times fewer numbers than the better of Fourier alone and Haar alone
+  on 12 of 16 (floor 5 times): **missed, 10 of 16** (also 10 at the floor). Fractal found at 95% on 12 of 16: **met,
+  14 of 16**. Controls never worse than Fourier: met (ties). At 2% error 9 of 16 win by 10 times or more.
+
+| picture | waves | Fourier 5% | Haar 5% | two-basis 5% | fewer by | Fourier 2% | two-basis 2% | fractal found | maps | head numbers, error | order kept |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Cantor dust | weak | 38,014 | 42,607 | 11,229 | 3x | 68,935 | 62,742 | 100% | 4 | 36, 8.6% | fractal first |
+| Cantor dust | strong | 10,129 | 96,077 | 36 | 281x | 30,253 | 2,973 | 100% | 4 | 36, 2.6% | fourier first |
+| Sierpinski triangle | weak | 59,233 | 58,645 | 32 | 1833x | 120,412 | 32 | 100% | 3 | 32, 0.6% | fractal first |
+| Sierpinski triangle | strong | 9,673 | 106,015 | 32 | 302x | 43,093 | 32 | 100% | 3 | 32, 0.7% | fourier first |
+| Sierpinski carpet | weak | 7,579 | 78,321 | 94 | 81x | 23,266 | 100 | 100% | 8 | 94, 2.1% | fourier first |
+| Sierpinski carpet | strong | 739 | 103,319 | 52 | 14x | 5,107 | 52 | 100% | 8 | 52, 0.7% | fourier first |
+| Vicsek fractal | weak | 32,953 | 59,621 | 32,953 | 1x | 69,943 | 69,943 | 0% | 0 | 511, 65.6% | fractal first |
+| Vicsek fractal | strong | 7,120 | 105,711 | 7,120 | 1x | 25,144 | 25,143 | 64% | 4 | 123, 15.0% | fourier first |
+| Koch snowflake | weak | 679 | 28,427 | 679 | 1x | 5,023 | 5,021 | 97% | 9 | 56, 12.4% | fourier first |
+| Koch snowflake | strong | 49 | 86,303 | 49 | 1x | 382 | 382 | 97% | 9 | 56, 3.5% | fourier first |
+| Twin dragon | weak | 1,723 | 38,019 | 28 | 62x | 8,854 | 28 | 100% | 2 | 28, 0.6% | fourier first |
+| Twin dragon | strong | 88 | 89,783 | 28 | 3x | 1,012 | 28 | 100% | 2 | 28, 0.5% | fourier first |
+| Pentaflake | weak | 40,882 | 75,591 | 40 | 1022x | 94,780 | 40 | 100% | 5 | 40, 0.5% | fractal first |
+| Pentaflake | strong | 4,774 | 111,597 | 40 | 119x | 28,513 | 40 | 100% | 5 | 40, 0.6% | fourier first |
+| Heighway dragon | weak | 7,288 | 40,993 | 451 | 16x | 28,999 | 25,948 | 100% | 5 | 40, 6.2% | fourier first |
+| Heighway dragon | strong | 433 | 91,083 | 40 | 11x | 4,519 | 1,075 | 99% | 5 | 40, 2.5% | fourier first |
+| Sierpinski triangle | pure fractal | 71,221 | 27,565 | 27 | 1021x | 134,380 | 27 | 100% | 6 | 27, 0.6% | fourier first |
+| Twin dragon | pure fractal | 2,482 | 5,685 | 10 | 248x | 11,647 | 10 | 100% | 2 | 10, 0.7% | fractal first |
+| six waves | pure periodic | 19 | 99,539 | 19 | 1x | 19 | 19 | 0% | 0 | 19, 0.5% | None |
+| Random discs | control | 1,750 | 61,903 | 1,750 | 1x | 14,050 | 14,050 | 0% | 0 | 19, 50.2% | fourier first |
+| Barnsley fern | control | 31,831 | 80,115 | 31,829 | 1x | 101,083 | 101,081 | 96% | 6 | 44, 17.9% | fourier first |
+| Smooth noise | control | 4,480 | 14,401 | 4,480 | 1x | 19,639 | 19,639 | 0% | 0 | 1, 100.0% | None |
+| Sierpinski triangle + Vicsek fractal | two | 56,857 | 80,231 | 53 | 1073x | 119,701 | 53 | 100% | 8 | 53, 0.6% | fourier first |
+
+- **Where it wins:** Sierpinski triangle (32 numbers against 9,673 and 59,233), pentaflake (40), carpet (52 and 94),
+  twin dragon under weak waves (28 against 1,723), Heighway dragon, Cantor dust under strong waves. A picture of two
+  fractals is handled by running the transform again on each connected piece of the remainder: 53 numbers for 0.6%
+  error, Fourier alone 56,857 for 5%.
+- **Where it does not:** Vicsek fractal (4 of 5 maps from the 512 mask: faint cells fall under the threshold); Cantor
+  dust under weak waves (found, but the layer needs the maps to about 0.02 pixel and the fit reaches about 0.2); Koch
+  snowflake (found, but as 9 overlapping maps that are not fitted, and Fourier alone is cheap for a compact solid: 49
+  numbers); twin dragon under strong waves (28 against 88: 3 times at 5%, 36 times at 2%). Fern: squash maps, no gain.
+- **Orthogonality.** Not orthogonal, incoherent. A fractal has energy on every wave, but the six waves present hold at
+  most 0.09% of it and 95% of it needs 285 to 22,429 waves, against 2 to 8 maps. The layers of one picture overlap by
+  at most 0.006% (squared cosine). Solid fractals are the exception at low frequency: the largest single wave holds
+  19 to 29% of a snowflake or dragon. A looser peak rule (ring median) took 70% of a twin dragon as "peaks" and left
+  nothing for the maps.
+- **Bits.** A map's numbers need 9 to 12 bits each before the drawn layer moves by 1% of its energy (`bits.py`); a
+  Fourier coefficient needs about 34 bits for its 3 numbers. So counts of numbers are close to counts of bits.
+- **Lessons.** Thin fractals have Bragg-like Fourier peaks of their own (up to 18% of their energy), so the peaks must
+  be found again after the fractal is removed. The threshold's background must come from the histogram's mode and its
+  left side; a median-based spread breaks when the fractal covers 40% of the frame. Squared error on grey pixels needs
+  maps to sub-pixel accuracy, the transform gives about a pixel, and the fit that closes the gap is the slow part
+  (minutes; 20 to 30 for the carpet and the Heighway dragon). A set of maps whose copies overlap many times over
+  cannot be drawn by descending words (the count grows like (1/pixel)^D with D near 4): it is drawn by iterating the
+  frame.
+- **Known, from memory, not re-searched:** transform coding; matching pursuit (Mallat and Zhang); morphological
+  component analysis (Starck, Elad, Donoho); mutual coherence (Donoho and Huo; Elad and Bruckstein); block fractal
+  coding (Jacquin) and hybrid fractal-DCT coders; rate-distortion mode selection. New here as far as I can tell: the
+  second dictionary is whole attractors read from the map signature, and the Fourier step stops by a spectral rule.
+- **Open:** a faster and joint fit of the maps; keeping faint cells (Vicsek); squash maps; natural images (the code
+  falls back to Fourier there; local block self-similarity is the classic tool).
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under

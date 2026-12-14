@@ -45,7 +45,7 @@ ol.steps b{color:var(--ink);font-weight:600}
 <p>The bars, set before the run. Pictures: 8 classic fractals, each under six waves, once with the waves weak (a quarter of the fractal's energy) and once strong (four times it), plus noise holding 0.5% of the energy. A code is scored by how many numbers it needs to bring the error under 5%. <b>Bar: the two-basis code needs at least 10 times fewer numbers than the better of Fourier alone and wavelets alone on 12 of the 16 pictures</b> (floor: 5 times), and it gets the fractal itself back at 95% on 12 of 16.</p>
 <p id="verdict"></p>
 <div class="wrap"><table id="tab"></table></div>
-<p class="dim" style="font-size:13px">Numbers: a Fourier coefficient is 3 (where it is, and a complex amplitude), a Haar wavelet coefficient 2, a map 4 (fixed point, zoom, turn), a fractal layer's strength 1, the mean 1. Error is squared error as a share of the picture's energy about its mean. "none" means the code never got there within 60,000 numbers. Where the two-basis code would do worse than plain Fourier it sends plain Fourier (one flag), so it can tie but not lose.</p>
+<p class="dim" style="font-size:13px">Numbers: a Fourier coefficient is 3 (where it is, and a complex amplitude), a Haar wavelet coefficient 2, a map 4 (fixed point, zoom, turn), a fractal layer's strength 1, the mean 1. Error is squared error as a share of the picture's energy about its mean. "none" means the code never got there within 60,000 coefficients. Where the two-basis code would do worse than plain Fourier it sends plain Fourier (one flag), so it can tie but not lose.</p>
 
 <h2>One picture, taken apart</h2>
 <p><label for="pick" class="dim">Picture </label><select id="pick"></select></p>
@@ -74,7 +74,7 @@ ol.steps b{color:var(--ink);font-weight:600}
 <h2>What is known, what is new here, what is open</h2>
 <p><b>Known</b> (from memory, not searched again). Keeping the large coefficients of a transform is transform coding (JPEG). Writing a signal as a sum of components from two unlike bases, alternating between them, is matching pursuit (Mallat and Zhang) and morphological component analysis (Starck, Elad and Donoho, who split pictures into texture and cartoon this way). The condition for it to work is that the bases are incoherent (Donoho and Huo; Elad and Bruckstein). Fractal image coding (Barnsley; Jacquin) matches small blocks to larger blocks, and hybrid fractal and DCT coders exist. Choosing the cheaper code case by case is rate-distortion mode selection, as every video codec does.</p>
 <p><b>New here, as far as I can tell.</b> The second basis is whole attractors read from the peaks of the map signature, not block matches, so a fractal costs a dozen numbers and not thousands. The Fourier step stops by a rule about the spectrum (nothing stands out at its own wavelength any more), not by a loss target.</p>
-<p><b>Open.</b> Numbers are not bits: a map's numbers need more digits than a Fourier amplitude (measured below). The fractal layer needs the shape to be exactly self-similar and not too faint against the noise. Natural photographs are neither periodic nor exactly self-similar: there the code falls back to plain Fourier, and local block self-similarity (classic fractal coding) is the tool that applies. Maps that squash (fern, tree) are still not searched.</p>
+<p><b>Open.</b> The fit of the maps to the grey picture is the slow and fragile step: thin sets need a fiftieth of a pixel, and sets of overlapping maps are not fitted at all. The fractal layer needs the shape to be exactly self-similar and not too faint against the noise. Natural photographs are neither periodic nor exactly self-similar: there the code falls back to plain Fourier, and local block self-similarity (classic fractal coding) is the tool that applies. Maps that squash (fern, tree) are still not searched.</p>
 <p id="bits"></p>
 </main>
 <script>
@@ -104,7 +104,7 @@ function chart(v) {
   c.font = "bold 20px system-ui"; c.textAlign = "left"; const t = `${hn} numbers`, tw = c.measureText(t).width; c.fillStyle = "rgba(7,9,10,.85)"; c.fillRect(X(hn) + 10, Y(he) - 28, tw + 8, 26); c.fillStyle = "#ff6b4a"; c.fillText(t, X(hn) + 14, Y(he) - 9);
 }
 function show(v) {
-  for (const [id, k] of [["pin", "input"], ["ptwo", "two"], ["pfo", "fourier"], ["pper", "periodic"], ["pfr", "fractal"]]) $(id).src = "data:image/png;base64," + v.png[k];
+  for (const [id, k] of [["pin", "input"], ["ptwo", "two"], ["pfo", "fourier"], ["pper", "periodic"], ["pfr", "fractal"]]) $(id).src = "data:image/jpeg;base64," + v.png[k];
   $("cin").textContent = v.fractal_share != null ? `The fractal holds ${pct(v.fractal_share)} of its energy.` : "";
   $("ntwo").textContent = num(v.head); $("etwo").textContent = pct(v.err_head); $("efo").textContent = pct(v.fourier_same_numbers_err);
   $("cper").textContent = `${v.peaks} Fourier peak${v.peaks === 1 ? "" : "s"} (${3 * v.peaks} numbers).`;
