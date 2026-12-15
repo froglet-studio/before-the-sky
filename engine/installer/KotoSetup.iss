@@ -11,7 +11,11 @@
 ;   Claude Code            the editor's Claude panel; you sign in with your own   Anthropic's installer, per user
 ;                          Claude account, so no key is stored anywhere
 ;
-; Defines from make-installer.ps1: Stage (the staged files), AppVersion (0.1.<CI run>), NumericVersion.
+; Defines from make-installer.ps1: Stage (the staged files), AppVersion (0.1.<CI run>), NumericVersion, and Channel:
+; empty for main's build, "pr-6" for a pull request's. A PR build installs its project beside main's, in
+; Documents\Koto\before-the-sky-pr-6, so trying a branch never touches your own project; the editor itself is one
+; install, the one the last KotoSetup put there. HKCU\Software\Froglet\Koto says which channel and project that is
+; (the Froglet Hub's Engines tab reads it).
 
 #ifndef Stage
   #error Run engine/installer/make-installer.ps1, which stages the files and passes /DStage=...
@@ -23,7 +27,16 @@
   #define NumericVersion "0.0.0"
 #endif
 
-#define Proj "{userdocs}\Koto\before-the-sky"
+#ifndef Channel
+  #define Channel ""
+#endif
+#if Channel == ""
+  #define Proj "{userdocs}\Koto\before-the-sky"
+  #define ChannelName ""
+#else
+  #define Proj "{userdocs}\Koto\before-the-sky-" + Channel
+  #define ChannelName " (" + Channel + ")"
+#endif
 #define DotnetUrl "https://aka.ms/dotnet/10.0/dotnet-sdk-win-x64.exe"
 #define VsToolsUrl "https://aka.ms/vs/17/release/vs_buildtools.exe"
 #define ClaudeInstall "irm https://claude.ai/install.ps1 | iex"
@@ -32,7 +45,7 @@
 AppId={{2B351805-5C9D-41BA-AC50-5D5AE714F2AF}
 AppName=Koto Engine
 AppVersion={#AppVersion}
-AppVerName=Koto Engine {#AppVersion}
+AppVerName=Koto Engine {#AppVersion}{#ChannelName}
 AppPublisher=Froglet Studio
 AppPublisherURL=https://github.com/froglet-studio/before-the-sky
 VersionInfoVersion={#NumericVersion}
@@ -61,6 +74,12 @@ Name: msvc; Description: "C++ build tools from Visual Studio, to make Game.exe o
 Name: claude; Description: "Claude Code, for the editor's Claude panel (you sign in with your own Claude account)"; GroupDescription: "Also install what Koto needs (only what this PC is missing is listed):"; Check: ClaudeMissing
 Name: freshproject; Description: "Replace my Before the Sky project with this version's (yours is kept in a dated backup folder beside it)"; GroupDescription: "Your project:"; Check: ProjectExists
 Name: desktopicon; Description: "A desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+
+[Registry]
+; which build the installed editor is and which project goes with it, for the Hub and for scripts
+Root: HKCU; Subkey: "Software\Froglet\Koto"; ValueType: string; ValueName: "Channel"; ValueData: "{#Channel}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Froglet\Koto"; ValueType: string; ValueName: "Project"; ValueData: "{#Proj}\game"
+Root: HKCU; Subkey: "Software\Froglet\Koto"; ValueType: string; ValueName: "Version"; ValueData: "{#AppVersion}"
 
 [InstallDelete]
 ; the engine source is not yours to edit: a new version replaces it whole, so a removed file can't linger and break builds
