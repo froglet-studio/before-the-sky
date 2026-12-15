@@ -8,6 +8,17 @@ Written 12 December 2026, when the game moved to its own project. Read this firs
 
 **The contraptions yard** (14 December 2026) is the first place to play the energy-field layer and material strength in Koto: `game/scenes/yard.kscene`. Open it in the editor and press Play, or run `Game.exe --scene scenes/yard.kscene`. Four lamps hold one channel each (weight, size, clock, charge). Pick one (d-pad left and right, or V and X), turn it (stick, or A and D), wind its clamp to stretch or squeeze (triggers, or W and S; B or 3 lets it rest), open its line (A or Space) and narrow it to a channel (RB or Shift). X or E shoves whatever lies along the lamp, Y or 1 sets a crate on the steel shelf (wood, then steel), d-pad up or F sets one on the glass shelf, Start or Enter rebuilds the yard. The code is `game/scripts/Play/Yard.cs` and `YardView.cs`, its bars `game/tests/BeforeTheSky.Tests/YardBars.cs`, and the physics under it is described in [`koto/PHYSICS.md`](koto/PHYSICS.md).
 
+**The vessel kits and the living land** (15 December 2026) are the two browser labs ported into Koto, so every lab opens from a Koto build like the overland and the yard. `game/scenes/vessels.kscene` is the vessel kits: four vessels (Hauler, Racer, Strider, Runner) with four abilities each on X, Y, B and LB (or 2, 1, 3, 4), per-cell element fields that fade, hold under Time and react with each other, rigs and spires to try them on, and a sovereign kit whose tanks refill. A or Space swaps vessel, d-pad down or G frees the kit, Back or R rights the craft, Start or Enter gives a new seed. `game/scenes/land.kscene` is the living land: layered columns you dig and pile (Y or 1 ramp, LB or 4 fill, RB or Shift pours water, B or 3 trench, X or 2 bores a tunnel you can drive through), an exact material ledger with a hold, shallow water, foes, and gravity that falls from 10 g to 0.1 g across the map (d-pad left and right, or V and X, jump 16 m along it). Run them with `Game.exe --scene scenes/vessels.kscene` or `scenes/land.kscene`, or from the Hub's Try a build list. The code is `game/scripts/Labs/` (pure sim, no runtime or JSON) and `game/scripts/Play/Vessels*.cs` and `Ground*.cs`; bars in `VesselBars.cs` and `GroundBars.cs`. The browser labs in `labs/vessel-kits` and `labs/living-land` stay as sketchpads.
+
+**Playing together, and an AI-first editor** (15 December 2026, Shombith). The overland game now runs on the netcode:
+one mission with a rider per player, foes going for the nearest rider, land casts reaching every copy exactly, the
+next mission reaching everyone, and AI riders on the sim's own autopilot. In the editor, open `scenes/overland.kscene`
+and press Together in the menu bar, beside Play: you, a bot copy and two AI riders on one map
+(`koto/TEST-LOOP.md` section 4). The editor itself is AI first: Claude, the game, the scene and the log by default,
+the hand-editing panels behind Developer options, and several sessions at once, each on its own scene with its own
+Claude, history and play (`koto/TOOLS.md`, sessions). Code: `game/scripts/Net/`, `game/scripts/Sim/Together.cs`,
+`engine/src/Koto.Editor/Model/Workspace.cs`; bars `TogetherBars.cs`, `SessionBars.cs` and `NetBars.cs`.
+
 ## What it is
 
 Before the Sky is Froglet's action game set on Tumult, the planet. It's the counterpart to Windrift, the turn-based game set there. The two Tumult games tell a pilot's life before they go to space: story, growth, adventure. Before the Sky has to stand on its own as a game.

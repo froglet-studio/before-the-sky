@@ -13,7 +13,7 @@ push. Each holds:
 | File | What it is |
 |---|---|
 | `KotoSetup.exe` | The editor and the branch's project. A PR build puts its project in `Documents\Koto\before-the-sky-pr-<number>`, beside your own, so trying a branch never touches your project. The editor is one install: the last KotoSetup you ran. `HKCU\Software\Froglet\Koto` says which (`Channel`, `Project`, `Version`). |
-| `Game-win-x64.zip` | Game.exe and its cooked data: unzip and run, no install: `Game.exe --scene scenes/yard.kscene`. |
+| `Game-win-x64.zip` | Game.exe and its cooked data: unzip and run, no install: `Game.exe --scene scenes/yard.kscene`. The scenes are `overland`, `yard` (contraptions), `vessels` (vessel kits) and `land` (living land). |
 | `scenes.txt` | The scenes in that build, one path a line (also inside the zip); the Hub offers them. |
 
 Links: `https://github.com/froglet-studio/before-the-sky/releases/tag/koto-pr-<number>` (or `koto-latest`), and the
@@ -32,6 +32,19 @@ ticks; a scene file that changes on disk reloads when it has no unsaved edits; C
 any Claude Code on the PC through MCP at `127.0.0.1:47800/mcp`) can open scenes, edit entities, hold pad controls and
 take screenshots while you play (`docs/koto/TOOLS.md`). An engine change (`engine/src`) needs a new editor, so that
 one goes through a build (1).
+
+Several pieces of work at once: the Sessions list on the left opens another scene in a session of its own (`+`), with
+its own Claude, history and play, and every session keeps running while you look at another. Claude can do the same
+with `session.open`. Window > Developer options brings back the hierarchy, inspector and the other hand-editing panels.
+
+## 4. Multiplayer on one PC
+
+Open `scenes/overland.kscene` and press **Together** in the menu bar, beside Play: the editor hosts the real game with
+you in seat one, a second copy driven by a bot and two AI riders, all on one map through the netcode, with the same
+keys and pad as single play (click the Game panel to give it the keyboard). The copy names beside **End Together** hand
+your pad to another copy.
+Claude can start the same with `play.clients` (`{"copies":1,"ai":2}`) and read corrections and round trips with
+`net.state`. People on other PCs join with Game.exe once it can host and join (not yet).
 
 ## What is still missing
 

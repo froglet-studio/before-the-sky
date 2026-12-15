@@ -24,6 +24,7 @@ public static partial class EditorTools
         NetTools(ed);
         BuildTools(ed);
         RenderTools(ed);
+        SessionTools(ed);
     }
 
     /// <summary>A GUID as text.</summary>

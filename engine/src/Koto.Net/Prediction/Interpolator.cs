@@ -66,4 +66,59 @@ public sealed class Interpolator
         double dt = System.Math.Min(0.1, (tick - tn) / Koto.Sim.SimLayer.TickHz);
         return last.Position + (last.Velocity * dt);
     }
+
+    /// <summary>The rotation at a (fractional) server tick: the shorter way between the two states around it, or the
+    /// nearest end's.</summary>
+    /// <param name="tick">The server tick, fractional.</param>
+    public Koto.Math.Quatd RotationAt(double tick)
+    {
+        if (_buf.Count == 0)
+        {
+            return Koto.Math.Quatd.Identity;
+        }
+
+        if (tick <= _buf[0].Tick)
+        {
+            return _buf[0].State.Rotation;
+        }
+
+        for (int i = 1; i < _buf.Count; i++)
+        {
+            if (_buf[i].Tick >= tick)
+            {
+                var (t0, a) = _buf[i - 1];
+                var (t1, b) = _buf[i];
+                return Nlerp(a.Rotation, b.Rotation, (tick - t0) / (t1 - t0));
+            }
+        }
+
+        return _buf[^1].State.Rotation;
+    }
+
+    /// <summary>The state received nearest at or before a server tick (its game fields, for drawing), or the oldest.</summary>
+    /// <param name="tick">The server tick, fractional.</param>
+    public EntityState StateAt(double tick)
+    {
+        var s = _buf[0].State;
+        foreach (var (t, st) in _buf)
+        {
+            if (t > tick)
+            {
+                break;
+            }
+
+            s = st;
+        }
+
+        return s;
+    }
+
+    private static Koto.Math.Quatd Nlerp(Koto.Math.Quatd a, Koto.Math.Quatd b, double k)
+    {
+        double dot = (a.X * b.X) + (a.Y * b.Y) + (a.Z * b.Z) + (a.W * b.W);
+        double s = dot < 0 ? -1 : 1;
+        double x = a.X + (((s * b.X) - a.X) * k), y = a.Y + (((s * b.Y) - a.Y) * k), z = a.Z + (((s * b.Z) - a.Z) * k), w = a.W + (((s * b.W) - a.W) * k);
+        double l = System.Math.Sqrt((x * x) + (y * y) + (z * z) + (w * w));
+        return l < 1e-12 ? b : new Koto.Math.Quatd(x / l, y / l, z / l, w / l);
+    }
 }

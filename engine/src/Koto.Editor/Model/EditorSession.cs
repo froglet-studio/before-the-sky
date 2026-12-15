@@ -88,6 +88,9 @@ public sealed class EditorSession : IDisposable
     /// <summary>The log.</summary>
     public EditorLog Log { get; }
 
+    /// <summary>The sessions this editor is one of, or null when it stands alone (headless bars).</summary>
+    public EditorWorkspace? Workspace { get; internal set; }
+
     /// <summary>The main-thread dispatcher.</summary>
     public Dispatcher Dispatcher { get; } = new();
 
@@ -176,6 +179,7 @@ public sealed class EditorSession : IDisposable
     public void OpenScene(string path)
     {
         path = path.Replace('\\', '/');
+        Taken(path);
         SceneDoc doc = KotoFiles.ReadScene(File.ReadAllText(Project.Inside(path)));
         Scene = new SceneDocument(doc, path, Assets);
         Opened($"opened {path}");
@@ -192,6 +196,7 @@ public sealed class EditorSession : IDisposable
             throw new ArgumentException($"'{path}': scenes end in .kscene");
         }
 
+        Taken(path);
         string full = Project.Inside(path);
         if (Scene.Path is not null && Scene.Path != path)
         {
@@ -207,6 +212,15 @@ public sealed class EditorSession : IDisposable
         Assets.Rescan();
         Log.Info("editor", $"saved {path}");
         return path;
+    }
+
+    /// <summary>A scene is open in one session at a time: refuse one another session has.</summary>
+    private void Taken(string path)
+    {
+        if (Workspace?.Holder(path, this) is WorkSession w)
+        {
+            throw new InvalidOperationException($"{path} is open in session {w.Number}: work on it there, or close that session first");
+        }
     }
 
     /// <summary>The <c>$schema</c> hint for a new file: a relative path to engine/schemas when the project sits in the repo.</summary>

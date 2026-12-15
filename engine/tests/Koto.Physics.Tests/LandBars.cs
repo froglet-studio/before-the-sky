@@ -33,6 +33,37 @@ public class LandBars
     }
 
     [Fact]
+    public void Column_edits_cut_and_lay_exact_volumes_and_leave_a_void_a_game_shape_can_make()
+    {
+        // a game's own shapes (a ramp along a heading, a tunnel's arch) edit one column at a time
+        var land = Worlds.FlatLand();
+        (int ix, int iz) = land.ColumnAt(0.5, 0.5);
+        double area = land.Cell * land.Cell, top = land.ColumnTop(ix, iz), v0 = land.ColumnVolume(ix, iz);
+        land.ClearDirty();
+
+        // a tunnel under the surface: what it took, a void, a chunk to redraw, a new hash
+        ulong h0 = land.Hash();
+        double cut = land.CutColumn(ix, iz, top - 3, top - 1);
+        Assert.Equal(2 * area, cut, 9);
+        Assert.Equal(1, land.VoidCount(ix, iz));
+        Assert.Equal(top, land.ColumnTop(ix, iz), 9);
+        Assert.Equal(1, land.DirtyCount);
+        Assert.NotEqual(h0, land.Hash());
+
+        // laying over it fills the void and adds on top; the volumes balance to the last bit of rounding
+        double laid = land.LayColumn(ix, iz, top - 3, top + 1, 2);
+        Assert.Equal(3 * area, laid, 9);
+        Assert.Equal(0, land.VoidCount(ix, iz));
+        Assert.Equal(top + 1, land.ColumnTop(ix, iz), 9);
+        Assert.Equal(v0 - cut + laid, land.ColumnVolume(ix, iz), 9);
+
+        // nothing below the bedrock, and nothing cut from empty air
+        Assert.Equal(0, land.CutColumn(ix, iz, top + 5, top + 9), 12);
+        land.CutColumn(ix, iz, land.Bedrock - 50, top + 9);
+        Assert.Equal(land.Bedrock, land.ColumnTop(ix, iz), 9);
+    }
+
+    [Fact]
     public void Digging_under_the_surface_makes_a_tunnel_a_ball_can_roll_through()
     {
         var w = Worlds.WithFlatLand();

@@ -122,7 +122,7 @@ public sealed partial class Mission
     private void PlanFoe(Foe f)
     {
         FoeDef d = f.Def;
-        Craft c = Craft;
+        Craft c = TargetOf(f);
         double dist = Hypot(c.P.X - f.X, c.P.Z - f.Z);
         Convoy? v = Convoy;
         double dv = v is not null ? Hypot(v.X - f.X, v.Z - f.Z) : double.PositiveInfinity;
@@ -732,6 +732,13 @@ public sealed partial class Mission
             return;
         }
 
+        if (!won && Riders is not null && why is EndReason.Wrecked or EndReason.Sank)
+        {
+            // played together: a wreck downs that rider, and the mission goes on for the others
+            Downed(why);
+            return;
+        }
+
         Over = true;
         Won = won;
         Why = won ? EndReason.Won : why;
@@ -1068,7 +1075,6 @@ public sealed partial class Mission
 
     private void StepFoes(double dt)
     {
-        Craft c = Craft;
         for (int fi = 0; fi < Foes.Count; fi++)
         {
             Foe f = Foes[fi];
@@ -1125,6 +1131,7 @@ public sealed partial class Mission
                 continue;
             }
 
+            Craft c = TargetOf(f);
             double dx = c.P.X - f.X;
             double dz = c.P.Z - f.Z;
             double dist = Or(Hypot(dx, dz), 1);
@@ -1212,7 +1219,7 @@ public sealed partial class Mission
 
     private void DriveRig(Foe f, FoeDef d, double dt)
     {
-        Craft c = Craft;
+        Craft c = TargetOf(f);
         double dx = c.P.X - f.X;
         double dz = c.P.Z - f.Z;
         double dist = Or(Hypot(dx, dz), 1);

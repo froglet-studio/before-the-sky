@@ -20,6 +20,25 @@ public interface IClientGame
     /// <param name="state">State before.</param>
     /// <param name="input">The input.</param>
     EntityState Predict(EntityState state, PlayerInput input);
+
+    /// <summary>
+    /// Whether the client's prediction for a tick agrees with the server's state for it. Exactly equal by default, for
+    /// games whose whole state fits the replicated one; a game with more state than that (a vehicle's wheels and spin)
+    /// compares within a tolerance, and a correction then carries its own state over to the server's.
+    /// </summary>
+    /// <param name="predicted">What the client predicted.</param>
+    /// <param name="server">What the server had.</param>
+    bool Same(EntityState predicted, EntityState server) => predicted == server;
+
+    /// <summary>
+    /// Once per client tick, before the input is sampled: whatever the client's copy of the world does by itself (land
+    /// laying in a change, effects). Not called again when a correction replays ticks.
+    /// </summary>
+    /// <param name="tick">The tick about to run.</param>
+    /// <param name="client">The session.</param>
+    void Tick(uint tick, ClientSession client)
+    {
+    }
 }
 
 /// <summary>Where a client is in joining.</summary>
@@ -94,7 +113,7 @@ public sealed class ClientSession : IDisposable
         _cfg = config ?? new NetConfig();
         _land = land;
         _nonce = nonce;
-        Predictor = new Predictor(game.Predict);
+        Predictor = new Predictor(game.Predict, same: game.Same);
     }
 
     /// <summary>Where joining stands.</summary>
@@ -120,6 +139,9 @@ public sealed class ClientSession : IDisposable
 
     /// <summary>Prediction for the controlled entity.</summary>
     public Predictor Predictor { get; }
+
+    /// <summary>The newest state the server sent for the controlled entity (what prediction is checked against).</summary>
+    public EntityState? Own { get; private set; }
 
     /// <summary>Everything else the client knows about, by id.</summary>
     public IReadOnlyDictionary<uint, Interpolator> Remote => _remote;
@@ -272,6 +294,7 @@ public sealed class ClientSession : IDisposable
     private void StepOnce()
     {
         _tick++;
+        _game.Tick(_tick, this);
         var input = _game.Sample(_tick, this) with { Tick = _tick };
         Predictor.Advance(input);
     }
@@ -429,6 +452,11 @@ public sealed class ClientSession : IDisposable
                             continue;
                         }
 
+                        if (_land.Busy(k))
+                        {
+                            continue;
+                        }
+
                         Stats.HashChecks++;
                         if (_land.Hash(k) != h)
                         {
@@ -535,6 +563,7 @@ public sealed class ClientSession : IDisposable
         {
             if (s.Id == Entity)
             {
+                Own = s;
                 if (!_ticking)
                 {
                     // Start predicting: this snapshot is half a round trip old, and an input sent now takes another

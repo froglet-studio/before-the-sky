@@ -108,6 +108,12 @@ public sealed class ViewFrame
     /// <summary>The latest input.</summary>
     public Input.InputState Input { get; }
 
+    /// <summary>
+    /// How far real time is past the newest 120 Hz sim tick, as a fraction of a tick (0 to 1). A view draws moving
+    /// things that far ahead, so the fixed step looks smooth at any frame rate.
+    /// </summary>
+    public double Alpha { get; set; }
+
     /// <summary>Where the camera is.</summary>
     public Vector3 CameraPosition { get; set; } = new(8, 6, 8);
 

@@ -247,6 +247,7 @@ public static class PlayerHost
 
             (int w, int h) = (win.Width, win.Height);
             ViewFrame frame = vr.Begin(w, h, dt, input.Last);
+            frame.Alpha = paused ? 0 : clock.Alpha;
             view.Draw(game.World, frame);
             if (paused)
             {

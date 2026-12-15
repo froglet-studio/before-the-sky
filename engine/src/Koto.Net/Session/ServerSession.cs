@@ -816,6 +816,9 @@ public sealed class ServerSession : IDisposable
             keys.Add((k.X, k.Z));
         }
 
+        // a chunk still laying in a change is checked once it settles
+        keys.RemoveWhere(k => land.Busy(new ChunkKey(k.Item1, k.Item2)));
+
         if (keys.Count == 0)
         {
             return;

@@ -10,12 +10,12 @@ public static partial class EditorTools
     private static void NetTools(EditorSession ed)
     {
         ToolRegistry t = ed.Tools;
-        t.Add("net.session_start", "Host a multiplayer session from the editor (a listen server, the Cosmic Shore way): the editor's own player, the host page's AI players, up to 3 extra local copies, and people over the internet through a relay by room code. With a .knettest plan its roster fills the seats and every participant writes its M7 log.",
+        t.Add("net.session_start", "Host a multiplayer session from the editor (a listen server, the Cosmic Shore way): the editor's own player, the host page's AI players, up to 3 extra local copies, and people over the internet through a relay by room code. It hosts the open scene's own game when the scripts name a multiplayer kit and the scene has its component (Overland in the overland scene), else the sandbox. With a .knettest plan its roster fills the seats and every participant writes its M7 log.",
             S.Obj([], ("people", S.Int("People, the host included (default 2)")), ("ai", S.Int("AI players the host runs (default 0)")),
                 ("ai_bot", S.Str("The .kbot the AI players play, project-relative (default: wander)")), ("copies", S.Int("Extra local copies on this PC, 0 to 3 (default 0)")),
                 ("background_fps", S.Num("Frame rate of copies without focus; 0 draws nothing (default 30)")), ("relay", S.Str("Relay host:port to host through (people join with the room code)")),
                 ("port", S.Int("UDP port to host on directly, for the LAN")), ("plan", S.Str("A .knettest plan, project-relative")), ("logs", S.Bool("Write the M7 logs without a plan")),
-                ("ticks", S.Int("Run this many ticks at once before answering (default 0)"))), ToolKind.Action, a =>
+                ("ticks", S.Int("Run this many ticks at once before answering (default 0)")), ("game", S.Str("auto (default: the open scene's own game) or sandbox"))), ToolKind.Action, a =>
             {
                 ed.Net.Start(new NetStartOptions
                 {
@@ -29,16 +29,18 @@ public static partial class EditorTools
                     Plan = a.OptStr("plan"),
                     Logs = a.Bool("logs", false),
                     StartedBy = "mcp",
+                    Game = a.OptStr("game"),
                 });
                 StepNet(ed, a.Int("ticks", 0));
                 return new ToolOutput(ed.Net.State());
             });
-        t.Add("play.clients", "Test multiplayer alone: host with the editor's player plus up to 3 local copies that bots drive. The focused copy draws at 60 fps, the rest at background_fps (0: no drawing); net.focus moves the person's pad and the frame rate.",
-            S.Obj(["copies"], ("copies", S.Int("Extra copies, 1 to 3")), ("ai", S.Int("AI players too (default 0)")), ("background_fps", S.Num("Frame rate of copies without focus (default 30)")), ("bot", S.Str("The .kbot the copies' bots play (default: wander)"))),
+        t.Add("play.clients", "Test multiplayer alone: host the open scene's game (or the sandbox) with the editor's player plus up to 3 local copies that bots (or the game's own autopilot) drive, and AI players if asked. The focused copy draws at 60 fps in the Game panel, the rest at background_fps (0: no drawing); net.focus moves the person's pad and the frame rate.",
+            S.Obj(["copies"], ("copies", S.Int("Extra copies, 0 to 3")), ("ai", S.Int("AI players too (default 0)")), ("background_fps", S.Num("Frame rate of copies without focus (default 30)")), ("bot", S.Str("The .kbot the copies' bots play (default: the game's autopilot, or wander)")),
+                ("game", S.Str("auto (default: the open scene's own game) or sandbox"))),
             ToolKind.Action, a =>
             {
                 int copies = a.Int("copies", 1);
-                ed.Net.Start(new NetStartOptions { People = 1 + copies, Ai = a.Int("ai", 0), Copies = copies, BackgroundFps = a.Num("background_fps", 30), StartedBy = "mcp" });
+                ed.Net.Start(new NetStartOptions { People = 1 + copies, Ai = a.Int("ai", 0), Copies = copies, BackgroundFps = a.Num("background_fps", 30), StartedBy = "mcp", Game = a.OptStr("game") });
                 if (a.OptStr("bot") is string bot)
                 {
                     ed.Net.Match!.CopyBot = ed.Project.Full(bot);

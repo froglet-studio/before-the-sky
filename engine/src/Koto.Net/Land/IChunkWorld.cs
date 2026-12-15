@@ -62,4 +62,11 @@ public interface IChunkWorld
     /// <param name="key">The chunk.</param>
     /// <param name="data">What <see cref="Save"/> gave.</param>
     void Load(ChunkKey key, ReadOnlySpan<byte> data);
+
+    /// <summary>
+    /// Whether a chunk is still changing by itself (a reshaping that lays in over a few ticks). Hash checks skip a busy
+    /// chunk, on the server and on the client, until it settles: two copies a tick apart would differ for no fault.
+    /// </summary>
+    /// <param name="key">The chunk.</param>
+    bool Busy(ChunkKey key) => false;
 }

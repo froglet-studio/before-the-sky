@@ -39,7 +39,8 @@ public sealed class ClaudePanel(EditorSession editor, ApprovalBroker approvals) 
             throw new InvalidOperationException(ClaudePath is null ? "Claude Code is not installed" : "the MCP server is not running");
         }
 
-        configFile = Path.Combine(Path.GetTempPath(), $"koto-mcp-{Environment.ProcessId}.json");
+        // one per session: each session's Claude talks to its own MCP server
+        configFile = Path.Combine(Path.GetTempPath(), $"koto-mcp-{Environment.ProcessId}-{Mcp.Endpoint.Port}.json");
         File.WriteAllText(configFile, Mcp.McpConfig());
         Session?.Dispose();
         Session = new ClaudeSession { Resolve = wire => editor.Tools.All.FirstOrDefault(t => McpHost.WireName(t.Name) == wire)?.Name };

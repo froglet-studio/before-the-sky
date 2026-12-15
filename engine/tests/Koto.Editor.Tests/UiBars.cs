@@ -107,6 +107,7 @@ public class UiBars
         using var tp = new TestProject();
         EditorSession ed = tp.Open();
         using var app = new EditorApp(ed, null, null);
+        app.Ui.DeveloperOptions = true; // the Network panel is a developer window
         Frames(app, 4);
         ed.Run("play.clients", """{"copies":2,"ai":1,"background_fps":30}""");
         Frames(app, 120); // two seconds of frames: the session runs 240 ticks and every copy joins

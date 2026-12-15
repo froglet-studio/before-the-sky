@@ -22,6 +22,7 @@ public sealed class OverlandView : IGameView
     private Mission? shown;
     private long feedSeen, lastTick;
     private readonly Dictionary<int, int> boulderVersions = [];
+    private Vec3d lead;
 
     /// <inheritdoc/>
     public void Draw(World world, ViewFrame frame)
@@ -34,7 +35,22 @@ public sealed class OverlandView : IGameView
             return;
         }
 
+        DrawSession(s, frame);
+    }
+
+    /// <summary>
+    /// Draw a session: the land and everything on it from its craft's chase camera, then the HUD. The craft and the
+    /// camera are drawn <see cref="ViewFrame.Alpha"/> of a tick ahead along the craft's velocity, so the 120 Hz sim
+    /// looks smooth at any frame rate.
+    /// </summary>
+    /// <param name="s">The session.</param>
+    /// <param name="frame">The frame.</param>
+    /// <param name="overlay">Draws more into the frame before the HUD (other players' craft, their names), given the
+    /// camera's view-projection.</param>
+    public void DrawSession(OverlandSession s, ViewFrame frame, Action<ViewFrame, Matrix4x4>? overlay = null)
+    {
         Mission m = s.M;
+        lead = m.Over ? Vec3d.Zero : m.Craft.V * (System.Math.Clamp(frame.Alpha, 0, 1) / Koto.Sim.SimLayer.TickHz * s.Pace);
         float dt = (float)System.Math.Min(frame.Dt, 0.1);
         t += dt;
         if (!ReferenceEquals(m, shown))
@@ -59,7 +75,7 @@ public sealed class OverlandView : IGameView
         frame.DayTime = (float)System.Math.Clamp(1 - (m.Clock / s.DayLength), 0, 1);
         Camera(m, frame, dt);
         DrawLand(m, frame);
-        DrawCraft(m, frame);
+        DrawCraft(m.Craft, m.Pilot, frame, lead, true);
         DrawFoes(m, frame);
         DrawPosts(m, frame);
         DrawZones(m, frame);
@@ -68,6 +84,7 @@ public sealed class OverlandView : IGameView
         DrawWorkshops(m, s.Shape, frame);
         Matrix4x4 vp = Matrix4x4.CreateLookAt(frame.CameraPosition, frame.CameraTarget, Vector3.UnitY) *
             Matrix4x4.CreatePerspectiveFieldOfView(frame.FovY, frame.Width / (float)System.Math.Max(1, frame.Height), 0.3f, frame.Far);
+        overlay?.Invoke(frame, vp);
         hud.Draw(s, frame, vp, dt);
     }
 
@@ -104,7 +121,7 @@ public sealed class OverlandView : IGameView
     private void Camera(Mission m, ViewFrame f, float dt)
     {
         Craft c = m.Craft;
-        Vector3 p = V(c.P);
+        Vector3 p = V(c.P + lead);
         float lx = f.Input.Axis("look_x"), ly = f.Input.Axis("look_y");
         lx = MathF.Abs(lx) > 0.2f ? lx : 0;
         ly = MathF.Abs(ly) > 0.2f ? ly : 0;
@@ -187,12 +204,17 @@ public sealed class OverlandView : IGameView
         f.DrawUnshadowed(water, Matrix4x4.CreateTranslation(0, (float)m.Land.Water, 0), new ViewMaterial(new Vector4(ViewMaterial.Srgb("#1d4a5c"), 1), 0.08f, 0.1f));
     }
 
-    private void DrawCraft(Mission m, ViewFrame f)
+    /// <summary>Draw a craft with its pilot in it, <paramref name="ahead"/> along from where the sim has it.</summary>
+    /// <param name="c">The craft.</param>
+    /// <param name="pilot">Its pilot (the colours).</param>
+    /// <param name="f">The frame.</param>
+    /// <param name="ahead">How far to draw it from its position (the frame's share of a tick, along its velocity).</param>
+    /// <param name="headlights">Light the way ahead (the player's own craft).</param>
+    public static void DrawCraft(Craft c, Pilot pilot, ViewFrame f, Vec3d ahead, bool headlights)
     {
-        Craft c = m.Craft;
         CraftSpec spec = c.Spec;
-        ViewMaterial[] mats = Models.CraftMaterials(m.Pilot);
-        Matrix4x4 body = Matrix4x4.CreateFromQuaternion(Q(c.Q)) * Matrix4x4.CreateTranslation(V(c.P));
+        ViewMaterial[] mats = Models.CraftMaterials(pilot);
+        Matrix4x4 body = Matrix4x4.CreateFromQuaternion(Q(c.Q)) * Matrix4x4.CreateTranslation(V(c.P + ahead));
         f.Draw(f.Mesh($"craft-{spec.Kind}", () => Models.CraftBody(spec)), body, mats);
         ViewMesh wheel = f.Mesh($"wheel-{spec.Radius}", () => Models.Wheel(spec.Radius));
         for (int i = 0; i < spec.Wheels.Length && i < c.Wheels.Length; i++)
@@ -207,14 +229,18 @@ public sealed class OverlandView : IGameView
 
         if (c.Boost > 0)
         {
-            f.DrawUnshadowed(f.Mesh($"flame-{spec.Kind}", () => Models.Flame(spec)), body, ViewMaterial.Glow(Models.ElementHex(Models.ElementOf(m.Pilot)), 8f));
+            f.DrawUnshadowed(f.Mesh($"flame-{spec.Kind}", () => Models.Flame(spec)), body, ViewMaterial.Glow(Models.ElementHex(Models.ElementOf(pilot)), 8f));
         }
 
         // the pilot, in the tub: the canon model when the private canon folder is there, a plain stand-in when not
         f.Asset(Models.PilotModel, f.Mesh("pilot-stand-in", Models.PilotStandIn), Models.PilotSeat(spec) * body, Models.PilotStandInMaterials());
 
-        // headlights
-        Vec3d hp = c.P + c.Q.Rotate(new Vec3d(0, 0.6, 2.2));
+        if (!headlights)
+        {
+            return;
+        }
+
+        Vec3d hp = c.P + ahead + c.Q.Rotate(new Vec3d(0, 0.6, 2.2));
         Vec3d hd = c.Q.Rotate(new Vec3d(0, -0.07, 1));
         f.Lights.Add(new ViewLight(V(hp), new Vector3(1, 0.94f, 0.82f), 30f, 60f, V(hd), 0.5f));
     }

@@ -12,6 +12,41 @@ public class NetBars
     private static JsonObject J(ToolOutput o) => o.Json!.AsObject();
 
     [Fact]
+    public void Together_in_the_overland_scene_hosts_the_real_game_and_the_keys_drive_your_craft()
+    {
+        // the real game: its scripts name a multiplayer kit, and the overland scene has the component it plays
+        using var ed = Koto.Editor.Model.EditorSession.Open(Path.Combine(TestProject.Root, "game"));
+        ed.OpenScene("scenes/overland.kscene");
+        JsonObject s = J(ed.Run("play.clients", """{"copies":1,"ai":2,"background_fps":0}"""));
+        Assert.Equal("Overland", (string)s["game"]!);
+        s = J(ed.Run("net.step", """{"ticks":360}"""));
+        Assert.All(s["copies"]!.AsArray(), c => Assert.Equal("Ready", (string)c!["phase"]!));
+        Assert.Equal(4, s["players"]!.AsArray().Count);
+
+        // W through the project's input map drives the focused copy's craft, as in single play
+        var m = ed.Net.Match!;
+        uint mine = m.Copies[0].Session.Entity;
+        Koto.Math.Vec3d from = m.Copies[0].Session.Predictor.Current.Position;
+        ed.Run("play.input", """{"keys":["w"]}""");
+        ed.Run("net.step", """{"ticks":600}""");
+        ed.Run("play.input", """{"keys":[]}""");
+        Assert.Equal(mine, m.Copies[0].Session.Entity);
+        Koto.Math.Vec3d to = m.Copies[0].Session.Predictor.Current.Position;
+        double went = System.Math.Sqrt(((to.X - from.X) * (to.X - from.X)) + ((to.Z - from.Z) * (to.Z - from.Z)));
+        Assert.True(went > 20, $"five seconds of W moved the craft {went:F1} m");
+
+        // the Game panel draws what the focused copy's player sees
+        var view = ed.Net.ViewOf(m.Copies[0]);
+        Assert.NotNull(view);
+        var f = new Koto.Runtime.View.ViewFrame(1280, 720, 1 / 60.0, Koto.Runtime.Input.InputState.None);
+        view.Draw(f, 0.5, m);
+        Assert.True(f.Draws.Count > 20, $"{f.Draws.Count} draws");
+
+        J(ed.Run("net.session_stop"));
+        Assert.Equal("sandbox", ed.Net.Game);
+    }
+
+    [Fact]
     public void Play_clients_hosts_the_editor_player_and_three_bot_driven_copies_and_focus_moves()
     {
         using var tp = new TestProject();

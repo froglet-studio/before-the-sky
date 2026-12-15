@@ -332,22 +332,34 @@ public sealed class YardView : IGameView
 }
 
 /// <summary>
-/// The game's view: the yard when the scene has one, the overland mission otherwise. A module has one view, so this
+/// The game's view: the yard, the vessel lab or the land lab, when the scene has one, the overland mission otherwise. A module has one view, so this
 /// is the one it registers.
 /// </summary>
 public sealed class PlayView : IGameView
 {
     private readonly OverlandView overland = new();
     private readonly YardView yard = new();
+    private readonly VesselsView vessels = new();
+    private readonly GroundView ground = new();
 
     /// <inheritdoc/>
     public void Draw(World world, ViewFrame frame)
     {
-        bool hasYard = false;
+        bool hasYard = false, hasVessels = false, hasGround = false;
         world.Query((Entity _, ref Yard _) => hasYard = true);
+        world.Query((Entity _, ref Vessels _) => hasVessels = true);
+        world.Query((Entity _, ref Ground _) => hasGround = true);
         if (hasYard)
         {
             yard.Draw(world, frame);
+        }
+        else if (hasVessels)
+        {
+            vessels.Draw(world, frame);
+        }
+        else if (hasGround)
+        {
+            ground.Draw(world, frame);
         }
         else
         {

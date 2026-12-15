@@ -20,12 +20,16 @@ public sealed class GameModule : IGameModule
     {
         game.Component("Overland", Overland.Read, Overland.Write);
         game.Component("Yard", Yard.Read, Yard.Write);
+        game.Component("Vessels", Vessels.Read, Vessels.Write);
+        game.Component("Ground", Ground.Read, Ground.Write);
         game.Component("Spin", Spin.Read, Spin.Write);
         game.Component("Drift", Drift.Read, Drift.Write);
         game.System("drift", new DriftSystem());
         game.System("spin", new SpinSystem());
         game.System("overland", new OverlandSystem());
         game.System("yard", new YardSystem());
+        game.System("vessels", new VesselsSystem());
+        game.System("ground", new GroundSystem());
         game.View(new PlayView());
     }
 }

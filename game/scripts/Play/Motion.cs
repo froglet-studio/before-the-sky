@@ -83,7 +83,12 @@ public sealed class DriftSystem : ISystem
 /// <summary>Small JSON readers for components.</summary>
 internal static class Json
 {
-    public static double Num(JsonNode? n, double fallback) => n is JsonValue v && v.TryGetValue(out double d) ? d : fallback;
+    public static double Num(JsonNode? n, double fallback) =>
+        n is not JsonValue v ? fallback
+        : v.TryGetValue(out double d) ? d
+        : v.TryGetValue(out int i) ? i
+        : v.TryGetValue(out long l) ? l
+        : fallback;
 
     public static Vec3d Vec(JsonNode? n, Vec3d fallback) =>
         n is JsonArray { Count: 3 } a ? new Vec3d(Num(a[0], 0), Num(a[1], 0), Num(a[2], 0)) : fallback;

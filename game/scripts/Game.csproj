@@ -10,5 +10,7 @@
     <ProjectReference Include="..\..\engine\src\Koto.Sim\Koto.Sim.csproj" />
     <ProjectReference Include="..\..\engine\src\Koto.Physics\Koto.Physics.csproj" />
     <ProjectReference Include="..\..\engine\src\Koto.Runtime\Koto.Runtime.csproj" />
+    <!-- Overland played together (scripts/Net): the net layer, the host page and its bots. -->
+    <ProjectReference Include="..\..\engine\src\Koto.NetPlay\Koto.NetPlay.csproj" />
   </ItemGroup>
 </Project>
