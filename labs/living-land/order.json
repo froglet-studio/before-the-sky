@@ -1,0 +1,11 @@
+{
+  "sim": [
+    "src/sim/core.js",
+    "src/sim/craft.js",
+    "labs/living-land/rules.js",
+    "labs/living-land/land.js",
+    "labs/living-land/water.js",
+    "labs/living-land/world.js"
+  ],
+  "view": ["labs/living-land/mesh.js"]
+}

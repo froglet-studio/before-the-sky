@@ -25,7 +25,9 @@ are in `docs/koto/`.
 To use it on Windows with no setup, download
 [KotoSetup.exe](https://github.com/froglet-studio/before-the-sky/releases/download/koto-latest/KotoSetup.exe) (rebuilt
 from `main` by CI) and run it: it installs the editor, the project and what they need, and puts Koto Engine in the
-Start menu. How it is made: `engine/installer/`. To work on the engine itself:
+Start menu. How it is made: `engine/installer/`. Every open pull request has its own build too, `koto-pr-<number>`
+(the KotoSetup.exe and a no-install Game-win-x64.zip), so a branch can be played before it merges; the Froglet Hub's
+Engines tab lists them. The whole loop: [docs/koto/TEST-LOOP.md](docs/koto/TEST-LOOP.md). To work on the engine itself:
 
 ```
 pwsh engine/tools/fetch-wgpu.ps1      wgpu-native, once (engine/tools/fetch-wgpu.sh on Linux)

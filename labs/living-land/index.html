@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Before the Sky: living land lab</title>
+    <meta name="claude:search" content="A 3D driving test bed in the browser: drive a buggy over land you can reshape, raising ramps, filling, digging trenches and boring tunnels, and pour water that flows and settles. Gravity changes across the arena from very heavy to very light. A physics sandbox with a gamepad, like a terrain-deformation tech demo." />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2630; font-family: system-ui, sans-serif; }
+      #view { width: 100vw; height: 100vh; display: block; }
+      #hud { position: fixed; left: 14px; top: 12px; color: #fff; font-size: 13px; line-height: 1.55;
+        text-shadow: 0 1px 2px #000a; background: #0006; padding: 10px 14px; border-radius: 10px; max-width: 560px; }
+      #hud .big { font-size: 17px; font-weight: 700; }
+      #hud .big span { font-size: 12px; font-weight: 400; opacity: 0.75; }
+      #keys { position: fixed; left: 14px; bottom: 12px; color: #fff; font-size: 12px; opacity: 0.85;
+        text-shadow: 0 1px 2px #000; background: #0005; padding: 8px 12px; border-radius: 8px; }
+      #btns { position: fixed; right: 14px; top: 12px; display: flex; gap: 8px; }
+      #btns button { font: 600 14px system-ui, sans-serif; color: #fff; background: #000a; border: 1px solid #fff5;
+        border-radius: 8px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+      #btns button:hover { background: #000d; }
+      #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hud"></div>
+    <div id="keys">
+      <b>Pad</b> RT/LT drive · LS steer · A hop · <b>Mass</b> Y ramp, LB fill, RB pour · <b>Space</b> B trench, X bore ·
+      d-pad ◀▶ heavier/lighter g · ▼ switch land · View right the craft · Start reset<br />
+      <b>Keys</b> WASD/arrows · Space hop · 1 ramp · 2 fill · 3 pour · 4 trench · 5 bore · [ ] g · Tab switch · C right the craft · R reset
+    </div>
+    <div id="btns"><button id="btn-right">Right the craft</button><button id="btn-reset">Reset</button></div>
+    <div id="loading">Raising the land…</div>
+    <!--SCRIPTS-->
+    <script src="../../vendor/three.min.js"></script>
+    <script src="../../src/sim/core.js"></script>
+    <script src="../../src/sim/craft.js"></script>
+    <script src="rules.js"></script>
+    <script src="land.js"></script>
+    <script src="water.js"></script>
+    <script src="world.js"></script>
+    <script src="mesh.js"></script>
+    <script src="page.js"></script>
+  </body>
+</html>
