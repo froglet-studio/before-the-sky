@@ -171,8 +171,8 @@ if os.path.exists("../transform/af_bench.json"):
     out["pv"]["body"] = (
         "<p><b>1. Compression: put down.</b> The best-of code above ties the best standard codec because it may send that codec's own file, and on 14 standard photographs nothing else ever wins. "
         "Even a real periodic texture (the brick wall) has no peak that pays for itself against a modern codec. Where it does win, the pictures were built from its own parts. And choosing a transform by measured cost is what codecs already do.</p>"
-        "<p><b>2. The fractal inverse: the test that could give an objective win.</b> The published number to beat is F1 0.69, IoU 0.57 at 55 GPU minutes (Djeacoumar and others, 2025), on 100 random map sets of 3 or 10 maps; their best simple baseline, an evolutionary search, scores 0.62 and 0.49. "
-        "Their pictures are on a host this session cannot reach, so their sampler was rebuilt from the paper they cite (Anderson and Farrell's two algorithms, read, not remembered). "
+        "<p><b>2. The fractal inverse, first on a rebuilt test (14 December; the run on the published files is above).</b> The published number to beat is F1 0.69, IoU 0.57 at 55 GPU minutes (Djeacoumar and others, 2025), on 100 random map sets of 3 to 10 maps (read at this point as 3 or 10); their best simple baseline, an evolutionary search, scores 0.62 and 0.49. "
+        "Their pictures were then on a host no session could reach, so their sampler was rebuilt from the paper they cite (Anderson and Farrell's two algorithms, read, not remembered). "
         f"On {V['n']} fresh pictures, three arms: the signature alone; a standard evolution search (CMA-ES, ten maps, {V['evals']:,} tries, about five minutes on one core) from a random start; and the same search started at the signature's maps. "
         "The scorer draws both sides by the same long random walk, as theirs does, and scores the full view and the view at 2, 4 and 8 times zoom, no tolerance; the true maps score "
         f"{z('truth'):.2f} on it. Bars set first: the signature start must beat the random start by 0.05 (floor), and reach the published 0.69 (bar); a gap under 0.02 ends it.</p>"
@@ -186,13 +186,38 @@ if os.path.exists("../transform/af_bench.json"):
     out["pv"]["rest"] = (
         "<p><b>What that means for the inverse.</b> On a rebuilt copy of the benchmark, a signature followed by a five-minute search is level with the state of the art at a fraction of its cost. "
         f"Most of that is the search: CMA-ES alone reaches {z('random'):.2f} and the signature adds {g['mean']:.2f}. So the paper, if there is one, is a strong-simple-baseline paper (a plain evolution search, helped by a signature start, matches gradient descent through a renderer), not a paper about a new transform. "
-        "It becomes an objective result only on their files: the 100 pictures and their own optimised maps are public at chaotic-fractals.mpi-inf.mpg.de, and scoring their maps and ours with one scorer settles it in one run of four to six hours. This session's network does not allow that host. "
-        "If the run shows level or better, it is worth writing up; if their method is clearly ahead on its own pictures, put the inverse down.</p>"
+        "It became an objective result only on their files, which is the run reported above.</p>"
         "<p><b>A correction to earlier numbers.</b> The scorer used before (attractor by iterating the frame, against a picture drawn by a random walk) gives even the true maps only 0.83 to 0.99 on these weakly contracting sets, because frame iteration draws parts the walk almost never visits. The earlier rows in the style of the published sampler (0.62 and 0.41) were scored that way, on a sampler rebuilt from memory; the table here replaces them.</p>"
         "<p><b>3. The Mandelbrot rate law: proved for marked points, and our wider conjecture disproved (15 December, the specialist's pass done here).</b> At a spiral (Misiurewicz) point, every marked parameter (a centre, a Misiurewicz point, anything whose critical orbit lands on a moving point after k turns) obeys c<sub>k</sub> &minus; c<sub>0</sub> = &epsilon;<sub>k</sub>(1 &minus; k&sigma;&epsilon;<sub>k</sub> + &tau;&epsilon;<sub>k</sub>) + O(k&sup2;&epsilon;<sub>k</sub>&sup3;), with &sigma; the logarithmic derivative of the multiplier: the r ln(1/r) law, with its constant, as a theorem with a one-page proof, uniform on hyperbolic subsets. Checked with every constant computed and none fitted at c = &minus;2, c = i and a cubic point: the error falls as (k r)&sup2; and the coefficient is right to 13 to 33 digits.</p>"
         "<p>The version I had proposed asking a specialist about, the same law in Hausdorff distance for the whole set, is false, and that is proved too: beside every small copy there are Misiurewicz points at rescaled distance r<sup>1/d</sup> from the model (at c = &minus;2, at height (3&pi;&sup2;/64)&middot;8<sup>&minus;k</sup> above the antenna, matched to 12 digits). So the rate in Tan Lei's theorem cannot beat r<sup>1/d</sup>. The 387-point measurement stands as a mean-square measurement; decorations are large in distance and small in energy.</p>"
         "<p>What is already known: the bound O(n&rho;<sup>&minus;n</sup>) sits inside proofs by Tan Lei, Kawahira and Wolf Jung, and the r<sup>1/d</sup> structures are the embedded Julia sets of Douady, Buff, Devaney and Sentenac, Kawahira and Kisaka, and Jung. Not found: the exact coefficient, the uniform statement, the correcting coordinate, or the remark that the Hausdorff rate is at most 1/d. My judgment as the specialist: correct, complete and elementary; folklore-level; a short expository note or a MathOverflow answer, not a journal paper. The full text is NOTE.md.</p>"
-        "<p><b>My recommendation.</b> Put compression down. Do the one run on the published files before deciding on the inverse: it is cheap and it is the only route here to an objective win. "
-        "The rate law needs no specialist now: the question is answered in the note. Whatever the run returns, the editors, the explorer and the signature stay useful for making fractals for the games, which was the first goal.</p>")
+        "<p><b>My recommendation.</b> Put compression down. Keep the inverse: on the published files it is ahead of the published method under our scorer in both framings, which is worth a short strong-simple-baseline note "
+        "once their own evaluation script has scored our maps. Test the follow-up rule on fresh pictures before claiming it. The rate law needs no specialist now: the question is answered in the note. "
+        "The editors, the explorer and the signature stay useful for making fractals for the games, which was the first goal.</p>")
+# ---------- the published benchmark itself (transform/published/lead_*.py) ----------
+PB = "../transform/published/"
+if os.path.exists(PB + "lead_table.json"):
+    Tb = json.load(open(PB + "lead_table.json")); So = json.load(open(PB + "lead_soft.json")); Ar = Tb["arms"]; Pr = Tb["pairs"]; sg = lambda x: f"{x:+.2f}"; sg3 = lambda x: f"{x:+.3f}"
+    Me = json.load(open(PB + "lead_meta.json"))
+    LAB = [("ceiling", "The true maps (the scorer's ceiling)", "", ""), ("their", "Their published maps (gradient descent through a renderer)", "", "55 GPU minutes"),
+           ("evol", "Their evolutionary baseline", "", "180 minutes"), ("cuckoo", "Their cuckoo-search baseline", "", "540 minutes"), ("nr", "Their neural-regression baseline", "", ""),
+           ("sig", "Ours: the signature alone", "", Me["cost"]["sig"]),
+           ("rand_rn", "Ours: a plain evolution search from a random start, placed by their framing rule", "", Me["cost"]["rand"]), ("rand", "the same, in the picture's own frame", "dim", ""),
+           ("ours_rn", "Ours: signature, then the same search (the frozen method), placed by their framing rule", "ok", Me["cost"]["ours"]), ("ours", "the same, in the picture's own frame", "ok", ""),
+           ("bestof_rn", "Follow-up rule: keep whichever of ours fits the input picture best, their framing rule", "", Me["cost"]["bestof"]), ("bestof", "the same, in the picture's own frame", "dim", "")]
+    arms = []
+    for k, lab, cls, cost in LAB:
+        if k not in Ar: continue
+        a = Ar[k]; p = Pr.get(f"{k} - their"); z = p["zoom"] if p else None
+        if z is None and f"their - {k}" in Pr: q = Pr[f"their - {k}"]["zoom"]; z = dict(mean=-q["mean"], lo=-q["hi"], hi=-q["lo"], wins=q["losses"])
+        arms.append(dict(label=lab, cls=cls, f1=a["f1_zoom"], iou=a["iou_zoom"], f512=a["f1_512"], by=[a["by_maps"][g] for g in ("3-4", "5-6", "7-10")], cost=cost,
+                         diff=f"{sg3(z['mean'])} ({sg3(z['lo'])} to {sg3(z['hi'])})" if z else "", dcls=("ok" if z["lo"] > 0 else "bad" if z["hi"] < 0 else "dim") if z else ""))
+    VL = dict(g1024="1,024 cells", g512="512 cells", g256="256 cells", g128="128 cells", t1="1 pixel of tolerance", t2="2 pixels", t4="4 pixels", d1="both thickened 1 pixel", d2="thickened 2 pixels")
+    soft = dict(head=[VL[v] for v in So["variants"]], rows=[[lab.replace(" (gradient descent through a renderer)", "").replace(" (the frozen method)", "").replace("a plain evolution search from a random start", "random-start search"), So["f1"][k], cls] for k, lab, cls, _ in LAB if k in So["f1"]]
+                + [[lab, [f"{r['mean']:+.2f}" for r in So["diff"][k]], "ok"] for k, lab in (("ours_rn - their", "Lead of signature then search over their maps, their framing rule"), ("ours - their", "the same, in the picture's own frame"))])
+    cols = [(k, h) for k, h in (("their", "Their maps"), ("evol", "Their evolutionary"), ("sig", "Signature alone"), ("rand", "Random-start search"), ("ours_rn", "Signature, then search<br>(their framing)"), ("ours", "Signature, then search<br>(picture's frame)"), ("bestof", "Follow-up rule<br>(picture's frame)")) if k in Ar]
+    out["pub"] = dict(arms=arms, soft=soft, cols=[h for _, h in cols], rows=[[r["name"].replace("fdb_", ""), r["N"]] + [r.get(k) for k, _ in cols] for r in Tb["rows"]],
+                      body=Me["body"], mid=Me["mid"], rest=Me["rest"])
+    out["pv"]["tiles"] = Me["tiles"]
 s = open("page.html").read().replace("/*DATA*/null", json.dumps(out, separators=(",", ":")))
 open("index.html", "w").write(s); print(len(s))
