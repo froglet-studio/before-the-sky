@@ -138,6 +138,45 @@ public class SessionBars
     }
 
     [Fact]
+    public void TheGamesScenesPlayInFourSessionsAtOnceWhileOneHostsAMatch()
+    {
+        // the real game: the overland mission, the contraptions yard, and the vessel kits and living land labs
+        using EditorSession ed = EditorSession.Open(Path.Combine(TestProject.Root, "game"));
+        ed.OpenScene("scenes/overland.kscene");
+        using var work = new EditorWorkspace(ed);
+        string[] scenes = ["scenes/yard.kscene", "scenes/vessels.kscene", "scenes/land.kscene"];
+        foreach (string scene in scenes)
+        {
+            ed.Run("session.open", $$"""{"scene":"{{scene}}"}""");
+        }
+
+        Assert.Equal(4, work.Sessions.Count);
+        ed.Run("play.clients", """{"copies":1,"ai":2}""");
+        foreach (WorkSession s in work.Sessions.Skip(1))
+        {
+            s.Editor.Run("play.start");
+        }
+
+        for (int i = 0; i < 120; i++)
+        {
+            work.Pump(1 / 60.0);
+        }
+
+        // a second of frames: every scene played its own game for 240 ticks, and the match ran beside them
+        foreach (WorkSession s in work.Sessions.Skip(1))
+        {
+            Assert.True(s.Editor.Play.Error is null, $"{s.Editor.Scene.Path}: {s.Editor.Play.Error}");
+            Assert.InRange(s.Editor.Play.Runtime!.Tick, 230, 250);
+        }
+
+        Assert.Equal("Overland", ed.Net.Game);
+        Assert.InRange(ed.Net.Match!.Host.Server.Tick, 230u, 250u);
+        JsonArray list = J(ed.Run("session.list"))["sessions"]!.AsArray();
+        Assert.Equal(["scenes/overland.kscene", .. scenes], list.Select(o => (string)o!["scene"]!));
+        Assert.Equal("Overland", (string?)list[0]!["together"]);
+    }
+
+    [Fact]
     public void TheEditorShowsClaudeAndTheOutputUntilDeveloperOptionsAreOn()
     {
         using var s = new Scripted();
