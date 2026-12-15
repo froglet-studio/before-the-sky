@@ -134,18 +134,23 @@ public class EffectBars
     }
 
     [Fact]
-    public void A_body_charged_in_time_slows_and_charged_in_space_grows()
+    public void A_stretched_body_charged_in_time_runs_fast_and_charged_in_space_grows_and_both_fade()
     {
         var w = new PhysicsWorld(new PhysicsSettings { Field = new UniformField(Vec3d.Zero, Vec3d.Zero) });
-        int crystal = w.Energy.AddSource(0, 0, 5, 5);
+        w.Energy.LeakPerSecond[2] = w.Energy.LeakPerSecond[3] = 0.1;
+        int crystal = w.Energy.AddSource(0, 0, 60, 60);
         var b = w.AddBody(Shape.Sphere(0.5), Vec3d.Zero, new PhysMaterial(1000, FieldResponse: 1), 1);
-        w.Energy.Infuse(crystal, b, Channel.Time, 5);
-        w.Energy.Infuse(crystal, b, Channel.Space, 5);
-        w.Step();
-        Assert.True(b.ClockRate < 0.6, $"clock {b.ClockRate:F2}");
+        w.Energy.Infuse(crystal, b, Channel.Time, 60);
+        w.Energy.Infuse(crystal, b, Channel.Space, 60);
+        Worlds.Run(w, 1);
+        Assert.Equal(1, b.ClockRate, 9);
+        Assert.Equal(1, b.SizeScale, 9);
+        w.Energy.Clamp(b, 1);
+        Worlds.Run(w, 2);
+        Assert.True(b.ClockRate > 1.4, $"clock {b.ClockRate:F2}");
         Assert.True(b.SizeScale > 1.4, $"size {b.SizeScale:F2}");
-        Worlds.Run(w, 60);
-        Assert.InRange(b.ClockRate, 0.99, 1.0);
+        Worlds.Run(w, 90);
+        Assert.InRange(b.ClockRate, 1.0, 1.01);
         Assert.InRange(b.SizeScale, 1.0, 1.01);
     }
 }

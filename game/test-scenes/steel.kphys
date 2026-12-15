@@ -1,0 +1,12 @@
+{
+  "$schema": "../../engine/schemas/kphys.schema.json",
+  "format": "koto.physmat/0",
+  "id": "b7e5220f-0444-4c54-82f5-9e49c6e5e28d",
+  "density": 7850,
+  "yield": 2.5e8,
+  "break": 4e8,
+  "stretch": 0.2,
+  "friction": { "static": 0.6, "dynamic": 0.4 },
+  "restitution": 0.2,
+  "fieldResponse": 1
+}

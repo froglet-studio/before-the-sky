@@ -36,6 +36,7 @@ public static class PhysicsFiles
     {
         var o = Parse(json, "koto.physmat/0");
         var f = o["friction"] as JsonObject;
+        var take = o["take"] as JsonObject;
         return new PhysMaterial(
             (double)o["density"]!,
             Num(o["stiffness"], 0),
@@ -45,7 +46,14 @@ public static class PhysicsFiles
             Num(f?["dynamic"], 0.5),
             Num(o["restitution"], 0),
             Num(o["viscosity"], 0),
-            Num(o["fieldResponse"], 0));
+            Num(o["fieldResponse"], 0),
+            Num(o["give"], 0),
+            Num(take?["charge"], 1),
+            Num(take?["mass"], 1),
+            Num(take?["space"], 1),
+            Num(take?["time"], 1),
+            Num(o["hold"], 1),
+            Num(o["stretch"], 0));
     }
 
     /// <summary>A gravity and wind field from a <c>.gfield</c> file's text.</summary>

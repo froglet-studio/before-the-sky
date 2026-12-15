@@ -1,0 +1,22 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "cf73778e-6dd2-4b1b-925a-4b9688eed590",
+  "settings": {
+    "seed": 1
+  },
+  "entities": [
+    {
+      "id": "fe1f1625-2890-4bb6-854d-72b9ffb2bacf",
+      "name": "Yard",
+      "components": {
+        "Transform": {
+          "position": [0, 0, 0]
+        },
+        "Yard": {
+          "seed": 1
+        }
+      }
+    }
+  ]
+}
