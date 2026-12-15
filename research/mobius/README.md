@@ -826,13 +826,31 @@ frame iteration draws parts the walk almost never visits. The new scorer gives t
 The earlier "published-style" rows (0.62 and 0.41) were scored the old way on a sampler rebuilt from memory; this
 table replaces them. Do not tune on seeds 9000 to 9011.
 
-**3. The Mandelbrot rate law: small, real, the only claim left.** `NOTE.md` now has the second literature pass
-(Rivera-Letelier 2001 gives C r^alpha with alpha unnamed; the line the law comes from sits inside the proof of
-Lemma 1 in Kawahira 2019, used only to show a term vanishes; nobody states r ln(1/r), its constant or a
-measurement) and a draft question for a specialist. A short note if a proof is written and it is not folklore.
+**3. The Mandelbrot rate law: proved for marked points; our wider conjecture disproved** (15 December, `NOTE.md`,
+`rate/`). Garrett: "finish the follow up work before reaching out to an expert. try to be that expert." Done:
+
+- **Theorem A.** Every marked parameter near a Misiurewicz point c0 (a centre, a Misiurewicz point, anything whose
+  critical orbit lands on a holomorphically moving point after k turns) satisfies
+  c_k - c0 = eps_k (1 - k sigma eps_k + tau eps_k) + O(k^2 eps_k^3), eps_k = xi0/(A rho0^k), sigma = rho'(c0)/rho0.
+  That is the r ln(1/r) law with its constant, proved in a page (a contraction plus an expansion), uniform on
+  hyperbolic subsets, with the change of coordinate that removes the logarithm.
+- **Theorem B.** The same law in Hausdorff distance for the whole set, which the note had proposed, is false:
+  beside every small copy there are Misiurewicz parameters at rescaled distance of order r^(1/d) from the model, so
+  the rate in Tan Lei's theorem is at most 1/d. At c = -2 they sit at height (3 pi^2/64) 8^-k above the antenna.
+- **Checks, nothing fitted** (`rate/law.py`, `rate/decor.py`, `rate/antenna.py`, 90 to 120 digits) at c = -2, c = i
+  and a cubic point: the two-term error falls as (k r)^2; the coefficient of the logarithm is right to 4e-21, 3e-13
+  and 1.5e-18 (1e-33 at c = -2 with k = 60); the decoration exponent is 0.50000, 0.50000, 0.33333 and the constant
+  matches to 7e-10, 1e-7, 2e-6.
+- **A prediction tested on old data** (`rate/energy_check.py`): decorations should add r^(gamma + 1/d) to the
+  mean-square deviation. Bar (pooled Spearman 0.4 over d = 3, 4) **missed**, 0.11. For d = 4 alone the predicted
+  points grow 43% against 2% (Spearman 0.40); for d = 3 the effect is too small to see.
+- **Known already:** the bound O(n rho^-n) (inside a proof by Wolf Jung), the mechanism (Kawahira), the r^(1/d)
+  structures (embedded Julia sets). **Not found:** the coefficient, the uniform statement, the correction, the
+  "at most 1/d" remark. Verdict: correct and complete, folklore-level; a short expository note, not a journal
+  paper. One source (Eckmann and Epstein 1985) could not be opened.
 
 **Recommendation.** Put compression down. Do the one run on the published files before deciding on the
-inverse (it needs that host allowed for a session). Send the rate-law question to a specialist. The editors, the
+inverse (it needs that host allowed for a session). The rate-law question no longer needs a specialist. The editors, the
 explorer and the signature stay useful for making fractals for the games whatever those two return.
 
 ### The studio: fractals built from the basis
@@ -892,9 +910,12 @@ What we did not find, and claim with care:
 - One exact orthogonal split for any loxodromic map (any two fixed points, any complex multiplier), reducing to
   even/odd and cosine/sine; Fourier–Mellin is the case p = infinity, q = 0.
 - Locating an edit inside a self-similar fractal from its one map: the fern's leaf, 14 of 14.
-- A measured convergence rate for Tan Lei's similarity: r·ln(1/r) on M_2, M_3 and M_4 against r on their Julia sets,
-  across 387 points to radius 1e-30. The cause is the multiplier drift, confirmed by a parameter-free correction that
-  removes the term (and doubles it with the wrong sign).
+- A convergence rate for Tan Lei's similarity (updated 15 December, `NOTE.md`): proved for marked parameters, a
+  two-term law with coefficient rho'(c0)/rho0 for the r·ln(1/r) term, checked to 13 to 33 digits; measured in mean
+  square across 387 points on M_2, M_3 and M_4 to radius 1e-30, with a parameter-free correction that removes the
+  term. In Hausdorff distance the rate is no better than r^(1/d) (proved), so the earlier Hausdorff conjecture is
+  withdrawn. The bound O(n rho^-n) and the decorations are in print (Jung; Kawahira and Kisaka); the coefficient and
+  the "at most 1/d" remark were not found.
 - Recovering the map (75 of 79) and the point (2 of 2, exact on a 121-centre grid) from the picture alone.
 - Speed: with the map known the split is one FFT, O(N log N), against O(N^2) or worse for fractal-coding searches.
   Finding the map is still a search, and fitting maps to a fractal failed here (0 of 7).
@@ -933,7 +954,8 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `explorer/` | the escape-time explorer (`python3 build.py` there inlines the special points) |
 | `affine.py` | conformal / anti-conformal split, the fern's transfer operator and its eigenvalue-1 eigenvector |
 | `basis.py` | the two bases written out, their checks, the fern expanded in them, atom pictures |
-| `NOTE.md`, `deep.py` | the rate-law note; deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
+| `NOTE.md`, `deep.py` | the rate-law note (two theorems, proofs, checks, prior art); deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
+| `rate/law.py`, `rate/decor.py`, `rate/antenna.py`, `rate/energy_check.py` | the two-term law and the decorations checked at 90 to 120 digits (`pip install mpmath`); the energy prediction on the 387-point data |
 | `mis_enum.py`, `mandel_rate.py`, `mandel_law.py`, `mandel_blind.py` | the 106 points, the rate law, the blind map and point finding |
 | `mandel.py` | Misiurewicz points and the Mandelbrot split (the 16-turn run was by hand, `turns = 16` for c = -1.5437) |
 | `decompose.py`, `decompose_figs.py` | the self-similar / self-dissimilar split, its checks, the scan, the page's pictures |
