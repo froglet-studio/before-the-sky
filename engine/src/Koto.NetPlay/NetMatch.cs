@@ -47,6 +47,9 @@ public sealed class PlayCopy
     /// <summary>Its land.</summary>
     public IChunkWorld? Land { get; }
 
+    /// <summary>Its game (the kit's client half), whoever drives it.</summary>
+    public IClientGame Game => Switch.Game;
+
     /// <summary>Who drives it now.</summary>
     public Driver Driver => Switch.Driver;
 
@@ -78,7 +81,7 @@ public sealed class NetMatch : IDisposable
     private const ulong CopyKey = 0x10CA1000UL;
     private readonly Dictionary<int, string> _aiNames = [];
     private readonly Dictionary<int, string> _personNames = [];
-    private readonly Dictionary<int, ScriptedAi> _ai = [];
+    private readonly Dictionary<int, IAiPilot> _ai = [];
     private readonly Dictionary<int, long> _shotIds = [];
     private readonly ServerLog? _serverLog;
     private readonly IServerGame _game;
@@ -136,6 +139,9 @@ public sealed class NetMatch : IDisposable
 
     /// <summary>The host's land.</summary>
     public IChunkWorld? ServerLand { get; }
+
+    /// <summary>The host's game: the kit's server half.</summary>
+    public IServerGame Game => _game;
 
     /// <summary>The host page.</summary>
     public HostSettings Settings => _settings;
@@ -303,8 +309,19 @@ public sealed class NetMatch : IDisposable
         return _settings.Seats.Skip(1).FirstOrDefault(s => s.Kind == SeatKind.Person && !taken.Contains(s.Name))?.Name;
     }
 
-    private ScriptedAi MakeAi(int id, string name, string? bot)
+    private IAiPilot MakeAi(int id, string name, string? bot)
     {
+        if (_kit.CreateAi(_game, name, bot) is { } own)
+        {
+            if (id != 0)
+            {
+                // a held seat: the game's AI plays under the person's id until they come back
+                Wire(id, own, name);
+            }
+
+            return own;
+        }
+
         var script = bot is null ? BotScripts.Wander() : BotScripts.Load(bot);
         var ai = new ScriptedAi(new BotBrain(script, (uint)(0xA1 + _ai.Count + (id & 0xFFFF)), _kit.Config.TickHz), _kit.Controls, name, _serverLog);
         if (id != 0)
@@ -316,7 +333,7 @@ public sealed class NetMatch : IDisposable
         return ai;
     }
 
-    private void Wire(int id, ScriptedAi ai, string name)
+    private void Wire(int id, IAiPilot ai, string name)
     {
         _ai[id] = ai;
         if (id < 0)
@@ -324,7 +341,10 @@ public sealed class NetMatch : IDisposable
             _aiNames[id] = name;
         }
 
-        ai.EditSink = e => Host.Server.RequestEdit(id, e);
+        if (ai is ScriptedAi scripted)
+        {
+            scripted.EditSink = e => Host.Server.RequestEdit(id, e);
+        }
     }
 
     private void OnShot(int shooter, uint shotId, uint? hit)
@@ -342,13 +362,19 @@ public sealed class NetMatch : IDisposable
     {
         private ScriptedClient? _bot;
 
+        public IClientGame Game => game;
+
         public Driver Driver { get; set; }
+
+        public bool Same(EntityState predicted, EntityState server) => game.Same(predicted, server);
 
         public ClientLog? Log { get; set; }
 
         public string? Bot { get; init; }
 
         public EntityState Predict(EntityState state, PlayerInput input) => game.Predict(state, input);
+
+        public void Tick(uint tick, ClientSession client) => game.Tick(tick, client);
 
         public PlayerInput Sample(uint tick, ClientSession client)
         {
@@ -358,6 +384,12 @@ public sealed class NetMatch : IDisposable
             }
 
             string? script = Bot ?? match.CopyBot;
+            if (script is null && game is IClientBot own)
+            {
+                // no script asked for: the game's own autopilot drives the copy
+                return own.Drive(tick, client);
+            }
+
             _bot ??= new ScriptedClient(
                 game,
                 new BotBrain(script is null ? BotScripts.Wander() : BotScripts.Load(script), seed * 7919u + (uint)index, match._kit.Config.TickHz),

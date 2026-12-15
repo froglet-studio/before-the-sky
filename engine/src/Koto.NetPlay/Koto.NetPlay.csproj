@@ -10,5 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Koto.Net\Koto.Net.csproj" />
     <ProjectReference Include="..\Koto.NetTest\Koto.NetTest.csproj" />
+    <!-- for the view a game's kit fills (ViewFrame) and the pad it reads (InputState); no window or GPU -->
+    <ProjectReference Include="..\Koto.Runtime\Koto.Runtime.csproj" />
   </ItemGroup>
 </Project>

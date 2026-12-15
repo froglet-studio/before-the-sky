@@ -219,6 +219,9 @@ public sealed class Wheel
 
     /// <summary>Sideways slip speed, m/s.</summary>
     public double Slip;
+
+    /// <summary>A copy.</summary>
+    public Wheel Clone() => (Wheel)MemberwiseClone();
 }
 
 /// <summary>What the driver asks of the craft this step.</summary>
@@ -307,6 +310,19 @@ public sealed class Craft
     }
 
     private static double Or(double v, double d) => v != 0 && !double.IsNaN(v) ? v : d;
+
+    /// <summary>A deep copy (its measures shared): a client keeps one for each tick it predicts, to replay from.</summary>
+    public Craft Clone()
+    {
+        var c = (Craft)MemberwiseClone();
+        c.Wheels = new Wheel[Wheels.Length];
+        for (int i = 0; i < Wheels.Length; i++)
+        {
+            c.Wheels[i] = Wheels[i].Clone();
+        }
+
+        return c;
+    }
 
     /// <summary>The craft's ram multiplier.</summary>
     public double RamFactor => Or(Spec.Ram, 1);

@@ -116,8 +116,14 @@ public sealed partial class Mission
 
     private static bool IsBoss(Foe f) => f.Def.Boss;
 
-    private void Emit(EventKind k, double x = 0, double y = 0, double z = 0, double n = 0, int id = 0) =>
+    private void Emit(EventKind k, double x = 0, double y = 0, double z = 0, double n = 0, int id = 0)
+    {
         Events.Add(new SimEvent(k, id, x, y, z, n));
+        if (Riders is not null)
+        {
+            EventSeats.Add(on?.Seat ?? -1);
+        }
+    }
 
     /// <summary>JS <c>x || d</c> for a number: d when x is 0, -0 or NaN.</summary>
     private static double Or(double x, double d) => x != 0 && !double.IsNaN(x) ? x : d;

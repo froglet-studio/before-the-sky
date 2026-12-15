@@ -150,8 +150,9 @@ public static class ScriptCompiler
 
         paths.Add(typeof(object).Assembly.Location); // System.Private.CoreLib: the facades forward to it
 
-        // the engine a game may use; the editor, GPU and platform layers stay out of reach
-        foreach (Type t in (Type[])[typeof(Koto.Math.KMath), typeof(Koto.Sim.SimLayer), typeof(Koto.Physics.PhysicsWorld), typeof(Koto.Core.Ecs.World), typeof(GameRuntime)])
+        // the engine a game may use (its multiplayer kit included); the editor, GPU and platform layers stay out of reach
+        foreach (Type t in (Type[])[typeof(Koto.Math.KMath), typeof(Koto.Sim.SimLayer), typeof(Koto.Physics.PhysicsWorld), typeof(Koto.Core.Ecs.World), typeof(GameRuntime),
+            typeof(Koto.Net.NetConfig), typeof(Koto.NetTest.Bots.BotBrain), typeof(Koto.NetPlay.NetMatch)])
         {
             paths.Add(t.Assembly.Location);
         }

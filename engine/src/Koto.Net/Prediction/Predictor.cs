@@ -11,7 +11,8 @@ namespace Koto.Net.Prediction;
 /// </summary>
 /// <param name="step">The game's step for this entity: state after one tick of input. Must be deterministic.</param>
 /// <param name="snapMetres">Corrections bigger than this snap instead of smoothing.</param>
-public sealed class Predictor(Func<EntityState, PlayerInput, EntityState> step, double snapMetres = 2.0)
+/// <param name="same">Whether a prediction agrees with the server's state (null: exactly equal).</param>
+public sealed class Predictor(Func<EntityState, PlayerInput, EntityState> step, double snapMetres = 2.0, Func<EntityState, EntityState, bool>? same = null)
 {
     private const int Ring = 512;
     private readonly (uint Tick, PlayerInput Input, EntityState After, bool Live)[] _hist = new (uint, PlayerInput, EntityState, bool)[Ring];
@@ -85,7 +86,7 @@ public sealed class Predictor(Func<EntityState, PlayerInput, EntityState> step, 
 
         var h = _hist[serverTick % Ring];
         Checks++;
-        if (h.Live && h.Tick == serverTick && h.After == server)
+        if (h.Live && h.Tick == serverTick && (same is null ? h.After == server : same(h.After, server)))
         {
             return false;
         }

@@ -90,6 +90,7 @@ public sealed class GameScreen(EditorSession editor, UiRenderer ui) : IDisposabl
         }
 
         ViewFrame frame = Renderer.Begin(width, height, dt, editor.Play.LastInput);
+        frame.Alpha = editor.Play.Alpha;
         try
         {
             gameView.Draw(rt.World, frame);

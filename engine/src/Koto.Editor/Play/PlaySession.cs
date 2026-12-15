@@ -122,6 +122,9 @@ public sealed class PlaySession
         Changed?.Invoke();
     }
 
+    /// <summary>How far real time is into the next tick, 0 to 1 (0 while paused): the view draws that far ahead.</summary>
+    public double Alpha => Active && !Paused ? clock.Alpha : 0;
+
     /// <summary>Run ticks for real elapsed time (the window's frame loop). Does nothing while paused or stopped.</summary>
     /// <param name="seconds">Real seconds since the last call.</param>
     public void Advance(double seconds)

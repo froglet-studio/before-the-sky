@@ -219,9 +219,14 @@ public sealed class Land
     public LandCast Cast(LandCast c)
     {
         c.T = 0;
+        OnCast?.Invoke(c);
         Casts.Add(c);
         return c;
     }
+
+    /// <summary>Told of every cast as it begins, before it takes effect (a host sends it to the other players; it
+    /// may round the cast's numbers so every copy reshapes the land alike). Null in single play.</summary>
+    public Action<LandCast>? OnCast { get; set; }
 
     /// <summary>The change a shape asks at (x, z), metres.</summary>
     /// <param name="op">The cast.</param>
@@ -295,7 +300,9 @@ public sealed class Land
         }
     }
 
-    private static double Reach(LandCast op) => op.Kind switch
+    /// <summary>How far from its centre a cast can change the land, metres.</summary>
+    /// <param name="op">The cast.</param>
+    public static double Reach(LandCast op) => op.Kind switch
     {
         ShapeKind.Ramp => op.Len + op.R + 6,
         ShapeKind.Bump => op.R * 2,
