@@ -694,6 +694,78 @@ for several motions (they do not commute, so the reversible object is the redund
 from transfer-operator coefficients (too badly conditioned). Untested idea: use those coefficients as a cheap
 whole-picture test of "is this the fractal of these maps", to restore the control that squash weakened.
 
+### Best of every reversible set (Garrett's suggestion, Dec 14 evening; `hybrid/bestof.py`)
+
+Garrett: "if we have multiple sets that work then we have multiple sets to test. we could test on each and use the
+best one. then our composite metric would score a decent benchmark score because it will be equivalent to the best
+when it uses the same one, but it will test if the others are better using our novel peaks technique for each
+reversible set." Code: `hybrid/bestof.py` (the sets, the search, the bytes), `hybrid/run_bestof.py`,
+`hybrid/bestof_table.py`; results in `hybrid/bestof.json` and `hybrid/bestof_parts/`; shown on the
+"Two-basis compression" page.
+
+**The sets.** A reversible set is a chart in which a commuting pair of motions both become shifts, with Fourier in
+that chart. The class table of the super-transform section has four such pairs: the two shifts (plane waves),
+zoom and turn about a point (log-polar), zoom and squash about a point (signed log along two axes), and the two
+inversions (the plane seen through 1/(z − pole)). The peak rule is the same in each: a coefficient that stands 30
+times above the 90th percentile of its ring. The centre of a chart is searched. A layer keeps a peak only if taking
+its wave out saves a stand-in for a block codec (8 × 8 cosine coefficients at step 8) more bits than the peak costs.
+Layers are packed to real bytes (44 bits a peak, 58 a layer) and drawn back from the bytes alone. The composite
+sends, for each picture and quality, the smallest of: a codec alone, or a head of one set or a chain of sets plus
+a codec, with one byte that says which.
+
+**Bars, set before the run.** A, true by construction: never more than one byte above the best standard codec.
+B, the real question: on the 14 standard photographs some set makes the file at least 1% smaller than the best of
+JPEG, JPEG 2000, WebP, AVIF and JPEG XL on at least 1 photograph (floor), 3 (stretch). C, the controls: on 12
+pictures (astronaut, coins, moon at 60% contrast, each with a three-wave pattern planted in one set's chart, about
+7% of the variance, frequencies 15 to 30) the matching set is sent on 10, the file is 10% smaller on 9, and the
+log-polar centre and the 1/z pole land within 3 px on 5 of 6.
+
+**Result.** A holds (at most 1 byte over, on all 26 pictures). **B fails, floor included: 0 of 14.** On 12
+photographs no centre in any set holds a peak that pays for itself. On 2 a single peak is kept (Hubble deep field,
+log-polar; immunohistochemistry, 1/z) and neither helps: head + codec is 0.3% to 0.6% and 0% to 0.5% larger than
+the codec alone. The composite's best figure, −0.15% on the Hubble deep field, is three quality points where the
+curves cross by 5 to 228 bytes: reading noise, not a gain. **C is met: 11 of 12 sent the matching set, 11 of 12 are
+10% smaller or better (17% to 55% fewer bytes than the best codec), 6 of 6 centres within 3 px (0.2 to 1.8 px).**
+The log-log set missed one of its three (nothing found on the astronaut).
+
+| photograph | planted in | sent | peaks | head bytes | centre off by | against the best codec |
+|---|---|---|---|---|---|---|
+| astronaut | plane | plane | 3 | 27 |  | -22% |
+| astronaut | log-polar | log-polar | 3 | 27 | 0.2 px | -17% |
+| astronaut | log-log | codec alone | 0 |  | not found | 0 |
+| astronaut | 1/z | 1/z | 3 | 27 | 0.4 px | -22% |
+| coins | plane | plane | 3 | 27 |  | -32% |
+| coins | log-polar | log-polar | 4 | 27 | 0.3 px | -19% |
+| coins | log-log | log-log | 3 | 27 | 0.2 px | -30% |
+| coins | 1/z | 1/z | 3 | 27 | 1.8 px | -20% |
+| moon | plane | plane | 3 | 27 |  | -50% |
+| moon | log-polar | log-polar | 6 | 44 | 0.2 px | -43% |
+| moon | log-log | log-log | 6 | 44 | 0.3 px | -55% |
+| moon | 1/z | 1/z | 3 | 27 | 0.6 px | -44% |
+
+**What it shows and does not.**
+
+- A tie with the best standard is built in, so the tie is not a result. The test was whether another set ever
+  wins on pictures nobody built for it, and on these photographs none does. Photographs do not hold global patterns
+  that repeat under zoom, squash or inversion strongly enough to stand out of their own spectrum.
+- The controls are made of the code's own parts (an inverse crime, as in the earlier benchmark): they show the
+  machinery picks the right set unprompted, finds its centre, and how large the gain is when such a pattern exists.
+  The largest gains are on the moon, a smooth picture that is cheap to code, so the pattern is most of its cost.
+- Three runs. The first two were stopped when their first 1/z control missed its pole. Faults, all in the search:
+  pole candidates 180 px apart (the basin is about 30 px; the practice pole had sat on a candidate by luck); centres
+  ranked by variance removed; only the 30 best-screened centres scored in full (now 200). The last was diagnosed on
+  the failed control picture, which was discarded. Each restart drew fresh controls (seeds 2000+); the table is the
+  third run, unchanged. Do not tune on these seeds.
+- Variance removed is the wrong guide. On the practice picture (`bestof_practice.py`, the cameraman) a 1/z layer
+  that removed 17% of the variance made every codec's file 7% to 8% larger; the planted log-polar layer removed 7%
+  and made them 7% to 27% smaller. Smooth structure is cheap for a codec; a global chirp is not.
+- Frequencies under about 12 cycles do not pass the peak rule against a photograph.
+- Cost: 2 to 10 minutes a picture on one core (median 3), nearly all in the search for centres.
+- Known, from memory and not searched: choosing among several transforms by actual cost is standard in codecs
+  (rate-distortion optimised transform selection, multiple transform sets in newer video codecs); log-polar
+  Fourier is the Fourier-Mellin transform. Specific here: the family of four commuting pairs and one stand-out
+  rule for all of them.
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
@@ -784,6 +856,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `dial.py` | the dial and the inverse test |
 | `fern.py` | the fern test |
 | `transform/` | the fractal transform: signature over the space of maps (fixed point, zoom and turn, squash), and the inverse that rebuilds the picture; `random_ifs.py` is the held-out test on random map sets, `collect.py` the checks on what collects affine maps, `squash_table.py` the summary the page reads |
+| `hybrid/` | two-basis compression (`hybrid.py`, `run_set.py`), the codec benchmark in bytes (`bench.py`, `run_bench.py`), the best-of code over the four reversible sets (`bestof.py`, `run_bestof.py`, `bestof_table.py`; needs `pip install imagecodecs scikit-image`) |
 | `super/` | is there one super transform: the four classes and closure (`classes.py`), the transfer operator of a map set (`transfer.py`), the reversible lift (`lift.py`) |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
 | `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |

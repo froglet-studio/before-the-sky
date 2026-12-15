@@ -97,6 +97,28 @@ a{color:var(--sup)}
 <h3 style="margin-top:22px">What this does and does not show</h3>
 <div id="bcav"></div>
 
+<h2>Best of every reversible set</h2>
+<p>Garrett's next step (Dec 14, evening): if several sets are each reversible, test a picture on each and keep the best one. The composite then scores at least as well as the best standard, because it is the best standard whenever nothing else wins, and it shows whether the peaks technique in any other set beats it. A reversible set here is a chart in which two motions that commute both become plain shifts, with Fourier in that chart; the earlier work found four such pairs.</p>
+<div class="wrap"><table>
+<tr><th>Set</th><th>The pair of motions</th><th>Its waves</th><th>What a peak means</th><th>Searched</th></tr>
+<tr><td>Plane</td><td>shift across, shift up</td><td>plane waves (Fourier)</td><td>a stripe pattern that repeats across the picture</td><td>nothing</td></tr>
+<tr><td>Log-polar</td><td>zoom, turn about a point</td><td>rings and spokes that tighten toward the point</td><td>a pattern that repeats under zoom and turn</td><td>the point</td></tr>
+<tr><td>Log-log</td><td>zoom, squash about a point</td><td>bands along two axes that tighten toward them</td><td>a pattern that repeats under stretch along each axis</td><td>the point and the axes</td></tr>
+<tr><td>1/z</td><td>the two inversions</td><td>plane waves seen through 1/(z &minus; pole)</td><td>a pattern that is periodic after inversion</td><td>the pole</td></tr>
+</table></div>
+<p>In each set the rule is the one used before: a coefficient is a peak when it stands 30 times above the 90th percentile of its ring. A layer keeps a peak only if taking its wave out saves a block codec more bits than the peak costs to send. Layers are packed to real bytes (44 bits a peak, 58 a layer) and drawn back from the bytes alone; a standard codec codes what is left. The composite sends the smallest of: a codec alone, or a head of one set (or a chain of sets) plus a codec, with one byte to say which.</p>
+<p><b>Bars, set before the run.</b> A, true by construction: the composite is never more than one byte above the best standard codec. B, the real question: on the 14 standard photographs, some set makes the file at least 1% smaller than the best of the five codecs on at least 1 photograph (floor), 3 (stretch). C, the controls: on 12 pictures made of a photograph plus a three-wave pattern planted in one set's chart, the matching set is chosen on 10 of 12, the file is at least 10% smaller on 9 of 12, and the log-polar centre and the 1/z pole land within 3 pixels on 5 of 6.</p>
+<div class="bars" id="botiles"></div>
+<p id="bolede"></p>
+<h3 style="margin-top:22px">Controls: a pattern planted in one set's chart</h3>
+<div class="wrap"><table id="boctab"></table></div>
+<div class="grid" id="bopics" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+<h3 style="margin-top:22px">Standard photographs</h3>
+<p id="boplede"></p>
+<div class="wrap"><table id="boptab"></table></div>
+<h3 style="margin-top:22px">What this does and does not show</h3>
+<div id="bocav"></div>
+
 <h2>The inverse, on map sets it has never seen</h2>
 <p id="rlede"></p>
 <div class="wrap"><table id="rtab"></table></div>
@@ -180,6 +202,18 @@ function bench() {
     R.rows.map((r) => `<tr><td${r.label.startsWith("  ") ? ' style="padding-left:28px"' : ""}>${r.label.trim()}</td><td>${r.n}</td><td>${pct(r.match)}</td><td>${r.n95} of ${r.n}</td><td>${r.f1.toFixed(2)}</td><td>${r.iou.toFixed(2)}</td><td>${r.exact} of ${r.n}</td><td>${r.sec.toFixed(0)} s</td></tr>`).join("");
   $("rpics").innerHTML = R.pics.map((x) => `<div class="card"><h3>${x.title}</h3><div class="pair"><img src="data:image/png;base64,${x.orig}" alt="the picture given"><img src="data:image/png;base64,${x.inv}" alt="the picture drawn from the maps found"></div><p>${x.note}</p></div>`).join("");
 }
+function bestof() {
+  const O = D.bo; if (!O) return; const C = O.codecs, K = { plane: "plane", polar: "log-polar", loglog: "log-log", inv: "1/z" }, bd = (x) => x == null ? "" : Math.abs(x) < 0.00005 ? "0" : (x > 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.00995 ? 2 : Math.abs(x) < 0.0995 ? 1 : 0) + "%";
+  const head = (r) => r.chosen === "codec alone" ? "codec alone" : r.chosen_kinds.map((k) => K[k] || k).join(", then ");
+  $("botiles").innerHTML = O.tiles.map(([a, b, cls]) => `<div class="tile"><span class="big ${cls}">${a}</span><span>${b}</span></div>`).join("");
+  $("bolede").innerHTML = O.lede; $("boplede").innerHTML = O.plede; $("bocav").innerHTML = O.cav;
+  $("boctab").innerHTML = "<tr><th>Photograph</th><th>Planted in</th><th>Sent</th><th>Peaks kept</th><th>Head bytes</th><th>Centre off by</th><th>Against the best codec</th>" + C.map((c) => `<th>against ${c}</th>`).join("") + "</tr>" +
+    O.controls.map((r) => `<tr><td>${r.photo}</td><td>${K[r.planted]}</td><td class="${r.match ? "ok" : "bad"}">${head(r)}</td><td>${r.chosen === "codec alone" ? "" : r.chain_peaks.slice(0, Math.max(1, r.chosen_kinds.length)).join(" + ")}</td><td>${r.head_bytes[r.chosen] ?? ""}</td><td class="${r.centre_error == null ? "dim" : r.centre_error <= 3 ? "ok" : "bad"}">${r.planted === "plane" ? "" : r.centre_error == null ? "not found" : r.centre_error.toFixed(1) + " px"}</td><td class="${r.vs_best <= -0.1 ? "ok" : "bad"}"><b>${bd(r.vs_best)}</b></td>` + C.map((c) => `<td>${bd(r.per_codec[c])}</td>`).join("") + "</tr>").join("");
+  $("bopics").innerHTML = O.pics.map((x) => `<div class="card"><h3>Planted in ${K[x.planted]}</h3><div class="pair"><img src="${x.pic}" alt="the control picture"><img src="${x.layer || x.pic}" alt="${x.layer ? "the layer the code took out, contrast raised" : "nothing was taken out"}"></div><p>${x.layer ? "Left: the picture. Right: the layer the code took out, contrast raised four times." : "Nothing was taken out."}</p></div>`).join("");
+  $("boptab").innerHTML = "<tr><th>Photograph</th><th>Peaks that pay for themselves<br>(plane, log-polar, log-log, 1/z)</th><th>Head + codec against<br>that codec alone</th><th>Composite sends</th><th>Composite against<br>the best codec</th></tr>" +
+    O.photos.map((r) => { const hl = Object.keys(r.bd)[0], hb = r.bd[hl], v = hb ? C.map((c) => hb[c]).filter((x) => x != null) : [], pre = hl && hl.startsWith("maps") ? "the earlier maps head: " : "";
+      return `<tr><td>${r.photo.replace(/_/g, " ")}</td><td>${O.kinds.map((k) => r.kept[k]).join(", ")}</td><td class="${v.length ? "bad" : "dim"}">${v.length ? pre + bd(Math.min(...v)) + " to " + bd(Math.max(...v)) : "nothing to send"}</td><td class="dim">${r.chosen === "codec alone" ? "the codec's own file" : head(r)}</td><td class="${r.vs_best <= -0.01 ? "ok" : ""}"><b>${bd(r.vs_best)}</b></td></tr>`; }).join("");
+}
 function bchart(r, codec) {
   const cv = $("bchart"), c = cv.getContext("2d"), W = cv.width, H = cv.height, L = 86, B = 66, T = 20, R = 24; c.fillStyle = "#07090a"; c.fillRect(0, 0, W, H);
   const curves = [[r.alone[codec], "#4fc1c6", 3], [r.peaks_only ? r.peaks_only.with_head[codec] : null, "#8b9196", 2.5], [r.with_head[codec], "#ff6b4a", 3.5]].filter((x) => x[0] && x[0].length);
@@ -197,7 +231,7 @@ function bchart(r, codec) {
 }
 const sel = $("pick"); D.items.forEach((v, i) => { const o = document.createElement("option"); o.value = i; o.textContent = label(v); sel.appendChild(o); });
 sel.onchange = () => show(D.items[+sel.value]);
-table(); ortho(); controls(); bench(); sel.value = String(D.first); show(D.items[D.first]);
+table(); ortho(); controls(); bench(); bestof(); sel.value = String(D.first); show(D.items[D.first]);
 </script>
 </body>
 </html>

@@ -113,5 +113,46 @@ out["pub"] = (
     "The byte counts above would then be the application section of that paper.</p>"
     + SQ +
     "<p><b>The other thing with a claim on print</b> is from earlier in this project, not from the codec: the measured rate at which the Mandelbrot set approaches self-similarity at its spiral points (deviation like r·ln(1/r), with a constant predicted from the multiplier and checked on 387 points). It has a derivation, a parameter-free check and no published rate that I could find. It needs a specialist's eye, not more benchmarks.</p>")
+# ---------- best of every reversible set (bestof.py, run_bestof.py, bestof_table.py) ----------
+if os.path.exists("bestof.json"):
+    O = json.load(open("bestof.json")); KN = dict(plane="plane", polar="log-polar", loglog="log-log", inv="1/z"); bars = O["bars"]; ct = O["controls"]; ph = O["photos"]; A, Bb, Cc = bars["A"], bars["B"], bars["C"]
+    pc = lambda x: "0%" if abs(x) < 0.00005 else f"{100 * x:+.0f}%" if abs(x) >= 0.0995 else f"{100 * x:+.1f}%" if abs(x) >= 0.00995 else f"{100 * x:+.2f}%"; fw = lambda v: f"{-100 * max(v):.0f}% to {-100 * min(v):.0f}%"
+    bykind = {k: [r for r in ct if r["planted"] == k] for k in O["kinds"]}; okk = {k: sum(r["match"] for r in v) for k, v in bykind.items()}
+    sav = {k: [r["vs_best"] for r in v if r["match"]] for k, v in bykind.items()}; allsav = sorted(x for v in sav.values() for x in v)
+    cerr = sorted(r["centre_error"] for r in ct if r["planted"] in ("polar", "inv") and r["centre_error"] is not None)
+    kept_ph = [r for r in ph if any(r["kept"].values())]; found_ph = [r for r in ph if any(r["found"].values())]; sent_ph = [r for r in ph if r["chosen"] != "codec alone"]
+    best_ph = min(ph, key=lambda r: r["vs_best"]); percodec = {c: [r["per_codec"][c] for r in ph if r["per_codec"][c] is not None] for c in O["codecs"]}
+    wonc = {c: sum(x <= -0.01 for x in v) for c, v in percodec.items()}
+    cm, c10, ce = Cc["match"] >= 10, Cc["saved10"] >= 9, Cc["centre"] >= 5
+    out["bo"] = dict(codecs=O["codecs"], kinds=O["kinds"], controls=ct, photos=ph, pics=O["pics"])
+    out["bo"]["tiles"] = [[f"{Bb['won']} of {Bb['of']}", "standard photographs where any set makes the file 1% smaller than the best standard codec", "ok" if Bb["won"] >= 1 else "bad"],
+                          [f"{Cc['match']} of {Cc['of']}", "planted controls where the matching set is the one sent (bar: 10)", "ok" if cm else "bad"],
+                          [fw(allsav) if allsav else "none", "fewer bytes than the best standard codec on the controls it reads", "ok"],
+                          [f"{Cc['centre']} of {Cc['centre_of']}", "log-polar centres and 1/z poles found within 3 pixels (bar: 5)", "ok" if ce else "bad"]]
+    out["bo"]["lede"] = (
+        f"<b>The composite works as a method and finds nothing on photographs.</b> Bar A holds by construction: over all {len(ph) + len(ct)} pictures the composite is at most {A['worst_bytes']:.0f} byte above the best standard codec. "
+        f"<b class=\"{'ok' if Bb['won'] >= 1 else 'bad'}\">Bar B {'is met' if Bb['won'] >= 3 else 'meets its floor only' if Bb['won'] >= 1 else 'fails'}</b>: on {Bb['won']} of the {Bb['of']} standard photographs does any set, in any order, make the file 1% smaller than the best of the five codecs"
+        + (f" ({', '.join(Bb['names'])})" if Bb["names"] else "") + ". "
+        f"<b class=\"{'ok' if cm and c10 and ce else 'bad'}\">Bar C is {'met' if cm and c10 and ce else 'met in part'}</b>: the matching set is sent on {Cc['match']} of {Cc['of']} controls (bar 10), the file is at least 10% smaller on {Cc['saved10']} (bar 9), and the centre or pole lands within 3 pixels on {Cc['centre']} of {Cc['centre_of']} (bar 5). "
+        + "By set: " + ", ".join(f"{KN[k]} {okk[k]} of {len(bykind[k])}" + (f" ({fw(sav[k])} fewer bytes)" if sav[k] else "") for k in O["kinds"]) + ". "
+        f"So the idea is sound where a picture holds a pattern that one of the sets can read: the right set is picked without being told, its centre is found, and the file is {fw(allsav)} smaller than the best modern codec makes it (most on the moon, a smooth picture that is cheap to code, so the planted pattern is most of its cost). "
+        "The log-log set is the weak one: its centre has three numbers and a basin a few pixels wide, and the search does not find it reliably.")
+    def bdr(r): v = [x for x in list(r["bd"].values())[0].values() if x is not None]; return f"{pc(min(v))} to {pc(max(v))}"
+    noise = [(x["std_bytes"] - x["ours_bytes"]) for r in ph for x in r["targets"] if x["ours_head"] != "codec alone"]
+    out["bo"]["plede"] = (
+        f"The same 14 photographs as above. On {len(ph) - len(kept_ph)} of them no centre in any set holds a peak that pays for itself, and the composite is the codec's own file plus one byte. "
+        + (f"On {len(kept_ph)} a single peak is kept (" + "; ".join(f"{r['photo'].replace('_', ' ')}: one {KN[next(k for k in O['kinds'] if r['kept'][k])]} peak" for r in kept_ph) + "), 16 bytes each, and neither helps: over the whole quality range head + codec against the same codec alone is "
+           + " and ".join(f"{bdr(r)} ({r['photo'].replace('_', ' ')})" for r in kept_ph) + ", more bytes, not fewer. " if kept_ph else "")
+        + (f"The composite's best figure, {pc(best_ph['vs_best'])} on the {best_ph['photo'].replace('_', ' ')}, comes from {len(noise)} quality points where the head's curve dips under the codec's by {min(noise):.0f} to {max(noise):.0f} bytes; that is the noise of reading bytes off a curve, not a gain. " if noise else "")
+        + f"<b class=\"bad\">Bar B fails, its floor included: {Bb['won']} of {Bb['of']}.</b> The benchmark score is what the construction promises, equal to the best standard, and not better.")
+    out["bo"]["cav"] = "<ul>" + "".join(li(x) for x in [
+        "<b>A tie is built in, so a tie is not a result.</b> Any coder that may fall back to a standard codec ties with it. The claim worth testing was whether another set ever wins on pictures nobody built for it, and on these 14 photographs "
+        + ("it does not." if Bb["won"] == 0 else f"it does on {Bb['won']}.") + " Photographs do not hold global patterns that repeat under zoom, squash or inversion strongly enough to stand out of their own spectrum; what self-similarity they have is local and statistical.",
+        "<b>The controls are made of the code's own parts</b>, as before: a pattern that is exactly three waves in one chart, with whole-number frequencies, at about 7% of the picture's variance. They show the machinery works and how large the gain is when such a pattern is present. They do not show such patterns occur.",
+        "<b>Three runs, and why.</b> The first two were stopped when their first 1/z control missed its pole. The faults were in the search (pole candidates too far apart; centres ranked by variance removed, which prefers smooth structure a codec already codes cheaply; too few candidates scored in full) and were found on the practice photograph and, for the last, on the control picture that failed, which was then discarded. Each restart drew fresh control pictures. The table is the third run, unchanged.",
+        "<b>Variance removed is the wrong guide.</b> On the practice picture a 1/z layer that removed 17% of the variance made every codec's file 7% to 8% larger; the planted log-polar layer removed 7% and made them 7% to 27% smaller. Smooth structure is cheap for a codec; a global chirp is not. The code now ranks by bits saved in a stand-in for a block codec.",
+        "<b>Frequencies under about 12 cycles do not pass the peak rule against a photograph</b>, whose own spectrum is strongest there. The controls use 15 to 30.",
+        f"<b>Cost.</b> {min(r['seconds'] for r in ph + ct) / 60:.0f} to {max(r['seconds'] for r in ph + ct) / 60:.0f} minutes a picture on one core (median {sorted(r['seconds'] for r in ph + ct)[len(ph + ct) // 2] / 60:.0f}), nearly all of it the search for centres, the log-log set most. The codecs take milliseconds.",
+        "<b>Known</b> (from memory, not searched): choosing per picture or per block among several transforms by actual cost is standard practice in codecs (rate-distortion optimised transform selection, the multiple transform sets of newer video codecs); log-polar Fourier is the Fourier-Mellin transform. What is specific here is the family (the four commuting pairs from the class table) and the same stand-out rule in each."]) + "</ul>"
 s = open("page.html").read().replace("/*DATA*/null", json.dumps(out, separators=(",", ":")))
 open("index.html", "w").write(s); print(len(s))
