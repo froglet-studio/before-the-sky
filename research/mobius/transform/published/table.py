@@ -16,6 +16,11 @@ for g, rs in groups.items():
         for i, m in ((0, "F1"), (1, "IoU")):
             d = np.array([r["ours"][k][i] - r["theirs"][k][i] for r in rs]); pd[f"{g} {m} {k}"] = dict(mean=round(float(d.mean()), 4), ci95=[round(x, 4) for x in boot(d)], wins=int((d > 0).sum()), losses=int((d < 0).sum()))
 out["paired_ours_minus_theirs"] = pd
+pr = {}
+for g, rs in groups.items():
+    for i, m in ((0, "F1"), (1, "IoU")):
+        d = np.array([r["ours_renorm"]["zoom"][i] - r["theirs"]["zoom"][i] for r in rs]); pr[f"{g} {m} zoom"] = dict(mean=round(float(d.mean()), 4), ci95=[round(x, 4) for x in boot(d)], wins=int((d > 0).sum()), losses=int((d < 0).sum()))
+out["paired_ours_renorm_minus_theirs"] = pr
 d = pd["all F1 zoom"]; lo, hi = d["ci95"]
 out["bars"] = dict(win=lo > 0, level=(lo <= 0 <= hi) and abs(d["mean"]) <= 0.03, behind=hi < 0, stretch=d["mean"] >= 0.05,
                    scorer_check=dict(theirs_F1_zoom=out["groups"]["all"]["means"]["theirs"]["zoom"][0], theirs_IoU_zoom=out["groups"]["all"]["means"]["theirs"]["zoom"][1], published=[0.691, 0.572]))
@@ -25,4 +30,5 @@ out["seconds_mean"] = round(float(np.mean([r["seconds"] for r in S])), 1)
 json.dump(out, open(sys.argv[3], "w"), indent=1)
 a = out["groups"]["all"]["means"]
 for arm in a: print(f"{arm:12s}", " ".join(f"{k}: {a[arm][k][0]:.3f}/{a[arm][k][1]:.3f}" for k in KEYS))
-print("paired F1 zoom", d, "bars", out["bars"])
+print("paired F1 zoom", d, "bars", out["bars"]); print("renorm paired", pr["all F1 zoom"], pr["all IoU zoom"])
+for g in ("N 3-4", "N 5-6", "N 7-10"): print(g, groups[g] and len(groups[g]), {a: out["groups"][g]["means"][a]["zoom"] for a in ("theirs", "ours", "ours_renorm")}, pd[g + " F1 zoom"], pr[g + " F1 zoom"])
