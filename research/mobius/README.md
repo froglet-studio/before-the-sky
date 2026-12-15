@@ -844,7 +844,7 @@ table replaces them. Do not tune on seeds 9000 to 9011.
 - **A prediction tested on old data** (`rate/energy_check.py`): decorations should add r^(gamma + 1/d) to the
   mean-square deviation. Bar (pooled Spearman 0.4 over d = 3, 4) **missed**, 0.11. For d = 4 alone the predicted
   points grow 43% against 2% (Spearman 0.40); for d = 3 the effect is too small to see.
-- **Known already:** the bound O(n rho^-n) (inside a proof by Wolf Jung), the mechanism (Kawahira), the r^(1/d)
+- **Known already:** the bound O(n rho^-n) (inside proofs by Tan Lei, Kawahira and Wolf Jung), the r^(1/d)
   structures (embedded Julia sets). **Not found:** the coefficient, the uniform statement, the correction, the
   "at most 1/d" remark. Verdict: correct and complete, folklore-level; a short expository note, not a journal
   paper. One source (Eckmann and Epstein 1985) could not be opened.

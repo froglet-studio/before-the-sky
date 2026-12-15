@@ -29,9 +29,9 @@ from the Julia set. The question was: how fast?
    21 digits (30 at c = -2). The decorations sit at r^(1/d) with the predicted constant; at c = -2 they are
    Misiurewicz points at height (3 pi^2 / 64) 8^-k above the antenna. The 387-point picture measurement of
    13 December stands as a measurement of a smooth observable.
-4. **Known already.** The bound O(n rho^-n) appears inside a proof by Wolf Jung, and the mechanism in a proof by
-   Kawahira; the r^(1/d) structures are the embedded Julia sets of Douady, Buff, Devaney and Sentenac, of Kawahira
-   and Kisaka, and of Jung. We did not find the exact coefficient, the uniform statement, the correcting coordinate,
+4. **Known already.** The bound O(n rho^-n) appears inside proofs by Tan Lei, Kawahira and Wolf Jung; the r^(1/d)
+   structures are the embedded Julia sets of Douady, Buff, Devaney and Sentenac, of Kawahira and Kisaka, and of
+   Jung. We did not find the exact coefficient, the uniform statement, the correcting coordinate,
    or the remark that the Hausdorff rate cannot beat r^(1/d). See "Prior art" and "What it is worth".
 
 ## Setting
@@ -43,7 +43,7 @@ from the Julia set. The question was: how fast?
   f_c^p(psi_c(w)) = psi_c(rho(c) w). It is holomorphic in (c, w), as the locally uniform limit of
   f_c^(pn)(alpha(c) + w rho(c)^-n). phi_c is its local inverse at alpha(c) (the Koenigs coordinate).
 - u(c) = phi_c(a(c)), so psi_c(u(c)) = a(c) and u(c0) = 0. A = u'(c0). **A is not zero**: this is transversality at
-  a Misiurewicz point (Douady and Hubbard; it is the step Tan Lei's theorem rests on).
+  a Misiurewicz point (Tan Lei 1990, Lemma 5.4, where it is attributed to Douady and Hubbard).
 - X = psi_c0^-1(J_c0). It is closed and X = rho0 X. In this normalisation Tan Lei's theorem reads
   A rho0^k (M_d - c0) -> X on compact sets.
 - sigma = rho'(c0) / rho0.
@@ -166,8 +166,17 @@ Remarks.
   zeta0 = -pi^2/4, A = -8/3, B = -4, psi'(zeta0) = 2/pi, and (H) holds because pi^2/4 > 0. The theorem gives
   Misiurewicz parameters at c_k +- i (3 pi^2/64) 8^-k (1 + o(1)), off a model that is a straight ray. These are
   the tips of the short hairs that cross the antenna at each small copy.
-- (H) was checked at the three points below. We expect it, or its variant with a second marked point eta0 in X in
-  place of 0 (eta0 - zeta0 not in X), to hold at every Misiurewicz point; we did not prove that.
+- (H) was checked at the three points below. A variant always holds, and the proof goes through with it unchanged:
+  **(H')** there are a zero zeta0 and a point eta0 of some X_Lambda with eta0 - zeta0 not in X. One then asks the
+  critical orbit to land, after the return and k more turns, on the moving hyperbolic point eta(c), and gets
+  Theta_k = (eta0 - zeta0) / (B psi'(zeta0)^d rho0^k). *Sketch of why (H') holds.* If it failed, then
+  X - zeta would lie in X for every zero zeta (the X_Lambda are dense in X and X is closed), and by X = rho0 X also
+  X - rho0^-j zeta for every j >= 0. The points rho0^-j zeta are dense in X. If X is not contained in a line
+  through 0, these translations include arbitrarily short vectors in two independent directions, so X, which
+  contains 0, would contain a sector with interior, and J_c0 has none. If X is contained in a line, J_c0 lies
+  locally on an analytic arc, which for a Misiurewicz z^d + c means d = 2 and c0 = -2 (a classical fact about
+  Julia sets on smooth curves, quoted from memory and not re-derived), where (H) holds as computed above. The
+  last step is the part of this note that leans on a result we did not check line by line.
 - We did not prove the matching upper bound, that the Hausdorff distance is O(r^(1/d)). Rivera-Letelier's theorem
   gives C r^alpha for some alpha > 0; Theorem B shows alpha <= 1/d under (H).
 - Why the picture is this way: near a small copy at rescaled position zeta0 the first-return map of the critical
@@ -222,7 +231,7 @@ That is a statement about a smooth observable in mean square, not about Hausdorf
 consistent with it. Theorem A is why the leading term is kappa r ln(1/r) and why the correction removes it.
 Theorem B's decorations are large in distance and small in energy. A heuristic count: around each small copy the
 picture changes by about r^gamma on a disc of radius r^(1/d), which adds about r^(gamma + 1/d) to the
-root-mean-square deviation. Since |rho0| <= d^(2p) for a connected Julia set, gamma >= 1/2, so for d = 2 this never
+root-mean-square deviation. Since |rho0| <= d^(2p) for a connected Julia set (Pommerenke, Levin, Yoccoz), gamma >= 1/2, so for d = 2 this never
 exceeds r. For d >= 3 it can, when gamma + 1/d < 1.
 
 That heuristic makes a prediction about data already on disk (`rate/energy_check.py`, bar set before looking:
@@ -258,7 +267,10 @@ among 121 nearby centres, 0.9% against 32% for the next best).
 
 Read on 13 and 15 December (three passes; sources read through a page reader, so quotations are as extracted).
 
-- **Tan Lei, Commun. Math. Phys. 134 (1990).** The similarity as a limit. No rate.
+- **Tan Lei, Commun. Math. Phys. 134 (1990).** The similarity as a limit in the Hausdorff-Chabauty distance
+  (Theorem 5.1); no rate is stated. Inside the proof of Proposition 4.1 a bound of the form C n mu^n appears, used
+  only to show that a term tends to zero. Section 6.1 describes the small copies (Eckmann and Epstein; Douady and
+  Hubbard): positions shrink like 1/|rho|, diameters like 1/|rho|^2, with no error terms quoted.
 - **Rivera-Letelier, Fund. Math. 170 (2001).** The similarity for Collet-Eckmann parameters with a rate
   C r^alpha, alpha > 0 not named. Theorem B bounds it: alpha <= 1/d at Misiurewicz points with (H).
 - **Kawahira, arXiv 1907.13488, proof of Lemma 1.** The line log(lambda(c)^k / lambda0^k) = k O(c - c0), used to
@@ -284,8 +296,9 @@ most 1/d, or any measurement of a rate.
 The question we had drafted for a specialist was: is the rate known, and is r ln(1/r) with this constant written
 down or folklore? Having done the work, our answer:
 
-- The **bound** O(n rho^-n) for corresponding points is in print inside proofs (Jung, Kawahira). The **sharp
-  coefficient** is one more line for anyone who writes that proof, so it is folklore-level even if unwritten.
+- The **bound** O(n rho^-n) for corresponding points is in print inside proofs (Tan Lei's own, then Kawahira,
+  then Jung). The **sharp coefficient** is one more line for anyone who writes that proof, so it is folklore-level
+  even if unwritten.
   Theorem A is correct, complete and elementary. It is not a research result in holomorphic dynamics on its own.
 - The **Hausdorff statement** we had hoped for is false, and the reason (embedded Julia sets at the scale
   rho^(-3n/2)) is known. The explicit corollary, that the rate in Tan Lei's theorem is at most 1/d, with explicit
