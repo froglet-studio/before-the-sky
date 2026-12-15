@@ -1,0 +1,23 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "4c2e9a71-0b6d-4f3e-a812-7d5c3b9e1f20",
+  "settings": {
+    "seed": 3
+  },
+  "entities": [
+    {
+      "id": "4c2e9a71-0b6d-4f3e-a812-7d5c3b9e1f21",
+      "name": "Vessel lab",
+      "components": {
+        "Transform": {
+          "position": [0, 0, 0]
+        },
+        "Vessels": {
+          "seed": 3,
+          "vessel": "hauler"
+        }
+      }
+    }
+  ]
+}
