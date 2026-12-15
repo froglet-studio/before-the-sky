@@ -766,6 +766,75 @@ The log-log set missed one of its three (nothing found on the astronaut).
   Fourier is the Fourier-Mellin transform. Specific here: the family of four commuting pairs and one stand-out
   rule for all of them.
 
+### Publish, or put down (Garrett's request, Dec 14 late; `transform/af_bench.py`, `transform/refine_set.py`)
+
+Garrett: "take this to point where we either get a publishable result or a conclusion as to why we should put this
+down. if we can get an objective win that lets take it there." Three things here had a claim on print. Each got a
+test that could end it.
+
+**1. Compression: put down.** The best-of code ties the best standard codec by construction and wins on none of
+14 standard photographs; even the brick wall, a real periodic texture, has no peak that pays for itself against a
+modern codec. Its wins are on pictures built from its own parts. Choosing a transform by measured cost is what
+codecs already do.
+
+**2. The fractal inverse: one run from an answer.** The number to beat is F1 0.69, IoU 0.57 at 55 GPU
+minutes (Djeacoumar and others 2025, 100 random map sets of 3 or 10 maps; their best simple baseline, an
+evolutionary search, scores 0.62 / 0.49). Their pictures are on a host this environment blocks
+(chaotic-fractals.mpi-inf.mpg.de), so their sampler was rebuilt from the paper they cite (Anderson and Farrell
+2022, Algorithms 1 and 2, read from the paper: `af_bench.py`). Three arms on 24 fresh pictures (seeds
+9000+; practice was on 8000 to 8003): the frozen signature alone; CMA-ES over ten maps, 12,000 tries, about
+five minutes on one core, from a random start; the same search started at the signature's maps (`refine_set.py`).
+The search sees a 128-cell occupancy grid at two blurs and is not told the number of maps. The scorer draws both
+sides by the same long random walk and scores the full view at 512, 1024, 2048 and 4096 cells (1 to 8 times zoom)
+with no tolerance. Bars set first: floor, the signature start beats the random start by 0.05 F1; bar, 0.69; kill,
+a gap under 0.02.
+
+| pictures | arm | F1, full view | IoU, full view | F1, with zoom | IoU, with zoom |
+|---|---|---|---|---|---|
+| all 24 | the true maps (ceiling) | 0.99 | 0.98 | 0.98 | 0.96 |
+| all 24 | signature alone | 0.42 | 0.35 | 0.39 | 0.31 |
+| all 24 | search from a random start | 0.73 | 0.60 | 0.67 | 0.54 |
+| all 24 | signature, then the same search | 0.78 | 0.65 | 0.72 | 0.58 |
+| 12 with 3 maps | the true maps (ceiling) | 0.99 | 0.98 | 0.98 | 0.96 |
+| 12 with 3 maps | signature alone | 0.43 | 0.36 | 0.39 | 0.32 |
+| 12 with 3 maps | search from a random start | 0.67 | 0.53 | 0.59 | 0.45 |
+| 12 with 3 maps | signature, then the same search | 0.76 | 0.62 | 0.68 | 0.54 |
+| 12 with 10 maps | the true maps (ceiling) | 0.99 | 0.98 | 0.98 | 0.95 |
+| 12 with 10 maps | signature alone | 0.42 | 0.34 | 0.39 | 0.30 |
+| 12 with 10 maps | search from a random start | 0.79 | 0.66 | 0.76 | 0.62 |
+| 12 with 10 maps | signature, then the same search | 0.80 | 0.67 | 0.77 | 0.63 |
+
+**The floor is met, narrowly: a search started at the signature beats the same search started at random.** The paired gap between the two starts is +0.052 F1 with zoom (95% bootstrap interval
++0.016 to +0.094; better on 13, worse on 4, of 24), and it comes from the
+3-map pictures (+0.09; +0.01 with 10 maps). The signature alone is bimodal: 9 of 24
+pictures score under 0.05 and 3 return no map; the search repairs that. **The 0.69 bar is passed by
+the number (0.72, IoU 0.58) and that is not yet a win**: the rebuilt test is not their
+test. The plain random-start search scores 0.67 here and their evolutionary baseline 0.62 on theirs;
+if that difference is the test being easier, signature-then-search is level with the published method, not ahead.
+What is solid is the cost: about 9 minutes on one CPU core against 55 GPU minutes.
+
+What it means: on a rebuilt copy of the benchmark, a signature followed by a five-minute search is level with the
+state of the art at a fraction of the cost, and most of that is the search (CMA-ES alone 0.67, the
+signature adds 0.05). The paper, if there is one, is a strong-simple-baseline paper, not a paper about
+a new transform. It becomes an objective result only on their files: the 100 pictures and their own optimised
+maps are public on that host, and scoring their maps and ours with one scorer settles it in one run of four to
+six hours. Level or better: write it up. Clearly behind on their own pictures: put the inverse down.
+
+Calibration and a correction to earlier numbers: the old scorer (attractor by iterating the frame, against a
+picture drawn by a random walk) gives the TRUE maps only 0.83 to 0.99 on these weakly contracting sets, because
+frame iteration draws parts the walk almost never visits. The new scorer gives the true maps 0.98.
+The earlier "published-style" rows (0.62 and 0.41) were scored the old way on a sampler rebuilt from memory; this
+table replaces them. Do not tune on seeds 9000 to 9011.
+
+**3. The Mandelbrot rate law: small, real, the only claim left.** `NOTE.md` now has the second literature pass
+(Rivera-Letelier 2001 gives C r^alpha with alpha unnamed; the line the law comes from sits inside the proof of
+Lemma 1 in Kawahira 2019, used only to show a term vanishes; nobody states r ln(1/r), its constant or a
+measurement) and a draft question for a specialist. A short note if a proof is written and it is not folklore.
+
+**Recommendation.** Put compression down. Do the one run on the published files before deciding on the
+inverse (it needs that host allowed for a session). Send the rate-law question to a specialist. The editors, the
+explorer and the signature stay useful for making fractals for the games whatever those two return.
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
@@ -857,6 +926,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `fern.py` | the fern test |
 | `transform/` | the fractal transform: signature over the space of maps (fixed point, zoom and turn, squash), and the inverse that rebuilds the picture; `random_ifs.py` is the held-out test on random map sets, `collect.py` the checks on what collects affine maps, `squash_table.py` the summary the page reads |
 | `hybrid/` | two-basis compression (`hybrid.py`, `run_set.py`), the codec benchmark in bytes (`bench.py`, `run_bench.py`), the best-of code over the four reversible sets (`bestof.py`, `run_bestof.py`, `bestof_table.py`; needs `pip install imagecodecs scikit-image`) |
+| `transform/af_bench.py`, `refine_set.py`, `af_table.py` | the published benchmark's sampler rebuilt from its paper; signature alone, CMA-ES from a random start, CMA-ES from the signature; `af_bench.json` (needs `pip install cma`) |
 | `super/` | is there one super transform: the four classes and closure (`classes.py`), the transfer operator of a map set (`transfer.py`), the reversible lift (`lift.py`) |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
 | `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |

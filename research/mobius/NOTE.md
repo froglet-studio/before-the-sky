@@ -72,7 +72,47 @@ distance rather than as picture energy.
 
 ## Prior art checked
 
-Tan Lei, Commun. Math. Phys. 134 (1990); Kawahira, arXiv 1907.13488; arXiv 2509.07266 (Multibrot sets of
-correspondences). All three state the similarity as a limit only. The split itself combines known ideas: the
-Reynolds operator, canonical coordinates, Fourier–Mellin, and discrete scale invariance. Before anyone claims the
-rate in public, a specialist should check for later work.
+First pass (Dec 13): Tan Lei, Commun. Math. Phys. 134 (1990); Kawahira, arXiv 1907.13488; arXiv 2509.07266 (Multibrot
+sets of correspondences). All three state the similarity as a limit only.
+
+Second pass (Dec 15, seven searches, sources read in full where they could be fetched):
+
+- **Rivera-Letelier, Fund. Math. 170 (2001)** proves the similarity for a larger class (Collet-Eckmann parameters)
+  with a rate: the Hausdorff distance between the rescaled sets at scale r is at most C r^alpha for some alpha > 0.
+  The exponent is not named and no sharpness is claimed. Our law says the true leading term is r ln(1/r), so any
+  alpha < 1 is allowed and alpha = 1 is not; that is consistent with his bound and sharper than it.
+- **Kawahira, arXiv 1907.13488, proof of Lemma 1** contains the mechanism in one line: log(lambda(c)^k / lambda0^k) =
+  k O(c - c0) = O(k / lambda0^k), used only to show that it tends to zero. That is our drift term. It is not stated
+  as a rate, its constant is not computed, and nothing is measured. A specialist could reach kappa from that line in
+  a page.
+- **Dobbs, Graczyk and Mihalache, arXiv 2607.29326 (August 2026)** give precise first-order asymptotics of the
+  Hausdorff dimension of Julia sets for parameters near the tip c = -2, and quote a non-sharp |log(c + 2)| sqrt(c + 2)
+  bound from earlier work. A different quantity, one point, degree 2 only; it shows the area is active.
+- Nothing found that states r ln(1/r), the constant kappa = |rho'(c0)| / (|rho0| ln|rho0|), the correction that
+  removes the term, or a measurement of any rate.
+
+**What the claim is worth (my judgment).** True, sharp, and apparently unstated, but small: it is the first-order
+expansion of a step specialists already use. As it stands it is a numerical result with a derivation sketch. A short
+note is realistic if (1) the statement is made in Hausdorff distance, not picture energy, (2) the sketch above is
+turned into a proof (the uniform O(delta) bound on the outer piece is the missing step; Kawahira's Lemma 1 and
+Theorem 12 look like the right tools), and (3) someone who works in holomorphic dynamics confirms it is not folklore.
+Without (2) it is an observation for a blog post or an experimental-mathematics venue, not a theorem.
+
+## A question for a specialist (draft, not sent)
+
+> Let c0 be a Misiurewicz parameter of f_c(z) = z^d + c: f_c0^m(c0) lies on a repelling cycle of period p with
+> multiplier rho0, and rho(c) is the multiplier of the continued cycle. Tan Lei's theorem says rho0^k (M_d - c0)
+> converges in the Hausdorff topology on compact sets. Is the rate known? Numerically (387 Misiurewicz points,
+> d = 2, 3, 4, scales down to 1e-30) the deviation from exact self-similarity at scale r = |c - c0| is
+> kappa r ln(1/r) + O(r) with kappa = |rho'(c0)| / (|rho0| ln|rho0|), while for the Julia set J_c0 it is O(r).
+> The cause seems to be that at depth k the parameter set has compounded k multipliers rho(c) and not rho0:
+> resampling at delta = delta' exp(-k(delta') delta' rho'(c0) / rho0), with k = ln(1/|delta'|) / ln|rho0| and no
+> fitted constant, removes the logarithmic term. The line log(lambda(c)^k / lambda0^k) = k O(c - c0) in the proof
+> of Lemma 1 of Kawahira (arXiv 1907.13488) is the same mechanism. Is the sharp statement written down anywhere,
+> or is it folklore? Rivera-Letelier (2001) gives C r^alpha with alpha unnamed.
+
+Where it could go: MathOverflow (tags complex-dynamics, ds.dynamical-systems), or a short email to an author of
+one of the papers above. Sending it is Garrett's call.
+
+The split itself combines known ideas: the Reynolds operator, canonical coordinates, Fourier-Mellin, and discrete
+scale invariance.

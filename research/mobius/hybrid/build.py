@@ -154,5 +154,45 @@ if os.path.exists("bestof.json"):
         "<b>Frequencies under about 12 cycles do not pass the peak rule against a photograph</b>, whose own spectrum is strongest there. The controls use 15 to 30.",
         f"<b>Cost.</b> {min(r['seconds'] for r in ph + ct) / 60:.0f} to {max(r['seconds'] for r in ph + ct) / 60:.0f} minutes a picture on one core (median {sorted(r['seconds'] for r in ph + ct)[len(ph + ct) // 2] / 60:.0f}), nearly all of it the search for centres, the log-log set most. The codecs take milliseconds.",
         "<b>Known</b> (from memory, not searched): choosing per picture or per block among several transforms by actual cost is standard practice in codecs (rate-distortion optimised transform selection, the multiple transform sets of newer video codecs); log-polar Fourier is the Fourier-Mellin transform. What is specific here is the family (the four commuting pairs from the class table) and the same stand-out rule in each."]) + "</ul>"
+# ---------- publish, or put down (transform/af_bench.py, refine_set.py, af_table.py) ----------
+if os.path.exists("../transform/af_bench.json"):
+    V = json.load(open("../transform/af_bench.json")); g = V["gap_both_random"]; g5 = V["gap_both_random_512"]; gs = V["gap_both_signature"]; al = V["all"]; z = lambda a: al[a]["zoom"][0]; zi = lambda a: al[a]["zoom"][1]
+    floor = g["mean"] >= 0.05 and g["lo"] > 0; kill = g["mean"] < 0.02; sg = lambda x: f"{x:+.2f}"
+    fails = sum(r["signature"]["512"][0] < 0.05 for r in V["rows"]); bn = V["by_n"]; gn = {n: bn[n]["both"]["zoom"][0] - bn[n]["random"]["zoom"][0] for n in bn}
+    easier = z("random") - 0.621; mins = (V["seconds"]["signature"] + V["seconds"]["both"]) / 60
+    out["pv"] = dict(groups=[["All " + str(V["n"]), al]] + [[f"{V['count'][n]} with {n} maps", t] for n, t in V["by_n"].items()], rows=V["rows"])
+    out["pv"]["tiles"] = [["Put down", "compression: ties the best codec by construction, wins on no photograph", "bad"],
+                          [sg(g["mean"]), f"F1 gained by starting a search at the signature instead of at random (floor +0.05; 95% interval {sg(g['lo'])} to {sg(g['hi'])})", "ok" if floor else "bad"],
+                          [f"{z('both'):.2f} and 0.69", f"signature then search on the rebuilt test, and the published best on its own; the rebuilt test looks about {easier:.2f} easier, so level, not ahead", ""],
+                          ["Small, real", "the Mandelbrot rate law: sharp, apparently unstated, one line from a known proof", ""]]
+    verdict_inv = ("<b class=\"bad\">The kill line is crossed: the signature adds nothing to a search.</b>" if kill else
+                   "<b class=\"bad\">The floor is missed: the signature helps a search a little, not enough to carry a paper.</b>" if not floor else
+                   "<b class=\"ok\">The floor is met, narrowly: a search started at the signature beats the same search started at random.</b>")
+    out["pv"]["body"] = (
+        "<p><b>1. Compression: put down.</b> The best-of code above ties the best standard codec because it may send that codec's own file, and on 14 standard photographs nothing else ever wins. "
+        "Even a real periodic texture (the brick wall) has no peak that pays for itself against a modern codec. Where it does win, the pictures were built from its own parts. And choosing a transform by measured cost is what codecs already do.</p>"
+        "<p><b>2. The fractal inverse: the test that could give an objective win.</b> The published number to beat is F1 0.69, IoU 0.57 at 55 GPU minutes (Djeacoumar and others, 2025), on 100 random map sets of 3 or 10 maps; their best simple baseline, an evolutionary search, scores 0.62 and 0.49. "
+        "Their pictures are on a host this session cannot reach, so their sampler was rebuilt from the paper they cite (Anderson and Farrell's two algorithms, read, not remembered). "
+        f"On {V['n']} fresh pictures, three arms: the signature alone; a standard evolution search (CMA-ES, ten maps, {V['evals']:,} tries, about five minutes on one core) from a random start; and the same search started at the signature's maps. "
+        "The scorer draws both sides by the same long random walk, as theirs does, and scores the full view and the view at 2, 4 and 8 times zoom, no tolerance; the true maps score "
+        f"{z('truth'):.2f} on it. Bars set first: the signature start must beat the random start by 0.05 (floor), and reach the published 0.69 (bar); a gap under 0.02 ends it.</p>"
+        f"<p>{verdict_inv} Signature alone {z('signature'):.2f}; random start {z('random'):.2f}; signature, then search <b>{z('both'):.2f}</b> (F1 with zoom; IoU {zi('signature'):.2f}, {zi('random'):.2f}, {zi('both'):.2f}). "
+        f"The paired gap between the two starts is {sg(g['mean'])} (95% interval {sg(g['lo'])} to {sg(g['hi'])}; better on {g['wins']} pictures, worse on {g['losses']}, of {g['n']}). "
+        + "It comes from the pictures with few maps: " + ", ".join(f"{sg(gn[n])} with {n} maps" for n in gn) + ". "
+        f"The signature alone either works or fails outright: {fails} of {V['n']} pictures under 0.05, and on {V['no_start']} it returns no map at all; the search repairs that. "
+        f"<b>The bar of 0.69 is {'passed' if z('both') >= 0.691 else 'not passed'} by the number ({z('both'):.2f}, IoU {zi('both'):.2f} against 0.57), and that is not yet a win.</b> The rebuilt test is not their test: "
+        f"the plain random-start search scores {z('random'):.2f} here, and their evolutionary baseline scores 0.62 on theirs. If that difference ({easier:.2f}) is the test being easier, signature-then-search is level with the published method, not ahead of it. "
+        f"What is solid is the cost: about {mins:.0f} minutes on one CPU core against 55 minutes on a GPU.</p>")
+    out["pv"]["rest"] = (
+        "<p><b>What that means for the inverse.</b> On a rebuilt copy of the benchmark, a signature followed by a five-minute search is level with the state of the art at a fraction of its cost. "
+        f"Most of that is the search: CMA-ES alone reaches {z('random'):.2f} and the signature adds {g['mean']:.2f}. So the paper, if there is one, is a strong-simple-baseline paper (a plain evolution search, helped by a signature start, matches gradient descent through a renderer), not a paper about a new transform. "
+        "It becomes an objective result only on their files: the 100 pictures and their own optimised maps are public at chaotic-fractals.mpi-inf.mpg.de, and scoring their maps and ours with one scorer settles it in one run of four to six hours. This session's network does not allow that host. "
+        "If the run shows level or better, it is worth writing up; if their method is clearly ahead on its own pictures, put the inverse down.</p>"
+        "<p><b>A correction to earlier numbers.</b> The scorer used before (attractor by iterating the frame, against a picture drawn by a random walk) gives even the true maps only 0.83 to 0.99 on these weakly contracting sets, because frame iteration draws parts the walk almost never visits. The earlier rows in the style of the published sampler (0.62 and 0.41) were scored that way, on a sampler rebuilt from memory; the table here replaces them.</p>"
+        "<p><b>3. The Mandelbrot rate law: small, real.</b> At a spiral (Misiurewicz) point the Mandelbrot set approaches self-similarity like r ln(1/r), with a constant we can name, and the Julia set like r; measured at 387 points down to 1e-30, and removed by a correction with no fitted number. "
+        "A second literature pass (seven searches) found the similarity (Tan Lei 1990), a bound C r<sup>&alpha;</sup> with the exponent unnamed (Rivera-Letelier 2001), and, inside a 2019 proof by Kawahira, the one line our law comes from, used only to show a term vanishes. Nobody states the rate or measures it. "
+        "So it is true and apparently unwritten, and also one page from known work. It is a short note if a proof is written and a specialist says it is not folklore; a question for one is drafted in the note. It is not a headline.</p>"
+        "<p><b>My recommendation.</b> Put compression down. Do the one run on the published files before deciding on the inverse: it is cheap and it is the only route here to an objective win. "
+        "Send the rate-law question to a specialist; it costs one message. Whatever those two return, the editors, the explorer and the signature stay useful for making fractals for the games, which was the first goal.</p>")
 s = open("page.html").read().replace("/*DATA*/null", json.dumps(out, separators=(",", ":")))
 open("index.html", "w").write(s); print(len(s))
