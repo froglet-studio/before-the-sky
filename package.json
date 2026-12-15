@@ -7,10 +7,10 @@
     "build": "node tools/build.js",
     "dev": "node tools/serve.js",
     "play": "node checks/play.js",
-    "lab:land": "node labs/living-land/checks/bars.js",
-    "lab:land:build": "node labs/living-land/build.js",
     "lab:contraptions": "node labs/contraptions/checks/bars.js",
-    "lab:contraptions:build": "node labs/contraptions/tools/build.js"
+    "lab:contraptions:build": "node labs/contraptions/tools/build.js",
+    "lab:land": "node labs/living-land/checks/bars.js",
+    "lab:land:build": "node labs/living-land/build.js"
   },
   "keywords": [],
   "author": "",
