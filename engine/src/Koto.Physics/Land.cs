@@ -203,6 +203,41 @@ public sealed class Land
         return v;
     }
 
+    /// <summary>
+    /// Cut [y0, y1) out of one column, for a game that shapes the land with its own shapes (a ramp along a heading, a
+    /// tunnel's arch). It marks the column's chunk dirty but is not logged and does not raise <see cref="Changed"/>:
+    /// such a game sends and logs its own casts, and tells its water when it is done. Nothing goes below the bedrock.
+    /// </summary>
+    /// <param name="ix">Column x.</param>
+    /// <param name="iz">Column z.</param>
+    /// <param name="y0">Bottom of the cut.</param>
+    /// <param name="y1">Top of the cut.</param>
+    /// <returns>The solid volume it took, m³.</returns>
+    public double CutColumn(int ix, int iz, double y0, double y1)
+    {
+        double before = ColumnVolume(ix, iz);
+        Subtract((iz * Nx) + ix, y0, y1);
+        MarkDirty(ix, iz, ix, iz);
+        return before - ColumnVolume(ix, iz);
+    }
+
+    /// <summary>
+    /// Lay material over [y0, y1) in one column, filling what is empty there (see <see cref="CutColumn"/>).
+    /// </summary>
+    /// <param name="ix">Column x.</param>
+    /// <param name="iz">Column z.</param>
+    /// <param name="y0">Bottom.</param>
+    /// <param name="y1">Top.</param>
+    /// <param name="material">The material laid.</param>
+    /// <returns>The solid volume it added, m³.</returns>
+    public double LayColumn(int ix, int iz, double y0, double y1, byte material)
+    {
+        double before = ColumnVolume(ix, iz);
+        Add((iz * Nx) + ix, y0, y1, material);
+        MarkDirty(ix, iz, ix, iz);
+        return ColumnVolume(ix, iz) - before;
+    }
+
     /// <summary>The top of a column's highest span.</summary>
     /// <param name="ix">Column x (clamped).</param>
     /// <param name="iz">Column z (clamped).</param>
