@@ -1,0 +1,15 @@
+{
+  "vendor": ["vendor/three.min.js"],
+  "sim": [
+    "src/sim/core.js",
+    "src/sim/terrain.js",
+    "src/sim/craft.js",
+    "labs/shared/etherion.js",
+    "labs/vessel-kits/src/kits.js",
+    "labs/vessel-kits/src/ether.js",
+    "labs/vessel-kits/src/lab.js"
+  ],
+  "view": ["src/view/land.js", "labs/vessel-kits/src/view.js"],
+  "ui": ["labs/vessel-kits/src/page.js"],
+  "css": ["labs/vessel-kits/src/style.css"]
+}

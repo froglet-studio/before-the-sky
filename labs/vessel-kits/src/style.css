@@ -1,0 +1,44 @@
+/* Vessel kits lab — the page. Chakra Petch, as the prototype's instruments. */
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("FONT_CHAKRA") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1238; color: #eef3f8; font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 600; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000a; }
+#top { top: 14px; left: 18px; max-width: 46ch; }
+#lab { font-size: 11px; letter-spacing: 0.22em; opacity: 0.75; text-transform: uppercase; }
+#vessel { font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase; }
+#vtext { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+#kittext { margin-top: 10px; font-size: 12px; line-height: 1.35; opacity: 0.9; }
+#kittext div { border-left: 3px solid var(--c); padding-left: 7px; margin: 4px 0; }
+#kittext b { color: var(--c); }
+#slots { bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+.slot { width: 116px; padding: 8px 10px 9px; border-radius: 10px; background: #0e0b1ccc; border: 2px solid var(--c); box-shadow: 0 0 14px -4px var(--c); transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s; }
+.slot.live { transform: translateY(-6px) scale(1.05); box-shadow: 0 0 28px 2px var(--c); }
+.slot.empty { opacity: 0.45; }
+.slot .btn { display: flex; justify-content: space-between; font-size: 12px; }
+.slot .pad { background: var(--c); color: #120d22; border-radius: 9px; padding: 0 7px; }
+.slot .key { opacity: 0.6; }
+.slot .el { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--c); margin-top: 6px; }
+.slot .name { font-size: 18px; }
+.slot .pips { display: flex; gap: 4px; margin-top: 5px; }
+.slot .pips i { width: 14px; height: 6px; transform: skewX(-20deg); background: #ffffff22; }
+.slot .pips i.on { background: var(--c); box-shadow: 0 0 6px var(--c); }
+#right { top: 14px; right: 18px; text-align: right; }
+#speed { font-size: 26px; }
+#ledger { font-size: 12px; opacity: 0.8; }
+#free { font-size: 12px; color: #b07cf0; letter-spacing: 0.15em; }
+#hint { bottom: 6px; left: 0; right: 0; text-align: center; font-size: 11px; opacity: 0.6; }
+#toast { top: 32%; left: 0; right: 0; text-align: center; font-size: 20px; opacity: 0; transition: opacity 0.25s; }
+#toast.on { opacity: 1; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: #1a1238; font-size: 18px; letter-spacing: 0.2em; }
+@media (max-width: 760px) { #kittext { display: none; } .slot { width: 76px; padding: 6px; } .slot .name { font-size: 13px; } }
+#rx { margin-top: 12px; font-size: 12px; display: grid; gap: 3px; justify-items: end; }
+#rx .rxh { opacity: 0.7; letter-spacing: 0.08em; }
+#rx .rx { opacity: 0.35; display: flex; align-items: center; gap: 3px; }
+#rx .rx.on { opacity: 1; }
+#rx .rx i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+#rx .rx i + i { margin-right: 5px; }
