@@ -80,6 +80,43 @@ public sealed class Joint
     /// <summary>The torque it can carry, N·m; above it, it breaks.</summary>
     public double BreakTorque { get; set; } = double.PositiveInfinity;
 
+    /// <summary>
+    /// For welds (fixed joints): the force past which it gives for good, N. The weld then carries only this much
+    /// and what it could not hold becomes its new rest position, so the parts stay moved when the load comes off.
+    /// +∞ never yields: the weld is brittle and holds until <see cref="BreakForce"/>.
+    /// </summary>
+    public double YieldForce { get; set; } = double.PositiveInfinity;
+
+    /// <summary>For welds: the torque past which it bends for good, N·m. +∞ never yields.</summary>
+    public double YieldTorque { get; set; } = double.PositiveInfinity;
+
+    /// <summary>For welds that yield: how far it can slip for good before it parts, metres.</summary>
+    public double BreakSlip { get; set; } = double.PositiveInfinity;
+
+    /// <summary>For welds that yield: how far it can bend for good before it parts, radians.</summary>
+    public double BreakTurn { get; set; } = double.PositiveInfinity;
+
+    /// <summary>
+    /// Whether it is a weld that stands for a section of material (<see cref="Structure.Rate"/> sets it). Rated
+    /// welds are solved extra times each step, so a beam holds its shape under loads far above its own weight.
+    /// </summary>
+    public bool Rated { get; set; }
+
+    /// <summary>How far it has slipped for good so far, metres.</summary>
+    public double PlasticSlip { get; internal set; }
+
+    /// <summary>How far it has bent for good so far, radians.</summary>
+    public double PlasticTurn { get; internal set; }
+
+    /// <summary>
+    /// The force it carries before giving further: the yield force, rising in a line to the break force as the
+    /// slip uses up its allowance (it hardens as it is worked).
+    /// </summary>
+    public double ForceLimit => Hardened(YieldForce, BreakForce, PlasticSlip, BreakSlip);
+
+    /// <summary>The torque it carries before bending further; hardens like <see cref="ForceLimit"/>.</summary>
+    public double TorqueLimit => Hardened(YieldTorque, BreakTorque, PlasticTurn, BreakTurn);
+
     /// <summary>For links: the strain past which the rest length moves for good.</summary>
     public double YieldStrain { get; set; } = double.PositiveInfinity;
 
@@ -123,6 +160,10 @@ public sealed class Joint
     internal double LambdaAng;
     internal double LambdaLimit;
 
+    // rated welds add up what they carry as vectors, so corrections that go back and forth cancel
+    internal Vec3d CarriedPos;
+    internal Vec3d CarriedAng;
+
     /// <summary>World position of anchor A.</summary>
     public Vec3d WorldAnchorA => A.WorldPoint(QMath.Scale(AnchorA, A.SizeScale));
 
@@ -131,4 +172,20 @@ public sealed class Joint
 
     /// <summary>The rest length now: links and ropes between particles scale with the bodies' mean size.</summary>
     internal double ScaledRest => RestLength * (B is null ? A.SizeScale : 0.5 * (A.SizeScale + B.SizeScale));
+
+    private static double Hardened(double yield, double breaks, double done, double allowed)
+    {
+        if (double.IsPositiveInfinity(yield))
+        {
+            return double.PositiveInfinity;
+        }
+
+        if (double.IsPositiveInfinity(breaks) || double.IsPositiveInfinity(allowed) || allowed <= 0 || breaks <= yield)
+        {
+            return yield;
+        }
+
+        double t = done >= allowed ? 1 : done / allowed;
+        return yield + ((breaks - yield) * t);
+    }
 }

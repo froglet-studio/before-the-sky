@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\engine\src\Koto.Sim\Koto.Sim.csproj" />
+    <ProjectReference Include="..\..\engine\src\Koto.Physics\Koto.Physics.csproj" />
     <ProjectReference Include="..\..\engine\src\Koto.Runtime\Koto.Runtime.csproj" />
   </ItemGroup>
 </Project>

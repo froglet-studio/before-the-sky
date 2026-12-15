@@ -8,7 +8,9 @@
     "dev": "node tools/serve.js",
     "play": "node checks/play.js",
     "lab:land": "node labs/living-land/checks/bars.js",
-    "lab:land:build": "node labs/living-land/build.js"
+    "lab:land:build": "node labs/living-land/build.js",
+    "lab:contraptions": "node labs/contraptions/checks/bars.js",
+    "lab:contraptions:build": "node labs/contraptions/tools/build.js"
   },
   "keywords": [],
   "author": "",

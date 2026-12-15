@@ -60,6 +60,24 @@ public sealed class Body
     /// </summary>
     public double ClockRate { get; set; } = 1;
 
+    /// <summary>
+    /// The strain the energy-field layer reads on it, −1 (squeezed) to +1 (stretched). What it holds shows only as far
+    /// as it is strained: more when stretched, less when squeezed, not at all at rest.
+    /// </summary>
+    public double Strain { get; internal set; }
+
+    /// <summary>
+    /// Its bend, −1 to +1: one face stretched and the other squeezed by this much, on top of <see cref="Strain"/>.
+    /// A bend is what gives a body two unlike faces.
+    /// </summary>
+    public double Bend { get; internal set; }
+
+    /// <summary>Its wash: −1 (sealed, keeps what it holds) through 0 to +1 (open, lets it out).</summary>
+    public double Door { get; set; }
+
+    /// <summary>Its net charge, coulombs, as the energy-field layer's charge channel shows it.</summary>
+    public double Charge { get; internal set; }
+
     /// <summary>Its size scale. Change it with <see cref="PhysicsWorld.SetSize"/> so joints and inertia follow.</summary>
     public double SizeScale { get; internal set; } = 1;
 

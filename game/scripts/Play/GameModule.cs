@@ -7,7 +7,8 @@ namespace BeforeTheSky.Play;
 /// <summary>
 /// Before the Sky's game module: the systems that run in play mode and in Game.exe, in order, and the component
 /// types they own, and the view that draws it. <see cref="Overland"/> plays the prototype's sim (<c>Sim/</c>) with the
-/// player's input; Spin and Drift are the test movers the engine's play bars use.
+/// player's input; <see cref="Yard"/> is the contraptions yard on the engine's physics; Spin and Drift are the test
+/// movers the engine's play bars use.
 /// </summary>
 public sealed class GameModule : IGameModule
 {
@@ -18,11 +19,13 @@ public sealed class GameModule : IGameModule
     public void Register(GameRegistry game)
     {
         game.Component("Overland", Overland.Read, Overland.Write);
+        game.Component("Yard", Yard.Read, Yard.Write);
         game.Component("Spin", Spin.Read, Spin.Write);
         game.Component("Drift", Drift.Read, Drift.Write);
         game.System("drift", new DriftSystem());
         game.System("spin", new SpinSystem());
         game.System("overland", new OverlandSystem());
-        game.View(new OverlandView());
+        game.System("yard", new YardSystem());
+        game.View(new PlayView());
     }
 }

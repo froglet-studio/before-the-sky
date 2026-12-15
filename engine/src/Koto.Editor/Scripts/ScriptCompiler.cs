@@ -40,7 +40,7 @@ public sealed record ScriptBuild(byte[]? Image, byte[]? Pdb, IReadOnlyList<Scrip
 /// <summary>
 /// Compiles a game's scripts with Roslyn, in the editor's process, the way <c>dotnet build</c> would: every <c>.cs</c>
 /// under the scripts project's folder (bin and obj left out), C# 14, nullable on, the SDK's implicit usings, against
-/// the .NET base library and the engine assemblies a game may use (Koto.Math, Koto.Sim, Koto.Core, Koto.Runtime).
+/// the .NET base library and the engine assemblies a game may use (Koto.Math, Koto.Sim, Koto.Physics, Koto.Core, Koto.Runtime).
 /// </summary>
 public static class ScriptCompiler
 {
@@ -151,7 +151,7 @@ public static class ScriptCompiler
         paths.Add(typeof(object).Assembly.Location); // System.Private.CoreLib: the facades forward to it
 
         // the engine a game may use; the editor, GPU and platform layers stay out of reach
-        foreach (Type t in (Type[])[typeof(Koto.Math.KMath), typeof(Koto.Sim.SimLayer), typeof(Koto.Core.Ecs.World), typeof(GameRuntime)])
+        foreach (Type t in (Type[])[typeof(Koto.Math.KMath), typeof(Koto.Sim.SimLayer), typeof(Koto.Physics.PhysicsWorld), typeof(Koto.Core.Ecs.World), typeof(GameRuntime)])
         {
             paths.Add(t.Assembly.Location);
         }

@@ -121,20 +121,21 @@ public class ParityBars
     }
 }
 
-/// <summary>Rule 1 for the game's sim: it references the engine's sim and maths and the base library, nothing else.</summary>
+/// <summary>Rule 1 for the game's sim: it references the engine's sim, maths and physics and the base library, nothing else.</summary>
 public class GameArchitectureBars
 {
     [Fact]
     public void TheGameSimStandsAlone()
     {
-        // the game's assembly also holds its module, play systems and view (game/scripts/Play), which use the runtime and System.Numerics
-        string[] allowed = ["System.Runtime", "System.Private.CoreLib", "System.Collections", "System.Linq", "Koto.Sim", "Koto.Math", "Koto.Core", "Koto.Runtime", "System.Text.Json", "System.Numerics.Vectors", "System.Memory"];
+        // the game's assembly also holds its module, play systems and view (game/scripts/Play), which use the runtime, the
+        // physics (itself only maths and sim) and System.Numerics
+        string[] allowed = ["System.Runtime", "System.Private.CoreLib", "System.Collections", "System.Linq", "Koto.Sim", "Koto.Math", "Koto.Physics", "Koto.Core", "Koto.Runtime", "System.Text.Json", "System.Numerics.Vectors", "System.Memory"];
         string[] bad = [.. typeof(Mission).Assembly.GetReferencedAssemblies().Select(static r => r.Name!).Where(n => !allowed.Contains(n))];
         Assert.True(bad.Length == 0, "BeforeTheSky.Game references " + string.Join(", ", bad));
 
         // the sim itself (game/scripts/Sim) stays on the sim layer: no runtime, ECS or JSON
         string sim = Path.Combine(Root(), "game", "scripts", "Sim");
-        string[] leaks = [.. Directory.GetFiles(sim, "*.cs").Where(static f => File.ReadAllLines(f).Any(static l => l.StartsWith("using Koto.Core", StringComparison.Ordinal) || l.StartsWith("using Koto.Runtime", StringComparison.Ordinal) || l.StartsWith("using System.Text.Json", StringComparison.Ordinal))).Select(Path.GetFileName)!];
+        string[] leaks = [.. Directory.GetFiles(sim, "*.cs").Where(static f => File.ReadAllLines(f).Any(static l => l.StartsWith("using Koto.Core", StringComparison.Ordinal) || l.StartsWith("using Koto.Physics", StringComparison.Ordinal) || l.StartsWith("using Koto.Runtime", StringComparison.Ordinal) || l.StartsWith("using System.Text.Json", StringComparison.Ordinal))).Select(Path.GetFileName)!];
         Assert.True(leaks.Length == 0, "the sim uses the runtime in " + string.Join(", ", leaks));
     }
 
