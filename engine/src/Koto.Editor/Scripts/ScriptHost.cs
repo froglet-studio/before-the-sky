@@ -13,15 +13,19 @@ public sealed class ScriptLoad : IDisposable
 {
     private ScriptContext? context;
 
-    internal ScriptLoad(ScriptContext context, IGameModule module, int generation)
+    internal ScriptLoad(ScriptContext context, IGameModule module, int generation, Koto.NetPlay.KotoNetGameAttribute? netGame)
     {
         this.context = context;
         Module = module;
         Generation = generation;
+        NetGame = netGame;
     }
 
     /// <summary>The game's module, from this load.</summary>
     public IGameModule Module { get; private set; }
+
+    /// <summary>The game's multiplayer kit and the scene component it plays, when the scripts name one.</summary>
+    public Koto.NetPlay.KotoNetGameAttribute? NetGame { get; private set; }
 
     /// <summary>Which successful compile this is.</summary>
     public int Generation { get; }
@@ -32,6 +36,7 @@ public sealed class ScriptLoad : IDisposable
         context?.Unload();
         context = null;
         Module = null!;
+        NetGame = null;
     }
 }
 
@@ -137,9 +142,10 @@ public sealed class ScriptHost
         }
 
         IGameModule module;
+        Koto.NetPlay.KotoNetGameAttribute? net;
         try
         {
-            module = MakeModule(ctx, img, pdb);
+            (module, net) = MakeModule(ctx, img, pdb);
         }
         catch
         {
@@ -147,7 +153,7 @@ public sealed class ScriptHost
             throw;
         }
 
-        return new ScriptLoad(ctx, module, Generation);
+        return new ScriptLoad(ctx, module, Generation, net);
     }
 
     /// <summary>
@@ -175,15 +181,16 @@ public sealed class ScriptHost
 
     // kept out of Load so no local in Load's frame holds the assembly
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static IGameModule MakeModule(ScriptContext ctx, byte[] img, byte[]? pdb)
+    private static (IGameModule Module, Koto.NetPlay.KotoNetGameAttribute? Net) MakeModule(ScriptContext ctx, byte[] img, byte[]? pdb)
     {
         using var a = new MemoryStream(img);
         using MemoryStream? p = pdb is null ? null : new MemoryStream(pdb);
         Assembly asm = ctx.LoadFromStream(a, p);
         Type type = asm.GetCustomAttribute<KotoGameModuleAttribute>()?.Module
             ?? throw new InvalidOperationException($"{asm.GetName().Name} has no [assembly: KotoGameModule(typeof(...))]");
-        return Activator.CreateInstance(type) as IGameModule
+        IGameModule module = Activator.CreateInstance(type) as IGameModule
             ?? throw new InvalidOperationException($"{type.FullName} is not an IGameModule");
+        return (module, asm.GetCustomAttribute<Koto.NetPlay.KotoNetGameAttribute>());
     }
 
     private string Stamp()

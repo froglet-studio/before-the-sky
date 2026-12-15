@@ -168,7 +168,7 @@ public static class Program
             ed.Log.Warn("editor", $"no GPU, so no screenshots: {e.Message}");
         }
 
-        using var app = new EditorApp(ed, renderer, null);
+        using var work = new EditorWorkspace(ed);
         using var stop = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
         {
@@ -179,9 +179,17 @@ public static class Program
         Task? stdio = null;
         if (mcp == "http")
         {
-            host = new McpHost(ed);
-            host.StartHttpAsync(Port(o), Token(o)).GetAwaiter().GetResult();
-            Console.Error.WriteLine($"Koto editor (headless): MCP on {host.Endpoint}; token in KOTO_MCP_TOKEN{(o.ContainsKey("token") || Environment.GetEnvironmentVariable("KOTO_MCP_TOKEN") is not null ? "" : $" = {host.Token}")}. Ctrl+C stops.");
+            // every session serves MCP: the first on the given port, sessions opened later on free ones (session.list)
+            work.Attach = s =>
+            {
+                var h = new McpHost(s.Editor);
+                h.StartHttpAsync(s.Number == 1 ? Port(o) : 0, s.Number == 1 ? Token(o) : null).GetAwaiter().GetResult();
+                s.Mcp = h;
+                if (s.Number == 1)
+                {
+                    Console.Error.WriteLine($"Koto editor (headless): MCP on {h.Endpoint}; token in KOTO_MCP_TOKEN{(o.ContainsKey("token") || Environment.GetEnvironmentVariable("KOTO_MCP_TOKEN") is not null ? "" : $" = {h.Token}")}. Ctrl+C stops.");
+                }
+            };
         }
         else if (mcp == "stdio")
         {
@@ -189,13 +197,15 @@ public static class Program
             stdio = host.RunStdioAsync(stop.Token).ContinueWith(_ => stop.Cancel(), TaskScheduler.Default);
         }
 
+        // made after the MCP servers, so each session's panels know their endpoint
+        using var app = new EditorApp(work, renderer);
+
         var clock = Stopwatch.StartNew();
         double last = 0;
         while (!stop.IsCancellationRequested)
         {
-            int ran = ed.Dispatcher.Pump();
             double now = clock.Elapsed.TotalSeconds;
-            ed.Play.Advance(now - last);
+            int ran = work.Pump(now - last);
             last = now;
             if (ran == 0)
             {
@@ -225,26 +235,30 @@ public static class Program
         using var win = new Win32Window($"Koto Editor - {ed.Project.Name}", 1600, 900) { CloseOnRequest = false };
         using Surface surface = Surface.ForWin32(win.Hinstance, win.Hwnd, win.Width, win.Height);
         using var renderer = new UiRenderer(surface.Gpu);
-        var approvals = new ApprovalBroker();
-        using var claude = new ClaudePanel(ed, approvals);
-        using var app = new EditorApp(ed, renderer, claude);
-        McpHost? host = null;
-        if (mcp == "http")
-        {
-            host = new McpHost(ed, approvals);
-            try
-            {
-                host.StartHttpAsync(Port(o), Token(o)).GetAwaiter().GetResult();
-            }
-            catch (IOException e)
-            {
-                ed.Log.Error("mcp", $"the MCP server could not start on port {Port(o)} ({e.Message}); is another editor open?");
-                host = null;
-            }
-        }
+        using var work = new EditorWorkspace(ed);
 
-        claude.Mcp = host;
-        app.Ui.Mcp = host;
+        // every session has its own Claude and its own MCP server: the first on the given port, the rest on free ones
+        work.Attach = s =>
+        {
+            var approvals = new ApprovalBroker();
+            if (mcp == "http")
+            {
+                var h = new McpHost(s.Editor, approvals);
+                int port = s.Number == 1 ? Port(o) : 0;
+                try
+                {
+                    h.StartHttpAsync(port, s.Number == 1 ? Token(o) : null).GetAwaiter().GetResult();
+                    s.Mcp = h;
+                }
+                catch (IOException e)
+                {
+                    s.Editor.Log.Error("mcp", $"the MCP server could not start on port {port} ({e.Message}); is another editor open?");
+                }
+            }
+
+            s.Claude = new ClaudePanel(s.Editor, approvals) { Mcp = s.Mcp };
+        };
+        using var app = new EditorApp(work, renderer);
         ed.Dispatcher.TakeOwnership();
         ed.Watch();
         Action<int, int> resized = (w, h) => surface.Resize(w, h);
@@ -252,8 +266,8 @@ public static class Program
         win.Resized += resized;
         win.Input += input;
 
-        // play mode reads the first XInput pad each frame
-        ed.Play.PollDevices = Koto.Player.Devices.PollPad;
+        // play mode reads the first XInput pad each frame, in the focused session
+        work.PollPad = Koto.Player.Devices.PollPad;
         var clock = Stopwatch.StartNew();
         double last = 0;
         while (win.Pump())
@@ -262,10 +276,10 @@ public static class Program
             {
                 win.CloseRequested = false;
                 // unsaved work asks Save / Don't save / Cancel, like File > Exit; nothing unsaved quits at once
-                app.Ui.RequestQuit();
+                app.RequestQuit();
             }
 
-            if (app.Ui.QuitRequested)
+            if (app.QuitRequested)
             {
                 break;
             }
@@ -273,7 +287,7 @@ public static class Program
             double now = clock.Elapsed.TotalSeconds;
             float dt = (float)(now - last);
             last = now;
-            win.SetTitle($"Koto Editor - {ed.Project.Name} - {ed.Scene.Name}{(ed.Scene.Dirty ? " *" : "")}");
+            win.SetTitle($"Koto Editor - {ed.Project.Name} - session {work.Focused.Title}");
             if (win.Width > 0 && win.Height > 0)
             {
                 app.Frame(win.Width, win.Height, dt);
@@ -295,7 +309,6 @@ public static class Program
         // process still ends a few seconds after the window went away. Held in a field: it must outlive this method's
         // using declarations, which dispose after the return.
         shutdownWatchdog = new Timer(static _ => Environment.Exit(0), null, TimeSpan.FromSeconds(ShutdownSeconds), Timeout.InfiniteTimeSpan);
-        host?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         return 0;
     }
 

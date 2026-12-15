@@ -61,10 +61,14 @@ public static partial class EditorTools
                 ed.Play.Set(id, a.Str("component"), a.OptStr("field"), a.Node("value"));
                 return new ToolOutput(ed.Play.Runtime!.Component(ed.Play.EntityOf(id), a.Str("component")));
             });
-        t.Add("play.input", "Hold keys and pad controls for the running game, as a player would (they stay held until changed): keys by name (w, space, left_shift, 1), pad controls by name and value (rt 1, ls_x -0.6). A press counts once, on the next tick after it goes down; release everything with an empty call.",
+        t.Add("play.input", "Hold keys and pad controls for the running game, or the focused copy of a multiplayer session, as a player would (they stay held until changed): keys by name (w, space, left_shift, 1), pad controls by name and value (rt 1, ls_x -0.6). A press counts once, on the next tick after it goes down; release everything with an empty call.",
             S.Obj([], ("keys", S.Any("Keys to hold, like [\"w\", \"d\"]; everything else is let go")), ("pad", S.AnyObj("Pad controls to set, like {\"rt\": 1, \"ls_x\": -0.5}; everything else is let go"))), ToolKind.Action, a =>
             {
-                Need(ed);
+                if (!ed.Net.Active)
+                {
+                    Need(ed);
+                }
+
                 ed.Play.Raw.Clear();
                 if (a.Node("keys") is JsonArray keys)
                 {

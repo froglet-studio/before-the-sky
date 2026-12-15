@@ -11,9 +11,10 @@ using Koto.Editor.Tools;
 namespace Koto.Editor.Ui;
 
 /// <summary>
-/// The editor's window contents: a docking layout with the hierarchy, scene view, inspector, project files, console,
-/// history and the Claude panel. Every change it makes is a tool call on the command bus, the same calls Claude makes
-/// through MCP, so a click and a tool call are undone the same way.
+/// The editor's window contents. By default it is built around Claude: the sessions, the Claude panel, and the output
+/// (the game, the scene and the log). <see cref="EditorWorkspace.DeveloperOptions"/> adds the panels for editing by
+/// hand: hierarchy, inspector, project files, history, play and network. Every change it makes is a tool call on the
+/// command bus, the same calls Claude makes through MCP, so a click and a tool call are undone the same way.
 /// </summary>
 public sealed unsafe partial class EditorUi
 {
@@ -21,8 +22,12 @@ public sealed unsafe partial class EditorUi
     public const string HierarchyWindow = "Hierarchy", InspectorWindow = "Inspector", SceneWindow = "Scene", ProjectWindow = "Project",
         ConsoleWindow = "Console", HistoryWindow = "History", ClaudeWindow = "Claude", PlayWindow = "Play", GameWindow = "Game";
 
+    /// <summary>The panels for editing by hand, shown with developer options on.</summary>
+    public static readonly IReadOnlySet<string> DeveloperWindows = new HashSet<string> { HierarchyWindow, InspectorWindow, ProjectWindow, HistoryWindow, PlayWindow, NetWindow };
+
     private readonly EditorSession ed;
-    private bool layoutBuilt;
+    private readonly DockLayout layout;
+    private bool devAlone;
     private string status = "";
     private Vector4 statusColor = Theme.Muted;
     private double statusUntil;
@@ -35,10 +40,12 @@ public sealed unsafe partial class EditorUi
     /// <summary>Make the UI for an editor.</summary>
     /// <param name="editor">The editor.</param>
     /// <param name="claude">The Claude panel's state, or null to leave the panel out.</param>
-    public EditorUi(EditorSession editor, ClaudePanel? claude = null)
+    /// <param name="layout">The dock layout every session's UI shares (null: its own).</param>
+    public EditorUi(EditorSession editor, ClaudePanel? claude = null, DockLayout? layout = null)
     {
         ed = editor;
         Claude = claude;
+        this.layout = layout ?? new DockLayout();
         ed.Log.Written += l =>
         {
             if (l.Level >= LogLevel.Warning)
@@ -54,9 +61,30 @@ public sealed unsafe partial class EditorUi
     /// <summary>The MCP server, for the status line, or null.</summary>
     public McpHost? Mcp { get; set; }
 
+    /// <summary>The sessions beside this one, or null when the editor runs alone.</summary>
+    public EditorWorkspace? Workspace => ed.Workspace;
+
+    /// <summary>Show the panels for editing by hand (shared by every session).</summary>
+    public bool DeveloperOptions
+    {
+        get => Workspace?.DeveloperOptions ?? devAlone;
+        set
+        {
+            if (Workspace is { } w)
+            {
+                w.DeveloperOptions = value;
+            }
+            else
+            {
+                devAlone = value;
+            }
+        }
+    }
+
     /// <summary>Which panels are open, by window title.</summary>
     public Dictionary<string, bool> Open { get; } = new()
     {
+        [SessionsWindow] = true,
         [HierarchyWindow] = true,
         [InspectorWindow] = true,
         [SceneWindow] = true,
@@ -89,7 +117,12 @@ public sealed unsafe partial class EditorUi
         MenuBar();
         Dock();
         Shortcuts();
-        if (Open[HierarchyWindow])
+        if (Shown(SessionsWindow))
+        {
+            SessionsPanel();
+        }
+
+        if (Shown(HierarchyWindow))
         {
             Hierarchy();
         }
@@ -99,12 +132,12 @@ public sealed unsafe partial class EditorUi
             SceneView();
         }
 
-        if (Open[InspectorWindow])
+        if (Shown(InspectorWindow))
         {
             Inspector();
         }
 
-        if (Open[ProjectWindow])
+        if (Shown(ProjectWindow))
         {
             ProjectPanel();
         }
@@ -114,12 +147,12 @@ public sealed unsafe partial class EditorUi
             Console();
         }
 
-        if (Open[HistoryWindow])
+        if (Shown(HistoryWindow))
         {
             History();
         }
 
-        if (Open[PlayWindow])
+        if (Shown(PlayWindow))
         {
             PlayPanel();
         }
@@ -129,7 +162,7 @@ public sealed unsafe partial class EditorUi
             GamePanel(dt);
         }
 
-        if (Open[NetWindow])
+        if (Shown(NetWindow))
         {
             NetPanel();
         }
@@ -141,6 +174,10 @@ public sealed unsafe partial class EditorUi
 
         Popups();
     }
+
+    /// <summary>Whether a panel is drawn: open, and either an AI-first panel or developer options are on.</summary>
+    /// <param name="window">The window title.</param>
+    public bool Shown(string window) => Open[window] && (DeveloperOptions || !DeveloperWindows.Contains(window));
 
     /// <summary>Run a tool as the person. A refusal shows in the status line and the log; nothing changes.</summary>
     /// <param name="tool">The tool name.</param>
@@ -268,9 +305,17 @@ public sealed unsafe partial class EditorUi
 
         if (ImGui.BeginMenu("Window"))
         {
+            bool dev = DeveloperOptions;
+            if (ImGui.MenuItem("Developer options", "", dev, true))
+            {
+                // the hand-editing panels come and go, and the layout is rebuilt around them
+                DeveloperOptions = !dev;
+            }
+
+            ImGui.Separator();
             foreach (string w in Open.Keys.ToList())
             {
-                if (w == ClaudeWindow && Claude is null)
+                if ((w == ClaudeWindow && Claude is null) || (!DeveloperOptions && DeveloperWindows.Contains(w)))
                 {
                     continue;
                 }
@@ -285,7 +330,7 @@ public sealed unsafe partial class EditorUi
             ImGui.Separator();
             if (ImGui.MenuItem("Reset Layout"))
             {
-                layoutBuilt = false;
+                layout.Built = null;
             }
 
             ImGui.EndMenu();
@@ -372,27 +417,43 @@ public sealed unsafe partial class EditorUi
     {
         ImGuiViewportPtr vp = ImGui.GetMainViewport();
         uint id = ImGui.GetID("KotoDock");
-        if (!layoutBuilt)
+        bool dev = DeveloperOptions;
+        if (layout.Built != dev)
         {
-            layoutBuilt = true;
+            layout.Built = dev;
             ImGuiP.DockBuilderRemoveNode(id);
             ImGuiP.DockBuilderAddNode(id, (ImGuiDockNodeFlags)(1 << 10));
             ImGuiP.DockBuilderSetNodeSize(id, vp.WorkSize);
-            uint left, rest, right, center, bottom, top, rightTop, rightBottom;
-            ImGuiP.DockBuilderSplitNode(id, ImGuiDir.Left, 0.19f, &left, &rest);
-            ImGuiP.DockBuilderSplitNode(rest, ImGuiDir.Right, 0.30f, &right, &center);
-            ImGuiP.DockBuilderSplitNode(center, ImGuiDir.Down, 0.30f, &bottom, &top);
-            ImGuiP.DockBuilderSplitNode(right, ImGuiDir.Down, 0.45f, &rightBottom, &rightTop);
-            ImGuiP.DockBuilderDockWindow(HierarchyWindow, left);
+            uint left, rest, claude, output, bottom, top;
+            ImGuiP.DockBuilderSplitNode(id, ImGuiDir.Left, dev ? 0.17f : 0.15f, &left, &rest);
+            if (dev)
+            {
+                // by hand too: the hierarchy under the sessions, the inspector on the right, the tools under the output
+                uint sessions, hierarchy, right, center;
+                ImGuiP.DockBuilderSplitNode(left, ImGuiDir.Up, 0.32f, &sessions, &hierarchy);
+                ImGuiP.DockBuilderSplitNode(rest, ImGuiDir.Right, 0.24f, &right, &center);
+                ImGuiP.DockBuilderSplitNode(center, ImGuiDir.Left, 0.38f, &claude, &output);
+                ImGuiP.DockBuilderSplitNode(output, ImGuiDir.Down, 0.32f, &bottom, &top);
+                ImGuiP.DockBuilderDockWindow(SessionsWindow, sessions);
+                ImGuiP.DockBuilderDockWindow(HierarchyWindow, hierarchy);
+                ImGuiP.DockBuilderDockWindow(InspectorWindow, right);
+                ImGuiP.DockBuilderDockWindow(ProjectWindow, bottom);
+                ImGuiP.DockBuilderDockWindow(HistoryWindow, bottom);
+                ImGuiP.DockBuilderDockWindow(PlayWindow, bottom);
+                ImGuiP.DockBuilderDockWindow(NetWindow, bottom);
+            }
+            else
+            {
+                // Claude first: the sessions, the conversation, and what it makes (the game, the scene, the log)
+                ImGuiP.DockBuilderSplitNode(rest, ImGuiDir.Left, 0.40f, &claude, &output);
+                ImGuiP.DockBuilderSplitNode(output, ImGuiDir.Down, 0.26f, &bottom, &top);
+                ImGuiP.DockBuilderDockWindow(SessionsWindow, left);
+            }
+
+            ImGuiP.DockBuilderDockWindow(ClaudeWindow, claude);
             ImGuiP.DockBuilderDockWindow(SceneWindow, top);
             ImGuiP.DockBuilderDockWindow(GameWindow, top);
-            ImGuiP.DockBuilderDockWindow(ProjectWindow, bottom);
             ImGuiP.DockBuilderDockWindow(ConsoleWindow, bottom);
-            ImGuiP.DockBuilderDockWindow(HistoryWindow, bottom);
-            ImGuiP.DockBuilderDockWindow(PlayWindow, bottom);
-            ImGuiP.DockBuilderDockWindow(NetWindow, bottom);
-            ImGuiP.DockBuilderDockWindow(InspectorWindow, rightTop);
-            ImGuiP.DockBuilderDockWindow(ClaudeWindow, rightBottom);
             ImGuiP.DockBuilderFinish(id);
             sceneToFront = 2; // the Game tab shares the scene's node; the scene starts in front
         }

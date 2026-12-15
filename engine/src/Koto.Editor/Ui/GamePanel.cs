@@ -10,13 +10,13 @@ public sealed unsafe partial class EditorUi
     private bool gameFocused, wasPlaying;
     private int sceneToFront;
 
-    /// <summary>Whether the Game panel has the keyboard (playing, and the panel focused).</summary>
-    public bool GameHasKeys => gameFocused && ed.Play.Active;
+    /// <summary>Whether the Game panel has the keyboard (playing or hosting, and the panel focused).</summary>
+    public bool GameHasKeys => gameFocused && (ed.Play.Active || ed.Net.Active);
 
     private void GamePanel(float dt)
     {
         bool open = Open[GameWindow];
-        bool playing = ed.Play.Active;
+        bool playing = ed.Play.Active || ed.Net.Active;
         if (playing && !wasPlaying)
         {
             // Play brings the game to the front, with the keyboard
@@ -42,9 +42,11 @@ public sealed unsafe partial class EditorUi
             else
             {
                 ImGui.SetCursorPos(new Vector2(16, 16));
-                Colored(Theme.Muted, playing
-                    ? "The game draws nothing here: its module has no view, or the view failed (see the Console)."
-                    : "Press Play (Ctrl+P) to play the open scene here. Click the panel to give the game the keyboard; a pad works whenever it is plugged in.");
+                Colored(Theme.Muted, ed.Net.Active && !ed.Play.Active
+                    ? $"Hosting {ed.Net.Game}: it draws no player's view here (the Network panel shows its map), or the view failed (see the Log)."
+                    : playing
+                    ? "The game draws nothing here: its module has no view, or the view failed (see the Log)."
+                    : "Press Play (Ctrl+P) to play the open scene here, or Together to play it with AI riders and a copy over the netcode. Or ask Claude. Click the panel to give the game the keyboard; a pad works whenever it is plugged in.");
             }
 
             focused = playing && ImGui.IsWindowFocused();

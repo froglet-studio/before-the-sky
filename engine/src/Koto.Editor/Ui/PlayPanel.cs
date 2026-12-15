@@ -65,6 +65,44 @@ public sealed unsafe partial class EditorUi
 
             ImGui.SameLine();
             Colored(ed.Play.Error is null ? Theme.Muted : Theme.Error, $"tick {ed.Play.Runtime!.Tick}{(ed.Play.Paused ? " (paused)" : "")}", wrap: false);
+            return;
+        }
+
+        // Together: the open scene's game over the netcode, with AI riders and a copy, all on this PC
+        ImGui.SameLine();
+        bool hosting = ed.Net.Active;
+        if (hosting)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Button, Theme.Accent * new Vector4(1, 1, 1, 0.55f));
+        }
+
+        if (ImGui.SmallButton(hosting ? "End Together" : "Together"))
+        {
+            Do(hosting ? "net.session_stop" : "play.clients", hosting ? null : new JsonObject { ["copies"] = 1, ["ai"] = 2 });
+        }
+
+        if (!hosting)
+        {
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip("Play the open scene together over the netcode: you, two AI riders and a copy its autopilot drives.\nClick a copy's name to drive it instead.");
+            }
+
+            return;
+        }
+
+        ImGui.PopStyleColor();
+        if (ed.Net.Match is { } m)
+        {
+            foreach (Koto.NetPlay.PlayCopy c in m.Copies)
+            {
+                ImGui.SameLine();
+                bool mine = c.Index == m.Focus;
+                if (ImGui.SmallButton(mine ? $"[{c.Name}]" : c.Name) && !mine)
+                {
+                    Do("net.focus", new JsonObject { ["copy"] = c.Index });
+                }
+            }
         }
     }
 
