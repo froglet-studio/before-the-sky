@@ -1,0 +1,15 @@
+{
+ "eigenvector_is_fixed_point_max_err": 6.151002278243531e-15,
+ "eigen_roundtrip_max_err": 2.504678891349168e-14,
+ "apollonian_circles": 549597,
+ "apollonian_delta_count": 1.3061267343213963,
+ "apollonian_delta_count_fine": 1.3066223540387623,
+ "gasket_limit_points": 26968851,
+ "gasket_box_dim": 1.3307846370003125,
+ "fuchsian_traces": [
+  "(3+0j)",
+  "(3+0j)",
+  "(3+0j)"
+ ],
+ "fuchsian_box_dim": 1.022203805776488
+}

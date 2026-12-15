@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractal basis explorer</title>
+<meta name="claude:search" content="An interactive fractal explorer: the Mandelbrot set, its Julia sets, Barnsley's fern and Kleinian limit sets, in colour, with deep zoom (to 1e-300 at Misiurewicz points by perturbation) and a basis panel that splits the picture into its self-similar and self-dissimilar parts under one Möbius map, shows each atom of the complete basis, and rebuilds the picture from its strongest atoms.">
+<style>
+:root{color-scheme:dark;--bg:#0f1214;--panel:#181c20;--ink:#ecebe6;--dim:#a3a7a6;--line:#2b3136;--acc:#ff6b4a;--sup:#4fc1c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+h1{font:600 22px/1.2 Georgia,serif;margin:0 0 4px}
+.sub{color:var(--dim);font-size:14px;margin:0 0 10px}
+.stage{position:relative}
+canvas{display:block;width:100%;aspect-ratio:1/1;background:#07090a;border-radius:8px;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+.hud{position:absolute;left:10px;top:10px;font:13px/1.35 ui-monospace,Menlo,monospace;background:rgba(7,9,10,.72);padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre}
+.hud2{position:absolute;right:10px;bottom:10px;font:12px ui-monospace,Menlo,monospace;background:rgba(7,9,10,.72);padding:4px 8px;border-radius:6px;pointer-events:none}
+.panel{background:var(--panel);border-radius:8px;padding:14px}
+.panel h2{font:600 14px system-ui;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px}
+.panel h2:first-child{margin-top:0}
+.tabs,.row{display:flex;gap:6px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--ink);background:#232a2f;border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#160b07;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+select{width:100%}
+label{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:8px}
+label b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
+.read{font:12.5px/1.45 ui-monospace,Menlo,monospace;background:#0c0f11;border-radius:6px;padding:8px;margin-top:8px;white-space:pre-wrap}
+.bars{display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:6px;background:#0c0f11;border-radius:6px;padding:6px}
+.bars i{flex:1;background:var(--sup);border-radius:2px 2px 0 0;min-height:1px}
+.bars i.s{background:var(--acc)}
+.note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+<div>
+  <h1>Fractal basis explorer</h1>
+  <p class="sub">Scroll or pinch to zoom, drag to pan. At a Misiurewicz point the Mandelbrot and Julia views go down to 10<sup>-300</sup>; press Dive. The basis panel splits what you see into its self-similar and self-dissimilar parts under one Möbius map.</p>
+  <div class="stage">
+    <canvas id="cv" width="560" height="560" aria-label="fractal view"></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="hud2" id="hud2"></div>
+  </div>
+</div>
+<div class="panel">
+  <h2>Fractal</h2>
+  <div class="tabs" id="tabs">
+    <button data-m="mandel" aria-pressed="true">Mandelbrot</button>
+    <button data-m="julia" aria-pressed="false">Julia</button>
+    <button data-m="fern" aria-pressed="false">Fern</button>
+    <button data-m="klein" aria-pressed="false">Kleinian</button>
+  </div>
+  <div id="mjCtl">
+    <label>Special point (preperiod, period) <b id="ancV"></b></label>
+    <select id="anc"></select>
+    <div class="row" style="margin-top:6px"><button id="snap">Snap to nearest special point</button></div>
+  </div>
+  <div id="klCtl" hidden>
+    <label>Group</label>
+    <select id="kpre">
+      <option value="1.87,0.1,1.87,-0.1">Quasi-Fuchsian spiral (1.87 ± 0.1i)</option>
+      <option value="2.03,0,2.03,0">Near-Apollonian dust (traces 2.03, 2.03)</option>
+      <option value="1.91,0.05,1.91,0.05">Double spiral (1.91 + 0.05i)</option>
+      <option value="2.2,0,2.2,0">Fuchsian circle (2.2, 2.2)</option>
+      <option value="2.05,0.6,2.2,0">Wild (2.05 + 0.6i, 2.2)</option>
+    </select>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="zin">Zoom in</button><button id="zout">Zoom out</button><button id="dive" aria-pressed="false">Dive</button><button id="home">Reset</button>
+  </div>
+
+  <h2>Colour</h2>
+  <select id="pal"><option>Ember</option><option>Ocean</option><option>Aurora</option><option>Opal</option><option>Mono</option></select>
+  <label>Colour density <b id="spdV"></b></label><input type="range" id="spd" min="0.2" max="6" step="0.05" value="1.6">
+  <label>Colour phase <b id="phV"></b></label><input type="range" id="ph" min="0" max="1" step="0.01" value="0">
+
+  <h2>Basis</h2>
+  <div class="chk"><input type="checkbox" id="showBand"><label for="showBand" style="margin:0;color:var(--ink)">Show the map's band and split the picture</label></div>
+  <div id="basisCtl" hidden>
+    <label>Turns closed into the band, M <b id="MV"></b></label><input type="range" id="M" min="2" max="12" step="1" value="8">
+    <label>View</label>
+    <select id="bview">
+      <option value="pic">Picture in the band</option>
+      <option value="sim">Self-similar part (eigenvalue 1)</option>
+      <option value="dis">Self-dissimilar part (the rest)</option>
+      <option value="cls">One class of dissimilar atoms (j and M - j)</option>
+      <option value="atom">A single atom</option>
+      <option value="topk">Rebuilt from the strongest atoms</option>
+    </select>
+    <div id="clsCtl" hidden><label>Class j <b id="jV"></b></label><input type="range" id="j" min="1" max="4" step="1" value="1"></div>
+    <div id="atomCtl" hidden>
+      <label>Along the spiral, n <b id="nV"></b></label><input type="range" id="n" min="-24" max="24" step="1" value="9">
+      <label>Around it, l <b id="lV"></b></label><input type="range" id="l" min="-24" max="24" step="1" value="5">
+    </div>
+    <div id="topCtl" hidden>
+      <label>Atoms kept, K <b id="kV"></b></label><input type="range" id="k" min="0" max="4" step="0.05" value="2.3">
+      <select id="kset" style="margin-top:6px"><option value="all">from all atoms</option><option value="sim">from self-similar atoms only</option><option value="dis">from dissimilar atoms only</option></select>
+    </div>
+    <div class="bars" id="bars" aria-label="energy by class"></div>
+    <div class="read" id="bread"></div>
+  </div>
+  <p class="note" id="bnote"></p>
+</div>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const MIS = [[2,1,-2.0,0.0],[3,1,-1.5436890126920764,0.0],[3,1,-0.22815549365396182,1.1151425080399373],[2,2,0.0,1.0],[4,1,-1.8929109879078194,0.0],[4,1,-1.2963551381730363,0.4418516057351965],[4,1,-0.10109636384562215,0.9562865108091416],[4,1,0.3439069959725681,0.7006200202350049],[3,2,-1.8392867552141612,0.0],[3,2,0.41964337760708054,0.6062907292071994],[2,3,-1.2392255553895675,0.41260218160200357],[2,3,-0.15578849668712705,1.1122171145960382],[2,3,0.39501405207669454,0.5556245710059959],[5,1,-1.9739320445949196,0.0],[5,1,-1.7712570233562461,0.06616150907984483],[5,1,-1.2228637871299002,0.31688226388713636],[5,1,-0.6367543465823899,0.6850312970836773],[5,1,-0.17589070597346182,1.0866248318613787],[5,1,-0.017187977338350133,1.037652343793215],[5,1,0.3663629834227643,0.5915337732614452],[5,1,0.4445568792550437,0.40993310830098434],[4,2,-1.96204839864218,0.0],[4,2,-1.6612392272360128,0.0],[4,2,-0.5062944581958893,0.683991968089373],[4,2,-0.15248775721021457,1.1034462393667825],[4,2,0.47042602834520025,0.34658833134002764],[3,3,-1.9521336653580645,0.0],[3,3,-1.9246610631862937,0.0],[3,3,-1.283657575168205,0.34772469142135004],[3,3,-0.607031022616088,0.6052513812789341],[3,3,-0.0075674155100786756,1.030984699759986],[3,3,0.3818375956708643,0.6861360377022806],[3,3,0.45481578189568656,0.3249573237509671],[2,4,-1.7671249656666825,0.057850561421288596],[2,4,-1.280871309221196,0.4362724776010187],[2,4,-0.5640978548507617,0.6792733482929285],[2,4,-0.20710448802768244,1.1227568081628716],[2,4,0.38406395671529936,0.6668051234054844],[2,4,0.43513466105102344,0.3178102314697815],[6,1,-1.993545086605906,0.0],[6,1,-1.9415886521090466,0.007677765576965127],[6,1,-1.81862013422433,0.0],[6,1,-1.6975553932375476,0.0],[6,1,-1.4286834450720953,0.1624971416727909],[6,1,-1.2747090096325215,0.41517573006121034],[6,1,-1.0310510892713447,0.3953444076314746],[6,1,-0.5622026215230372,0.6428171490727752],[6,1,-0.3064815655169558,0.8420998969800902],[6,1,-0.2096821200092473,1.113083816403729],[6,1,-0.15877761861310216,1.1137793640538167],[6,1,-0.01660571692147524,1.006001828834065],[6,1,0.025654849207661236,0.8733628229172309],[6,1,0.36985520145684647,0.67144825148613],[6,1,0.41300671798246136,0.6241266090382938],[6,1,0.4379242413594628,0.34189208433811613],[6,1,0.4382011356962859,0.2505416430180912],[5,2,-1.9906759304841046,0.0],[5,2,-1.9150472122434872,0.0],[5,2,-1.4303576324513076,0.0],[5,2,-1.2555819767538616,0.4020388592658135],[5,2,-0.23843414042721528,0.8864443998937134],[5,2,-0.20460021756773222,1.120160710720486],[5,2,0.03713367232990378,0.8063783164917658],[5,2,0.38373942556504886,0.6817392283187398],[5,2,0.4457836244433061,0.20838067293885176],[4,3,-1.9884290014659598,0.0],[4,3,-1.9810569031268266,0.0],[4,3,-1.7903274919993457,0.0],[4,3,-1.4191161864579929,0.125695435849],[4,3,-1.0103305213777183,0.3724473276641016],[4,3,-0.6032926349210255,0.6933754998747755],[4,3,-0.2063846717634324,1.1224837456193302],[4,3,-0.17300671609209023,1.0627522808492424],[4,3,-0.027219872189943484,0.9954545349225479],[4,3,0.4183882134683631,0.620336039332264],[4,3,0.4352507004551443,0.19747355193628705],[4,3,0.4656183871747615,0.39445372332124123],[3,4,-1.9868996206199816,0.0],[3,4,-1.983681352774594,0.0],[3,4,-1.8771321579606746,0.0],[3,4,-1.6833169829301484,0.0],[3,4,-1.2906531683976488,0.41800749115850017],[3,4,-1.144365877399032,0.3147194703721469],[3,4,-0.6239935003220405,0.6644658309134417],[3,4,-0.2814351809809249,0.8298963294296282],[3,4,-0.15773262869204932,1.1137251560290151],[3,4,-0.013469734498011345,1.0370519669887628],[3,4,0.02701656450805741,0.8469158268634649],[3,4,0.3592282477109198,0.7027203192523573],[3,4,0.4257086423058274,0.19464478888154116],[3,4,0.4652116929076012,0.3841079297476227],[2,5,-1.9413896370013783,0.006654947768976931],[2,5,-1.7701737298545475,0.0641675912697728],[2,5,-1.4131118189295309,0.15107719580011963],[2,5,-1.2919523699759892,0.440768740936439],[2,5,-1.0148890714049297,0.3624518649403011],[2,5,-0.6158051329055643,0.6872113402032753],[2,5,-0.24891216455782902,0.874873783069022],[2,5,-0.2228583058800819,1.1199487823946621],[2,5,-0.15168782362891997,1.1048441786984655],[2,5,-0.007586814893618464,1.0296406562150169],[2,5,0.025224173879831766,0.8050367396217918],[2,5,0.36352592894766733,0.6967791529464256],[2,5,0.4134327722168862,0.6004177642182831],[2,5,0.41572259118966703,0.1959481760264641],[2,5,0.4604614027983369,0.3782828333926356]];
+
+/* ---------- complex helpers (plain numbers for speed in the loops) ---------- */
+const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+const cabs = (a) => Math.hypot(a[0], a[1]);
+const cadd = (a, b) => [a[0] + b[0], a[1] + b[1]], csub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+
+/* ---------- palettes ---------- */
+const PAL = {
+  Ember: ["#07060a", "#3b0f2b", "#8f1d2c", "#e2531d", "#f6b23c", "#fff3c4", "#7fd1c9", "#1b4e6b", "#07060a"],
+  Ocean: ["#040a12", "#0b2f52", "#1478a8", "#5fd2d8", "#f1f6e8", "#e0a34e", "#7a3b2e", "#1b1530", "#040a12"],
+  Aurora: ["#05070d", "#173a2c", "#2fa06c", "#b4f08a", "#f4f1c2", "#c07fe6", "#4b2a8c", "#101633", "#05070d"],
+  Opal: ["#0a0a12", "#28356e", "#5c8fd6", "#b5e3ee", "#fbe9f2", "#e79bc0", "#8d4a8f", "#2b1a3d", "#0a0a12"],
+  Mono: ["#050505", "#3a3a3a", "#9a9a9a", "#f0f0f0", "#9a9a9a", "#3a3a3a", "#050505"],
+};
+let LUT = null;
+function buildLUT(name) {
+  const st = PAL[name].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  LUT = new Uint8Array(1024 * 3);
+  for (let i = 0; i < 1024; i++) {
+    const x = i / 1024 * (st.length - 1), a = Math.floor(x), f = x - a, b = Math.min(a + 1, st.length - 1);
+    for (let c = 0; c < 3; c++) LUT[i * 3 + c] = st[a][c] + (st[b][c] - st[a][c]) * f;
+  }
+}
+
+/* ---------- state ---------- */
+const cv = $("cv"), cx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+const img = cx.createImageData(W, H);
+let mode = "mandel";
+let anchor = null;            // {m, p, c:[re,im], Z:[[re,im]...], rho:[re,im]}
+let view = { o: [0, 0], s: 1 }; // centre = anchor + o (Mandelbrot / Julia) or absolute (fern, Kleinian); s = half-width
+let spd = 1.6, phase = 0, palName = "Ember";
+let diving = false;
+let gen = 0;                  // render generation: a view change cancels the running render
+
+/* ---------- Misiurewicz anchors ---------- */
+function refOrbit(c, m, p) { const Z = [[0, 0]]; for (let i = 0; i < m + p - 1; i++) { const z = Z[Z.length - 1]; Z.push([z[0] * z[0] - z[1] * z[1] + c[0], 2 * z[0] * z[1] + c[1]]); } return Z; }
+function makeAnchor(m, p, c) {
+  const Z = refOrbit(c, m, p);
+  let rho = [1, 0];
+  for (let i = 0; i < p; i++) rho = cmul(rho, [2 * Z[m + i][0], 2 * Z[m + i][1]]);
+  return { m, p, c, Z, rho, len: m + p };
+}
+function newton(m, p, g) {
+  let c = [g[0], g[1]];
+  for (let it = 0; it < 80; it++) {
+    let z = [0, 0], dz = [0, 0], zm = null, dzm = null;
+    for (let k = 1; k <= m + p; k++) {
+      dz = [2 * (z[0] * dz[0] - z[1] * dz[1]) + 1, 2 * (z[0] * dz[1] + z[1] * dz[0])];
+      z = [z[0] * z[0] - z[1] * z[1] + c[0], 2 * z[0] * z[1] + c[1]];
+      if (k === m) { zm = z; dzm = dz; }
+      if (!isFinite(z[0]) || cabs(z) > 1e10) return null;
+    }
+    const F = csub(z, zm), dF = csub(dz, dzm);
+    if (cabs(dF) === 0) return null;
+    const st = cdiv(F, dF); c = csub(c, st);
+    if (cabs(st) < 1e-16 * Math.max(1, cabs(c))) break;
+  }
+  const A = makeAnchor(m, p, c);
+  // verify exact preperiod and period, repelling
+  let z = [0, 0]; const o = [];
+  for (let k = 0; k < m + 2 * p; k++) { z = [z[0] * z[0] - z[1] * z[1] + c[0], 2 * z[0] * z[1] + c[1]]; o.push(z); }
+  if (cabs(csub(o[m + p - 1], o[m - 1])) > 1e-9) return null;
+  for (let q = 1; q < p; q++) if (cabs(csub(o[m + q - 1], o[m - 1])) < 1e-7) return null;
+  if (m > 1 && cabs(csub(o[m + p - 2], o[m - 2])) < 1e-7) return null;
+  if (cabs(A.rho) < 1.0001) return null;
+  return A;
+}
+function refZ(A, k) { return k < A.len ? A.Z[k] : A.Z[A.m + (k - A.m) % A.p]; }
+
+/* ---------- escape time by perturbation about the exactly preperiodic reference ---------- */
+// Mandelbrot: c = c0 + d. Julia (of c0): z = c0 + d, reference starts at Z_1 = c0.
+function escape(A, dr, di, julia, maxit) {
+  let er = julia ? dr : 0, ei = julia ? di : 0, k = julia ? 1 : 0;
+  let zr = 0, zi = 0, dzr = julia ? 1 : 0, dzi = 0;
+  const pr = julia ? 0 : dr, pi = julia ? 0 : di;
+  for (let n = 0; n < maxit; n++) {
+    const Z = refZ(A, k);
+    zr = Z[0] + er; zi = Z[1] + ei;
+    // derivative (d/dc or d/dz) at the full point
+    const tr = 2 * (zr * dzr - zi * dzi) + (julia ? 0 : 1), ti = 2 * (zr * dzi + zi * dzr);
+    dzr = tr; dzi = ti;
+    // eps <- (2Z + eps) eps + delta
+    const ar = 2 * Z[0] + er, ai = 2 * Z[1] + ei;
+    const nr = ar * er - ai * ei + pr, ni = ar * ei + ai * er + pi;
+    er = nr; ei = ni; k++;
+    const Z2 = refZ(A, k);
+    zr = Z2[0] + er; zi = Z2[1] + ei;
+    const m2 = zr * zr + zi * zi;
+    if (m2 > 1e20) {
+      const az = Math.sqrt(m2), ad = Math.hypot(dzr, dzi);
+      const nu = n + 1 - Math.log2(Math.log(az) / Math.log(1e10));
+      return [nu, 0.5 * az * Math.log(az) / ad];
+    }
+    if (m2 < er * er + ei * ei) { er = zr; ei = zi; k = 0; } // rebase onto the reference start
+  }
+  return [-1, 0];
+}
+
+/* ---------- affine IFS (fern) and Kleinian group by pruned tree descent ---------- */
+const FERN = [[0.85, 0.04, -0.04, 0.85, 0, 1.6, 0.85], [0.2, -0.26, 0.23, 0.22, 0, 1.6, 0.07], [-0.15, 0.28, 0.26, 0.24, 0, 0.44, 0.07], [0, 0, 0, 0.16, 0, 0, 0.01]];
+const FERN_C = [0.25, 5.0], FERN_R = 5.6;
+// the fern's convex hull (chaos game, then monotone chain, pushed out 1%): an affine image of a polygon is the
+// polygon of the images, so a node's bounding box is tight and the descent stays narrow at any depth
+const HULL = (() => {
+  let x = 0, y = 0, seed = 7; const P = [];
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let i = 0; i < 60000; i++) {
+    const r = rnd(); const f = r < 0.85 ? FERN[0] : r < 0.92 ? FERN[1] : r < 0.99 ? FERN[2] : FERN[3];
+    [x, y] = [f[0] * x + f[1] * y + f[4], f[2] * x + f[3] * y + f[5]]; if (i > 20) P.push([x, y]);
+  }
+  // extreme points come from fixed points of words; add the tip (f1's fixed point) and its images under all words up to length 5
+  let Q = [[2.65560165975, 9.95850622407]];
+  for (let L = 0; L < 5; L++) { const N = []; for (const p of Q) for (const f of FERN) N.push([f[0] * p[0] + f[1] * p[1] + f[4], f[2] * p[0] + f[3] * p[1] + f[5]]); Q = Q.concat(N); }
+  for (const p of Q) P.push(p);
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  const H = lo.slice(0, -1).concat(hi.slice(0, -1));
+  const c = H.reduce((a, p) => [a[0] + p[0] / H.length, a[1] + p[1] / H.length], [0, 0]);
+  return H.map((p) => [c[0] + (p[0] - c[0]) * 1.03, c[1] + (p[1] - c[1]) * 1.03]);
+})();
+function hullBox(T) { // bounding box of T(hull)
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of HULL) { const x = T[0] * p[0] + T[1] * p[1] + T[4], y = T[2] * p[0] + T[3] * p[1] + T[5];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return [x0, x1, y0, y1];
+}
+const K1 = [0.85, -0.04];                               // f1(z) = K1 z + 1.6i, a similarity
+const TIP = cdiv([0, 1.6], [1 - K1[0], -K1[1]]);
+
+// Möbius matrices [a,b,c,d] of complex pairs
+const mm = (A, B) => [cadd(cmul(A[0], B[0]), cmul(A[1], B[2])), cadd(cmul(A[0], B[1]), cmul(A[1], B[3])), cadd(cmul(A[2], B[0]), cmul(A[3], B[2])), cadd(cmul(A[2], B[1]), cmul(A[3], B[3]))];
+const csq = (a) => { const r = cabs(a), t = Math.atan2(a[1], a[0]) / 2, s = Math.sqrt(r); return [s * Math.cos(t), s * Math.sin(t)]; };
+const sc = (a, s) => [a[0] * s, a[1] * s];
+const mnorm = (A) => { const s = csq(csub(cmul(A[0], A[3]), cmul(A[1], A[2]))); return A.map((x) => cdiv(x, s)); };
+const minv = (A) => [A[3], sc(A[1], -1), sc(A[2], -1), A[0]];
+const map = (A, z) => cdiv(cadd(cmul(A[0], z), A[1]), cadd(cmul(A[2], z), A[3]));
+function fixedPts(A) { // [attracting, repelling, multiplier at attracting]
+  const [a, b, c, d] = A;
+  if (cabs(c) < 1e-12) { return [cdiv(b, csub(d, a)), null, cdiv(a, d)]; }
+  const disc = csq(cadd(cmul(csub(a, d), csub(a, d)), sc(cmul(b, c), 4)));
+  const z1 = cdiv(cadd(csub(a, d), disc), sc(c, 2)), z2 = cdiv(csub(csub(a, d), disc), sc(c, 2));
+  const t = cadd(cmul(c, z1), d), k1 = cdiv([1, 0], cmul(t, t));
+  return cabs(k1) < 1 ? [z1, z2, k1] : [z2, z1, cdiv([1, 0], k1)];
+}
+function grandma(ta, tb) {
+  const tab = sc(csub(cmul(ta, tb), csq(csub(csub(cmul(cmul(ta, ta), cmul(tb, tb)), sc(cmul(ta, ta), 4)), sc(cmul(tb, tb), 4)))), 0.5);
+  const z0 = cdiv(cmul(csub(tab, [2, 0]), tb), cadd(csub(cmul(tb, tab), sc(ta, 2)), cmul([0, 2], tab)));
+  const a = [sc(ta, 0.5), cdiv(cadd(csub(cmul(ta, tab), sc(tb, 2)), [0, 4]), cmul(cadd(sc(tab, 2), [4, 0]), z0)),
+             cdiv(cmul(csub(csub(cmul(ta, tab), sc(tb, 2)), [0, 4]), z0), csub(sc(tab, 2), [4, 0])), sc(ta, 0.5)];
+  const b = [sc(csub(tb, [0, 2]), 0.5), sc(tb, 0.5), sc(tb, 0.5), sc(cadd(tb, [0, 2]), 0.5)];
+  return [mnorm(a), mnorm(b)];
+}
+let KG = null;
+function setGroup(v) {
+  const [a, b, c, d] = v.split(",").map(Number);
+  const [ga, gb] = grandma([a, b], [c, d]);
+  const G = [ga, gb, minv(ga), minv(gb)];
+  KG = { G, fx: G.map((g) => fixedPts(g)[0]), fa: fixedPts(ga) };
+}
+
+/* ---------- view helpers ---------- */
+function homeView() {
+  if (mode === "mandel") view = { o: [-0.6 - anchor.c[0], -anchor.c[1]], s: 1.6 };
+  else if (mode === "julia") view = { o: [-anchor.c[0], -anchor.c[1]], s: 1.7 };
+  else if (mode === "fern") view = { o: [0.25, 5.0], s: 5.4 };
+  else view = { o: [0, 0], s: 2.2 };
+}
+const pxw = () => 2 * view.s / W;
+function anchorPoint() { // the map's attracting fixed point, relative coordinates for M/J
+  if (mode === "mandel" || mode === "julia") return [0, 0];
+  if (mode === "fern") return TIP;
+  return KG.fa[0];
+}
+
+/* ---------- the band of the chosen map, and the split ---------- */
+const NU = 32, NV = 256;
+let M = 8, bview = "pic", bandOn = false, J = 1, An = 9, Al = 5, Kexp = 2.3, kset = "all";
+let band = null; // {q, p, k, a, phi, u0, F, S, D, energy}
+function bandMap() { // q (attracting), p (repelling or null), k (|k| < 1)
+  if (mode === "mandel" || mode === "julia") return { q: [0, 0], p: null, k: cdiv([1, 0], anchor.rho) };
+  if (mode === "fern") return { q: TIP, p: null, k: K1 };
+  const [q, p, k] = KG.fa;
+  if (cabs(k) > 0.999) return null;
+  return { q, p, k };
+}
+function toBand(B, z) { // plane (relative for M/J) -> [i float along, j float around] or null
+  let w;
+  const zq = csub(z, B.q);
+  if (B.p) { const r = cdiv(zq, csub(z, B.p)); w = [Math.log(cabs(r)), Math.atan2(r[1], r[0])]; }
+  else w = [Math.log(cabs(zq)), Math.atan2(zq[1], zq[0])];
+  const i = (w[0] - B.u0) / B.a * NU;
+  if (!(i >= 0 && i < M * NU)) return null;
+  let v = w[1] - B.phi * (w[0] - B.u0) / B.a;
+  let j = v / (2 * Math.PI) * NV; j = ((j % NV) + NV) % NV;
+  return [i, j];
+}
+function fromBand(B, i, j) {
+  const u = B.u0 + B.a * i / NU, v = 2 * Math.PI * j / NV + B.phi * (u - B.u0) / B.a;
+  const e = [Math.exp(u) * Math.cos(v), Math.exp(u) * Math.sin(v)];
+  if (!B.p) return cadd(B.q, e);
+  return cdiv(csub(B.q, cmul(B.p, e)), csub([1, 0], e));
+}
+
+/* ---------- rendering ---------- */
+let pickBuf = null; // per-pixel scalar picture for the band (M/J): exp(-DE / (0.02 |delta|))
+function maxIter() { return Math.min(30000, Math.round(400 + 260 * Math.max(0, Math.log10(1 / view.s)))); }
+let nu0 = 0; // the view's least escape count, so colour bands follow the view at any depth
+function colourEscape(nu, de) {
+  if (nu < 0) return [6, 7, 9];
+  const t = Math.log(Math.max(0, nu - nu0) + 1) * spd * 0.5 + phase;
+  const i = Math.floor((t - Math.floor(t)) * 1023);
+  let r = LUT[i * 3], g = LUT[i * 3 + 1], b = LUT[i * 3 + 2];
+  const e = Math.min(1, de / (pxw() * 0.6));   // edge darkening from the distance estimate
+  const f = 0.35 + 0.65 * Math.sqrt(e);
+  return [r * f, g * f, b * f];
+}
+function renderEscape(g) {
+  const julia = mode === "julia", A = anchor, mx = maxIter();
+  const s = pxw(), o = view.o;
+  const steps = [8, 4, 2, 1];
+  let si = 0, y = 0;
+  pickBuf = new Float32Array(W * H);
+  const data = img.data;
+  nu0 = Infinity;
+  for (let a = 0; a <= 24; a++) for (let b = 0; b <= 24; b++) {
+    const [nu] = escape(A, o[0] + (a / 24 - 0.5) * W * s, o[1] + (b / 24 - 0.5) * H * s, julia, mx);
+    if (nu >= 0 && nu < nu0) nu0 = nu;
+  }
+  if (!isFinite(nu0)) nu0 = 0;
+  function chunk() {
+    if (g !== gen) return;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 28) {
+      if (si >= steps.length) { done(g); return; }
+      const st = steps[si];
+      for (let x = 0; x < W; x += st) {
+        if (si > 0 && x % (st * 2) === 0 && y % (st * 2) === 0) continue;
+        const dr = o[0] + (x + st / 2 - W / 2) * s, di = o[1] - (y + st / 2 - H / 2) * s;
+        const [nu, de] = escape(A, dr, di, julia, mx);
+        const col = colourEscape(nu, de);
+        const pv = nu < 0 ? 1 : Math.exp(-de / (0.02 * Math.hypot(dr, di)));
+        for (let yy = y; yy < Math.min(H, y + st); yy++) for (let xx = x; xx < Math.min(W, x + st); xx++) {
+          const q = (yy * W + xx) * 4; data[q] = col[0]; data[q + 1] = col[1]; data[q + 2] = col[2]; data[q + 3] = 255;
+          pickBuf[yy * W + xx] = pv;
+        }
+      }
+      y += st;
+      if (y >= H) { y = 0; si++; cx.putImageData(img, 0, 0); overlay(); }
+    }
+    cx.putImageData(img, 0, 0); overlay();
+    requestAnimationFrame(chunk);
+  }
+  chunk();
+}
+let cloud = null; // points of the attractor in view, for the band split
+function renderTree(g) {
+  const acc = new Float32Array(W * H), hue = new Float32Array(W * H);
+  const s = pxw(), cxv = view.o[0], cyv = view.o[1];
+  const X = (x) => (x - cxv) / s + W / 2, Y = (y) => H / 2 - (y - cyv) / s;
+  const pts = [];
+  const stack = [];
+  const fern = mode === "fern";
+  if (fern) for (let i = 0; i < 4; i++) stack.push([FERN[i].slice(0, 6), Math.log(FERN[i][6]), i === 1 || i === 2 ? 1 : 0, 0]);
+  else for (let i = 0; i < 4; i++) stack.push([KG.G[i], i, 0, 0]);
+  const R = fern ? FERN_R : 4;
+  let leaves = 0;
+  function chunk() {
+    if (g !== gen) return;
+    const t0 = performance.now();
+    while (stack.length && performance.now() - t0 < 30) {
+      for (let it = 0; it < 4000 && stack.length; it++) {
+        const nd = stack.pop();
+        if (fern) {
+          const [T, lw, branch] = nd;
+          const bx = hullBox(T);
+          if (X(bx[1]) < 0 || X(bx[0]) > W || Y(bx[2]) < 0 || Y(bx[3]) > H) continue;
+          const cx0 = (bx[0] + bx[1]) / 2, cy0 = (bx[2] + bx[3]) / 2, px = X(cx0), py = Y(cy0);
+          const rp = Math.max(bx[1] - bx[0], bx[3] - bx[2]) / s;
+          if (rp < 1 || nd[3] > 400) {
+            const ix = px | 0, iy = py | 0;
+            if (ix >= 0 && iy >= 0 && ix < W && iy < H) { const q = iy * W + ix, w = Math.exp(lw - nd[3] * 0); acc[q] += 1; hue[q] += branch; }
+            if (pts.length < 400000) pts.push(cx0, cy0);
+            leaves++;
+            continue;
+          }
+          for (let i = 0; i < 4; i++) {
+            const f = FERN[i];
+            stack.push([[T[0] * f[0] + T[1] * f[2], T[0] * f[1] + T[1] * f[3], T[2] * f[0] + T[3] * f[2], T[2] * f[1] + T[3] * f[3],
+              T[0] * f[4] + T[1] * f[5] + T[4], T[2] * f[4] + T[3] * f[5] + T[5]], lw + Math.log(f[6]), branch + (i === 1 || i === 2 ? 1 : 0), nd[3] + 1]);
+          }
+        } else {
+          const [Wm, l, dep] = nd;
+          const z = KG.fx[l];
+          const cz = cadd(cmul(Wm[2], z), Wm[3]);
+          const der = 1 / (cz[0] * cz[0] + cz[1] * cz[1]);
+          const pz = map(Wm, z), px = X(pz[0]), py = Y(pz[1]), rp = der * R / s;
+          if (!isFinite(px)) continue;
+          const m = Math.max(rp * 14, 3);
+          if (px + m < 0 || px - m > W || py + m < 0 || py - m > H) continue;
+          if (rp < 0.7 || dep > 400) {
+            const ix = px | 0, iy = py | 0;
+            if (ix >= 0 && iy >= 0 && ix < W && iy < H) { const q = iy * W + ix; acc[q] += 1; hue[q] += (dep % 24) / 24 + l * 0.25; }
+            if (pts.length < 400000) pts.push(pz[0], pz[1]);
+            leaves++;
+            continue;
+          }
+          for (let j = 3; j >= 0; j--) if (j !== (l + 2) % 4) stack.push([mm(Wm, KG.G[j]), j, dep + 1]);
+        }
+      }
+    }
+    paintTree(acc, hue);
+    if (stack.length && leaves < 3e6) requestAnimationFrame(chunk);
+    else { cloud = pts; done(g); }
+  }
+  chunk();
+}
+function paintTree(acc, hue) {
+  let mx = 0; for (let i = 0; i < acc.length; i++) if (acc[i] > mx) mx = acc[i];
+  const L = Math.log(1 + mx) || 1, data = img.data;
+  for (let i = 0; i < acc.length; i++) {
+    const q = i * 4;
+    if (!acc[i]) { data[q] = 7; data[q + 1] = 9; data[q + 2] = 10; data[q + 3] = 255; continue; }
+    const b = 0.35 + 0.65 * Math.log(1 + acc[i]) / L;
+    const t = (hue[i] / acc[i]) * spd * 0.35 + phase + 0.15;
+    const k = Math.floor((t - Math.floor(t)) * 1023);
+    data[q] = LUT[k * 3] * b + 30 * b; data[q + 1] = LUT[k * 3 + 1] * b + 30 * b; data[q + 2] = LUT[k * 3 + 2] * b + 30 * b; data[q + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0); overlay();
+}
+
+/* points for the band: a leaf once its piece is small against its distance to the fixed point, so every turn is
+   sampled alike (a pixel-sized leaf would undersample the inner turns and fake dissimilarity) */
+function bandCloud(B) {
+  const q = B.q, pts = [];
+  const rIn = Math.exp(B.u0) * (B.p ? cabs(csub(B.p, B.q)) : 1), rOut = rIn * Math.exp(B.a * M);
+  const EPS = 0.006, stack = [];
+  const fern = mode === "fern";
+  if (fern) for (let i = 0; i < 4; i++) stack.push([FERN[i].slice(0, 6), 0]);
+  else for (let i = 0; i < 4; i++) stack.push([KG.G[i], i, 0]);
+  const R = fern ? FERN_R : 4;
+  while (stack.length && pts.length < 1.2e6) {
+    const nd = stack.pop();
+    let cxp, rad, dep;
+    if (fern) {
+      const T = nd[0]; dep = nd[1];
+      const bx = hullBox(T);
+      cxp = [(bx[0] + bx[1]) / 2, (bx[2] + bx[3]) / 2];
+      rad = 0.5 * Math.hypot(bx[1] - bx[0], bx[3] - bx[2]);
+    } else {
+      const [Wm, l] = nd; dep = nd[2];
+      const z = KG.fx[l], cz = cadd(cmul(Wm[2], z), Wm[3]);
+      rad = R / (cz[0] * cz[0] + cz[1] * cz[1]); cxp = map(Wm, z);
+      if (!isFinite(cxp[0])) continue;
+    }
+    const dq = Math.hypot(cxp[0] - q[0], cxp[1] - q[1]);
+    if (dq - rad * (fern ? 1 : 3) > rOut * 1.05 || dq + rad * (fern ? 1 : 3) < rIn * 0.95) continue;
+    if (rad < EPS * Math.max(dq, rIn) || dep > 200) { pts.push(cxp[0], cxp[1]); continue; }
+    if (fern) { const T = nd[0]; for (let i = 0; i < 4; i++) { const f = FERN[i];
+      stack.push([[T[0] * f[0] + T[1] * f[2], T[0] * f[1] + T[1] * f[3], T[2] * f[0] + T[3] * f[2], T[2] * f[1] + T[3] * f[3], T[0] * f[4] + T[1] * f[5] + T[4], T[2] * f[4] + T[3] * f[5] + T[5]], dep + 1]); } }
+    else { const [Wm, l] = nd; for (let j = 3; j >= 0; j--) if (j !== (l + 2) % 4) stack.push([mm(Wm, KG.G[j]), j, dep + 1]); }
+  }
+  return pts;
+}
+
+/* ---------- the split, once the picture is done ---------- */
+function done(g) {
+  if (g !== gen) return;
+  if (bandOn) computeBand(g); else { band = null; overlay(); }
+}
+let autoM = true;
+function computeBand(g) {
+  const B = bandMap();
+  if (B && autoM) { M = Math.max(2, Math.min(12, Math.round(Math.log(300) / -Math.log(cabs(B.k))))); $("M").value = String(M); $("MV").textContent = M; $("j").max = String(Math.floor(M / 2)); if (J > M / 2) { J = 1; $("jV").textContent = J; } }
+  if (!B) { band = null; $("bnote").textContent = "This group's first generator is parabolic (trace 2): it has no spiral band. Pick another group."; overlay(); return; }
+  B.a = -Math.log(cabs(B.k)); B.phi = -Math.atan2(B.k[1], B.k[0]);
+  // outer radius: the band fills the view about the attracting fixed point
+  const ap = anchorPoint(), cvw = view.o;
+  const dist = Math.hypot(cvw[0] - ap[0], cvw[1] - ap[1]);
+  let rOut = Math.max(view.s * 0.98, dist + view.s * 0.2);
+  if (B.p) { const d = cabs(csub(B.p, B.q)); rOut = Math.min(rOut, d * 0.45); rOut = rOut / d; } // ratio coordinate for a finite p
+  B.u0 = Math.log(rOut) - B.a * M;
+  const N = M * NU * NV, F = new Float32Array(N);
+  if (mode === "mandel" || mode === "julia") {
+    const mx = maxIter();
+    for (let i = 0; i < M * NU; i++) for (let j = 0; j < NV; j++) {
+      const z = fromBand(B, i + 0.5, j + 0.5);
+      const [nu, de] = escape(anchor, z[0], z[1], mode === "julia", mx);
+      F[i * NV + j] = nu < 0 ? 1 : Math.exp(-de / (0.02 * cabs(z)));
+    }
+  } else {
+    const cl = bandCloud(B);
+    for (let t = 0; t < cl.length; t += 2) {
+      const b = toBand(B, [cl[t], cl[t + 1]]);
+      if (b) F[(b[0] | 0) * NV + (b[1] | 0)] += 1;
+    }
+    let m = 0; for (let i = 0; i < N; i++) m = Math.max(m, F[i]);
+    if (m > 0) for (let i = 0; i < N; i++) F[i] = Math.min(1, F[i] / (m * 0.25));
+  }
+  // split: self-similar = mean over the M turns (one roll by NU is the map)
+  const T = NU * NV, S = new Float32Array(T);
+  for (let t = 0; t < M; t++) for (let q = 0; q < T; q++) S[q] += F[t * T + q] / M;
+  // energy by class j: DFT over the turn index at each position
+  const E = new Float64Array(M);
+  let mean = 0; for (let i = 0; i < N; i++) mean += F[i]; mean /= N;
+  for (let q = 0; q < T; q++) for (let j = 0; j < M; j++) {
+    let re = 0, im = 0;
+    for (let t = 0; t < M; t++) { const v = F[t * T + q] - mean, a = -2 * Math.PI * j * t / M; re += v * Math.cos(a); im += v * Math.sin(a); }
+    E[j] += (re * re + im * im) / M;
+  }
+  band = Object.assign(B, { F, S, E, mean, rOut });
+  band.top = null;
+  overlay();
+}
+function classComp(q, t, j) { // the real component of classes j and M - j at turn t, position q
+  const F = band.F, T = NU * NV;
+  let v = 0;
+  const js = j === M - j || j === 0 ? [j] : [j, M - j];
+  for (const jj of js) {
+    let re = 0, im = 0;
+    for (let tt = 0; tt < M; tt++) { const a = -2 * Math.PI * jj * tt / M, x = F[tt * T + q] - band.mean; re += x * Math.cos(a); im += x * Math.sin(a); }
+    const b = 2 * Math.PI * jj * t / M; v += (re * Math.cos(b) - im * Math.sin(b)) / M;
+  }
+  return v;
+}
+// rebuild from the K strongest atoms: FFT around (NV = 256) and a direct DFT along (M * NU)
+function fftc(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) { const ur = re[i + k], ui = im[i + k], xr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, xi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+        re[i + k] = ur + xr; im[i + k] = ui + xi; re[i + k + len / 2] = ur - xr; im[i + k + len / 2] = ui - xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+  }
+}
+function topK() {
+  const L = M * NU, F = band.F;
+  // around: FFT each row
+  const Rr = [], Ri = [];
+  for (let i = 0; i < L; i++) { const re = new Float64Array(NV), im = new Float64Array(NV); for (let j = 0; j < NV; j++) re[j] = F[i * NV + j] - band.mean; fftc(re, im, false); Rr.push(re); Ri.push(im); }
+  // along: direct DFT per column
+  const Cr = new Float64Array(L * NV), Ci = new Float64Array(L * NV);
+  const cs = new Float64Array(L), sn = new Float64Array(L);
+  for (let t = 0; t < L; t++) { cs[t] = Math.cos(2 * Math.PI * t / L); sn[t] = Math.sin(2 * Math.PI * t / L); }
+  for (let j = 0; j < NV; j++) for (let n = 0; n < L; n++) { let re = 0, im = 0;
+    for (let i = 0; i < L; i++) { const t = (n * i) % L, c = cs[t], s = -sn[t]; re += Rr[i][j] * c - Ri[i][j] * s; im += Rr[i][j] * s + Ri[i][j] * c; }
+    Cr[n * NV + j] = re; Ci[n * NV + j] = im; }
+  const idx = [];
+  for (let n = 0; n < L; n++) { const sim = n % M === 0; if (kset === "sim" && !sim) continue; if (kset === "dis" && sim) continue; for (let j = 0; j < NV; j++) idx.push(n * NV + j); }
+  const mag = (q) => Cr[q] * Cr[q] + Ci[q] * Ci[q];
+  idx.sort((a, b) => mag(b) - mag(a));
+  const K = Math.min(idx.length, Math.round(Math.pow(10, Kexp)));
+  const keepR = new Float64Array(L * NV), keepI = new Float64Array(L * NV);
+  let eKeep = 0, eAll = 0;
+  for (let q = 0; q < L * NV; q++) eAll += mag(q);
+  for (let r = 0; r < K; r++) { const q = idx[r]; keepR[q] = Cr[q]; keepI[q] = Ci[q]; eKeep += mag(q); }
+  // inverse along then around
+  const out = new Float32Array(L * NV);
+  const colR = [], colI = [];
+  for (let i = 0; i < L; i++) { colR.push(new Float64Array(NV)); colI.push(new Float64Array(NV)); }
+  for (let j = 0; j < NV; j++) for (let i = 0; i < L; i++) { let re = 0, im = 0;
+    for (let n = 0; n < L; n++) { if (!keepR[n * NV + j] && !keepI[n * NV + j]) continue; const t = (n * i) % L, c = cs[t], s = sn[t]; re += keepR[n * NV + j] * c - keepI[n * NV + j] * s; im += keepR[n * NV + j] * s + keepI[n * NV + j] * c; }
+    colR[i][j] = re / L; colI[i][j] = im / L; }
+  for (let i = 0; i < L; i++) { fftc(colR[i], colI[i], true); for (let j = 0; j < NV; j++) out[i * NV + j] = colR[i][j] / NV + band.mean; }
+  band.top = { out, K, share: eKeep / (eAll || 1), key: Kexp + kset + M };
+}
+
+/* ---------- overlay: the band view drawn over the picture ---------- */
+function overlay() {
+  updateHud();
+  if (!bandOn || !band) { readBasis(); return; }
+  if (bview === "topk" && (!band.top || band.top.key !== Kexp + kset + M)) topK();
+  const out = cx.getImageData(0, 0, W, H), d = out.data, s = pxw();
+  const T = NU * NV;
+  const relMJ = mode === "mandel" || mode === "julia";
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x++) {
+    const zx = view.o[0] + (x + 0.5 - W / 2) * s, zy = view.o[1] - (y + 0.5 - H / 2) * s;
+    const b = toBand(band, [zx, zy]);
+    const q = (y * W + x) * 4;
+    if (!b) { d[q] *= 0.35; d[q + 1] *= 0.35; d[q + 2] *= 0.35; continue; }
+    const i = Math.min(M * NU - 1, b[0] | 0), j = Math.min(NV - 1, b[1] | 0), t = (i / NU) | 0, iq = (i % NU) * NV + j;
+    let v, signed = false;
+    const bi = Math.max(0, Math.min(M * NU - 1.001, b[0] - 0.5)), bj = b[1] - 0.5;
+    const i0 = bi | 0, fi = bi - i0, j0 = ((Math.floor(bj) % NV) + NV) % NV, fj = bj - Math.floor(bj), j1 = (j0 + 1) % NV, i1 = Math.min(M * NU - 1, i0 + 1);
+    const bil = (A, off) => (A[i0 * NV + j0] * (1 - fj) + A[i0 * NV + j1] * fj) * (1 - fi) + (A[i1 * NV + j0] * (1 - fj) + A[i1 * NV + j1] * fj) * fi;
+    const bilS = () => { const a0 = (i0 % NU) * NV, a1 = (i1 % NU) * NV, S = band.S; return (S[a0 + j0] * (1 - fj) + S[a0 + j1] * fj) * (1 - fi) + (S[a1 + j0] * (1 - fj) + S[a1 + j1] * fj) * fi; };
+    if (bview === "pic") { v = bil(band.F); }
+    else if (bview === "sim") { v = bilS(); }
+    else if (bview === "dis") { v = bil(band.F) - bilS(); signed = true; }
+    else if (bview === "cls") { v = classComp(iq, t, J) * 3; signed = true; }
+    else if (bview === "atom") { const ss = b[0] / (M * NU), tt = b[1] / NV; v = Math.cos(2 * Math.PI * (An * ss + Al * tt)); signed = true; }
+    else { v = bil(band.top.out); }
+    let r, g, bl;
+    if (signed) {
+      const a = Math.max(-1, Math.min(1, v * 1.6));
+      if (a >= 0) { r = 10 + 245 * a; g = 12 + 150 * a; bl = 14 + 60 * a; } else { r = 10 - 40 * a; g = 12 - 190 * a; bl = 14 - 200 * a; }
+    } else {
+      const k = Math.floor(Math.max(0, Math.min(0.999, v)) * 1023 * 0.55 + phase * 1023) % 1024;
+      const f = Math.max(0, Math.min(1, v));
+      r = LUT[k * 3] * (0.25 + 0.75 * f); g = LUT[k * 3 + 1] * (0.25 + 0.75 * f); bl = LUT[k * 3 + 2] * (0.25 + 0.75 * f);
+    }
+    d[q] = r; d[q + 1] = g; d[q + 2] = bl;
+  }
+  cx.putImageData(out, 0, 0);
+  readBasis();
+}
+function readBasis() {
+  if (!bandOn) { $("bars").innerHTML = ""; $("bread").textContent = ""; return; }
+  if (!band) { $("bread").textContent = "computing the band…"; return; }
+  const E = band.E, tot = E.reduce((a, b) => a + b, 0) || 1;
+  $("bars").innerHTML = Array.from(E).map((e, j) => `<i class="${j ? "" : "s"}" style="height:${Math.max(2, 100 * Math.sqrt(e / tot)).toFixed(1)}%" title="class ${j}: ${(100 * e / tot).toFixed(2)}%"></i>`).join("");
+  const k = band.k, rho = 1 / cabs(k);
+  let txt = `map: zoom ×${rho.toPrecision(5)} and turn ${(Math.atan2(-k[1], k[0]) * 180 / Math.PI).toFixed(2)}° per turn\n` +
+    `band: ${M} turns, ${M * NU * NV} atoms: ${NU * NV} self-similar, ${(M - 1) * NU * NV} dissimilar\n` +
+    `energy self-similar ${(100 * E[0] / tot).toFixed(2)}%, dissimilar ${(100 * (1 - E[0] / tot)).toFixed(2)}%`;
+  if (bview === "atom") txt += `\natom n=${An}, l=${Al}: ${An % M === 0 ? "self-similar (eigenvalue 1)" : `dissimilar, class j=${((An % M) + M) % M}, eigenvalue e^(2πi·${((An % M) + M) % M}/${M})`}`;
+  if (bview === "topk" && band.top) txt += `\nkept ${band.top.K} atoms (${kset}): ${(100 * band.top.share).toFixed(1)}% of the energy`;
+  $("bread").textContent = txt;
+}
+function updateHud() {
+  const depth = -Math.log10(view.s);
+  let t = `zoom 10^${depth.toFixed(1)}   half-width ${view.s.toExponential(2)}`;
+  if (mode === "mandel" || mode === "julia") {
+    const A = anchor;
+    t += `\nanchor c0 = ${A.c[0].toPrecision(10)} ${A.c[1] < 0 ? "-" : "+"} ${Math.abs(A.c[1]).toPrecision(10)}i  (m=${A.m}, p=${A.p})` +
+      `\n|rho| = ${cabs(A.rho).toPrecision(6)}   offset from c0: ${Math.hypot(view.o[0], view.o[1]).toExponential(2)}`;
+  }
+  $("hud").textContent = t;
+  $("hud2").textContent = mode === "mandel" ? "parameter plane" : mode === "julia" ? "dynamical plane of c0" : mode === "fern" ? "affine IFS" : "Möbius group";
+}
+
+/* ---------- control ---------- */
+function rerender() {
+  gen++;
+  const g = gen;
+  band = null;
+  if (mode === "mandel" || mode === "julia") renderEscape(g); else renderTree(g);
+}
+let pending = 0;
+function scheduleRender() { cancelAnimationFrame(pending); pending = requestAnimationFrame(rerender); }
+function zoomAt(px, py, f) {
+  const s = pxw();
+  const zx = view.o[0] + (px - W / 2) * s, zy = view.o[1] - (py - H / 2) * s;
+  view.s *= f;
+  if (view.s < 1e-300) view.s = 1e-300;
+  if ((mode === "fern" || mode === "klein") && view.s < 1e-12) view.s = 1e-12;
+  if (mode === "mandel" || mode === "julia") { // away from the anchor, the offset's own double precision sets the floor
+    const fl = Math.hypot(view.o[0], view.o[1]) * 4e-14;
+    if (view.s < fl) { view.s = fl; $("bnote").textContent = "Double precision runs out here, away from a special point. Snap to the nearest special point to keep zooming."; }
+  }
+  const s2 = pxw();
+  view.o = [zx - (px - W / 2) * s2, zy + (py - H / 2) * s2];
+  scheduleRender();
+}
+function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+cv.addEventListener("wheel", (e) => { e.preventDefault(); stopDive(); const [x, y] = pos(e); zoomAt(x, y, Math.exp(e.deltaY * 0.0018)); }, { passive: false });
+const ptrs = new Map(); let drag = null, pinch0 = null;
+cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, pos(e)); stopDive(); cv.classList.add("drag"); if (ptrs.size === 1) drag = { p: pos(e), o: view.o.slice() }; else { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s }; drag = null; } });
+cv.addEventListener("pointermove", (e) => {
+  if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, pos(e));
+  if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const f = pinch0.d / d * pinch0.s / view.s; zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, f); return; }
+  if (drag) { const p = pos(e), s = pxw(); view.o = [drag.o[0] - (p[0] - drag.p[0]) * s, drag.o[1] + (p[1] - drag.p[1]) * s]; scheduleRender(); }
+});
+const up = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) { drag = null; pinch0 = null; cv.classList.remove("drag"); } };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("dblclick", (e) => { const [x, y] = pos(e); zoomAt(x, y, 0.25); });
+$("zin").onclick = () => { stopDive(); zoomAt(W / 2, H / 2, 0.25); };
+$("zout").onclick = () => { stopDive(); zoomAt(W / 2, H / 2, 4); };
+$("home").onclick = () => { stopDive(); homeView(); scheduleRender(); };
+
+/* Dive: glide toward the anchor (the special point, the fern's tip, or the first generator's fixed point) */
+let diveT = 0;
+function stopDive() { diving = false; $("dive").setAttribute("aria-pressed", "false"); }
+$("dive").onclick = () => {
+  diving = !diving; $("dive").setAttribute("aria-pressed", String(diving));
+  if (!diving) return;
+  const ap = anchorPoint();
+  const step = () => {
+    if (!diving) return;
+    const now = performance.now();
+    if (now - diveT > 160) {
+      diveT = now;
+      view.o = [ap[0] + (view.o[0] - ap[0]) * 0.55, ap[1] + (view.o[1] - ap[1]) * 0.55];
+      view.s *= 0.6;
+      const floor = mode === "mandel" || mode === "julia" ? 1e-300 : 1e-12;
+      if (view.s < floor) { view.s = floor; stopDive(); }
+      rerender();
+    }
+    requestAnimationFrame(step);
+  };
+  step();
+};
+
+/* tabs and inputs */
+function setMode(m) {
+  stopDive(); mode = m;
+  document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+  $("mjCtl").hidden = !(m === "mandel" || m === "julia");
+  $("klCtl").hidden = m !== "klein";
+  $("bnote").textContent = m === "mandel" ? "The map is g(c) = c0 + (c − c0)/rho about the chosen special point: Tan Lei's asymptotic similarity. Its band is self-similar only in the limit, so the dissimilar part fades as you dive." :
+    m === "julia" ? "The Julia set of c0 about its critical value: the same map, and here the similarity is exact up to O(r)." :
+    m === "fern" ? "The map is the fern's main map f1(z) = (0.85 − 0.04i) z + 1.6i about its tip. Split into conformal and anti-conformal parts (Az + B conj z, orthogonal): f1 is conformal (mu = B/A = 0), f2 nearly (mu 0.06), f3 is a mirror (mu 7.2, 98% anti-conformal) and f4 flattens onto the stem (mu 1). Colour follows how many leaf branchings a point's address takes." :
+    "The map is the group's first generator, a loxodromic Möbius map, about its attracting fixed point.";
+  homeView(); scheduleRender();
+}
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
+function fillAnchors() {
+  $("anc").innerHTML = MIS.map((p, i) => `<option value="${i}">(${p[0]},${p[1]})  ${p[2].toFixed(6)} ${p[3] < 0 ? "−" : "+"} ${Math.abs(p[3]).toFixed(6)}i</option>`).join("");
+}
+function setAnchor(A, keepView) {
+  const old = anchor;
+  anchor = A;
+  $("ancV").textContent = `|rho| ${cabs(A.rho).toFixed(3)}`;
+  if (keepView && old) { // keep the same absolute view
+    view.o = [view.o[0] + old.c[0] - A.c[0], view.o[1] + old.c[1] - A.c[1]];
+  } else homeView();
+  scheduleRender();
+}
+$("anc").onchange = (e) => { const p = MIS[+e.target.value]; setAnchor(makeAnchor(p[0], p[1], [p[2], p[3]]), false); view = { o: [0, 0], s: 0.05 }; scheduleRender(); };
+$("snap").onclick = () => {
+  // Newton from the view centre over preperiod and period with m + p <= 16; keep the nearest verified point
+  const cen = [anchor.c[0] + view.o[0], anchor.c[1] + view.o[1]];
+  let best = null, bd = Infinity;
+  for (let n = 3; n <= 16; n++) for (let p = 1; p < n - 1; p++) {
+    const A = newton(n - p, p, cen); if (!A) continue;
+    const d = Math.hypot(A.c[0] - cen[0], A.c[1] - cen[1]);
+    if (d < bd * 0.999) { bd = d; best = A; }
+  }
+  if (!best) { $("bnote").textContent = "No special point found near the centre; zoom in on an antenna tip or a branch point and try again."; return; }
+  setAnchor(best, true);
+  $("bnote").textContent = `Snapped to a special point with preperiod ${best.m}, period ${best.p}, ${bd.toExponential(2)} from the centre. Press Dive to go down to 1e-300.`;
+};
+$("kpre").onchange = (e) => { setGroup(e.target.value); setMode("klein"); };
+$("pal").onchange = (e) => { palName = e.target.value; buildLUT(palName); scheduleRender(); };
+$("spd").oninput = (e) => { spd = +e.target.value; $("spdV").textContent = spd.toFixed(2); scheduleRender(); };
+$("ph").oninput = (e) => { phase = +e.target.value; $("phV").textContent = phase.toFixed(2); scheduleRender(); };
+$("showBand").onchange = (e) => { bandOn = e.target.checked; $("basisCtl").hidden = !bandOn; if (bandOn) computeBandSoon(); else { band = null; scheduleRender(); } };
+function computeBandSoon() { const g = gen; setTimeout(() => { if (g === gen) computeBand(g); }, 0); }
+$("M").oninput = (e) => { autoM = false; M = +e.target.value; $("MV").textContent = M; $("j").max = String(Math.floor(M / 2)); if (J > M / 2) J = 1; $("jV").textContent = J; if (bandOn) { band = null; computeBandSoon(); } };
+$("bview").onchange = (e) => { bview = e.target.value; $("clsCtl").hidden = bview !== "cls"; $("atomCtl").hidden = bview !== "atom"; $("topCtl").hidden = bview !== "topk"; scheduleRender(); };
+$("j").oninput = (e) => { J = +e.target.value; $("jV").textContent = J; scheduleRender(); };
+$("n").oninput = (e) => { An = +e.target.value; $("nV").textContent = An; scheduleRender(); };
+$("l").oninput = (e) => { Al = +e.target.value; $("lV").textContent = Al; scheduleRender(); };
+$("k").oninput = (e) => { Kexp = +e.target.value; $("kV").textContent = Math.round(Math.pow(10, Kexp)); scheduleRender(); };
+$("kset").onchange = (e) => { kset = e.target.value; scheduleRender(); };
+
+/* start */
+buildLUT(palName);
+fillAnchors();
+setGroup($("kpre").value);
+{ const p = MIS.find((q) => q[0] === 2 && q[1] === 2) || MIS[0]; $("anc").value = String(MIS.indexOf(p)); anchor = makeAnchor(p[0], p[1], [p[2], p[3]]); $("ancV").textContent = `|rho| ${cabs(anchor.rho).toFixed(3)}`; }
+$("spdV").textContent = spd.toFixed(2); $("phV").textContent = phase.toFixed(2); $("MV").textContent = M; $("jV").textContent = J; $("nV").textContent = An; $("lV").textContent = Al; $("kV").textContent = Math.round(Math.pow(10, Kexp));
+setMode("mandel");
+window.__fx = { get KG() { return KG; }, get view() { return view; }, set view(v) { view = v; }, setMode, rerender, get band() { return band; }, get gen() { return gen; }, setBand: (on) => { $("showBand").checked = on; $("showBand").onchange({ target: { checked: on } }); }, escape: (d, j) => escape(anchor, d[0], d[1], j, 2000), get anchor() { return anchor; } };
+</script>
+</body>
+</html>

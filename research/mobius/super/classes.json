@@ -1,0 +1,270 @@
+{
+ "classes": {
+  "lengths and angles": [
+   "shift x",
+   "shift y",
+   "turn"
+  ],
+  "angles only": [
+   "zoom",
+   "inversion x",
+   "inversion y"
+  ],
+  "areas only": [
+   "squash +",
+   "squash x"
+  ],
+  "neither": [
+   "bend x",
+   "bend y"
+  ]
+ },
+ "class_gram_worst": 0.0,
+ "within_class_worst": 0.0,
+ "perspective_is": {
+  "error": 0.0,
+  "parts": "bend / 2 + inversion / 2 + shift / 4",
+  "shares": {
+   "bend x": 0.125,
+   "inversion x": 0.5,
+   "shift x": 0.375
+  }
+ },
+ "commute": {
+  "names": [
+   "shift x",
+   "shift y",
+   "turn",
+   "zoom",
+   "inversion x",
+   "inversion y",
+   "squash +",
+   "squash x",
+   "bend x",
+   "bend y"
+  ],
+  "table": [
+   [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    true,
+    false,
+    false,
+    true,
+    false,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    true,
+    false,
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ]
+  ],
+  "pairs": [
+   [
+    "shift x",
+    "shift y"
+   ],
+   [
+    "turn",
+    "zoom"
+   ],
+   [
+    "zoom",
+    "squash +"
+   ],
+   [
+    "zoom",
+    "squash x"
+   ],
+   [
+    "inversion x",
+    "inversion y"
+   ]
+  ],
+  "count": 5,
+  "of": 45,
+  "triples": []
+ },
+ "closure": {
+  "affine maps (shift, zoom, turn, squash)": {
+   "dims": [
+    6,
+    6
+   ],
+   "closes": true,
+   "size": 6,
+   "top_degree": 2
+  },
+  "affine maps and the Fourier transform": {
+   "dims": [
+    7,
+    12,
+    15,
+    15
+   ],
+   "closes": true,
+   "size": 15,
+   "top_degree": 2
+  },
+  "Mobius maps (shift, zoom, turn, inversion)": {
+   "dims": [
+    6,
+    6
+   ],
+   "closes": true,
+   "size": 6,
+   "top_degree": 3
+  },
+  "projective maps (affine and perspective)": {
+   "dims": [
+    8,
+    8
+   ],
+   "closes": true,
+   "size": 8,
+   "top_degree": 3
+  },
+  "Mobius maps and the Fourier transform": {
+   "dims": [
+    7,
+    12,
+    27,
+    98
+   ],
+   "closes": false,
+   "size": null,
+   "top_degree": 5,
+   "note": "still growing; cut at degree 5"
+  },
+  "affine, inversion and Fourier": {
+   "dims": [
+    9,
+    20,
+    53,
+    122
+   ],
+   "closes": false,
+   "size": null,
+   "top_degree": 5,
+   "note": "still growing; cut at degree 5"
+  },
+  "Mobius and projective together": {
+   "dims": [
+    10,
+    16,
+    30,
+    30
+   ],
+   "closes": false,
+   "size": null,
+   "top_degree": 5,
+   "note": "still growing; cut at degree 5"
+  }
+ }
+}

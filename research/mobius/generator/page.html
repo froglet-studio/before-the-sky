@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basis fractal explorer</title>
+<meta name="claude:search" content="A fractal generator with one set of sliders for any fractal: each map is its fixed point, its conformal part (the Möbius eigenvalue: zoom and twist) and its anti-conformal part (the affine complement: squash and mirror), with an optional second fixed point that makes it a Möbius map. Presets give the slider positions of 20 classic fractals: Cantor set and dust, Sierpinski triangle and carpet, Vicsek, Koch curve and snowflake, Heighway, twin and golden dragons, Lévy C curve, pentaflake, Barnsley fern, a fractal tree, Indra's pearls, the Apollonian gasket, and the z^d + c family (Mandelbrot set, Douady rabbit, burning ship, tricorn). Deep zoom, colour, draggable fixed points.">
+<style>
+:root{color-scheme:dark;--bg:#0f1214;--panel:#181c20;--ink:#ecebe6;--dim:#a3a7a6;--line:#2b3136;--acc:#ff6b4a;--sup:#4fc1c6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+h1{font:600 22px/1.2 Georgia,serif;margin:0 0 4px}
+.sub{color:var(--dim);font-size:14px;margin:0 0 10px;max-width:78ch}
+.stage{position:relative}
+canvas{display:block;width:100%;aspect-ratio:1/1;background:#07090a;border-radius:8px;touch-action:none;cursor:grab}
+.hud{position:absolute;left:10px;top:10px;font:12.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(7,9,10,.72);padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre}
+.panel{background:var(--panel);border-radius:8px;padding:14px;max-height:calc(100vh - 32px);overflow:auto}
+@media(max-width:900px){.panel{max-height:none}}
+.panel h2{font:600 13px system-ui;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}
+.panel h2:first-child{margin-top:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:var(--ink);background:#232a2f;border:1px solid var(--line);border-radius:6px;min-height:34px;padding:0 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#160b07;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+.sl{display:grid;grid-template-columns:6.4em minmax(0,1fr) 3.8em;gap:6px;align-items:center;font-size:12.5px;color:var(--dim);margin:1px 0}
+.sl b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);height:22px;margin:0}
+.map{background:#11151a;border-radius:6px;padding:6px 8px;margin-top:6px;border-left:4px solid #555}
+.map header{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:2px}
+.map header button{min-height:26px;padding:0 8px;font-size:12px}
+.grp{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+.read{font:12px/1.45 ui-monospace,Menlo,monospace;background:#0c0f11;border-radius:6px;padding:8px;margin-top:8px;white-space:pre-wrap}
+.note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px}
+.warn{color:var(--acc)}
+.chartbox{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
+@media(max-width:700px){.chartbox{grid-template-columns:minmax(0,1fr)}}
+#chart{width:300px;max-width:100%;aspect-ratio:1/1;cursor:crosshair}
+.chartbox h3{font:600 15px/1.3 system-ui;margin:0 0 4px}
+.eq{font:12px/1.5 ui-monospace,Menlo,monospace;background:#0c0f11;border-radius:6px;padding:8px;margin-top:8px;white-space:pre-wrap;color:#d9e6e4}
+</style>
+</head>
+<body>
+<div class="app">
+<div>
+  <h1>Basis fractal explorer</h1>
+  <p class="sub">One set of sliders for any fractal. A fractal of this kind is a few maps, and each map is six numbers in its own eigen coordinates: its fixed point <b>q</b>, its conformal part <b>A</b> (the Möbius eigenvalue: how much it zooms and turns each step) and its anti-conformal part <b>B</b> (the affine complement: squash and mirror). Give a map a second fixed point <b>p</b> and it becomes a Möbius map, inversion included. Pick a classic to see its slider positions, then move them. Scroll to zoom, drag to pan, drag a coloured dot to move a fixed point.</p>
+  <div class="stage">
+    <canvas id="cv" width="720" height="720" aria-label="fractal"></canvas>
+    <div class="hud" id="hud"></div>
+  </div>
+  <div class="chartbox" id="chartBox" hidden>
+    <canvas id="chart" width="300" height="300" aria-label="chart of a slider"></canvas>
+    <div><h3 id="chartTitle"></h3><p class="note" id="chartNote"></p></div>
+  </div>
+</div>
+<div class="panel">
+  <h2>Classic fractals</h2>
+  <select id="preset" aria-label="classic fractal"></select>
+  <p class="note" id="pnote"></p>
+  <div class="row" style="margin-top:8px"><button id="reset">Reset view</button><button id="rand">Random maps</button><button id="add">Add map</button></div>
+
+  <div id="famUI" hidden>
+    <h2 id="famTitle"></h2>
+    <div class="row" id="famKinds"></div>
+    <div id="famSl"></div>
+    <p class="note">Moving one of these draws the path each fixed point takes over that slider's range (dashed).</p>
+    <div class="eq" id="famEq"></div>
+  </div>
+  <div id="mapsUI">
+    <h2 id="vecTitle">The vector</h2>
+    <div class="read" id="vec"></div>
+    <p class="note warn" id="warn"></p>
+    <div id="maps"></div>
+  </div>
+
+  <div id="atomUI" hidden>
+    <h2>Atoms</h2>
+    <div class="sl"><span>atoms used</span><input type="range" id="ak" min="1" max="4.477" step="0.001" value="3.6"><b id="akV"></b></div>
+    <div class="row" id="ashow" style="margin-top:6px"><button data-v="all" aria-pressed="true">All atoms</button><button data-v="ss" aria-pressed="false">Self-similar only</button><button data-v="dis" aria-pressed="false">Dissimilar only</button></div>
+    <div class="row" id="acentre" style="margin-top:6px"><button data-v="mirror" aria-pressed="true">Centre on the mirror line: c = −1.9247</button><button data-v="i" aria-pressed="false">Centre: c = i</button></div>
+    <div class="row" style="margin-top:6px"><button id="adive">Dive to the centre</button><button id="awhole">Whole set</button></div>
+    <div class="read" id="aread"></div>
+    <p class="note" id="anote"></p>
+  </div>
+  <div id="quadUI" hidden>
+    <h2>z &rarr; z<sup>d</sup> + c</h2>
+    <p class="note">This family is not a set of maps: each point is iterated until it escapes. It has its own sliders. Near its Misiurewicz points it is self-similar in the limit, zooming by the cycle's multiplier each turn.</p>
+    <div class="row" style="margin-top:6px" id="qmode"><button data-v="m" aria-pressed="true">Over c (Mandelbrot)</button><button data-v="j" aria-pressed="false">Over z (Julia)</button></div>
+    <div class="row" style="margin-top:6px" id="qvar"><button data-v="plain" aria-pressed="true">z<sup>d</sup></button><button data-v="conj">conj(z)<sup>d</sup></button><button data-v="ship">(|x|+i|y|)<sup>d</sup></button></div>
+    <div class="sl" style="margin-top:6px"><span>power d</span><input type="range" id="qd" min="2" max="8" step="1"><b id="qdV"></b></div>
+    <div class="sl"><span>c real</span><input type="range" id="qcx" min="-2" max="1" step="0.0005"><b id="qcxV"></b></div>
+    <div class="sl"><span>c imag</span><input type="range" id="qcy" min="-1.5" max="1.5" step="0.0005"><b id="qcyV"></b></div>
+    <div class="sl"><span>iterations</span><input type="range" id="qit" min="50" max="4000" step="10"><b id="qitV"></b></div>
+  </div>
+
+  <h2>Colour</h2>
+  <div class="row"><select id="pal" style="flex:1"><option>Ember</option><option>Ocean</option><option>Aurora</option><option>Opal</option><option>Mono</option></select></div>
+  <div class="sl"><span>shift</span><input type="range" id="cph" min="0" max="1" step="0.01" value="0"><b id="cphV"></b></div>
+  <label class="chk"><input type="checkbox" id="glow" checked> glow (thickens thin curves)</label>
+  <label class="chk"><input type="checkbox" id="hand" checked> show fixed points</label>
+</div>
+</div>
+<script>
+const PRESETS = /*PRESETS*/null;
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), cx = cv.getContext("2d"), W = cv.width, H = cv.height;
+
+/* palettes */
+const PAL = {
+  Ember: ["#07060a", "#3b0f2b", "#8f1d2c", "#e2531d", "#f6b23c", "#fff3c4", "#7fd1c9", "#1b4e6b", "#07060a"],
+  Ocean: ["#040a12", "#0b2f52", "#1478a8", "#5fd2d8", "#f1f6e8", "#e0a34e", "#7a3b2e", "#1b1530", "#040a12"],
+  Aurora: ["#05070d", "#173a2c", "#2fa06c", "#b4f08a", "#f4f1c2", "#c07fe6", "#4b2a8c", "#101633", "#05070d"],
+  Opal: ["#0a0a12", "#28356e", "#5c8fd6", "#b5e3ee", "#fbe9f2", "#e79bc0", "#8d4a8f", "#2b1a3d", "#0a0a12"],
+  Mono: ["#050505", "#3a3a3a", "#9a9a9a", "#f0f0f0", "#9a9a9a", "#3a3a3a", "#050505"],
+};
+let LUT;
+function buildLUT(name) {
+  const st = PAL[name].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  LUT = new Uint8Array(1024 * 3);
+  for (let i = 0; i < 1024; i++) { const x = i / 1024 * (st.length - 1), a = Math.floor(x), f = x - a, b = Math.min(a + 1, st.length - 1);
+    for (let c = 0; c < 3; c++) LUT[i * 3 + c] = st[a][c] + (st[b][c] - st[a][c]) * f; }
+}
+function lut(x) { x = ((x % 1) + 1) % 1; const k = Math.min(1023, Math.floor(x * 1024)) * 3; return [LUT[k], LUT[k + 1], LUT[k + 2]]; }
+function mapColour(i, n) { // bright part of the palette, spread over the maps
+  const c = lut(0.3 + 0.55 * (n > 1 ? i / (n - 1) : 0.5) + +$("cph").value);
+  const m = Math.max(c[0], c[1], c[2], 1), s = 235 / m; return [c[0] * s, c[1] * s, c[2] * s].map((v) => Math.max(40, v));
+}
+
+/* ---------- state ---------- */
+let engine = "maps";
+let maps = [];          // {q:[x,y], A:[re,im], B:[re,im], p:null|[x,y]}
+let group = false;      // maps come in inverse pairs: never apply a map straight after its inverse
+let quad = { d: 2, variant: "plain", julia: false, c: [0, 0], it: 600 };
+let view = { c: [0, 0], s: 1.5 }; // centre, half-width
+let presetView = null;
+
+const toPx = (x, y) => [(x - view.c[0]) / (2 * view.s) * W + W / 2, H / 2 - (y - view.c[1]) / (2 * view.s) * W];
+const toZ = (px, py) => [view.c[0] + (px - W / 2) / W * 2 * view.s, view.c[1] - (py - H / 2) / W * 2 * view.s];
+
+/* ---------- maps ---------- */
+function affine(m) { // x' = a x + b y + e, y' = c x + d y + f
+  const [Ar, Ai] = m.A, [Br, Bi] = m.B, a = Ar + Br, b = -Ai + Bi, c = Ai + Bi, d = Ar - Br;
+  return [a, b, c, d, m.q[0] - a * m.q[0] - b * m.q[1], m.q[1] - c * m.q[0] - d * m.q[1]];
+}
+function applyMob(m, x, y) { // T(z) = (z - q)/(z - p);  T(g z) = A T + B conj T
+  const zr = x - m.q[0], zi = y - m.q[1], wr = x - m.p[0], wi = y - m.p[1], den = wr * wr + wi * wi || 1e-300;
+  const tr = (zr * wr + zi * wi) / den, ti = (zi * wr - zr * wi) / den;
+  const Wr = m.A[0] * tr - m.A[1] * ti + m.B[0] * tr + m.B[1] * ti, Wi = m.A[0] * ti + m.A[1] * tr + m.B[1] * tr - m.B[0] * ti;
+  // z' = (q - p W)/(1 - W)
+  const nr = m.q[0] - (m.p[0] * Wr - m.p[1] * Wi), ni = m.q[1] - (m.p[0] * Wi + m.p[1] * Wr), dr = 1 - Wr, di = -Wi, dd = dr * dr + di * di || 1e-300;
+  return [(nr * dr + ni * di) / dd, (ni * dr - nr * di) / dd];
+}
+const norm = (m) => Math.hypot(...m.A) + Math.hypot(...m.B); // operator norm of the linear part
+function detectGroup() {
+  const inv = maps.map(() => -1), close = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6 * (1 + Math.hypot(...a));
+  maps.forEach((m, i) => maps.forEach((n, j) => { if (i !== j && m.p && n.p && close(m.q, n.p) && close(m.p, n.q) && close(m.A, n.A)) inv[i] = j; }));
+  return inv;
+}
+
+/* ---------- rendering: maps ---------- */
+let acc, accR, accG, accB, job = 0, stats = "";
+function clearAcc() { acc = new Float32Array(W * H); accR = new Float32Array(W * H); accG = new Float32Array(W * H); accB = new Float32Array(W * H); }
+function plot(x, y, col, wgt) {
+  const px = (x - view.c[0]) / (2 * view.s) * W + W / 2, py = H / 2 - (y - view.c[1]) / (2 * view.s) * W;
+  if (!(px >= 0 && px < W && py >= 0 && py < H)) return;
+  const i = (py | 0) * W + (px | 0); acc[i] += wgt; accR[i] += col[0] * wgt; accG[i] += col[1] * wgt; accB[i] += col[2] * wgt;
+}
+function hull(pts) { // monotone chain
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function invariantHull(pts) { // grow the hull until every map sends it inside itself: a true bound for the attractor
+  const F = maps.map(affine); let K = hull(pts.slice());
+  for (let it = 0; it < 400; it++) {
+    const all = K.slice(); for (const a of F) for (const p of K) all.push([a[0] * p[0] + a[1] * p[1] + a[4], a[2] * p[0] + a[3] * p[1] + a[5]]);
+    const K2 = hull(all), grew = K2.length !== K.length || K2.some((p, i) => Math.hypot(p[0] - K[i][0], p[1] - K[i][1]) > 1e-12 * (1 + Math.abs(p[0]) + Math.abs(p[1])));
+    K = K2; if (!grew) break;
+  }
+  return K;
+}
+function seedPoints(n) { // a random walk onto the attractor
+  const out = [], mob = maps.some((m) => m.p), inv = group ? detectGroup() : null, aff = maps.map(affine);
+  const wts = maps.map((m) => m.p ? 1 : Math.max(Math.abs(m.A[0] ** 2 + m.A[1] ** 2 - m.B[0] ** 2 - m.B[1] ** 2), 1e-2)), tot = wts.reduce((s, w) => s + w, 0);
+  let x = 0.1, y = 0.1, last = -1;
+  for (let k = 0; k < n + 60; k++) {
+    let i; do { let u = Math.random() * tot; i = 0; while (i < maps.length - 1 && u > wts[i]) { u -= wts[i]; i++; } } while (inv && last >= 0 && inv[last] === i);
+    const m = maps[i];
+    if (m.p) [x, y] = applyMob(m, x, y); else { const a = aff[i]; const nx = a[0] * x + a[1] * y + a[4]; y = a[2] * x + a[3] * y + a[5]; x = nx; }
+    last = i; if (k >= 60 && isFinite(x) && isFinite(y)) out.push([x, y]);
+  }
+  return out;
+}
+function renderMaps() {
+  const my = ++job; clearAcc();
+  if (!maps.length) { paintMaps(); return; }
+  group = group && detectGroup().some((j) => j >= 0);
+  const cols = maps.map((m, i) => mapColour(i, maps.length));
+  const allAff = maps.every((m) => !m.p), contract = maps.every((m) => norm(m) < 0.995);
+  const allMob = maps.every((m) => m.p && mag(m.B) < 1e-9) && maps.every((m) => mag(m.A) < 0.999);
+  if (maps.some((m) => m.sqrt)) miim(my, cols); else if (allAff && contract) dfs(my, cols); else if (allMob) mobDfs(my, cols); else chaos(my, cols);
+}
+function dfs(my, cols) { // deterministic descent: every copy until it is a pixel, pruned by the view
+  const pts = seedPoints(6000); if (!pts.length) return;
+  const H0 = invariantHull(pts), ce = H0.reduce((s, p) => [s[0] + p[0] / H0.length, s[1] + p[1] / H0.length], [0, 0]);
+  const F = maps.map(affine), n = maps.length, px = 2 * view.s / W;
+  const x0 = view.c[0] - view.s - px, x1 = view.c[0] + view.s + px, y0 = view.c[1] - view.s - px, y1 = view.c[1] + view.s + px;
+  const st = [[1, 0, 0, 1, 0, 0, -1]]; let pops = 0, leaves = 0, cut = false;
+  const step = () => {
+    if (my !== job) return;
+    let budget = 400000;
+    while (st.length && budget-- > 0) {
+      const [a, b, c, d, e, f, col] = st.pop(); pops++;
+      let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+      for (const p of H0) { const X = a * p[0] + b * p[1] + e, Y = c * p[0] + d * p[1] + f; if (X < mnx) mnx = X; if (X > mxx) mxx = X; if (Y < mny) mny = Y; if (Y > mxy) mxy = Y; }
+      if (mxx < x0 || mnx > x1 || mxy < y0 || mny > y1) continue;
+      if (Math.max(mxx - mnx, mxy - mny) < px * 0.9) { plot(a * ce[0] + b * ce[1] + e, c * ce[0] + d * ce[1] + f, cols[col], 1); leaves++; continue; }
+      if (st.length > 3e6) { cut = true; continue; }
+      for (let i = 0; i < n; i++) { const g = F[i];
+        st.push([a * g[0] + b * g[2], a * g[1] + b * g[3], c * g[0] + d * g[2], c * g[1] + d * g[3], a * g[4] + b * g[5] + e, c * g[4] + d * g[5] + f, col < 0 ? i : col]); }
+    }
+    stats = `exact descent: ${leaves.toLocaleString()} copies drawn${st.length ? " (drawing...)" : ""}${cut ? ", some cut" : ""}`;
+    paintMaps();
+    if (st.length) requestAnimationFrame(step);
+  };
+  step();
+}
+const csqrt = (z) => { const r = Math.hypot(z[0], z[1]), x = Math.sqrt((r + z[0]) / 2), y = Math.sqrt(Math.max(0, (r - z[0]) / 2)); return [x, z[1] < 0 ? -y : y]; };
+function miim(my, cols) { // the two square-root maps, every branch, until each pixel has been hit a few times
+  const c = maps[0].c, hits = new Uint8Array(W * H), px = 2 * view.s / W;
+  const st = [[maps[0].q[0], maps[0].q[1], 0, 0], [maps[1].q[0], maps[1].q[1], 1, 0]]; let n = 0, cut = false;
+  const step = () => {
+    if (my !== job) return;
+    let budget = 300000;
+    while (st.length && budget-- > 0) {
+      const [x, y, col, d] = st.pop(); n++;
+      const X = (x - view.c[0]) / (2 * view.s) * W + W / 2, Y = H / 2 - (y - view.c[1]) / (2 * view.s) * W;
+      if (X >= 0 && X < W && Y >= 0 && Y < H) { const i = (Y | 0) * W + (X | 0); if (hits[i] >= 3) continue; hits[i]++; plot(x, y, cols[col], 1); }
+      else if (d > 24) continue;
+      if (d > 400 || st.length > 2e6) { cut = true; continue; }
+      const r = csqrt([x - c[0], y - c[1]]);
+      st.push([r[0], r[1], 0, d + 1], [-r[0], -r[1], 1, d + 1]);
+    }
+    stats = `every branch of the two maps: ${n.toLocaleString()} points${st.length ? " (drawing...)" : ""}`;
+    paintMaps(); if (st.length) requestAnimationFrame(step);
+  };
+  step();
+}
+// Möbius maps as 2x2 complex matrices: g = T^-1 diag(A, 1) T with T = [[1, -q], [1, -p]]
+const cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], ca = (a, b) => [a[0] + b[0], a[1] + b[1]], cs = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const cdv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1] || 1e-300; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+function matOf(m) {
+  const { q, p, A } = m, one = [1, 0];
+  // T^-1 diag(A,1) T, with T^-1 = [[-p, q], [-1, 1]] / (q - p)
+  const pA = cm(p, A), a = cs(q, pA), b = cs(cm(pA, q), cm(p, q)), c = cs(one, A), d = cs(cm(A, q), p);
+  return [a, b, c, d];
+}
+const mmul = (X, Y) => [ca(cm(X[0], Y[0]), cm(X[1], Y[2])), ca(cm(X[0], Y[1]), cm(X[1], Y[3])), ca(cm(X[2], Y[0]), cm(X[3], Y[2])), ca(cm(X[2], Y[1]), cm(X[3], Y[3]))];
+const mapply = (X, z) => cdv(ca(cm(X[0], z), X[1]), ca(cm(X[2], z), X[3]));
+function mobDfs(my, cols) { // exact descent over words, for Möbius maps (and groups, without backtracking)
+  const G = maps.map(matOf), n = maps.length, inv = group ? detectGroup() : null, Q = maps.map((m) => m.q), px = 2 * view.s / W;
+  const x0 = view.c[0] - view.s, x1 = view.c[0] + view.s, y0 = view.c[1] - view.s, y1 = view.c[1] + view.s;
+  const st = G.map((g, i) => [g, i, i, 1]); let leaves = 0, cut = false;
+  const step = () => {
+    if (my !== job) return;
+    let budget = 150000;
+    while (st.length && budget-- > 0) {
+      const [w, last, col, depth] = st.pop();
+      let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+      for (let k = 0; k < n; k++) { if (inv && inv[last] === k) continue; const z = mapply(w, Q[k]);
+        if (z[0] < mnx) mnx = z[0]; if (z[0] > mxx) mxx = z[0]; if (z[1] < mny) mny = z[1]; if (z[1] > mxy) mxy = z[1]; }
+      const ext = Math.max(mxx - mnx, mxy - mny);
+      if (!isFinite(ext)) continue;
+      if (mxx + ext + px < x0 || mnx - ext - px > x1 || mxy + ext + px < y0 || mny - ext - px > y1) continue;
+      if (ext < px * 0.35 || depth > 300) { const z = mapply(w, Q[last]); plot(z[0], z[1], cols[col], 1); leaves++; continue; }
+      if (st.length > 2e6) { cut = true; continue; }
+      for (let k = 0; k < n; k++) { if (inv && inv[last] === k) continue; st.push([mmul(w, G[k]), k, col, depth + 1]); }
+    }
+    stats = `exact descent over words: ${leaves.toLocaleString()} drawn${st.length ? " (drawing...)" : ""}${cut ? ", some cut" : ""}`;
+    paintMaps();
+    if (st.length) requestAnimationFrame(step);
+  };
+  step();
+}
+function chaos(my, cols) { // random walk, for Möbius maps and maps that stretch
+  const inv = group ? detectGroup() : null, aff = maps.map(affine), n = maps.length;
+  const wts = maps.map((m) => m.p ? 1 : Math.max(Math.abs(m.A[0] ** 2 + m.A[1] ** 2 - m.B[0] ** 2 - m.B[1] ** 2), 1e-3));
+  const tot = wts.reduce((s, w) => s + w, 0), cum = []; wts.reduce((s, w, i) => (cum[i] = (s + w) / tot), 0);
+  const K = 4000, X = new Float64Array(K), Y = new Float64Array(K), L = new Int32Array(K).fill(-1);
+  for (let k = 0; k < K; k++) { X[k] = Math.random() - 0.5; Y[k] = Math.random() - 0.5; }
+  let total = 0, round = 0;
+  const step = () => {
+    if (my !== job) return;
+    for (let r = 0; r < 40; r++, round++) for (let k = 0; k < K; k++) {
+      let i, u; do { u = Math.random(); i = 0; while (i < n - 1 && u > cum[i]) i++; } while (inv && L[k] >= 0 && inv[L[k]] === i);
+      const m = maps[i]; let x = X[k], y = Y[k];
+      if (m.p) [x, y] = applyMob(m, x, y); else { const a = aff[i]; const nx = a[0] * x + a[1] * y + a[4]; y = a[2] * x + a[3] * y + a[5]; x = nx; }
+      if (!isFinite(x) || !isFinite(y) || Math.abs(x) > 1e8) { x = Math.random() - 0.5; y = Math.random() - 0.5; L[k] = -1; X[k] = x; Y[k] = y; continue; }
+      X[k] = x; Y[k] = y; L[k] = i; if (round > 30) { plot(x, y, cols[i], 1); total++; }
+    }
+    stats = `random walk: ${(total / 1e6).toFixed(1)} M points${total < 2.4e7 ? " (adding...)" : ""}`;
+    paintMaps();
+    if (total < 2.4e7) requestAnimationFrame(step);
+  };
+  step();
+}
+function paintMaps() {
+  const img = cx.createImageData(W, H), d = img.data, glow = $("glow").checked;
+  let A = acc, R = accR, G = accG, B = accB;
+  if (glow) { const bl = (s) => { const o = new Float32Array(W * H);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x;
+        o[i] = s[i] * 2 + (s[i - 1] + s[i + 1] + s[i - W] + s[i + W]) * 0.6 + (s[i - W - 1] + s[i - W + 1] + s[i + W - 1] + s[i + W + 1]) * 0.3; }
+      return o; }; A = bl(A); R = bl(R); G = bl(G); B = bl(B); }
+  let mx = 0; for (let i = 0; i < A.length; i++) if (A[i] > mx) mx = A[i];
+  const L = Math.log(1 + mx) || 1;
+  for (let i = 0; i < A.length; i++) {
+    const q = i * 4; if (!A[i]) { d[q] = 7; d[q + 1] = 9; d[q + 2] = 10; d[q + 3] = 255; continue; }
+    const br = Math.pow(Math.log(1 + A[i]) / L, 0.45) * 1.05;
+    d[q] = Math.min(255, R[i] / A[i] * br + 7); d[q + 1] = Math.min(255, G[i] / A[i] * br + 9); d[q + 2] = Math.min(255, B[i] / A[i] * br + 10); d[q + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0); overlay();
+}
+
+/* ---------- rendering: z^d + c ---------- */
+function renderQuad() {
+  const my = ++job, img = cx.createImageData(W, H), d = img.data, { d: dg, variant, julia, it } = quad, [cr, ci] = quad.c, ld = Math.log(dg);
+  let y = 0;
+  const step = () => {
+    if (my !== job) return;
+    const t0 = performance.now();
+    for (; y < H && performance.now() - t0 < 30; y++) for (let x = 0; x < W; x++) {
+      const [px, py] = toZ(x + 0.5, y + 0.5);
+      let zr = julia ? px : 0, zi = julia ? py * (variant === "ship" ? -1 : 1) : 0; const flip = variant === "ship" ? -1 : 1, ar = julia ? cr : px, ai = julia ? ci : py * flip;
+      let n = 0, r2 = 0;
+      for (; n < it; n++) {
+        if (variant === "conj") zi = -zi; else if (variant === "ship") { zr = Math.abs(zr); zi = Math.abs(zi); }
+        let wr = zr, wi = zi; for (let k = 1; k < dg; k++) { const t = wr * zr - wi * zi; wi = wr * zi + wi * zr; wr = t; }
+        zr = wr + ar; zi = wi + ai; r2 = zr * zr + zi * zi; if (r2 > 1e6) break;
+      }
+      const q = (y * W + x) * 4;
+      if (n >= it) { d[q] = 6; d[q + 1] = 7; d[q + 2] = 9; }
+      else { const nu = n + 1 - Math.log(Math.log(r2) / 2) / ld; const c = lut(Math.sqrt(Math.max(nu, 0)) * 0.11 + +$("cph").value); d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; }
+      d[q + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0); stats = y < H ? "drawing..." : ""; overlay();
+    if (y < H) requestAnimationFrame(step);
+  };
+  step();
+}
+
+/* ---------- the Mandelbrot set from atoms ---------- */
+const MSETS = /*MSET*/null; let MS = MSETS.mirror;
+const msName = () => (MS === MSETS.i ? "i" : MS.c0[0].toFixed(4));
+function fftInPlace(re, im, n, off, stride, tmpR, tmpI) { // radix 2, unnormalised, sign +1 (inverse direction)
+  for (let i = 0; i < n; i++) { tmpR[i] = re[off + i * stride]; tmpI[i] = im[off + i * stride]; }
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = tmpR[i]; tmpR[i] = tmpR[j]; tmpR[j] = t; t = tmpI[i]; tmpI[i] = tmpI[j]; tmpI[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) { const ang = 2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2, xr = tmpR[b] * cr - tmpI[b] * ci, xi = tmpR[b] * ci + tmpI[b] * cr;
+        tmpR[b] = tmpR[a] - xr; tmpI[b] = tmpI[a] - xi; tmpR[a] += xr; tmpI[a] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+  for (let i = 0; i < n; i++) { re[off + i * stride] = tmpR[i]; im[off + i * stride] = tmpI[i]; }
+}
+function synth(nl, cc, K, rows, cols) { // sum of the first K atoms on a rows x cols chart grid
+  const re = new Float64Array(rows * cols), im = new Float64Array(rows * cols);
+  for (let k = 0; k < K; k++) { const i = ((nl[2 * k] % rows) + rows) % rows, j = ((nl[2 * k + 1] % cols) + cols) % cols; re[i * cols + j] += cc[2 * k]; im[i * cols + j] += cc[2 * k + 1]; }
+  const n = Math.max(rows, cols), tR = new Float64Array(n), tI = new Float64Array(n);
+  for (let r = 0; r < rows; r++) fftInPlace(re, im, cols, r * cols, 1, tR, tI);
+  for (let c = 0; c < cols; c++) fftInPlace(re, im, rows, c, cols, tR, tI);
+  return Float32Array.from(re);
+}
+const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+let AT = null, AT0 = null; // { nS, cS, nD, cD, order, gS, gD, K, show }
+function uniqueReals() { // conjugate twins once; on the mirror line, mirror twins once too
+  const seen = new Set(); let i = 0, j = 0;
+  for (let k = 0; k < AT.K && k < AT.ord.length; k++) {
+    const D = AT.ord[k], n = D ? AT.nD[2 * j] : AT.nS[2 * i], l = D ? AT.nD[2 * j + 1] : AT.nS[2 * i + 1]; D ? j++ : i++;
+    seen.add(MS.real ? `${D}|${Math.abs(n)}|${Math.abs(l)}` : (n > 0 || (n === 0 && l >= 0)) ? `${D}|${n}|${l}` : `${D}|${-n}|${-l}`);
+  }
+  return 2 * seen.size;
+}
+function atomsInit() {
+  if (AT) return; const nS = b64(MS.S.n, Int16Array), cS = b64(MS.S.c, Float32Array), nD = b64(MS.D.n, Int16Array), cD = b64(MS.D.c, Float32Array);
+  // one ranking over both sets: an atom's weight is its amplitude times the root of the area it covers
+  const wS = Math.sqrt(MS.PT * MS.NT * MS.MD), wD = Math.sqrt(MS.PT * MS.MD * MS.NT), ord = [];
+  let i = 0, j = 0; while (i < MS.S.K || j < MS.D.K) { const a = i < MS.S.K ? Math.hypot(cS[2 * i], cS[2 * i + 1]) * wS : -1, b = j < MS.D.K ? Math.hypot(cD[2 * j], cD[2 * j + 1]) * wD : -1; if (a >= b) { ord.push(0); i++; } else { ord.push(1); j++; } }
+  AT = { nS, cS, nD, cD, ord, gS: null, gD: null, K: 0, kS: 0, kD: 0, show: AT0 ? AT0.show : "all" };
+}
+function atomsBuild(K) {
+  atomsInit(); let kS = 0, kD = 0; for (let k = 0; k < K && k < AT.ord.length; k++) AT.ord[k] ? kD++ : kS++;
+  if (kS !== AT.kS || !AT.gS) AT.gS = synth(AT.nS, AT.cS, kS, MS.PT, MS.NT);
+  if (kD !== AT.kD || !AT.gD) AT.gD = synth(AT.nD, AT.cD, kD, MS.PT * MS.MD, MS.NT);
+  AT.K = K; AT.kS = kS; AT.kD = kD;
+}
+function renderAtoms() {
+  const my = ++job, img = cx.createImageData(W, H), d = img.data, L = Math.log(Math.hypot(...MS.rho)), TW = Math.atan2(MS.rho[1], MS.rho[0]);
+  const { PT, NT, MD, R0 } = MS, gS = AT.gS, gD = AT.gD, show = AT.show, ph = +$("cph").value;
+  const samp = (g, rows, y, x) => { const y0 = Math.floor(y), x0 = Math.floor(x), fy = y - y0, fx = x - x0, r0 = Math.min(rows - 1, Math.max(0, y0)), r1 = Math.min(rows - 1, Math.max(0, y0 + 1)), c0 = ((x0 % NT) + NT) % NT, c1 = (c0 + 1) % NT;
+    return (g[r0 * NT + c0] * (1 - fx) + g[r0 * NT + c1] * fx) * (1 - fy) + (g[r1 * NT + c0] * (1 - fx) + g[r1 * NT + c1] * fx) * fy; };
+  const sampS = (y, x) => { y = ((y % PT) + PT) % PT; const y0 = Math.floor(y), fy = y - y0, y1 = (y0 + 1) % PT, x0 = Math.floor(x), fx = x - x0, c0 = ((x0 % NT) + NT) % NT, c1 = (c0 + 1) % NT;
+    return (gS[y0 * NT + c0] * (1 - fx) + gS[y0 * NT + c1] * fx) * (1 - fy) + (gS[y1 * NT + c0] * (1 - fx) + gS[y1 * NT + c1] * fx) * fy; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = view.c[0] + (x + 0.5 - W / 2) / W * 2 * view.s, dy = view.c[1] - (y + 0.5 - H / 2) / W * 2 * view.s, r = Math.hypot(dx, dy), q = (y * W + x) * 4;
+    let v = 0;
+    if (r <= R0 && r > 0) {
+      const sT = Math.log(R0 / r) / L; let t = (Math.atan2(dy, dx) + TW * sT) / (2 * Math.PI); t -= Math.floor(t);
+      if (show !== "dis") v += sampS(sT * PT - 0.5, t * NT - 0.5);
+      if (show !== "ss" && sT < MD) v += samp(gD, PT * MD, sT * PT - 0.5, t * NT - 0.5);
+    }
+    if (show === "dis") v = 0.5 + v;
+    const vv = Math.max(0, Math.min(1, (v - 0.04) / 0.74)), c = lut(0.1 + 0.78 * vv + ph), b = 0.12 + 0.88 * Math.pow(vv, 0.6);
+    d[q] = c[0] * b; d[q + 1] = c[1] * b; d[q + 2] = c[2] * b; d[q + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0); stats = ""; 
+  const [u, w] = [(0 - view.c[0]) / (2 * view.s) * W + W / 2, H / 2 + view.c[1] / (2 * view.s) * W];
+  if ($("hand").checked) { cx.strokeStyle = "#4fc1c6"; cx.lineWidth = 2; cx.beginPath(); cx.arc(u, w, 7, 0, 7); cx.stroke(); }
+  $("hud").textContent = `centre c = ${msName()} + (${view.c[0].toExponential(2)}, ${view.c[1].toExponential(2)})   half-width ${view.s.toExponential(2)}\n${AT.K.toLocaleString()} atoms: ${AT.kS.toLocaleString()} self-similar, ${AT.kD.toLocaleString()} dissimilar` +
+    (Math.hypot(...view.c) + view.s < MS.R0 * Math.exp(-MS.MD * Math.log(Math.hypot(...MS.rho))) ? "\nbelow the outer turns: self-similar atoms only, exact at any depth" : "");
+}
+function atomsRead() {
+  const K = Math.round(Math.pow(10, +$("ak").value)); $("akV").textContent = K.toLocaleString();
+  atomsBuild(K);
+  const ks = Object.keys(MS.errAll).map(Number).sort((a, b) => a - b); let e = MS.errAll[ks[0]][0];
+  let best = Infinity; for (const k of ks) { const dd = Math.abs(Math.log(K / k)); if (dd < best) { best = dd; e = MS.errAll[k][0]; } }
+  const ff = (n, l, re, im) => `(${n}, ${l})  ${Math.hypot(re, im).toFixed(4)}`;
+  let topS = [], topD = [];
+  for (let k = 0; k < 6; k++) { topS.push(ff(AT.nS[2 * k] * MS.MD, AT.nS[2 * k + 1], AT.cS[2 * k], AT.cS[2 * k + 1])); topD.push(ff(AT.nD[2 * k], AT.nD[2 * k + 1], AT.cD[2 * k], AT.cD[2 * k + 1])); }
+  const rr = Math.hypot(...MS.rho), tw = Math.atan2(MS.rho[1], MS.rho[0]) * 180 / Math.PI;
+  $("aread").textContent = `c0 = ${msName()}, rho = ${MS.rho[0].toFixed(3)}${MS.rho[1] ? (MS.rho[1] > 0 ? " + " : " − ") + Math.abs(MS.rho[1]).toFixed(3) + "i" : ""}: one turn zooms by ${rr.toFixed(2)} and turns ${tw.toFixed(0)}°.
+unique real numbers in use: ${uniqueReals().toLocaleString()} (${MS.real ? "conjugate and mirror twins counted once" : "conjugate twins counted once"})
+atoms (n along, l around) on the 4-turn band, strongest first
+self-similar (eigenvalue 1, n a multiple of 4):
+  ${topS.join("\n  ")}
+dissimilar (eigenvalue e^(2πi n/4), n not a multiple of 4, mostly):
+  ${topD.join("\n  ")}
+error of the outer 4 turns with ${K.toLocaleString()} atoms: about ${(100 * e).toFixed(1)}% (relative, nearest row of the measured table)
+check: the limit turn taken from turns 4-7 matches turns 8-15 to ${(100 * Math.max(...MS.held)).toFixed(2)}%; with the wrong map, ${(100 * Math.min(...MS.ctrl)).toFixed(0)}%`;
+}
+$("ak").oninput = () => { atomsRead(); schedule(); };
+document.querySelectorAll("#ashow button").forEach((b) => b.onclick = () => { AT.show = b.dataset.v; document.querySelectorAll("#ashow button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); schedule(); });
+let diveT = null;
+$("adive").onclick = () => { if (diveT) { clearInterval(diveT); diveT = null; $("adive").textContent = "Dive to the centre"; return; } $("adive").textContent = "Stop";
+  diveT = setInterval(() => { if (engine !== "atoms" || view.s < 1e-290) { clearInterval(diveT); diveT = null; $("adive").textContent = "Dive to the centre"; return; } view.c = [view.c[0] * 0.93, view.c[1] * 0.93]; view.s *= 0.93; schedule(); }, 60); };
+const wholeView = () => ({ c: [-0.55 - MS.c0[0], -MS.c0[1]], s: 1.55 });
+$("awhole").onclick = () => { view = wholeView(); schedule(); };
+document.querySelectorAll("#acentre button").forEach((b) => b.onclick = () => { AT0 = AT; AT = null; MS = MSETS[b.dataset.v];
+  document.querySelectorAll("#acentre button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); view = wholeView(); syncUI(); schedule(); });
+
+/* ---------- overlay, readouts ---------- */
+function overlay() {
+  famTraces();
+  if (engine === "maps" && $("hand").checked) maps.forEach((m, i) => {
+    const c = mapColour(i, maps.length), col = `rgb(${c.map((v) => v | 0)})`;
+    const [x, y] = toPx(...m.q); cx.fillStyle = col; cx.strokeStyle = "#07090a"; cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = "#07090a"; cx.font = "bold 10px system-ui"; cx.textAlign = "center"; cx.fillText(i + 1, x, y + 3.5);
+    if (m.p) { const [u, v] = toPx(...m.p); cx.strokeStyle = col; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(u, v, 8, 0, 7); cx.stroke(); }
+  });
+  $("hud").textContent = `zoom ${(1.5 / view.s).toExponential(1)}   half-width ${view.s.toExponential(2)}\n${stats}`;
+}
+const deg = (v) => Math.atan2(v[1], v[0]) * 180 / Math.PI, mag = (v) => Math.hypot(v[0], v[1]);
+function vecText() {
+  if (engine === "quad") return "";
+  if (maps.some((m) => m.sqrt)) return maps.map((m, i) => `map ${i + 1}: ${m.sign > 0 ? "+" : "−"}√(z − c), q = (${m.q[0].toFixed(4)}, ${m.q[1].toFixed(4)}), A = 1/(2q) = ${mag(m.A).toFixed(4)} at ${deg(m.A).toFixed(1)}°`).join("\n") + `\nc = (${maps[0].c[0].toFixed(4)}, ${maps[0].c[1].toFixed(4)}): two numbers set both maps`;
+  const f = (v) => (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4);
+  return maps.map((m, i) => `map ${i + 1}: q = (${f(m.q[0])}, ${f(m.q[1])})\n  A = ${mag(m.A).toFixed(4)} at ${deg(m.A).toFixed(1)}°   B = ${mag(m.B) < 5e-5 ? "0" : mag(m.B).toFixed(4) + " at " + deg(m.B).toFixed(1) + "°"}\n  p = ${m.p ? `(${f(m.p[0])}, ${f(m.p[1])})` : "infinity"}`).join("\n") +
+    `\n${maps.length} maps = ${maps.length * (6)} numbers${maps.some((m) => m.p) ? ` (+2 for each finite p)` : ""}${group ? "\nmaps paired with their inverses: a group" : ""}`;
+}
+
+/* ---------- map cards ---------- */
+let qRange = [-2, 2, -2, 2];
+function setQRange() { const s = view.s * 1.6; qRange = [view.c[0] - s, view.c[0] + s, view.c[1] - s, view.c[1] + s]; }
+function slider(label, min, max, stepv, val, fmt, on) {
+  const w = document.createElement("div"); w.className = "sl";
+  w.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${stepv}"><b></b>`;
+  const inp = w.querySelector("input"), out = w.querySelector("b"); inp.value = val; out.textContent = fmt(+inp.value);
+  inp.oninput = () => { out.textContent = fmt(+inp.value); if (!w.fam) detach(); on(+inp.value); };
+  inp.setAttribute("aria-label", label); return w;
+}
+function mapUI() {
+  const box = $("maps"); box.innerHTML = "";
+  maps.forEach((m, i) => {
+    const c = mapColour(i, maps.length), el = document.createElement("div"); el.className = "map"; el.style.borderLeftColor = `rgb(${c.map((v) => v | 0)})`;
+    el.innerHTML = `<header><span>Map ${i + 1}</span><button>Remove</button></header>`;
+    el.querySelector("button").onclick = () => { maps.splice(i, 1); group = false; detach(); mapUI(); schedule(); };
+    if (m.sqrt) { const t = document.createElement("p"); t.className = "note"; t.textContent = `${m.sign > 0 ? "+" : "−"}√(z − c): fixed point q = (${m.q[0].toFixed(4)}, ${m.q[1].toFixed(4)}), A = 1/(2q) = ${mag(m.A).toFixed(4)} at ${deg(m.A).toFixed(1)}°. Not a Möbius map, so it has no sliders of its own; the family sliders set c.`; el.appendChild(t); el.querySelector("button").hidden = true; box.appendChild(el); return; }
+    const f3 = (v) => v.toFixed(3), fd = (v) => v.toFixed(1) + "°";
+    const span = qRange[1] - qRange[0], st = span / 2000;
+    const lo = (v, a) => Math.min(a, v), hi = (v, a) => Math.max(a, v);
+    const g = (t) => { const d = document.createElement("div"); d.className = "grp"; d.textContent = t; el.appendChild(d); };
+    g("fixed point q");
+    el.appendChild(slider("q x", lo(m.q[0], qRange[0]), hi(m.q[0], qRange[1]), st, m.q[0], f3, (v) => { m.q[0] = v; schedule(); }));
+    el.appendChild(slider("q y", lo(m.q[1], qRange[2]), hi(m.q[1], qRange[3]), st, m.q[1], f3, (v) => { m.q[1] = v; schedule(); }));
+    g("conformal part A: zoom and turn");
+    el.appendChild(slider("size |A|", 0, 1.2, 0.001, mag(m.A), f3, (v) => { const t = Math.atan2(m.A[1], m.A[0]); m.A = [v * Math.cos(t), v * Math.sin(t)]; schedule(); }));
+    el.appendChild(slider("turn", -180, 180, 0.1, deg(m.A), fd, (v) => { const r = mag(m.A), t = v * Math.PI / 180; m.A = [r * Math.cos(t), r * Math.sin(t)]; schedule(); }));
+    g("anti-conformal part B: squash and mirror");
+    el.appendChild(slider("size |B|", 0, 1.2, 0.001, mag(m.B), f3, (v) => { const t = Math.atan2(m.B[1], m.B[0]); m.B = [v * Math.cos(t), v * Math.sin(t)]; schedule(); }));
+    el.appendChild(slider("axis", -180, 180, 0.1, deg(m.B), fd, (v) => { const r = mag(m.B), t = v * Math.PI / 180; m.B = [r * Math.cos(t), r * Math.sin(t)]; schedule(); }));
+    const ck = document.createElement("label"); ck.className = "chk";
+    ck.innerHTML = `<input type="checkbox" ${m.p ? "checked" : ""}> second fixed point p (a Möbius map)`;
+    ck.querySelector("input").onchange = (e) => { m.p = e.target.checked ? [m.q[0] + view.s * 1.2, m.q[1] + view.s * 0.4] : null; group = false; mapUI(); schedule(); };
+    el.appendChild(ck);
+    if (m.p) {
+      el.appendChild(slider("p x", lo(m.p[0], qRange[0]), hi(m.p[0], qRange[1]), st, m.p[0], f3, (v) => { m.p[0] = v; schedule(); }));
+      el.appendChild(slider("p y", lo(m.p[1], qRange[2]), hi(m.p[1], qRange[3]), st, m.p[1], f3, (v) => { m.p[1] = v; schedule(); }));
+    }
+    box.appendChild(el);
+  });
+}
+function readouts() {
+  $("vec").textContent = vecText();
+  const bad = maps.map((m, i) => (!m.p && !m.sqrt && norm(m) >= 0.995 ? i + 1 : 0)).filter(Boolean);
+  $("warn").textContent = bad.length ? `Map ${bad.join(", ")} stretches some direction (|A| + |B| ≥ 1), so the exact descent is off and the picture uses the random walk; it may not settle.` : "";
+}
+
+/* ---------- families: natural parameters, and how they become basis numbers ---------- */
+const D = Math.PI / 180, cx_ = (r, t) => [r * Math.cos(t), r * Math.sin(t)];
+const rFlake = (n) => { let s = 1; for (let k = 1; k <= Math.floor(n / 4); k++) s += Math.cos(2 * Math.PI * k / n); return 1 / (2 * s); };
+const FAM = {
+  tree: {
+    title: "Tree: trunk, branch angle, length", params: [["h", "trunk height", 0.2, 1.5, 0.001, 1], ["th", "branch angle", 2, 88, 0.1, 35], ["r", "length ratio", 0.2, 0.85, 0.001, 0.62], ["d", "lean", -30, 30, 0.1, 0], ["e", "trunk width", 0, 0.15, 0.001, 0.02]],
+    build(p) {
+      const tL = (p.th + p.d) * D, tR = -(p.th - p.d) * D, t = [0, p.h], AL = cx_(p.r, tL), AR = cx_(p.r, tR);
+      const s = Math.min(0.98, Math.max(0.05, 1 - p.r * Math.max(Math.cos(tL), Math.cos(tR))));
+      return [{ q: [0, 0], A: [(p.e + s) / 2, 0], B: [(p.e - s) / 2, 0], p: null }, { q: cdv(t, cs([1, 0], AL)), A: AL, B: [0, 0], p: null }, { q: cdv(t, cs([1, 0], AR)), A: AR, B: [0, 0], p: null }];
+    },
+    eq: (p) => `branches (maps 2, 3): A = r·e^(±i angle), B = 0, q = t / (1 − A),  t = i·h
+  q = t (1 + A + A² + …): the tip of the path that always takes that branch.
+  As the angle sweeps, q runs on a circle: centre t/(1 − r²) = ${(p.h / (1 - p.r * p.r)).toFixed(3)}i, radius r·h/(1 − r²) = ${(p.r * p.h / (1 - p.r * p.r)).toFixed(3)}.
+  As r sweeps, q runs on another circle, from t (r = 0) towards infinity (r = 1).
+trunk (map 1): A = (w + s)/2, B = (w − s)/2 with s = 1 − r·cos(angle):
+  |A| ≈ |B|, a map that flattens the whole tree onto one line. |A| = |B| exactly is a stem.`,
+  },
+  curve: {
+    title: "Two-map curve: its corner point a", kinds: ["Lévy family (conformal)", "Koch family (anti-conformal)", "dragon family (second copy flipped)"],
+    params: [["ax", "corner a (x)", -0.3, 1.3, 0.0005, 0.5], ["ay", "corner a (y)", -0.9, 0.9, 0.0005, 0.5]],
+    build(p) {
+      const a = [p.ax, p.ay], b = cs([1, 0], a);
+      if (p.kind === 1) return [{ q: [0, 0], A: [0, 0], B: a, p: null }, { q: [1, 0], A: [0, 0], B: b, p: null }];
+      if (p.kind === 2) return [{ q: [0, 0], A: a, B: [0, 0], p: null }, { q: cdv([1, 0], cs([2, 0], a)), A: [a[0] - 1, a[1]], B: [0, 0], p: null }];
+      return [{ q: [0, 0], A: a, B: [0, 0], p: null }, { q: [1, 0], A: b, B: [0, 0], p: null }];
+    },
+    eq: (p) => [
+      `f1(z) = a·z, f2(z) = a + (1 − a)·z: q1 = 0, q2 = 1, A1 = a, A2 = 1 − a, B = 0.
+  The conformal parts add to one: A1 + A2 = 1. Both copies contain the corner a,
+  so the set is always one piece (its chart is everything). a = (1+i)/2 is Lévy's C curve.`,
+      `f1(z) = a·conj(z), f2(z) = a + (1 − a)·conj(z): q1 = 0, q2 = 1, A = 0, B1 = a, B2 = 1 − a.
+  The same rule, B1 + B2 = 1, on the other half of the split: these copies are mirrored.
+  a = 1/2 + i·√3/6 is the Koch curve; other a give the Cesàro curves. Always one piece.`,
+      `f1(z) = a·z, f2(z) = 1 − (1 − a)·z: A1 = a, A2 = a − 1, so A1 − A2 = 1; q2 = 1/(2 − a).
+  The second copy is flipped end to end, yet the copies still share the corner:
+  f1(1) = f2(1) = a. So this family is always one piece too. a = (1+i)/2 is the Heighway dragon.`][p.kind],
+  },
+  flake: {
+    title: "n-flake: sides, size, twist", params: [["n", "sides", 3, 9, 1, 5], ["r", "size |A|", 0.05, 0.8, 0.0005, null], ["tw", "twist", -180, 180, 0.1, 0]],
+    build(p) { return Array.from({ length: p.n }, (_, k) => ({ q: cx_(1, Math.PI / 2 + 2 * Math.PI * k / p.n), A: cx_(p.r, p.tw * D), B: [0, 0], p: null })); },
+    eq: (p) => `q = the corners of the ${p.n}-gon, A = size·e^(i twist), B = 0.
+  Copies just touch at size r_n = 1 / (2(1 + Σ_{k=1}^{⌊n/4⌋} cos(2πk/n))) = ${rFlake(p.n).toFixed(4)}
+  (n = 3: 1/2, 5: 0.382, 6: 1/3, 8: 0.293). The chart is over A itself: size and twist together.
+  Measured on the chart: twisting changes the size at which the copies join. It lowers it for
+  squares (0.499 untwisted, 0.433 at 30 to 60 degrees) and raises it for triangles (0.500 to 0.553
+  at 30 degrees), pentagons (0.382 to 0.405) and hexagons (0.333 to 0.371).`,
+    chart: () => ({ keys: ["A"], range: [0, 0, 0.85], title: "Chart of A (size and twist)", note: "Each point is a value of A for all the maps at once, lit where the copies link into one piece (Hata), dark where they fall apart into dust. The circle |A| = r_n is where untwisted copies just touch. Click to move A." }),
+  },
+  twin: {
+    title: "Twin pair: one A for both maps", params: [["ax", "A (x)", -1, 1, 0.0005, 0.5], ["ay", "A (y)", -1, 1, 0.0005, -0.5]], kinds: ["conformal: A z and A z + 1", "anti-conformal: B conj(z) and B conj(z) + 1"],
+    build(p) { const a = [p.ax, p.ay];
+      if (p.kind === 1) return [{ q: [0, 0], A: [0, 0], B: a, p: null }, { q: cdv(ca([1, 0], a), [1 - (a[0] ** 2 + a[1] ** 2), 0]), A: [0, 0], B: a, p: null }];
+      return [{ q: [0, 0], A: a, B: [0, 0], p: null }, { q: cdv([1, 0], cs([1, 0], a)), A: a, B: [0, 0], p: null }]; },
+    eq: (p) => p.kind === 1 ? `f1 = B·conj(z), f2 = B·conj(z) + 1: q1 = 0, q2 = (1 + B)/(1 − |B|²), A = 0.
+  Applied twice, a mirror map is a plain zoom by |B|², and the four two-step maps
+  shift by 0, 1, B and 1 + B. So the set is C + B·C, with C the Cantor set of ratio |B|²:
+  a product of two Cantor sets in the slanted frame (1, B). It is one piece exactly
+  when C is an interval, |B|² ≥ 1/2: the chart is the disc edge |B| = 1/√2 (dashed),
+  except on the real line, where the two directions fold into one. (Measured edge on
+  rays at 30, 60 and 90 degrees: 0.704, 0.706, 0.707. Close to the real line the set is a
+  thin sliver and the test runs out of budget: grey.)` :
+      `f1 = A·z, f2 = A·z + 1: q1 = 0, q2 = 1/(1 − A), the same A for both.
+  The set is every sum Σ d_k·A^k with digits d_k in {0, 1}. A = (1 − i)/2 is the twin dragon.
+  The chart over A is Barnsley and Harrington's "Mandelbrot set for pairs of linear maps"
+  (1985): always one piece for |A| ≥ 1/√2 (dashed), and inside that a fractal edge
+  reaching in to about |A| = 1/2. Compare the mirror pair, whose edge is the plain circle.`,
+    chart: (p) => ({ keys: ["ax", "ay"], range: [0, 0, 1.0], title: p.kind === 1 ? "Chart of B (mirror pair)" : "Chart of A (Barnsley and Harrington's set)", note: "Each point is a value of the shared " + (p.kind === 1 ? "B" : "A") + ", lit where the two copies touch so the set is one piece, dark where it is dust, grey where the test ran out of budget or the maps do not shrink. Dashed: the circle of radius 1/√2. Click to move it." }),
+  },
+  julia: {
+    title: "Julia set: two square-root maps", params: [["cx", "c real", -2, 0.6, 0.0005, -0.1226], ["cy", "c imag", -1.3, 1.3, 0.0005, 0.7449]],
+    build(p) { const c = [p.cx, p.cy], s = csqrt(cs([1, 0], [4 * c[0], 4 * c[1]]));
+      const r1 = [(1 + s[0]) / 2, s[1] / 2], r2 = [(1 - s[0]) / 2, -s[1] / 2];
+      const fx = (q) => { const w = csqrt(cs(q, c)); return Math.hypot(w[0] - q[0], w[1] - q[1]) < Math.hypot(w[0] + q[0], w[1] + q[1]) ? 1 : -1; };
+      const out = []; for (const q of [r1, r2]) out.push({ sqrt: true, sign: fx(q), c, q, A: cdv([1, 0], [2 * q[0], 2 * q[1]]), B: [0, 0], p: null });
+      if (out[0].sign === out[1].sign) out[1].sign = -out[0].sign; out.sort((a, b) => b.sign - a.sign); return out; },
+    eq: (p) => `f(z) = ±√(z − c): conformal, but not Möbius (they bend circles).
+  Fixed points: q = (1 ± √(1 − 4c))/2, the fixed points of z² + c; A = 1/(2q) at each.
+  The chart of c is the Mandelbrot set: the c whose Julia set is one piece.
+  (Equivalently, the c where 0 does not escape under z² + c, which is how it is drawn.)`,
+    chart: () => ({ keys: ["cx", "cy"], range: [-0.6, 0, 1.45], title: "Chart of c: the Mandelbrot set", note: "Each point is a value of the c slider, lit where the two square-root maps make a set in one piece. That is the Mandelbrot set: a map of this slider, not a picture made by the maps. Click to move c." }),
+  },
+};
+let fam = null; // { type, p, last }
+function famDefaults(type, over) {
+  const F = FAM[type], p = { kind: 0 };
+  F.params.forEach(([k, , , , , v]) => (p[k] = v)); Object.assign(p, over || {});
+  if (type === "flake" && (over == null || over.r == null)) p.r = rFlake(p.n);
+  return p;
+}
+function detach() { if (!fam) return; fam = null; chartJob++; chartSpec = null; $("famUI").hidden = true; $("chartBox").hidden = true; $("vecTitle").textContent = "The vector"; }
+function famApply(rebuildUI) {
+  maps = FAM[fam.type].build(fam.p); group = false;
+  $("famEq").textContent = FAM[fam.type].eq(fam.p);
+  if (rebuildUI) famUI();
+  mapUI(); schedule();
+}
+function famUI() {
+  const F = FAM[fam.type]; $("famUI").hidden = false; $("famTitle").textContent = F.title; $("vecTitle").textContent = "The vector it makes";
+  const kb = $("famKinds"); kb.innerHTML = "";
+  (F.kinds || []).forEach((t, i) => { const b = document.createElement("button"); b.textContent = t; b.setAttribute("aria-pressed", String(fam.p.kind === i));
+    b.onclick = () => { fam.p.kind = i; famApply(true); chartRender(); }; kb.appendChild(b); });
+  const box = $("famSl"); box.innerHTML = "";
+  F.params.forEach(([k, label, mn, mx, st]) => {
+    const fmt = (v) => (st >= 1 ? v.toFixed(0) : k === "th" || k === "d" || k === "tw" ? v.toFixed(1) + "°" : v.toFixed(3));
+    const w = slider(label, mn, mx, st, fam.p[k], fmt, (v) => { fam.p[k] = v; fam.last = k; if (k === "n") { fam.p.r = rFlake(v); famApply(true); chartRender(); return; } famApply(false); chartMark(); });
+    w.fam = true; w.querySelector("input").id = "fam_" + k; box.appendChild(w);
+  });
+  $("famEq").textContent = F.eq(fam.p);
+  chartRender();
+}
+function famTraces() { // the path each fixed point takes over the last-moved slider's range
+  if (!fam || !fam.last || engine !== "maps") return;
+  const F = FAM[fam.type], spec = F.params.find((x) => x[0] === fam.last); if (!spec || spec[4] >= 1) return;
+  const paths = [];
+  for (let k = 0; k <= 80; k++) { const p = Object.assign({}, fam.p); p[fam.last] = spec[2] + (spec[3] - spec[2]) * k / 80;
+    F.build(p).forEach((m, i) => { (paths[i] = paths[i] || []).push(toPx(...m.q)); }); }
+  cx.save(); cx.setLineDash([5, 4]); cx.lineWidth = 1.5;
+  paths.forEach((pts, i) => { const c = mapColour(i, paths.length); cx.strokeStyle = `rgba(${c.map((v) => v | 0)},0.85)`; cx.beginPath();
+    pts.forEach(([x, y], j) => (j ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.stroke(); });
+  cx.restore();
+}
+
+/* ---------- charts: which slider positions make a set in one piece ---------- */
+const chv = $("chart"), chx = chv.getContext("2d"), CW = chv.width;
+let chartJob = 0, chartImg = null, chartSpec = null;
+function chartParam() { // current position of the charted parameter, as a point in the chart's plane
+  if (!chartSpec) return null;
+  if (chartSpec.keys[0] === "A") return cx_(fam.p.r, fam.p.tw * D);
+  return [fam.p[chartSpec.keys[0]], fam.p[chartSpec.keys[1]]];
+}
+function setChartParam(z) {
+  if (chartSpec.keys[0] === "A") { fam.p.r = Math.max(0.01, Math.min(0.95, Math.hypot(z[0], z[1]))); fam.p.tw = Math.atan2(z[1], z[0]) / D; }
+  else { fam.p[chartSpec.keys[0]] = z[0]; fam.p[chartSpec.keys[1]] = z[1]; }
+  fam.last = null; famApply(true);
+}
+function oneWayTouch(F, L, c0, R, i, j, budget) { // do copies i and j of the attractor meet? discs around c0, refined
+  const ap = (U, z) => [U[0] * z[0] + U[1] * z[1] + U[4], U[2] * z[0] + U[3] * z[1] + U[5]];
+  const comp = (U, g) => [U[0] * g[0] + U[1] * g[2], U[0] * g[1] + U[1] * g[3], U[2] * g[0] + U[3] * g[2], U[2] * g[1] + U[3] * g[3], U[0] * g[4] + U[1] * g[5] + U[4], U[2] * g[4] + U[3] * g[5] + U[5]];
+  const st = [[F[i], L[i], F[j], L[j]]], tol = 5e-3;
+  while (st.length) {
+    if (budget-- <= 0) return 0.5;
+    const [U, lu, V, lv] = st.pop(), a = ap(U, c0), b = ap(V, c0);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > (lu + lv) * R) continue;
+    if (Math.max(lu, lv) < tol) return 1;
+    // closest pair of pieces first, so a touch is found by a short dive instead of a wide search
+    const ch = [];
+    for (let k = 0; k < F.length; k++) ch.push(lu >= lv ? [comp(U, F[k]), lu * L[k], V, lv] : [U, lu, comp(V, F[k]), lv * L[k]]);
+    const dist = (e) => { const p = ap(e[0], c0), r = ap(e[2], c0); return Math.hypot(p[0] - r[0], p[1] - r[1]) - (e[1] + e[3]) * R * 0.5; };
+    ch.sort((x, y) => dist(y) - dist(x)); for (const e of ch) st.push(e);
+  }
+  return 0;
+}
+function connected(ms) { // Hata: the attractor is one piece iff the graph of touching copies is connected
+  const F = ms.map(affine), L = ms.map(norm); if (L.some((l) => l >= 0.999)) return 0.5;
+  const c0 = ms.reduce((s, m) => [s[0] + m.q[0] / ms.length, s[1] + m.q[1] / ms.length], [0, 0]);
+  // radius of the attractor about c0, from the images of the fixed points under every word up to ~4000 points (+8%):
+  // the Lipschitz bound |f(c0) - c0| / (1 - L) is safe but far too loose near L = 1, where it makes the test explode
+  let pts = ms.map((m) => m.q), R = 0;
+  while (pts.length * F.length <= 4000) { const nx = []; for (const a of F) for (const z of pts) nx.push([a[0] * z[0] + a[1] * z[1] + a[4], a[2] * z[0] + a[3] * z[1] + a[5]]); pts = nx; }
+  for (const z of pts) R = Math.max(R, Math.hypot(z[0] - c0[0], z[1] - c0[1]));
+  // every point of the attractor lies within (largest L)^depth x its diameter of some sample point
+  const depth = Math.round(Math.log(pts.length / ms.length) / Math.log(F.length)), slack = Math.pow(Math.max(...L), depth);
+  R = R * (1.03 + 2.2 * slack / Math.max(0.05, 1 - 2.2 * slack)) + 1e-12;
+  const n = ms.length;
+  if (fam && fam.type === "flake") { // rotational symmetry: copies i and j touch iff copies 0 and j - i do
+    let g = n, unk = false; const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    for (let j = 1; j <= n >> 1; j++) { const t = oneWayTouch(F, L, c0, R, 0, j, 12000); if (t === 1) g = gcd(g, j); else if (t === 0.5) unk = true; }
+    return g === 1 ? 1 : unk ? 0.5 : 0;
+  }
+  const par = ms.map((_, i) => i), find = (i) => (par[i] === i ? i : (par[i] = find(par[i]))); let unk = false;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (find(i) === find(j)) continue; const t = oneWayTouch(F, L, c0, R, i, j, 12000); if (t === 1) par[find(i)] = find(j); else if (t === 0.5) unk = true; }
+  const one = ms.every((_, i) => find(i) === find(0)); return one ? 1 : unk ? 0.5 : 0;
+}
+const CG = 160, chOff = document.createElement("canvas"); chOff.width = chOff.height = CG; const chOx = chOff.getContext("2d");
+function chartRender() { // computed on a 160 grid, upper half only: every chart here is symmetric under conjugation
+  const spec = fam && FAM[fam.type].chart ? FAM[fam.type].chart(fam.p) : null; chartSpec = spec;
+  $("chartBox").hidden = !spec; if (!spec) return;
+  $("chartTitle").textContent = spec.title; $("chartNote").textContent = spec.note;
+  const my = ++chartJob, img = chOx.createImageData(CG, CG), d = img.data, [ccx, ccy, cs_] = spec.range;
+  for (let i = 0; i < d.length; i += 4) { d[i] = 18; d[i + 1] = 21; d[i + 2] = 24; d[i + 3] = 255; }
+  const lit = lut(0.42 + +$("cph").value);
+  const rowOf = (zy) => Math.round(CG / 2 - (zy - ccy) / (2 * cs_) * CG - 0.5);
+  let y = 0;
+  const step = () => {
+    if (my !== chartJob || !fam) return; const t0 = performance.now();
+    for (; y < CG && performance.now() - t0 < 30; y++) {
+      const zy = ccy - (y + 0.5 - CG / 2) / CG * 2 * cs_; if (zy < -1e-9) continue;
+      for (let x = 0; x < CG; x++) {
+        const zx = ccx + (x + 0.5 - CG / 2) / CG * 2 * cs_; let v;
+        if (fam.type === "julia") { let a = 0, b = 0, n = 0; for (; n < 300 && a * a + b * b < 16; n++) { const t = a * a - b * b + zx; b = 2 * a * b + zy; a = t; } v = n >= 300 ? 1 : 0.15 * Math.min(1, n / 40); }
+        else { const p = Object.assign({}, fam.p); if (spec.keys[0] === "A") { p.r = Math.hypot(zx, zy); p.tw = Math.atan2(zy, zx) / D; } else { p[spec.keys[0]] = zx; p[spec.keys[1]] = zy; }
+          v = fam.type === "flake" && p.r > 0.95 ? 0.5 : connected(FAM[fam.type].build(p)); }
+        const col = v === 1 ? lit : v === 0.5 ? [70, 74, 78] : [10, 12, 14].map((c, i) => c + v * 120 * [0.6, 0.8, 1][i]);
+        for (const yy of [y, rowOf(-zy)]) { if (yy < 0 || yy >= CG) continue; const q = (yy * CG + x) * 4; d[q] = col[0]; d[q + 1] = col[1]; d[q + 2] = col[2]; }
+      }
+    }
+    chOx.putImageData(img, 0, 0); chartImg = true; chartMark(); if (y < CG) requestAnimationFrame(step);
+  };
+  step();
+}
+function chartMark() {
+  if (!chartSpec || !chartImg || !fam) return; chx.imageSmoothingEnabled = false; chx.drawImage(chOff, 0, 0, CW, CW);
+  const [ccx, ccy, cs_] = chartSpec.range, toC = (z) => [(z[0] - ccx) / (2 * cs_) * CW + CW / 2, CW / 2 - (z[1] - ccy) / (2 * cs_) * CW];
+  chx.strokeStyle = "rgba(255,255,255,.25)"; chx.lineWidth = 1; chx.beginPath(); const o = toC([0, 0]); chx.moveTo(0, o[1]); chx.lineTo(CW, o[1]); chx.moveTo(o[0], 0); chx.lineTo(o[0], CW); chx.stroke();
+  if (fam.type === "flake" || fam.type === "twin") { const rr = (fam.type === "twin" ? Math.SQRT1_2 : rFlake(fam.p.n)) / (2 * cs_) * CW; chx.setLineDash([3, 3]); chx.beginPath(); chx.arc(o[0], o[1], rr, 0, 7); chx.stroke(); chx.setLineDash([]); }
+  const [u, v] = toC(chartParam()); chx.strokeStyle = "#fff"; chx.lineWidth = 2; chx.beginPath(); chx.arc(u, v, 6, 0, 7); chx.stroke();
+}
+let chDrag = false;
+const chZ = (e) => { const r = chv.getBoundingClientRect(), [ccx, ccy, cs_] = chartSpec.range; return [ccx + ((e.clientX - r.left) / r.width - 0.5) * 2 * cs_, ccy - ((e.clientY - r.top) / r.height - 0.5) * 2 * cs_]; };
+chv.addEventListener("pointerdown", (e) => { if (!chartSpec) return; chDrag = true; chv.setPointerCapture(e.pointerId); setChartParam(chZ(e)); chartMark(); });
+chv.addEventListener("pointermove", (e) => { if (!chDrag) return; setChartParam(chZ(e)); chartMark(); });
+chv.addEventListener("pointerup", () => (chDrag = false));
+
+/* ---------- presets ---------- */
+function fitView(robust) { // frame the attractor: its extent from a random walk (1% to 99% for groups, whose walks stray)
+  group = robust; let pts = seedPoints(30000);
+  if (!robust && maps.every((m) => !m.p && norm(m) < 0.995)) pts = invariantHull(pts); const xs = pts.map((p) => p[0]).sort((a, b) => a - b), ys = pts.map((p) => p[1]).sort((a, b) => a - b);
+  const k = robust ? Math.floor(pts.length * 0.01) : 0, x0 = xs[k], x1 = xs[xs.length - 1 - k], y0 = ys[k], y1 = ys[ys.length - 1 - k];
+  return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0, 1e-9) / 2 * 1.12];
+}
+function loadPreset(name) {
+  const P = PRESETS[name]; $("pnote").textContent = P.note;
+  detach();
+  if (P.family) { engine = "maps"; fam = { type: P.family.type, p: famDefaults(P.family.type, P.family.p), last: null }; maps = FAM[fam.type].build(fam.p); group = false; }
+  else if (P.kind === "maps") {
+    engine = "maps"; maps = P.maps.map((m) => ({ q: m.q.slice(), A: m.A.slice(), B: m.B.slice(), p: m.p ? m.p.slice() : null })); group = !!P.group;
+  } else if (P.kind === "atoms") { engine = "atoms"; }
+  else { engine = "quad"; quad = { d: P.d, variant: P.variant, julia: P.julia, c: P.c.slice(), it: 600 }; }
+  presetView = P.family && P.family.type === "julia" ? [0, 0, 1.6] : P.kind === "maps" && !P.group ? fitView(false) : P.view; group = !!P.group; view = { c: [presetView[0], presetView[1]], s: presetView[2] }; setQRange(); syncUI(); schedule();
+}
+function syncUI() {
+  $("mapsUI").hidden = engine !== "maps"; $("quadUI").hidden = engine !== "quad"; $("atomUI").hidden = engine !== "atoms";
+  if (engine === "atoms") { atomsRead(); $("anote").textContent = `Every pixel here is a sum of basis atoms of the map c -> c0 + (c - c0)/rho, read off a chart around c0 = ${msName()}. Nothing iterates z^2 + c on this page. The self-similar atoms are one turn of the limit pattern and repeat forever, so the dive never runs out; the dissimilar atoms add what the outer four turns do differently, which is the rest of the set's shape. On the mirror line the chart keeps the set's mirror symmetry, so each atom has a mirror twin with the same weight: half the numbers for the same picture (measured in the plane: 5,400 numbers give 3.3% error from c = −1.9247, against about 13,600 from c = i).`; } $("rand").hidden = $("add").hidden = engine !== "maps";
+  if (engine === "maps") { mapUI(); if (fam) famUI(); }
+  else {
+    $("qd").value = quad.d; $("qcx").value = quad.c[0]; $("qcy").value = quad.c[1]; $("qit").value = quad.it;
+    document.querySelectorAll("#qmode button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "j") === quad.julia)));
+    document.querySelectorAll("#qvar button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === quad.variant)));
+    qVals();
+  }
+}
+function qVals() { $("qdV").textContent = quad.d; $("qcxV").textContent = quad.c[0].toFixed(4); $("qcyV").textContent = quad.c[1].toFixed(4); $("qitV").textContent = quad.it; }
+
+let pending = false;
+function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; readouts(); if (engine === "maps") renderMaps(); else if (engine === "atoms") renderAtoms(); else renderQuad(); }); }
+
+/* ---------- controls ---------- */
+$("preset").innerHTML = Object.keys(PRESETS).map((k, i) => `<option value="${k}">${i + 1}. ${k}</option>`).join("");
+$("preset").onchange = (e) => loadPreset(e.target.value);
+$("reset").onclick = () => { if (presetView) { view = { c: [presetView[0], presetView[1]], s: presetView[2] }; schedule(); } };
+$("rand").onclick = () => { presetView = null; detach();
+  const n = 2 + ((Math.random() * 4) | 0); group = false;
+  maps = Array.from({ length: n }, () => { const a = 0.3 + Math.random() * 0.4, b = Math.random() * Math.min(0.25, 0.9 - a), ta = (Math.random() * 2 - 1) * Math.PI, tb = Math.random() * 2 * Math.PI;
+    return { q: [(Math.random() * 2 - 1) * view.s * 0.8 + view.c[0], (Math.random() * 2 - 1) * view.s * 0.8 + view.c[1]], A: [a * Math.cos(ta), a * Math.sin(ta)], B: [b * Math.cos(tb), b * Math.sin(tb)], p: null }; });
+  presetView = fitView(false); view = { c: [presetView[0], presetView[1]], s: presetView[2] };
+  $("pnote").textContent = "Random maps: the slider positions below are all there is to it."; setQRange(); mapUI(); schedule();
+};
+$("add").onclick = () => { if (maps.length >= 9) return; detach(); group = false; maps.push({ q: [view.c[0] + view.s * 0.5, view.c[1]], A: [0.4, 0], B: [0, 0], p: null }); mapUI(); schedule(); };
+document.querySelectorAll("#qmode button").forEach((b) => b.onclick = () => { quad.julia = b.dataset.v === "j"; view = quad.julia ? { c: [0, 0], s: 1.6 } : { c: [-0.5, 0], s: 1.6 }; syncUI(); schedule(); });
+document.querySelectorAll("#qvar button").forEach((b) => b.onclick = () => { quad.variant = b.dataset.v; syncUI(); schedule(); });
+$("qd").oninput = (e) => { quad.d = +e.target.value; qVals(); schedule(); };
+$("qcx").oninput = (e) => { quad.c[0] = +e.target.value; qVals(); schedule(); };
+$("qcy").oninput = (e) => { quad.c[1] = +e.target.value; qVals(); schedule(); };
+$("qit").oninput = (e) => { quad.it = +e.target.value; qVals(); schedule(); };
+$("pal").onchange = (e) => { buildLUT(e.target.value); if (engine === "maps") mapUI(); schedule(); };
+$("cph").oninput = (e) => { $("cphV").textContent = (+e.target.value).toFixed(2); if (engine === "maps") mapUI(); chartRender(); schedule(); };
+$("glow").onchange = () => engine === "maps" ? paintMaps() : null;
+$("hand").onchange = () => schedule();
+
+/* pan, zoom, drag fixed points */
+let drag = null;
+const evPx = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+cv.addEventListener("pointerdown", (e) => {
+  const [x, y] = evPx(e); cv.setPointerCapture(e.pointerId);
+  if (engine === "maps" && $("hand").checked) for (let i = maps.length - 1; i >= 0; i--) {
+    for (const key of ["q", "p"]) { if (!maps[i][key]) continue; const [u, v] = toPx(...maps[i][key]); if (Math.hypot(u - x, v - y) < 11) { drag = { i, key }; return; } }
+  }
+  drag = { pan: [x, y], c0: view.c.slice() };
+});
+cv.addEventListener("pointermove", (e) => {
+  if (!drag) return; const [x, y] = evPx(e);
+  if (drag.pan) { view.c = [drag.c0[0] - (x - drag.pan[0]) / W * 2 * view.s, drag.c0[1] + (y - drag.pan[1]) / W * 2 * view.s]; schedule(); return; }
+  if (fam) { if (maps[drag.i].sqrt) return; detach(); }
+  const m = maps[drag.i], z = toZ(x, y);
+  if (group) { // keep the inverse paired: its fixed points swap
+    const inv = detectGroup()[drag.i]; if (inv >= 0) { const o = maps[inv]; if (drag.key === "q") o.p = z.slice(); else o.q = z.slice(); }
+  }
+  m[drag.key] = z; schedule();
+});
+cv.addEventListener("pointerup", () => { if (drag && !drag.pan && engine === "maps") mapUI(); drag = null; });
+cv.addEventListener("wheel", (e) => {
+  e.preventDefault(); const [x, y] = evPx(e), z = toZ(x, y), f = Math.exp(e.deltaY * 0.0015);
+  view.s = Math.max(view.s * f, engine === "atoms" ? 1e-300 : 1e-13); view.c = [z[0] + (view.c[0] - z[0]) * view.s / (view.s / f) , z[1] + (view.c[1] - z[1]) * view.s / (view.s / f)]; schedule();
+}, { passive: false });
+
+window.__FAMB = (p) => FAM.twin.build(p); window.__FAMF = (p) => FAM.flake.build(p);
+window.__gx = { get fam() { return fam; }, famApply, connected, loadPreset, get view() { return view; }, set view(v) { view = v; }, schedule, get maps() { return maps; }, get stats() { return stats; } };
+buildLUT("Ember"); $("cphV").textContent = "0.00";
+$("preset").value = "Barnsley fern"; loadPreset("Barnsley fern");
+</script>
+</body>
+</html>

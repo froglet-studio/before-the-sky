@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-basis compression</title>
+<meta name="claude:search" content="Two-basis image compression: Fourier peaks for the periodic part of a picture and fractal maps for the self-similar part, each handing its remainder to the other. Compared with Fourier alone and Haar wavelets alone by the count of numbers needed for the same error, on mixtures of classic fractals and periodic waves, with controls and a measure of how orthogonal the two bases are.">
+<style>
+:root{color-scheme:dark;--bg:#0f1214;--panel:#181c20;--ink:#ecebe6;--dim:#a3a7a6;--line:#2b3136;--acc:#ff6b4a;--sup:#4fc1c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+h1{font:600 26px/1.2 Georgia,serif;margin:0 0 6px}
+h2{font:600 19px/1.3 Georgia,serif;margin:34px 0 8px}
+h3{font:600 13px system-ui;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+p,li{max-width:78ch}
+p{margin:8px 0}
+ul{margin:6px 0;padding-left:20px}
+.dim{color:var(--dim)}
+select{font:inherit;color:var(--ink);background:#232a2f;border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 10px;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:12px}
+.card{background:var(--panel);border-radius:8px;padding:12px}
+.card canvas,.card img{display:block;width:100%;height:auto;border-radius:6px;background:#07090a}
+.card p{font-size:13px;color:var(--dim);margin:6px 0 0}
+.big{font:600 22px/1.2 system-ui;font-variant-numeric:tabular-nums;color:var(--ink)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:8px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:500}
+.ok{color:var(--sup)}.bad{color:var(--acc)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:6px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+ol.steps{font-size:13.5px;color:var(--dim);padding-left:20px;margin:8px 0 0}
+ol.steps b{color:var(--ink);font-weight:600}
+.bars{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.tile{background:var(--panel);border-radius:8px;padding:10px 14px;flex:1 1 180px}
+.tile .big{display:block}.tile span:not(.big){font-size:13px;color:var(--dim)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pair img{image-rendering:auto}
+a{color:var(--sup)}
+</style>
+</head>
+<body>
+<main>
+<h1>Two bases, one picture</h1>
+<p>A Fourier code keeps a picture's strongest waves and drops the rest. That is cheap for a periodic picture and costly for a fractal one. The fractal transform does the opposite: it writes a self-similar shape as a few maps and can say nothing about a wave. Garrett's proposal: <b>let each basis take what it is good at, stop when its returns diminish, and hand the remainder to the other.</b> The picture is then a sum of components from both.</p>
+<p id="lede"></p>
+
+<h2>Does it work?</h2>
+<p>The bars, set before the run. Pictures: 8 classic fractals, each under six waves, once with the waves weak (a quarter of the fractal's energy) and once strong (four times it), plus noise holding 0.5% of the energy. A code is scored by how many numbers it needs to bring the error under 5%. <b>Bar: the two-basis code needs at least 10 times fewer numbers than the better of Fourier alone and wavelets alone on 12 of the 16 pictures</b> (floor: 5 times), and it gets the fractal itself back at 95% on 12 of 16.</p>
+<p id="verdict"></p>
+<div class="wrap"><table id="tab"></table></div>
+<p class="dim" style="font-size:13px">Numbers: a Fourier coefficient is 3 (where it is, and a complex amplitude), a Haar wavelet coefficient 2, a map 4 (fixed point, zoom, turn), a fractal layer's strength 1, the mean 1. Error is squared error as a share of the picture's energy about its mean. "none" means the code never got there within 60,000 coefficients. Where the two-basis code would do worse than plain Fourier it sends plain Fourier (one flag), so it can tie but not lose.</p>
+
+<h2>One picture, taken apart</h2>
+<p><label for="pick" class="dim">Picture </label><select id="pick"></select></p>
+<div class="grid">
+  <div class="card"><h3>The picture</h3><img id="pin" alt="the input picture"><p id="cin"></p></div>
+  <div class="card"><h3>Two-basis code</h3><img id="ptwo" alt="the picture rebuilt by the two-basis code"><p><span class="big" id="ntwo"></span> numbers, error <span id="etwo"></span></p></div>
+  <div class="card"><h3>Fourier alone, same count</h3><img id="pfo" alt="the picture rebuilt by Fourier alone with the same count of numbers"><p>The same count of numbers, error <span id="efo"></span></p></div>
+</div>
+<div class="grid">
+  <div class="card"><h3>Its periodic layer</h3><img id="pper" alt="the periodic layer"><p id="cper"></p></div>
+  <div class="card"><h3>Its fractal layer</h3><img id="pfr" alt="the fractal layer"><p id="cfr"></p></div>
+  <div class="card"><h3>Error against numbers spent</h3><canvas id="chart" width="720" height="560" role="img" aria-label="Error against count of numbers for the three codes"></canvas>
+    <div class="key"><span><i style="background:#ff6b4a"></i>two-basis</span><span><i style="background:#4fc1c6"></i>Fourier alone</span><span><i style="background:#8b9196"></i>Haar wavelets alone</span><span>dashed: the noise floor</span></div></div>
+</div>
+<h3 style="margin-top:16px">What the hand-off did</h3>
+<ol class="steps" id="steps"></ol>
+
+<h2>Are the two bases orthogonal?</h2>
+<p id="ortho"></p>
+<div class="wrap"><table id="otab"></table></div>
+
+<h2>Controls, and what failed</h2>
+<div class="wrap"><table id="ctab"></table></div>
+<div id="fails"></div>
+
+<h2>Against real compression standards, in bytes</h2>
+<p>Garrett asked (Dec 14) for a test against a real standard or benchmark, to see whether anything here beats something in a way that could be published. So the count of numbers became bytes. The head of the code (the mean, the Fourier peaks, the maps) is packed into an actual byte string, 16 bits for each number of a map and 42 bits a peak, and the picture is drawn back from those bytes alone. For quality past the head, a standard codec codes what the head leaves ("head + codec"). The rivals are five real codecs run alone on the same 8-bit picture: JPEG, JPEG 2000, WebP, AVIF and JPEG XL.</p>
+<p><b>Bars, set before the run.</b> On the fractal pictures that won above, the head must need at least 10 times fewer bytes than the best of the five codecs needs for the same PSNR. On standard photographs, head + codec must save at least 1% of bytes at equal PSNR on average (I expected this one to fail).</p>
+<div class="bars" id="btiles"></div>
+<p id="blede"></p>
+<div class="wrap"><table id="btab"></table></div>
+<p class="dim" style="font-size:13px">The codec columns are the bytes each codec needs to reach the PSNR that the head alone reaches, read off its measured curve; the smallest is in white. "Maps add" is the Bjøntegaard rate difference of the full head + codec against a head of Fourier peaks only + the same codec: how many bytes the maps save beyond what removing the waves already saves. Pictures are 512 by 512, 8 bits, grey.</p>
+<div class="grid">
+  <div class="card" style="grid-column:span 2"><h3>Quality against bytes</h3>
+    <p style="margin:0 0 8px"><select id="bpick" aria-label="Picture"></select> <select id="bcodec" aria-label="Codec"></select></p>
+    <canvas id="bchart" width="1000" height="560" role="img" aria-label="PSNR against bytes for a codec alone, with a Fourier-peaks head, and with the full head"></canvas>
+    <div class="key"><span><i style="background:#ff6b4a"></i>full head, then the codec</span><span><i style="background:#8b9196"></i>Fourier peaks only, then the codec</span><span><i style="background:#4fc1c6"></i>the codec alone</span></div></div>
+  <div class="card"><h3>How to read it</h3><p id="bread"></p></div>
+</div>
+<h3 style="margin-top:22px">Standard photographs</h3>
+<p id="plede"></p>
+<div class="wrap"><table id="ptab"></table></div>
+<h3 style="margin-top:22px">What this does and does not show</h3>
+<div id="bcav"></div>
+
+<h2>Best of every reversible set</h2>
+<p>Garrett's next step (Dec 14, evening): if several sets are each reversible, test a picture on each and keep the best one. The composite then scores at least as well as the best standard, because it is the best standard whenever nothing else wins, and it shows whether the peaks technique in any other set beats it. A reversible set here is a chart in which two motions that commute both become plain shifts, with Fourier in that chart; the earlier work found four such pairs.</p>
+<div class="wrap"><table>
+<tr><th>Set</th><th>The pair of motions</th><th>Its waves</th><th>What a peak means</th><th>Searched</th></tr>
+<tr><td>Plane</td><td>shift across, shift up</td><td>plane waves (Fourier)</td><td>a stripe pattern that repeats across the picture</td><td>nothing</td></tr>
+<tr><td>Log-polar</td><td>zoom, turn about a point</td><td>rings and spokes that tighten toward the point</td><td>a pattern that repeats under zoom and turn</td><td>the point</td></tr>
+<tr><td>Log-log</td><td>zoom, squash about a point</td><td>bands along two axes that tighten toward them</td><td>a pattern that repeats under stretch along each axis</td><td>the point and the axes</td></tr>
+<tr><td>1/z</td><td>the two inversions</td><td>plane waves seen through 1/(z &minus; pole)</td><td>a pattern that is periodic after inversion</td><td>the pole</td></tr>
+</table></div>
+<p>In each set the rule is the one used before: a coefficient is a peak when it stands 30 times above the 90th percentile of its ring. A layer keeps a peak only if taking its wave out saves a block codec more bits than the peak costs to send. Layers are packed to real bytes (44 bits a peak, 58 a layer) and drawn back from the bytes alone; a standard codec codes what is left. The composite sends the smallest of: a codec alone, or a head of one set (or a chain of sets) plus a codec, with one byte to say which.</p>
+<p><b>Bars, set before the run.</b> A, true by construction: the composite is never more than one byte above the best standard codec. B, the real question: on the 14 standard photographs, some set makes the file at least 1% smaller than the best of the five codecs on at least 1 photograph (floor), 3 (stretch). C, the controls: on 12 pictures made of a photograph plus a three-wave pattern planted in one set's chart, the matching set is chosen on 10 of 12, the file is at least 10% smaller on 9 of 12, and the log-polar centre and the 1/z pole land within 3 pixels on 5 of 6.</p>
+<div class="bars" id="botiles"></div>
+<p id="bolede"></p>
+<h3 style="margin-top:22px">Controls: a pattern planted in one set's chart</h3>
+<div class="wrap"><table id="boctab"></table></div>
+<div class="grid" id="bopics" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+<h3 style="margin-top:22px">Standard photographs</h3>
+<p id="boplede"></p>
+<div class="wrap"><table id="boptab"></table></div>
+<h3 style="margin-top:22px">What this does and does not show</h3>
+<div id="bocav"></div>
+
+<h2>The inverse, on map sets it has never seen</h2>
+<p id="rlede"></p>
+<div class="wrap"><table id="rtab"></table></div>
+<div class="grid" id="rpics" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
+
+<h2>Is anything here publishable?</h2>
+<div id="pub"></div>
+
+<h2>What is known, what is new here, what is open</h2>
+<p><b>Known</b> (from memory, not searched again). Keeping the large coefficients of a transform is transform coding (JPEG). Writing a signal as a sum of components from two unlike bases, alternating between them, is matching pursuit (Mallat and Zhang) and morphological component analysis (Starck, Elad and Donoho, who split pictures into texture and cartoon this way). The condition for it to work is that the bases are incoherent (Donoho and Huo; Elad and Bruckstein). Fractal image coding (Barnsley; Jacquin) matches small blocks to larger blocks, and hybrid fractal and DCT coders exist. Choosing the cheaper code case by case is rate-distortion mode selection, as every video codec does.</p>
+<p><b>New here, as far as I can tell.</b> The second basis is whole attractors read from the peaks of the map signature, not block matches, so a fractal costs a dozen numbers and not thousands. The Fourier step stops by a rule about the spectrum (nothing stands out at its own wavelength any more), not by a loss target.</p>
+<p><b>Open.</b> The fit of the maps to the grey picture is the slow and fragile step: thin sets need a fiftieth of a pixel, and sets of overlapping maps are not fitted at all. The fractal layer needs the shape to be exactly self-similar and not too faint against the noise. Natural photographs are neither periodic nor exactly self-similar: there the code falls back to plain Fourier, and local block self-similarity (classic fractal coding) is the tool that applies. Maps that squash (fern, tree) are still not searched.</p>
+<p id="bits"></p>
+</main>
+<script>
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id), pct = (x) => (100 * x).toFixed(x < 0.0995 ? 1 : 0) + "%", num = (n) => n == null ? "none" : n.toLocaleString("en-US");
+const mixes = D.items.filter((v) => v.kind === "mix"), label = (v) => v.kind === "mix" ? `${v.name}, waves ${v.ratio < 1 ? "weak" : "strong"}` : v.kind === "two" ? "Two fractals and six waves" : v.kind === "pure fractal" ? v.name + " alone" : v.kind === "pure periodic" ? "Six waves alone" : v.name + (v.ratio ? " and six waves" : "");
+function gain(v, key) { const b = Math.min(v[key].fourier ?? Infinity, v[key].haar ?? Infinity), t = v[key].two; return t == null ? 0 : b === Infinity ? Infinity : b / t; }
+function table() {
+  const rows = mixes.map((v) => { const g = gain(v, "n5"), g2 = gain(v, "n2"), cls = g >= 10 ? "ok" : g >= 5 ? "" : "bad", f = (x) => x === Infinity ? "over " + Math.round(60000 / v.n5.two) + "x" : x >= 10 ? Math.round(x) + "x" : x.toFixed(1) + "x";
+    return `<tr><td>${v.name}</td><td>${v.ratio < 1 ? "weak" : "strong"}</td><td>${num(v.n5.fourier)}</td><td>${num(v.n5.haar)}</td><td class="${cls}">${num(v.n5.two)}</td><td class="${cls}">${f(g)}</td><td>${num(v.n2.fourier)}</td><td>${num(v.n2.two)}</td><td class="${g2 >= 10 ? "ok" : g2 >= 5 ? "" : "bad"}">${v.n2.two == null ? "" : g2 === Infinity ? "over " + Math.round(60000 / v.n2.two) + "x" : f(g2)}</td><td class="${v.set_match >= 0.95 ? "ok" : "bad"}">${pct(v.set_match)}</td><td>${v.layers.length ? v.layers[0].maps.length : 0}</td><td>${v.order ?? "none"}</td></tr>`; }).join("");
+  $("tab").innerHTML = "<tr><th>Fractal</th><th>Waves</th><th>Fourier, 5%</th><th>Haar, 5%</th><th>Two-basis, 5%</th><th>Fewer by</th><th>Fourier, 2%</th><th>Two-basis, 2%</th><th>Fewer by</th><th>Fractal found</th><th>Maps</th><th>Order kept</th></tr>" + rows;
+  const pass = mixes.filter((v) => gain(v, "n5") >= 10).length, floor = mixes.filter((v) => gain(v, "n5") >= 5).length, found = mixes.filter((v) => v.set_match >= 0.95).length;
+  $("verdict").innerHTML = `<b class="${pass >= 12 ? "ok" : "bad"}">${pass} of 16 reach the bar</b> (${floor} of 16 the floor), and the fractal comes back on ${found} of 16. ${pass >= 12 ? "The bar is met." : floor >= 12 ? "The bar is missed; the floor is met." : "The bar and the floor are both missed."} ${D.verdict}`;
+  $("lede").innerHTML = D.lede;
+}
+function chart(v) {
+  const cv = $("chart"), c = cv.getContext("2d"), W = cv.width, H = cv.height, L = 78, B = 64, T = 18, R = 18; c.fillStyle = "#07090a"; c.fillRect(0, 0, W, H);
+  const x0 = Math.log10(8), x1 = Math.log10(60000), y0 = Math.log10(0.002), y1 = 0, X = (n) => L + (Math.log10(Math.max(n, 8)) - x0) / (x1 - x0) * (W - L - R), Y = (e) => H - B - (Math.log10(Math.max(e, 0.002)) - y0) / (y1 - y0) * (H - B - T);
+  c.strokeStyle = "#2b3136"; c.fillStyle = "#c9cdcc"; c.font = "20px system-ui"; c.lineWidth = 1; c.textAlign = "right";
+  for (const e of [1, 0.2, 0.05, 0.02, 0.005]) { c.beginPath(); c.moveTo(L, Y(e)); c.lineTo(W - R, Y(e)); c.stroke(); c.fillText((100 * e) + "%", L - 8, Y(e) + 7); }
+  c.textAlign = "center"; for (const n of [10, 100, 1000, 10000]) { c.beginPath(); c.moveTo(X(n), H - B); c.lineTo(X(n), T); c.stroke(); c.fillText(n.toLocaleString("en-US"), X(n), H - B + 26); }
+  c.fillText("numbers spent", (L + W - R) / 2, H - 10);
+  if (v.floor) { c.setLineDash([6, 6]); c.strokeStyle = "#6b7176"; c.beginPath(); c.moveTo(L, Y(v.floor)); c.lineTo(W - R, Y(v.floor)); c.stroke(); c.setLineDash([]); }
+  const line = (pts, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([n, e], i) => (i ? c.lineTo(X(n), Y(e)) : c.moveTo(X(n), Y(e)))); c.stroke(); };
+  line(v.haar, "#8b9196", 2.5); line(v.fourier, "#4fc1c6", 3); line(v.two, "#ff6b4a", 3.5);
+  const [hn, he] = v.two[0]; c.fillStyle = "#ff6b4a"; c.beginPath(); c.arc(X(hn), Y(he), 7, 0, 7); c.fill();
+  c.font = "bold 20px system-ui"; c.textAlign = "left"; const t = `${hn} numbers`, tw = c.measureText(t).width; c.fillStyle = "rgba(7,9,10,.85)"; c.fillRect(X(hn) + 10, Y(he) - 28, tw + 8, 26); c.fillStyle = "#ff6b4a"; c.fillText(t, X(hn) + 14, Y(he) - 9);
+}
+function show(v) {
+  for (const [id, k] of [["pin", "input"], ["ptwo", "two"], ["pfo", "fourier"], ["pper", "periodic"], ["pfr", "fractal"]]) $(id).src = "data:image/jpeg;base64," + v.png[k];
+  $("cin").textContent = v.fractal_share != null ? `The fractal holds ${pct(v.fractal_share)} of its energy.` : "";
+  $("ntwo").textContent = num(v.head); $("etwo").textContent = pct(v.err_head); $("efo").textContent = pct(v.fourier_same_numbers_err);
+  $("cper").textContent = `${v.peaks} Fourier peak${v.peaks === 1 ? "" : "s"} (${3 * v.peaks} numbers).`;
+  $("cfr").textContent = v.layers.length ? v.layers.map((l) => `${l.maps.length} maps${l.pieces > 1 ? " in " + l.pieces + " pieces" : ""} (${l.numbers} numbers), ${pct(l.gain)} of the energy`).join("; ") + "." : "No fractal layer was kept.";
+  chart(v);
+  $("steps").innerHTML = v.log.map((s) => {
+    if (s.step === "fourier peaks") return `<li><b>Fourier first look.</b> ${s.n} coefficient${s.n === 1 ? "" : "s"} stand out of the spectrum; without them ${pct(s.err)} of the energy is left.</li>`;
+    if (s.step === "both orders") return `<li><b>Both orders measured.</b> A fractal layer found after the Fourier peaks would remove ${pct(s.fourier_first)}; found first, on the raw picture, ${pct(s.fractal_first)}. The larger is kept.</li>`;
+    if (s.step === "fractal offer") return s.accepted ? `<li><b>Fractal layer kept.</b> ${s.maps} maps (${s.numbers} numbers) remove ${pct(s.gain)} of the energy; the same count spent on Fourier coefficients would remove ${pct(s.rival)}.</li>` : s.why ? `<li><b>No fractal layer.</b> The fractal transform found ${s.why}.</li>` : `<li><b>Fractal layer refused.</b> ${s.maps} maps (${s.numbers} numbers) would remove ${pct(s.gain)}, but the same count of Fourier coefficients removes ${pct(s.rival)}.</li>`;
+    if (s.step === "fourier peaks again") return `<li><b>Fourier again, without the fractal.</b> ${s.n} coefficient${s.n === 1 ? "" : "s"} stand out now; ${pct(s.err)} of the energy is left.</li>`;
+    return ""; }).join("") + `<li><b>The rest</b> goes to plain Fourier, largest first (the curve after the dot).</li>`;
+}
+function ortho() {
+  const o = mixes.filter((v) => v.ratio > 1 && v.ortho);
+  $("otab").innerHTML = "<tr><th>Fractal</th><th>Largest single wave holds</th><th>Waves for half its energy</th><th>Waves for 95%</th><th>Share inside the six waves present</th><th>Maps for all of it</th></tr>" +
+    o.map((v) => `<tr><td>${v.name}</td><td>${pct(v.ortho.largest_pair)}</td><td>${num(v.ortho.pairs_for_half)}</td><td>${num(v.ortho.pairs_for_95)}</td><td>${(100 * v.ortho.fractal_in_the_six_waves).toFixed(3)}%</td><td>${v.n_true_maps}</td></tr>`).join("");
+  $("ortho").innerHTML = D.ortho;
+}
+function controls() {
+  const cs = D.items.filter((v) => v.kind !== "mix");
+  $("ctab").innerHTML = "<tr><th>Picture</th><th>Fourier, 5%</th><th>Two-basis, 5%</th><th>Fourier, 2%</th><th>Two-basis, 2%</th><th>Fractal layer</th></tr>" +
+    cs.map((v) => `<tr><td>${label(v)}</td><td>${num(v.n5.fourier)}</td><td>${num(v.n5.two)}</td><td>${num(v.n2.fourier)}</td><td>${num(v.n2.two)}</td><td>${v.layers.length ? v.layers.map((l) => l.maps.length + " maps" + (l.pieces > 1 ? ", " + l.pieces + " pieces" : "")).join("; ") : "none"}</td></tr>`).join("");
+  $("fails").innerHTML = D.fails; $("bits").innerHTML = D.bits;
+}
+function bench() {
+  const B = D.bench, C = B.codecs, S = B.set, kept = S.filter((r) => r.kept), nm = (r) => r.kind === "mix" ? `${r.name}, waves ${r.ratio < 1 ? "weak" : "strong"}` : r.kind === "two" ? "Two fractals and six waves" : r.kind === "pure fractal" ? r.name + " alone" : r.kind === "pure periodic" ? "Six waves alone" : r.name + (r.ratio ? " and six waves" : "");
+  const bd = (x) => x == null ? "" : (x > 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.0995 ? 1 : 0) + "%", by = (x) => x == null ? "never" : Math.round(x).toLocaleString("en-US");
+  $("btiles").innerHTML = D.btiles.map(([a, b, cls]) => `<div class="tile"><span class="big ${cls}">${a}</span><span>${b}</span></div>`).join("");
+  $("blede").innerHTML = D.blede; $("plede").innerHTML = D.plede; $("bcav").innerHTML = D.bcav; $("bread").innerHTML = D.bread; $("rlede").innerHTML = D.rlede; $("pub").innerHTML = D.pub;
+  $("btab").innerHTML = "<tr><th>Picture</th><th>Head</th><th>Bytes</th><th>PSNR</th>" + C.map((c) => `<th>${c}</th>`).join("") + "<th>Fewer by</th><th>Maps add<br>(AVIF)</th><th>Maps add<br>(JPEG XL)</th></tr>" +
+    S.map((r) => { const h = r.kept ? `${r.info.maps} maps${r.info.peaks ? ", " + r.info.peaks + " peaks" : ""}` : r.info.peaks ? r.info.peaks + " peaks, no maps" : "mean only", po = r.peaks_only;
+      return `<tr><td>${nm(r)}</td><td>${h}</td><td>${r.head_bytes}</td><td>${r.head_psnr.toFixed(1)} dB</td>` + C.map((c) => `<td${c === r.best ? ' style="color:var(--ink);font-weight:600"' : ' class="dim"'}>${by(r.at_head[c])}</td>`).join("") + `<td class="${r.kept ? (r.x >= 10 ? "ok" : "bad") : "dim"}">${r.x == null || !(r.info.maps || r.info.peaks) ? "" : Math.round(r.x) + "x"}</td><td>${po ? bd(po.bd_full_vs_peaks["AVIF"]) : ""}</td><td>${po ? bd(po.bd_full_vs_peaks["JPEG XL"]) : ""}</td></tr>`; }).join("");
+  $("ptab").innerHTML = "<tr><th>Photograph</th><th>Fractal layer</th><th>Fourier peaks</th>" + C.map((c) => `<th>with ${c}</th>`).join("") + "</tr>" +
+    B.photos.map((r) => `<tr><td>${r.name.replace(/_/g, " ")}${r.enlarged ? " (enlarged)" : ""}</td><td>${r.info.maps ? r.info.maps + " maps" : "none"}</td><td>${r.info.peaks}</td>` + C.map((c) => r.declined ? `<td class="dim">codec alone</td>` : `<td class="${r.bd[c] > 0.01 ? "bad" : r.bd[c] < -0.01 ? "ok" : ""}">${bd(r.bd[c])}</td>`).join("") + "</tr>").join("") +
+    "<tr><td><b>Mean</b></td><td></td><td></td>" + C.map((c) => `<td><b>${bd(B.photos.reduce((s, r) => s + (r.bd[c] ?? 0), 0) / B.photos.length)}</b></td>`).join("") + "</tr>";
+  const ps = $("bpick"), cs = $("bcodec"); kept.forEach((r, i) => { const o = document.createElement("option"); o.value = i; o.textContent = nm(r); ps.appendChild(o); }); C.forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; cs.appendChild(o); });
+  const draw = () => bchart(kept[+ps.value], cs.value); ps.onchange = cs.onchange = draw; ps.value = String(Math.max(0, kept.findIndex((r) => r.name === "Sierpinski triangle" && r.ratio > 1))); cs.value = "JPEG XL"; draw();
+  const R = D.rand; $("rtab").innerHTML = "<tr><th>Random map sets</th><th>Sets</th><th>Match, mean</th><th>Match 95% or better</th><th>Strict F1, mean</th><th>IoU, mean</th><th>Right count of maps</th><th>Time, median</th></tr>" +
+    R.rows.map((r) => `<tr><td${r.label.startsWith("  ") ? ' style="padding-left:28px"' : ""}>${r.label.trim()}</td><td>${r.n}</td><td>${pct(r.match)}</td><td>${r.n95} of ${r.n}</td><td>${r.f1.toFixed(2)}</td><td>${r.iou.toFixed(2)}</td><td>${r.exact} of ${r.n}</td><td>${r.sec.toFixed(0)} s</td></tr>`).join("");
+  $("rpics").innerHTML = R.pics.map((x) => `<div class="card"><h3>${x.title}</h3><div class="pair"><img src="data:image/png;base64,${x.orig}" alt="the picture given"><img src="data:image/png;base64,${x.inv}" alt="the picture drawn from the maps found"></div><p>${x.note}</p></div>`).join("");
+}
+function bestof() {
+  const O = D.bo; if (!O) return; const C = O.codecs, K = { plane: "plane", polar: "log-polar", loglog: "log-log", inv: "1/z" }, bd = (x) => x == null ? "" : Math.abs(x) < 0.00005 ? "0" : (x > 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.00995 ? 2 : Math.abs(x) < 0.0995 ? 1 : 0) + "%";
+  const head = (r) => r.chosen === "codec alone" ? "codec alone" : r.chosen_kinds.map((k) => K[k] || k).join(", then ");
+  $("botiles").innerHTML = O.tiles.map(([a, b, cls]) => `<div class="tile"><span class="big ${cls}">${a}</span><span>${b}</span></div>`).join("");
+  $("bolede").innerHTML = O.lede; $("boplede").innerHTML = O.plede; $("bocav").innerHTML = O.cav;
+  $("boctab").innerHTML = "<tr><th>Photograph</th><th>Planted in</th><th>Sent</th><th>Peaks kept</th><th>Head bytes</th><th>Centre off by</th><th>Against the best codec</th>" + C.map((c) => `<th>against ${c}</th>`).join("") + "</tr>" +
+    O.controls.map((r) => `<tr><td>${r.photo}</td><td>${K[r.planted]}</td><td class="${r.match ? "ok" : "bad"}">${head(r)}</td><td>${r.chosen === "codec alone" ? "" : r.chain_peaks.slice(0, Math.max(1, r.chosen_kinds.length)).join(" + ")}</td><td>${r.head_bytes[r.chosen] ?? ""}</td><td class="${r.centre_error == null ? "dim" : r.centre_error <= 3 ? "ok" : "bad"}">${r.planted === "plane" ? "" : r.centre_error == null ? "not found" : r.centre_error.toFixed(1) + " px"}</td><td class="${r.vs_best <= -0.1 ? "ok" : "bad"}"><b>${bd(r.vs_best)}</b></td>` + C.map((c) => `<td>${bd(r.per_codec[c])}</td>`).join("") + "</tr>").join("");
+  $("bopics").innerHTML = O.pics.map((x) => `<div class="card"><h3>Planted in ${K[x.planted]}</h3><div class="pair"><img src="${x.pic}" alt="the control picture"><img src="${x.layer || x.pic}" alt="${x.layer ? "the layer the code took out, contrast raised" : "nothing was taken out"}"></div><p>${x.layer ? "Left: the picture. Right: the layer the code took out, contrast raised four times." : "Nothing was taken out."}</p></div>`).join("");
+  $("boptab").innerHTML = "<tr><th>Photograph</th><th>Peaks that pay for themselves<br>(plane, log-polar, log-log, 1/z)</th><th>Head + codec against<br>that codec alone</th><th>Composite sends</th><th>Composite against<br>the best codec</th></tr>" +
+    O.photos.map((r) => { const hl = Object.keys(r.bd)[0], hb = r.bd[hl], v = hb ? C.map((c) => hb[c]).filter((x) => x != null) : [], pre = hl && hl.startsWith("maps") ? "the earlier maps head: " : "";
+      return `<tr><td>${r.photo.replace(/_/g, " ")}</td><td>${O.kinds.map((k) => r.kept[k]).join(", ")}</td><td class="${v.length ? "bad" : "dim"}">${v.length ? pre + bd(Math.min(...v)) + " to " + bd(Math.max(...v)) : "nothing to send"}</td><td class="dim">${r.chosen === "codec alone" ? "the codec's own file" : head(r)}</td><td class="${r.vs_best <= -0.01 ? "ok" : ""}"><b>${bd(r.vs_best)}</b></td></tr>`; }).join("");
+}
+function bchart(r, codec) {
+  const cv = $("bchart"), c = cv.getContext("2d"), W = cv.width, H = cv.height, L = 86, B = 66, T = 20, R = 24; c.fillStyle = "#07090a"; c.fillRect(0, 0, W, H);
+  const curves = [[r.alone[codec], "#4fc1c6", 3], [r.peaks_only ? r.peaks_only.with_head[codec] : null, "#8b9196", 2.5], [r.with_head[codec], "#ff6b4a", 3.5]].filter((x) => x[0] && x[0].length);
+  const all = curves.flatMap((x) => x[0]).concat([[r.head_bytes, r.head_psnr]]), x0 = Math.log10(15), x1 = Math.log10(Math.max(...all.map((p) => p[0])) * 1.3), ylo = Math.floor(Math.min(...all.map((p) => p[1])) / 5) * 5, yhi = Math.ceil(Math.max(...all.map((p) => p[1])) / 5) * 5;
+  const X = (b) => L + (Math.log10(b) - x0) / (x1 - x0) * (W - L - R), Y = (p) => H - B - (p - ylo) / (yhi - ylo) * (H - B - T);
+  c.strokeStyle = "#2b3136"; c.fillStyle = "#c9cdcc"; c.font = "20px system-ui"; c.lineWidth = 1; c.textAlign = "right";
+  for (let p = ylo; p <= yhi; p += 5) { c.beginPath(); c.moveTo(L, Y(p)); c.lineTo(W - R, Y(p)); c.stroke(); c.fillText(p + " dB", L - 8, Y(p) + 7); }
+  c.textAlign = "center"; for (const b of [100, 1000, 10000, 100000]) if (Math.log10(b) < x1) { c.beginPath(); c.moveTo(X(b), H - B); c.lineTo(X(b), T); c.stroke(); c.fillText(b.toLocaleString("en-US"), X(b), H - B + 26); }
+  c.fillText("bytes", (L + W - R) / 2, H - 10);
+  for (const [pts, col, w] of curves) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([b, p], i) => (i ? c.lineTo(X(b), Y(p)) : c.moveTo(X(b), Y(p)))); c.stroke(); c.fillStyle = col; pts.forEach(([b, p]) => { c.beginPath(); c.arc(X(b), Y(p), 3.5, 0, 7); c.fill(); }); }
+  c.strokeStyle = "#6b7176"; c.setLineDash([6, 6]); c.lineWidth = 1; c.beginPath(); c.moveTo(L, Y(r.head_psnr)); c.lineTo(W - R, Y(r.head_psnr)); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#ff6b4a"; c.beginPath(); c.arc(X(r.head_bytes), Y(r.head_psnr), 8, 0, 7); c.fill();
+  c.font = "bold 20px system-ui"; c.textAlign = "left"; const t = `head alone: ${r.head_bytes} bytes, ${r.head_psnr.toFixed(1)} dB`, tw = c.measureText(t).width; c.fillStyle = "rgba(7,9,10,.85)"; c.fillRect(X(r.head_bytes) + 12, Y(r.head_psnr) + 8, tw + 8, 28); c.fillStyle = "#ff6b4a"; c.fillText(t, X(r.head_bytes) + 16, Y(r.head_psnr) + 29);
+  const a = r.at_head[codec]; if (a) { c.fillStyle = "#4fc1c6"; c.beginPath(); c.arc(X(a), Y(r.head_psnr), 6, 0, 7); c.fill(); const s = `${codec} alone: ${Math.round(a).toLocaleString("en-US")} bytes`, sw = c.measureText(s).width; c.fillStyle = "rgba(7,9,10,.85)"; c.fillRect(X(a) - sw - 18, Y(r.head_psnr) - 52, sw + 8, 28); c.fillStyle = "#4fc1c6"; c.fillText(s, X(a) - sw - 14, Y(r.head_psnr) - 31); }
+}
+const sel = $("pick"); D.items.forEach((v, i) => { const o = document.createElement("option"); o.value = i; o.textContent = label(v); sel.appendChild(o); });
+sel.onchange = () => show(D.items[+sel.value]);
+table(); ortho(); controls(); bench(); bestof(); sel.value = String(D.first); show(D.items[D.first]);
+</script>
+</body>
+</html>
