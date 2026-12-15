@@ -19,6 +19,26 @@ public enum ShapeKind
     Trench,
 }
 
+/// <summary>
+/// The ground as a craft reads it: a height and a normal under a point, and a water level. The prototype's
+/// <see cref="Land"/> is one; a lab's land with tunnels answers with the floor under the craft.
+/// </summary>
+public interface IGround
+{
+    /// <summary>The water level, metres.</summary>
+    double Water { get; }
+
+    /// <summary>Height at (x, z), metres.</summary>
+    /// <param name="x">x, metres.</param>
+    /// <param name="z">z, metres.</param>
+    double H(double x, double z);
+
+    /// <summary>The ground's unit normal at (x, z).</summary>
+    /// <param name="x">x, metres.</param>
+    /// <param name="z">z, metres.</param>
+    Vec3d Normal(double x, double z);
+}
+
 /// <summary>A reshaping under way, laid in over <see cref="Dur"/> seconds so a ramp rises under a wheel.</summary>
 public sealed class LandCast
 {
@@ -51,7 +71,7 @@ public sealed class LandCast
 /// The land: a 512 m square heightfield of 2 m cells that the craft drives on and casts reshape. Port of the
 /// prototype's <c>src/sim/terrain.js</c>; heights are stored as 32-bit floats, as the prototype stores them.
 /// </summary>
-public sealed class Land
+public sealed class Land : IGround
 {
     /// <summary>Metres a side.</summary>
     public const double Size = 512;
@@ -75,7 +95,7 @@ public sealed class Land
     public float[] Base = [];
 
     /// <summary>The water level, metres.</summary>
-    public double Water;
+    public double Water { get; set; }
 
     /// <summary>Reshapings under way.</summary>
     public List<LandCast> Casts = [];

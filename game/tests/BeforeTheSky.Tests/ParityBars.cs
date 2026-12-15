@@ -147,6 +147,11 @@ public class GameArchitectureBars
             .Where(static f => File.ReadAllLines(f).Any(static l => l.StartsWith("using Koto.Net", StringComparison.Ordinal)))
             .Select(Path.GetFileName)!];
         Assert.True(net.Length == 0, "outside game/scripts/Net, the network is used in " + string.Join(", ", net));
+
+        // the labs' sims (game/scripts/Labs) may use the physics, but never the runtime, ECS or JSON: play and view wrap them
+        string labs = Path.Combine(Root(), "game", "scripts", "Labs");
+        string[] labLeaks = [.. Directory.GetFiles(labs, "*.cs").Where(static f => File.ReadAllLines(f).Any(static l => l.StartsWith("using Koto.Core", StringComparison.Ordinal) || l.StartsWith("using Koto.Runtime", StringComparison.Ordinal) || l.StartsWith("using System.Text.Json", StringComparison.Ordinal))).Select(Path.GetFileName)!];
+        Assert.True(labLeaks.Length == 0, "a lab uses the runtime in " + string.Join(", ", labLeaks));
     }
 
     private static string Root()

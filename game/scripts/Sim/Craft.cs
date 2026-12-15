@@ -294,6 +294,9 @@ public sealed class Craft
     /// <summary>Gravity, m/s².</summary>
     public const double G = 9.81;
 
+    /// <summary>Gravity where the craft is now, m/s² (<see cref="G"/> unless a field sets it before each step).</summary>
+    public double Gravity = G;
+
     /// <summary>A craft at rest.</summary>
     /// <param name="spec">Its measures.</param>
     /// <param name="pos">Where.</param>
@@ -337,7 +340,7 @@ public sealed class Craft
     /// <param name="d">The ray's direction.</param>
     /// <param name="max">The longest distance.</param>
     /// <param name="hover">Water is a surface too.</param>
-    public static double? RayLand(Land land, Vec3d o, Vec3d d, double max, bool hover)
+    public static double? RayLand(IGround land, Vec3d o, Vec3d d, double max, bool hover)
     {
         if (F(0) < 0)
         {
@@ -384,12 +387,12 @@ public sealed class Craft
     /// <param name="land">The land.</param>
     /// <param name="input">The driver's input.</param>
     /// <param name="dt">The step, seconds.</param>
-    public int Step(Land land, CraftInput input, double dt)
+    public int Step(IGround land, CraftInput input, double dt)
     {
         CraftSpec s = Spec;
         Vec3d up = Q.Rotate(Vec3d.Up);
         Vec3d fwd = Q.Rotate(Vec3d.Forward);
-        Vec3d F = new(0, -G * s.Mass, 0);
+        Vec3d F = new(0, -Gravity * s.Mass, 0);
         Vec3d T = Vec3d.Zero;
         double speed = Vec3d.Dot(V, fwd);
         double thr = Clamp(input.Throttle, -1, 1);
@@ -568,7 +571,7 @@ public sealed class Craft
         InWater = depth > 0;
         if (depth > 0)
         {
-            F = F with { Y = F.Y + (Min(depth / 0.5, 2.5) * s.Mass * G) };
+            F = F with { Y = F.Y + (Min(depth / 0.5, 2.5) * s.Mass * Gravity) };
             F = F.AddScaled(V, -1800);
             T = T.AddScaled(W, -2500);
             Vec3d flat = new Vec3d(fwd.X, 0, fwd.Z).Normalized;
@@ -641,7 +644,7 @@ public sealed class Craft
 
     /// <summary>Put a flipped craft back on its wheels, a little above the land, facing the way it faced.</summary>
     /// <param name="land">The land.</param>
-    public void Right(Land land)
+    public void Right(IGround land)
     {
         Vec3d f = Q.Rotate(Vec3d.Forward);
         double yaw = Atan2(f.X, f.Z);
