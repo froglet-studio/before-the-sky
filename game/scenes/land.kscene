@@ -1,0 +1,22 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "9e3b51d4-27a8-4c6f-b0e5-61f4a8d2c730",
+  "settings": {
+    "seed": 1
+  },
+  "entities": [
+    {
+      "id": "9e3b51d4-27a8-4c6f-b0e5-61f4a8d2c731",
+      "name": "Land lab",
+      "components": {
+        "Transform": {
+          "position": [0, 0, 0]
+        },
+        "Ground": {
+          "seed": 1
+        }
+      }
+    }
+  ]
+}

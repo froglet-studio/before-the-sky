@@ -45,7 +45,8 @@ public sealed class GroundField : IField
 /// <param name="Z">z, metres.</param>
 /// <param name="Yaw">Facing, radians (0 faces +z).</param>
 /// <param name="Y">The ground under the caster, metres.</param>
-public readonly record struct GroundCast(long Step, string Kind, double X, double Z, double Yaw, double Y);
+/// <param name="H">A height other than the kit's, or null.</param>
+public readonly record struct GroundCast(long Step, string Kind, double X, double Z, double Yaw, double Y, double? H = null);
 
 /// <summary>A foe: a ball that chases the craft and hops, under the same field.</summary>
 public sealed class GroundFoe
@@ -152,6 +153,24 @@ public sealed class GroundLab
     private uint rngFoes;
     private double startTotal;
     private double probe;
+    private double waterDt;
+
+    /// <summary>The water steps once every this many steps.</summary>
+    public const int WaterEvery = 4;
+
+    /// <summary>Whether any water has been laid (until then the water is not stepped).</summary>
+    public bool Wet { get; private set; }
+
+    /// <summary>Lay water at a point (the pour does this; the bars use it for a lake).</summary>
+    /// <param name="x">x, metres.</param>
+    /// <param name="z">z, metres.</param>
+    /// <param name="volume">m³.</param>
+    /// <returns>The volume laid.</returns>
+    public double AddWater(double x, double z, double volume)
+    {
+        Wet = true;
+        return Water.AddVolume(x, z, volume);
+    }
 
     /// <summary>The land.</summary>
     public required PhysLand Land { get; init; }
@@ -422,10 +441,16 @@ public sealed class GroundLab
     /// <param name="z">z, metres.</param>
     /// <param name="yaw">Facing.</param>
     /// <param name="y">The level it is laid from.</param>
-    public void CastAt(string kind, double x, double z, double yaw, double y)
+    /// <param name="h">A height other than the kit's (a low bore, for stacking tunnels).</param>
+    public void CastAt(string kind, double x, double z, double yaw, double y, double? h = null)
     {
         Kit k = Casts[kind];
-        Log.Add(new GroundCast(Steps, kind, x, z, yaw, y));
+        if (h is double hh)
+        {
+            k = k with { H = hh };
+        }
+
+        Log.Add(new GroundCast(Steps, kind, x, z, yaw, y, h));
         var op = new Under { Kind = kind, X = x, Z = z, Yaw = yaw, Y = y, Len = k.Len, W = k.W, H = k.H, Dur = k.Dur };
         if (kind == "pour")
         {
@@ -669,7 +694,7 @@ public sealed class GroundLab
 
                 foreach ((int i, int j) in cells)
                 {
-                    Poured += Water.AddVolume(i + 0.5, j + 0.5, vol / cells.Count);
+                    Poured += AddWater(i + 0.5, j + 0.5, vol / cells.Count);
                 }
             }
             else
@@ -837,7 +862,20 @@ public sealed class GroundLab
         AdvanceCasts(dt);
         StepCraft(input, dt);
         StepFoes(dt);
-        Water.Step(dt, Field);
+
+        // the water steps at 30 Hz, as Koto's water is built to (a step over the whole arena is about 1 ms), and not
+        // at all until there is some
+        waterDt += dt;
+        if (Wet && Steps % WaterEvery == WaterEvery - 1)
+        {
+            Water.Step(waterDt, Field);
+            waterDt = 0;
+        }
+        else if (!Wet)
+        {
+            waterDt = 0;
+        }
+
         Steps++;
     }
 
@@ -876,7 +914,7 @@ public sealed class GroundLab
                 GroundCast r = log[q++];
                 if (r.Kind != "pour")
                 {
-                    W.CastAt(r.Kind, r.X, r.Z, r.Yaw, r.Y);
+                    W.CastAt(r.Kind, r.X, r.Z, r.Yaw, r.Y, r.H);
                 }
             }
 

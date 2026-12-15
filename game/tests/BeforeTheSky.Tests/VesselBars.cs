@@ -15,6 +15,7 @@ namespace BeforeTheSky.Tests;
 /// The vessel kits lab in Koto (game/scripts/Labs, scene game/scenes/vessels.kscene): the browser lab's bars
 /// (labs/vessel-kits/checks/bars.js), held to the same floors, so the port plays as the lab did.
 /// </summary>
+[Collection(nameof(LabBudget))]
 public class VesselBars
 {
     private static readonly char[] Els = KitRules.Order;

@@ -137,9 +137,10 @@ public sealed class GroundSystem : ISystem
         });
     }
 
+    /// <summary>A fresh lab, the craft facing the open plain and the sand basin, the ridge behind it.</summary>
     private static GroundSession Start(Ground g, int runs)
     {
-        GroundLab L = GroundLab.Make(g.Seed);
+        GroundLab L = GroundLab.Make(g.Seed, yaw: System.Math.PI);
         L.Conserve = g.Conserve;
         return new GroundSession { Lab = L, Runs = runs };
     }

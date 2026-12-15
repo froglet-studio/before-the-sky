@@ -137,6 +137,11 @@ public class GameArchitectureBars
         string sim = Path.Combine(Root(), "game", "scripts", "Sim");
         string[] leaks = [.. Directory.GetFiles(sim, "*.cs").Where(static f => File.ReadAllLines(f).Any(static l => l.StartsWith("using Koto.Core", StringComparison.Ordinal) || l.StartsWith("using Koto.Physics", StringComparison.Ordinal) || l.StartsWith("using Koto.Runtime", StringComparison.Ordinal) || l.StartsWith("using System.Text.Json", StringComparison.Ordinal))).Select(Path.GetFileName)!];
         Assert.True(leaks.Length == 0, "the sim uses the runtime in " + string.Join(", ", leaks));
+
+        // the labs' sims (game/scripts/Labs) may use the physics, but never the runtime, ECS or JSON: play and view wrap them
+        string labs = Path.Combine(Root(), "game", "scripts", "Labs");
+        string[] labLeaks = [.. Directory.GetFiles(labs, "*.cs").Where(static f => File.ReadAllLines(f).Any(static l => l.StartsWith("using Koto.Core", StringComparison.Ordinal) || l.StartsWith("using Koto.Runtime", StringComparison.Ordinal) || l.StartsWith("using System.Text.Json", StringComparison.Ordinal))).Select(Path.GetFileName)!];
+        Assert.True(labLeaks.Length == 0, "a lab uses the runtime in " + string.Join(", ", labLeaks));
     }
 
     private static string Root()

@@ -60,12 +60,13 @@ public sealed class GroundView : IGameView
         Craft c = L.Craft;
         double probe = c.P.Y + 1;
         cam.Aim(c, (x, z) => L.Ground(x, probe, z), frame, dt);
-        double roof = L.Ceil(c.P.X, c.P.Y, c.P.Z);
+        // in or near a tunnel: keep the camera under the roof over where it is, and above the floor there
+        Vector3 cp = frame.CameraPosition;
+        double roof = System.Math.Min(L.Ceil(c.P.X, c.P.Y + 0.5, c.P.Z), L.Ceil(cp.X, c.P.Y + 0.5, cp.Z));
         if (!double.IsPositiveInfinity(roof))
         {
-            // in a tunnel: keep the camera under its roof
-            Vector3 p = frame.CameraPosition;
-            frame.CameraPosition = p with { Y = MathF.Min(p.Y, (float)roof - 0.4f) };
+            float floor = (float)L.Ground(cp.X, c.P.Y + 1, cp.Z) + 0.5f;
+            frame.CameraPosition = cp with { Y = MathF.Max(floor, MathF.Min(cp.Y, (float)roof - 0.4f)) };
         }
 
         if (L.Dirty is not null)
@@ -132,7 +133,9 @@ public sealed class GroundView : IGameView
             builder.Raw(s, v, [.. slots[s]]);
         }
 
-        // around tunnels: each run of solid as a block, so the floor and the roof read from inside
+        // around tunnels: the solid of every column with a void, and of its neighbours (the tunnel's walls), as blocks
+        // kept just under the smooth surface, so a tunnel reads from inside and nothing pokes through from outside
+        var near = new bool[n * n];
         for (int j = 0; j < n; j++)
         {
             for (int i = 0; i < n; i++)
@@ -142,10 +145,48 @@ public sealed class GroundView : IGameView
                     continue;
                 }
 
+                for (int dj = -1; dj <= 1; dj++)
+                {
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        int x = i + di, z = j + dj;
+                        if (x >= 0 && z >= 0 && x < n && z < n)
+                        {
+                            near[(z * n) + x] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        for (int j = 0; j < n; j++)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                if (!near[(j * n) + i])
+                {
+                    continue;
+                }
+
+                double clip = double.MaxValue;
+                for (int dj = -1; dj <= 1; dj++)
+                {
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        clip = System.Math.Min(clip, land.ColumnTop(i + di, j + dj));
+                    }
+                }
+
                 int count = land.SpanCount(i, j);
                 for (int k = 1; k < count; k++)
                 {
                     (double lo, double hi, byte m) = land.Span(i, j, k);
+                    hi = System.Math.Min(hi, clip - 0.05);
+                    if (hi - lo < 0.01)
+                    {
+                        continue;
+                    }
+
                     float h = (float)(hi - lo);
                     builder.Box(System.Math.Min((int)m, 3), new Vector3(1, h, 1), Matrix4x4.CreateTranslation(i + 0.5f, (float)lo + (h / 2), j + 0.5f));
                 }

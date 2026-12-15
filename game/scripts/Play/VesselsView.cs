@@ -177,7 +177,7 @@ public sealed class VesselsView : IGameView
 
                 int level = bv > 0.9 ? 2 : bv > 0.4 ? 1 : 0;
                 float x = (float)(k % Land.N * Land.Cell), z = (float)(k / Land.N * Land.Cell);
-                Vector3 Corner(float dx, float dz) => new(x + dx, (float)land.H(x + dx, z + dz) + 0.12f, z + dz);
+                Vector3 Corner(float dx, float dz) => new(x + dx, (float)land.H(x + dx, z + dz) + 0.3f, z + dz);
                 b.Quad((best * 3) + level, Matrix4x4.Identity, Corner(-h, -h), Corner(-h, h), Corner(h, h), Corner(h, -h), Vector3.UnitY);
             }
 
