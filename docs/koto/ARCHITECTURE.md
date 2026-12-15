@@ -42,7 +42,7 @@ And Froglet's first rule, above all three: no canon in this public repository (s
 | Net play | `engine/src/Koto.NetPlay` | Net, NetTest | M6: the host page (seats), AI players and test bots that play `.kbot` scripts, the M7 logs, local play with up to three copies and focus-based frame pacing, and the sandbox game |
 | Open world | `engine/src/Koto.World` | Koto.Math | M9 (spikes): streaming scheduler, camera-relative positions, server-region handoff. See [M9.md](M9.md) |
 | Service | `engine/src/Koto.Service` | base library (and hashing) only | M10 (spikes): fleet scaling rule, server lifecycle, health rule, matchmaker, save queue, session tokens, rate limit. See [M10.md](M10.md) |
-| Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | M2: docking editor (hierarchy, project, inspector, scene view with gizmos, console, history), prefabs, snapshot undo, MCP server, Claude panel |
+| Editor and MCP server | `engine/src/Koto.Editor`, `engine/editor/KotoEditor` | Commands, Core, Gpu, Render (Platform for the window) | AI-first editor: sessions side by side, each with its own Claude, MCP server, scene, history and play; developer panels (hierarchy, project, inspector, history, play, network) behind a switch; prefabs, snapshot undo |
 | Game | `game/scripts/Game.csproj` | Koto.Sim, Koto.Runtime | M1: the prototype's sim in C# (`game/scripts/Sim`), bit-exact with the JS. M5: the game's module and its first ECS systems (`game/scripts/Play`). Playable: `Overland` plays the sim with the player's input, element powers (mass, space, time) that shape land and ore, workshops that craft, and its view and HUD |
 
 Arrows only point down: a lower layer never references a higher one.
@@ -74,6 +74,16 @@ for golden frames, and the lit scene view comes next.
 
 `KotoEditor.exe` runs windowed, `--headless` (MCP only), `--screenshot out.png` (one frame, then exit) or
 `--build` (build the game, then exit). Run it with `--help` for the flags.
+
+**AI first.** The window shows what working with Claude needs: the Sessions list, Claude, the Game and Scene views and
+the Console. The panels for editing by hand (Hierarchy, Inspector, Project, History, Play, Network) sit behind
+**Window > Developer options**, one switch for every session; every one of their actions is also a tool Claude calls.
+
+**Sessions.** `EditorWorkspace` (`Koto.Editor/Model/Workspace.cs`) holds several `WorkSession`s on one project, each
+an `EditorSession` of its own (scene, command bus and undo, play, net match, script loads) with its own MCP server and
+Claude. `EditorApp` pumps every session each frame (queued tool calls, play, match) and draws the focused one; each
+session keeps its own panels and game texture. A scene is open in one session at a time, so two sessions never save
+over each other; prefab and asset files are shared, and the asset watcher in each session picks up the others' saves.
 
 ## Play, scripts and builds (M5)
 
@@ -202,12 +212,20 @@ host writes the server log (role server, not dedicated) and each copy a client l
 `ConditionedTransport` puts latency and loss on a copy's link. Each game supplies an `INetGameKit` (its server and
 client halves and `IBotControls`, which turn a bot's intent into pad input); the sandbox's is `SandboxKit`.
 
+The real game is a kit too: `OverlandKit` (`game/scripts/Net`), named by `[assembly: KotoNetGame]` for scenes with
+the `Overland` component, so Together in the overland scene hosts the game itself. The host runs one mission with a
+rider per player (`Mission.Together`: each rider's craft, hull, hops and dice, swapped in so the single-player rules
+run unchanged) and AI riders driven by the sim's own autopilot. Land casts go to every copy as edits (`NetCast`,
+rounded on the host before they take effect, so every copy lays in the same heights); a chunk with a cast under way is
+`Busy` and skipped by hash checks. A copy predicts only its own craft, with the game's own step, and corrects when the
+host's state differs by more than 0.3 m, 1 m/s or 6 degrees; other craft, foes and posts are interpolated, and the
+view leads the craft by the frame's fraction of a tick so motion is smooth at any frame rate.
+
 The 64-connection load test is the only place bot *connections* are used: `KotoNetSandbox --load RELAY:PORT/CODE --bots
 64` opens them all from one headless process. `KotoNetSandbox --host` hosts headless and `--relay-serve` runs a relay.
 
 Not yet: GameNetworkingSockets (encryption, congestion control) behind `IDatagramTransport` (relay traffic is not
-encrypted yet); `Game.exe --host`, `--join CODE` and `--bot` for the real game (the sandbox hosts from the editor and
-`KotoNetSandbox` today); a host-page screen in the game's own UI; line-of-sight in relevance; liquid height deltas
+encrypted yet); `Game.exe --host`, `--join CODE` and `--bot` for the real game (the editor hosts it today); a host-page screen in the game's own UI; line-of-sight in relevance; liquid height deltas
 (M4's liquid); rollback for melee; splitting the world across servers.
 
 ## Bars

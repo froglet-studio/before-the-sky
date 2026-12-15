@@ -33,6 +33,19 @@ any Claude Code on the PC through MCP at `127.0.0.1:47800/mcp`) can open scenes,
 take screenshots while you play (`docs/koto/TOOLS.md`). An engine change (`engine/src`) needs a new editor, so that
 one goes through a build (1).
 
+Several pieces of work at once: the Sessions list on the left opens another scene in a session of its own (`+`), with
+its own Claude, history and play, and every session keeps running while you look at another. Claude can do the same
+with `session.open`. Window > Developer options brings back the hierarchy, inspector and the other hand-editing panels.
+
+## 4. Multiplayer on one PC
+
+Open `scenes/overland.kscene` and press **Together** in the menu bar, beside Play: the editor hosts the real game with
+you in seat one, a second copy driven by a bot and two AI riders, all on one map through the netcode, with the same
+keys and pad as single play (click the Game panel to give it the keyboard). The copy names beside **End Together** hand
+your pad to another copy.
+Claude can start the same with `play.clients` (`{"copies":1,"ai":2}`) and read corrections and round trips with
+`net.state`. People on other PCs join with Game.exe once it can host and join (not yet).
+
 ## What is still missing
 
 - Starting a change from the Atlas itself: an Atlas card that opens a Claude thread on a branch, then shows its build

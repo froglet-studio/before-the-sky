@@ -120,8 +120,8 @@ through a relay by room code. None of these change the scene, so they are not co
 
 | Tool | Kind | What it does |
 |---|---|---|
-| `net.session_start` | action | Host: people and AI seats (or a `.knettest` plan's roster), extra copies, a relay or LAN port, logs |
-| `play.clients` | action | Test alone: the editor's player plus 1 to 3 bot-driven copies; focused copy 60 fps, others `background_fps` (0: no drawing) |
+| `net.session_start` | action | Host: people and AI seats (or a `.knettest` plan's roster), extra copies, a relay or LAN port, logs; `game` picks the scene's own net game (`auto`, the default) or the `sandbox` |
+| `play.clients` | action | Test alone: the editor's player plus 0 to 3 bot-driven copies and AI seats, in the scene's own net game (Overland in `overland.kscene`) or the sandbox; focused copy 60 fps, others `background_fps` (0: no drawing). The menu bar's **Together** button runs it with 1 copy and 2 AI seats |
 | `net.session_stop` | action | The host quits: everyone is told, the match ends, logs close |
 | `net.state` | query | Seats, players (AI and held seats marked), copies (phase, driver, fps, round trip, corrections), room code, run folder |
 | `net.step` | action | Run session ticks now, without waiting on real time |
@@ -133,6 +133,27 @@ through a relay by room code. None of these change the scene, so they are not co
 | `net.logs_collect` | action | List the run's `.knetlog` files, or copy them to a folder |
 | `nettest.judge` | action | Judge a run against its plan; writes `report.md` and `verdict.json` |
 
+While a match runs, `play.input` holds keys and pad controls for the focused copy, as it does in play.
+
+A game offers a net game with `[assembly: KotoNetGame(typeof(Kit), "Component")]`: when the open scene has an entity
+with that component, `net.session_start` and `play.clients` host that kit (built from the component's JSON) instead
+of the sandbox. The kit may also give AI pilots (`CreateAi`), map the person's input (`Pad`), drive bot copies
+(`IClientBot`) and draw a copy (`CreateView`, an `INetView`).
+
+## Tools (sessions)
+
+The editor runs several sessions at once on one project. Each has its own scene, undo history, play, multiplayer test,
+Claude and MCP server (the first on the usual port, later ones on free ports), and every session runs every frame;
+the focused one is drawn and gets the keyboard and pad. A scene is open in one session at a time: `scene.open`,
+`scene.save` and `session.open` refuse a scene another session has. At most 8 sessions.
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `session.list` | query | Every session: number, scene, unsaved changes, playing, the net game it hosts, MCP endpoint, whether it has a Claude |
+| `session.open` | action | Open a new session on a scene (or a new empty scene) and give it focus |
+| `session.focus` | action | Draw a session and give it the keyboard and pad; the others keep running |
+| `session.close` | action | Close another session (its Claude, play and match stop); refuses unsaved changes unless `discard`, refuses itself, and the last one stays |
+
 ## Later
 
 | Area | Tools | Milestone |
@@ -140,7 +161,7 @@ through a relay by room code. None of these change the scene, so they are not co
 | `graph.*` | get, edit_node, connect, render | M3 (Krieger graphs to WGSL, after the renderer's first slice) |
 | `physics.*` | get, set, step, debug_draw, bars | M4 |
 | `test.*`, `profile.*` | run bars from the editor, frame and tick profiles | after M5 |
-| `net.*` on the game itself | host and join with the real game's scenes instead of the sandbox | M7, once the game runs in Koto |
+| `net.*` on the game's other scenes | the yard and the labs as net games (Overland is one already) | after the prototype |
 
 The judge is also a command-line tool, `engine/tools/KotoNetTest` (`nettest judge`, `nettest rehearse`).
 
