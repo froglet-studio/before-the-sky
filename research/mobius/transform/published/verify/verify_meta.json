@@ -1,0 +1,989 @@
+{
+ "tiles": [
+  [
+   "Put down",
+   "compression: ties the best codec by construction, wins on no photograph",
+   "bad"
+  ],
+  [
+   "-0.03",
+   "F1 behind the published method on its own 100 pictures, scored the authors' own way (95% interval -0.06 to -0.01). The win reported on 15 December came from decoding their maps wrongly",
+   "bad"
+  ],
+  [
+   "0.65 and 0.68",
+   "signature then search (8.5 minutes, one CPU core) and their published maps (55 GPU minutes), in their units; their evolutionary baseline (180 minutes) scores 0.61",
+   ""
+  ],
+  [
+   "Proved, small",
+   "the Mandelbrot rate law: a two-term law for marked points, checked to 13 to 33 digits; our Hausdorff version was false",
+   ""
+  ]
+ ],
+ "body": "<p><b class=\"bad\">Verified with the authors' own scoring (16 December): the win does not hold.</b> Garrett asked for the result to be verified. The authors' code is public, so this time it was read rather than guessed at, and it showed two things. First, how their table is scored: seven views of every picture (the full view and six random patches at up to 8 times zoom), every method's maps and the true maps drawn by one renderer that places each by its own point cloud, 50 million points inside each view, the middle three quarters of each view kept, a pixel counted when it is above zero. Second, how their saved maps are decoded, and it is not how our first run decoded them: the two decodes agree on only 236 of 1,000 maps. So the 15 December comparison was against damaged copies of their maps.</p><p><b>The rebuilt scorer is in their units.</b> Their scoring was rebuilt on a CPU (their own F1 and IoU functions, run unchanged; our stand-in for their GPU renderer agrees with their own point generator, run unchanged, as closely as it agrees with itself: mean F1 0.814 between the two and 0.820 between two runs of the stand-in, on 12 codes at a reduced point count). Bars were committed before any method was scored: the scorer must reproduce their published table within 0.03, and the verdict is the paired 95% interval of our F1 minus theirs. It reproduces all four of their rows within 0.016: their method 0.682 (they publish 0.691), their evolutionary baseline 0.614 (0.621), cuckoo search 0.506 (0.490), neural regression 0.160 (0.161).</p><p><b class=\"bad\">Verdict against the bars: behind.</b> The frozen run's maps, unchanged, score <b>0.649</b> (IoU 0.513) against <b>0.682</b> (0.562) for their published maps: -0.033 (95% interval -0.061 to -0.006), better on 22 pictures and worse on 78. With 3 or 4 maps the two are level (+0.004 (-0.037 to +0.049)); with 5 or 6, -0.048 (-0.110 to +0.006); with 7 to 10 ours is clearly behind (-0.073 (-0.110 to -0.039)). Ours is ahead of their evolutionary baseline, +0.035 (95% interval +0.008 to +0.064), and far ahead of cuckoo search and neural regression. So on their table signature-then-search is second: behind gradient descent through a renderer at 55 GPU minutes, ahead of their three baselines, at 8.5 minutes on one CPU core.</p>",
+ "rest": "<p><b>What went wrong on 15 December.</b> Their checkpoints store two raw 2 by 2 matrices a map; their code turns each into an orthogonal factor with a QR step and multiplies factor, stretch, factor. Our reader rebuilt the factors with the signs of a textbook Gram-Schmidt and transposed the second one; their library returns a reflection with other signs and their code does not transpose. The damaged maps still drew recognisable pictures, because each map's shift carries the layout, which is how the error passed for a strict scorer: they scored 0.581 their way against 0.682 decoded correctly. Scored again with our earlier scorer, their correctly decoded maps get 0.70, not 0.56, and ours under their framing rule (0.63) is -0.064 (-0.096 to -0.032) against them: the earlier scorer, fed the right maps, agrees. The warning was on the page at the time: their method came out level with their own evolutionary baseline, where they publish it 0.07 ahead. That was the decode, not the scorer.</p><p><b>What stands.</b> Our own numbers, the three baselines and the ordering among our arms. The plain random-start search scores 0.523 their way. The follow-up rule scores 0.677 (-0.005 (95% interval -0.042 to +0.033) against their maps); it was chosen after seeing some of these pictures, so it is not a claim. A classical evolution search started from a self-similarity signature takes second place on a published benchmark, above the benchmark's own evolutionary baseline, in minutes on one CPU core; with 3 or 4 maps it is level with the published method. That is a useful baseline and an honest one. It is not a result that beats the published method, and it should not be written up as one.</p><p class=\"dim\">Limits of the verification: the six random patches a picture are our draw of their sampler, because theirs were not published (the spread this adds to an average is under 0.003); their GPU renderer is replaced by a CPU one that writes the same above-zero picture; a code whose points never reach a view is scored as it stands after 4 billion points (1 of our 700 views, 2 of theirs, 19 of the evolutionary baseline's). Two drawings of the true maps agree at 0.961 under this protocol, not 1, because each drawing sets its own frame from a random batch.</p>",
+ "rows": [
+  {
+   "label": "The true maps, drawn a second time (the ceiling of their protocol)",
+   "cls": "",
+   "f1": 0.9611884818073722,
+   "iou": 0.9289529491087594,
+   "pub": "",
+   "full": 0.977021109545135,
+   "zoom": 0.9585497105177448,
+   "by": [
+    0.9582452066607479,
+    0.9612170348460753,
+    0.965422603118952
+   ],
+   "cost": "",
+   "diff": "",
+   "dcls": ""
+  },
+  {
+   "label": "Their published maps, decoded as their code decodes them",
+   "cls": "",
+   "f1": 0.6820632049959303,
+   "iou": 0.5621867826871614,
+   "pub": "0.691 / 0.572",
+   "full": 0.7200787654786481,
+   "zoom": 0.6757272782488106,
+   "by": [
+    0.610968849604517,
+    0.6537585711350866,
+    0.8133320776995104
+   ],
+   "cost": "55 GPU minutes",
+   "diff": "",
+   "dcls": ""
+  },
+  {
+   "label": "Their evolutionary baseline",
+   "cls": "",
+   "f1": 0.6135733645038055,
+   "iou": 0.4832718847620933,
+   "pub": "0.621 / 0.492",
+   "full": 0.5901627681064758,
+   "zoom": 0.6174751305700271,
+   "by": [
+    0.5174752900228354,
+    0.6027036264685411,
+    0.7636196242011645
+   ],
+   "cost": "180 minutes",
+   "diff": "-0.068 (-0.081 to -0.056)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Their cuckoo-search baseline",
+   "cls": "",
+   "f1": 0.5060782968520607,
+   "iou": 0.3673170547631196,
+   "pub": "0.490 / 0.351",
+   "full": 0.41175747613397606,
+   "zoom": 0.5217984336384082,
+   "by": [
+    0.46821009305525957,
+    0.47228566861050686,
+    0.5947145305924298
+   ],
+   "cost": "540 minutes",
+   "diff": "-0.176 (-0.207 to -0.148)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Their neural-regression baseline",
+   "cls": "",
+   "f1": 0.16027496335754426,
+   "iou": 0.10425642856089337,
+   "pub": "0.161 / 0.106",
+   "full": 0.15052501644982944,
+   "zoom": 0.16189995450883007,
+   "by": [
+    0.16794717966652076,
+    0.21111246355493962,
+    0.09832597747128644
+   ],
+   "cost": "",
+   "diff": "-0.522 (-0.579 to -0.464)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Ours: signature, then search (the frozen run's maps)",
+   "cls": "ok",
+   "f1": 0.6488922341828012,
+   "iou": 0.5133830640669602,
+   "pub": "",
+   "full": 0.6608153211077561,
+   "zoom": 0.6469050530286421,
+   "by": [
+    0.6154525317387658,
+    0.6054719334866149,
+    0.7407424487634526
+   ],
+   "cost": "8.5 minutes, one CPU core",
+   "diff": "-0.033 (-0.061 to -0.006)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Ours: the plain search from a random start",
+   "cls": "",
+   "f1": 0.5228187151296858,
+   "iou": 0.3988546806606256,
+   "pub": "",
+   "full": 0.4938630294035387,
+   "zoom": 0.5276446627507103,
+   "by": [
+    0.4420521008974237,
+    0.5186590680353841,
+    0.6439507000776087
+   ],
+   "cost": "4.5 minutes, one CPU core",
+   "diff": "-0.159 (-0.193 to -0.128)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Follow-up rule (chosen after seeing pictures; not a claim)",
+   "cls": "dim",
+   "f1": 0.6767810618009243,
+   "iou": 0.5468179579200686,
+   "pub": "",
+   "full": 0.681069191477067,
+   "zoom": 0.6760663735215673,
+   "by": [
+    0.6756591065891598,
+    0.6359358876000744,
+    0.7192511366532957
+   ],
+   "cost": "13 minutes, one CPU core",
+   "diff": "-0.005 (-0.042 to +0.033)",
+   "dcls": "dim"
+  },
+  {
+   "label": "Their maps as our first run decoded them (wrong)",
+   "cls": "dim",
+   "f1": 0.5811564394885965,
+   "iou": 0.4554555393080877,
+   "pub": "",
+   "full": 0.5807966788004442,
+   "zoom": 0.5812163996032886,
+   "by": [
+    0.4912930761042376,
+    0.5585462659534969,
+    0.7339135530975952
+   ],
+   "cost": "",
+   "diff": "-0.101 (-0.115 to -0.088)",
+   "dcls": "bad"
+  }
+ ],
+ "cols": [
+  "Their maps",
+  "Their evolutionary",
+  "Signature, then search",
+  "Ours minus theirs"
+ ],
+ "pictures": [
+  [
+   0,
+   3,
+   0.784,
+   0.572,
+   0.509,
+   -0.274
+  ],
+  [
+   1,
+   3,
+   0.75,
+   0.629,
+   0.711,
+   -0.039
+  ],
+  [
+   2,
+   3,
+   0.761,
+   0.67,
+   0.718,
+   -0.043
+  ],
+  [
+   3,
+   3,
+   0.392,
+   0.452,
+   0.48,
+   0.088
+  ],
+  [
+   4,
+   3,
+   0.926,
+   0.849,
+   0.856,
+   -0.07
+  ],
+  [
+   5,
+   3,
+   0.836,
+   0.672,
+   0.769,
+   -0.067
+  ],
+  [
+   6,
+   3,
+   0.413,
+   0.414,
+   0.411,
+   -0.001
+  ],
+  [
+   7,
+   3,
+   0.288,
+   0.303,
+   0.347,
+   0.059
+  ],
+  [
+   8,
+   3,
+   0.837,
+   0.744,
+   0.754,
+   -0.083
+  ],
+  [
+   9,
+   3,
+   0.722,
+   0.652,
+   0.58,
+   -0.142
+  ],
+  [
+   10,
+   3,
+   0.337,
+   0.138,
+   0.497,
+   0.16
+  ],
+  [
+   11,
+   3,
+   0.153,
+   0.041,
+   0.299,
+   0.147
+  ],
+  [
+   12,
+   3,
+   0.982,
+   0.934,
+   0.967,
+   -0.015
+  ],
+  [
+   13,
+   3,
+   0.276,
+   0.133,
+   0.611,
+   0.335
+  ],
+  [
+   14,
+   3,
+   0.507,
+   0.478,
+   0.586,
+   0.079
+  ],
+  [
+   15,
+   3,
+   0.44,
+   0.281,
+   0.676,
+   0.235
+  ],
+  [
+   16,
+   3,
+   0.587,
+   0.542,
+   0.574,
+   -0.013
+  ],
+  [
+   17,
+   3,
+   0.903,
+   0.825,
+   0.602,
+   -0.301
+  ],
+  [
+   18,
+   3,
+   0.596,
+   0.378,
+   0.513,
+   -0.083
+  ],
+  [
+   19,
+   3,
+   0.161,
+   0.132,
+   0.626,
+   0.466
+  ],
+  [
+   20,
+   3,
+   0.691,
+   0.55,
+   0.612,
+   -0.079
+  ],
+  [
+   21,
+   4,
+   0.78,
+   0.61,
+   0.696,
+   -0.084
+  ],
+  [
+   22,
+   4,
+   0.874,
+   0.722,
+   0.789,
+   -0.086
+  ],
+  [
+   23,
+   4,
+   0.229,
+   0.086,
+   0.184,
+   -0.045
+  ],
+  [
+   24,
+   4,
+   0.875,
+   0.78,
+   0.809,
+   -0.065
+  ],
+  [
+   25,
+   4,
+   0.454,
+   0.396,
+   0.614,
+   0.16
+  ],
+  [
+   26,
+   4,
+   0.709,
+   0.627,
+   0.652,
+   -0.057
+  ],
+  [
+   27,
+   4,
+   0.922,
+   0.88,
+   0.886,
+   -0.036
+  ],
+  [
+   28,
+   4,
+   0.267,
+   0.216,
+   0.532,
+   0.265
+  ],
+  [
+   29,
+   4,
+   0.285,
+   0.29,
+   0.386,
+   0.102
+  ],
+  [
+   30,
+   4,
+   0.907,
+   0.85,
+   0.868,
+   -0.039
+  ],
+  [
+   31,
+   4,
+   0.436,
+   0.437,
+   0.397,
+   -0.039
+  ],
+  [
+   32,
+   4,
+   0.71,
+   0.697,
+   0.687,
+   -0.023
+  ],
+  [
+   33,
+   4,
+   0.743,
+   0.645,
+   0.679,
+   -0.064
+  ],
+  [
+   34,
+   4,
+   0.301,
+   0.146,
+   0.118,
+   -0.183
+  ],
+  [
+   35,
+   4,
+   0.413,
+   0.198,
+   0.44,
+   0.026
+  ],
+  [
+   36,
+   4,
+   0.64,
+   0.609,
+   0.604,
+   -0.036
+  ],
+  [
+   37,
+   5,
+   0.626,
+   0.601,
+   0.509,
+   -0.117
+  ],
+  [
+   38,
+   5,
+   0.241,
+   0.251,
+   0.218,
+   -0.024
+  ],
+  [
+   39,
+   5,
+   0.965,
+   0.931,
+   0.91,
+   -0.056
+  ],
+  [
+   40,
+   5,
+   0.094,
+   0.213,
+   0.222,
+   0.128
+  ],
+  [
+   41,
+   5,
+   0.965,
+   0.947,
+   0.929,
+   -0.036
+  ],
+  [
+   42,
+   5,
+   0.336,
+   0.429,
+   0.492,
+   0.156
+  ],
+  [
+   43,
+   5,
+   0.717,
+   0.602,
+   0.638,
+   -0.079
+  ],
+  [
+   44,
+   5,
+   0.799,
+   0.702,
+   0.721,
+   -0.078
+  ],
+  [
+   45,
+   5,
+   0.657,
+   0.494,
+   0.5,
+   -0.157
+  ],
+  [
+   46,
+   5,
+   0.444,
+   0.517,
+   0.499,
+   0.055
+  ],
+  [
+   47,
+   5,
+   0.746,
+   0.692,
+   0.566,
+   -0.18
+  ],
+  [
+   48,
+   5,
+   0.794,
+   0.759,
+   0.771,
+   -0.023
+  ],
+  [
+   49,
+   5,
+   0.769,
+   0.705,
+   0.658,
+   -0.111
+  ],
+  [
+   50,
+   5,
+   0.871,
+   0.763,
+   0.237,
+   -0.634
+  ],
+  [
+   51,
+   6,
+   0.842,
+   0.779,
+   0.813,
+   -0.03
+  ],
+  [
+   52,
+   6,
+   0.908,
+   0.784,
+   0.838,
+   -0.07
+  ],
+  [
+   53,
+   6,
+   0.603,
+   0.528,
+   0.741,
+   0.137
+  ],
+  [
+   54,
+   6,
+   0.822,
+   0.76,
+   0.833,
+   0.011
+  ],
+  [
+   55,
+   6,
+   0.765,
+   0.752,
+   0.747,
+   -0.019
+  ],
+  [
+   56,
+   6,
+   0.686,
+   0.591,
+   0.682,
+   -0.005
+  ],
+  [
+   57,
+   6,
+   0.776,
+   0.696,
+   0.746,
+   -0.03
+  ],
+  [
+   58,
+   6,
+   0.787,
+   0.638,
+   0.58,
+   -0.207
+  ],
+  [
+   59,
+   6,
+   0.736,
+   0.653,
+   0.588,
+   -0.148
+  ],
+  [
+   60,
+   6,
+   0.8,
+   0.66,
+   0.795,
+   -0.005
+  ],
+  [
+   61,
+   6,
+   0.155,
+   0.062,
+   0.44,
+   0.285
+  ],
+  [
+   62,
+   6,
+   0.675,
+   0.598,
+   0.631,
+   -0.044
+  ],
+  [
+   63,
+   6,
+   0.554,
+   0.548,
+   0.459,
+   -0.095
+  ],
+  [
+   64,
+   6,
+   0.414,
+   0.49,
+   0.595,
+   0.182
+  ],
+  [
+   65,
+   6,
+   0.412,
+   0.335,
+   0.204,
+   -0.208
+  ],
+  [
+   66,
+   7,
+   0.73,
+   0.65,
+   0.598,
+   -0.132
+  ],
+  [
+   67,
+   7,
+   0.88,
+   0.829,
+   0.815,
+   -0.066
+  ],
+  [
+   68,
+   7,
+   0.871,
+   0.861,
+   0.863,
+   -0.007
+  ],
+  [
+   69,
+   7,
+   0.915,
+   0.793,
+   0.783,
+   -0.132
+  ],
+  [
+   70,
+   7,
+   0.901,
+   0.829,
+   0.853,
+   -0.049
+  ],
+  [
+   71,
+   7,
+   0.957,
+   0.938,
+   0.94,
+   -0.016
+  ],
+  [
+   72,
+   7,
+   0.824,
+   0.754,
+   0.787,
+   -0.037
+  ],
+  [
+   73,
+   7,
+   0.895,
+   0.853,
+   0.883,
+   -0.013
+  ],
+  [
+   74,
+   8,
+   0.914,
+   0.872,
+   0.836,
+   -0.078
+  ],
+  [
+   75,
+   8,
+   0.93,
+   0.88,
+   0.839,
+   -0.092
+  ],
+  [
+   76,
+   8,
+   0.782,
+   0.735,
+   0.497,
+   -0.284
+  ],
+  [
+   77,
+   8,
+   0.889,
+   0.751,
+   0.863,
+   -0.026
+  ],
+  [
+   78,
+   8,
+   0.698,
+   0.684,
+   0.678,
+   -0.02
+  ],
+  [
+   79,
+   8,
+   0.499,
+   0.503,
+   0.377,
+   -0.121
+  ],
+  [
+   80,
+   9,
+   0.77,
+   0.739,
+   0.737,
+   -0.033
+  ],
+  [
+   81,
+   9,
+   0.408,
+   0.466,
+   0.585,
+   0.177
+  ],
+  [
+   82,
+   9,
+   0.697,
+   0.666,
+   0.678,
+   -0.019
+  ],
+  [
+   83,
+   9,
+   0.979,
+   0.947,
+   0.963,
+   -0.016
+  ],
+  [
+   84,
+   9,
+   0.896,
+   0.833,
+   0.772,
+   -0.124
+  ],
+  [
+   85,
+   9,
+   0.866,
+   0.776,
+   0.757,
+   -0.109
+  ],
+  [
+   86,
+   9,
+   0.784,
+   0.751,
+   0.763,
+   -0.021
+  ],
+  [
+   87,
+   9,
+   0.704,
+   0.612,
+   0.678,
+   -0.025
+  ],
+  [
+   88,
+   10,
+   0.769,
+   0.7,
+   0.372,
+   -0.397
+  ],
+  [
+   89,
+   10,
+   0.765,
+   0.684,
+   0.562,
+   -0.203
+  ],
+  [
+   90,
+   10,
+   0.749,
+   0.734,
+   0.698,
+   -0.051
+  ],
+  [
+   91,
+   10,
+   0.946,
+   0.909,
+   0.923,
+   -0.023
+  ],
+  [
+   92,
+   10,
+   0.906,
+   0.855,
+   0.868,
+   -0.038
+  ],
+  [
+   93,
+   10,
+   0.908,
+   0.856,
+   0.873,
+   -0.035
+  ],
+  [
+   94,
+   10,
+   0.754,
+   0.686,
+   0.641,
+   -0.113
+  ],
+  [
+   95,
+   4,
+   0.827,
+   0.762,
+   0.816,
+   -0.011
+  ],
+  [
+   96,
+   4,
+   0.503,
+   0.266,
+   0.571,
+   0.068
+  ],
+  [
+   97,
+   4,
+   0.749,
+   0.622,
+   0.723,
+   -0.026
+  ],
+  [
+   98,
+   4,
+   0.971,
+   0.89,
+   0.94,
+   -0.032
+  ],
+  [
+   99,
+   4,
+   0.727,
+   0.616,
+   0.761,
+   0.034
+  ]
+ ]
+}

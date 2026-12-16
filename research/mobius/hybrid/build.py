@@ -171,7 +171,7 @@ if os.path.exists("../transform/af_bench.json"):
     out["pv"]["body"] = (
         "<p><b>1. Compression: put down.</b> The best-of code above ties the best standard codec because it may send that codec's own file, and on 14 standard photographs nothing else ever wins. "
         "Even a real periodic texture (the brick wall) has no peak that pays for itself against a modern codec. Where it does win, the pictures were built from its own parts. And choosing a transform by measured cost is what codecs already do.</p>"
-        "<p><b>2. The fractal inverse, first on a rebuilt test (14 December; the run on the published files is above).</b> The published number to beat is F1 0.69, IoU 0.57 at 55 GPU minutes (Djeacoumar and others, 2025), on 100 random map sets of 3 to 10 maps (read at this point as 3 or 10); their best simple baseline, an evolutionary search, scores 0.62 and 0.49. "
+        "<p><b>2. The fractal inverse, first on a rebuilt test (14 December; the run on the published files and its verification are above).</b> The published number to beat is F1 0.69, IoU 0.57 at 55 GPU minutes (Djeacoumar and others, 2025), on 100 random map sets of 3 to 10 maps (read at this point as 3 or 10); their best simple baseline, an evolutionary search, scores 0.62 and 0.49. "
         "Their pictures were then on a host no session could reach, so their sampler was rebuilt from the paper they cite (Anderson and Farrell's two algorithms, read, not remembered). "
         f"On {V['n']} fresh pictures, three arms: the signature alone; a standard evolution search (CMA-ES, ten maps, {V['evals']:,} tries, about five minutes on one core) from a random start; and the same search started at the signature's maps. "
         "The scorer draws both sides by the same long random walk, as theirs does, and scores the full view and the view at 2, 4 and 8 times zoom, no tolerance; the true maps score "
@@ -191,8 +191,8 @@ if os.path.exists("../transform/af_bench.json"):
         "<p><b>3. The Mandelbrot rate law: proved for marked points, and our wider conjecture disproved (15 December, the specialist's pass done here).</b> At a spiral (Misiurewicz) point, every marked parameter (a centre, a Misiurewicz point, anything whose critical orbit lands on a moving point after k turns) obeys c<sub>k</sub> &minus; c<sub>0</sub> = &epsilon;<sub>k</sub>(1 &minus; k&sigma;&epsilon;<sub>k</sub> + &tau;&epsilon;<sub>k</sub>) + O(k&sup2;&epsilon;<sub>k</sub>&sup3;), with &sigma; the logarithmic derivative of the multiplier: the r ln(1/r) law, with its constant, as a theorem with a one-page proof, uniform on hyperbolic subsets. Checked with every constant computed and none fitted at c = &minus;2, c = i and a cubic point: the error falls as (k r)&sup2; and the coefficient is right to 13 to 33 digits.</p>"
         "<p>The version I had proposed asking a specialist about, the same law in Hausdorff distance for the whole set, is false, and that is proved too: beside every small copy there are Misiurewicz points at rescaled distance r<sup>1/d</sup> from the model (at c = &minus;2, at height (3&pi;&sup2;/64)&middot;8<sup>&minus;k</sup> above the antenna, matched to 12 digits). So the rate in Tan Lei's theorem cannot beat r<sup>1/d</sup>. The 387-point measurement stands as a mean-square measurement; decorations are large in distance and small in energy.</p>"
         "<p>What is already known: the bound O(n&rho;<sup>&minus;n</sup>) sits inside proofs by Tan Lei, Kawahira and Wolf Jung, and the r<sup>1/d</sup> structures are the embedded Julia sets of Douady, Buff, Devaney and Sentenac, Kawahira and Kisaka, and Jung. Not found: the exact coefficient, the uniform statement, the correcting coordinate, or the remark that the Hausdorff rate is at most 1/d. My judgment as the specialist: correct, complete and elementary; folklore-level; a short expository note or a MathOverflow answer, not a journal paper. The full text is NOTE.md.</p>"
-        "<p><b>My recommendation.</b> Put compression down. Keep the inverse: on the published files it is ahead of the published method under our scorer in both framings, which is worth a short strong-simple-baseline note "
-        "once their own evaluation script has scored our maps. Test the follow-up rule on fresh pictures before claiming it. The rate law needs no specialist now: the question is answered in the note. "
+        "<p><b>My recommendation.</b> Put compression down. Put down the claim that the inverse beats the published method: scored the authors' own way it is second on their table (the verification above), "
+        "behind their method and ahead of their baselines at a few CPU minutes. That is a baseline worth keeping in the tools, not a paper. The rate law needs no specialist now: the question is answered in the note. "
         "The editors, the explorer and the signature stay useful for making fractals for the games, which was the first goal.</p>")
 # ---------- the published benchmark itself (transform/published/lead_*.py) ----------
 PB = "../transform/published/"
@@ -219,5 +219,10 @@ if os.path.exists(PB + "lead_table.json"):
     out["pub"] = dict(arms=arms, soft=soft, cols=[h for _, h in cols], rows=[[r["name"].replace("fdb_", ""), r["N"]] + [r.get(k) for k, _ in cols] for r in Tb["rows"]],
                       body=Me["body"], mid=Me["mid"], rest=Me["rest"])
     out["pv"]["tiles"] = Me["tiles"]
+# ---------- the verification with the authors' own scoring (transform/published/verify/) ----------
+VB = PB + "verify/"
+if os.path.exists(VB + "verify_meta.json"):
+    Vm = json.load(open(VB + "verify_meta.json"))
+    out["ver"] = dict(body=Vm["body"], rest=Vm["rest"], rows=Vm["rows"], cols=Vm["cols"], pictures=Vm["pictures"]); out["pv"]["tiles"] = Vm["tiles"]
 s = open("page.html").read().replace("/*DATA*/null", json.dumps(out, separators=(",", ":")))
 open("index.html", "w").write(s); print(len(s))
