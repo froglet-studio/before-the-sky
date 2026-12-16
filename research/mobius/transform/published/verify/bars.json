@@ -1,0 +1,24 @@
+{
+  "written": "2026-12-16 04:05 UTC, before any method was scored with the rebuilt pipeline",
+  "what": "Scoring the frozen run's maps (../ours_codes.json, commit 58cfd4b settings, not rerun) and the authors' published maps with the authors' own protocol: seven views a picture, their renderer's placement, the middle 768 pixels, above-zero pixels, their F1 and IoU functions.",
+  "calibration": {
+    "ceiling": "two independent drawings of the true code agree at F1 >= 0.97 on average",
+    "baselines": "their evolutionary, cuckoo and neural-regression codes land within 0.03 F1 of their Table 3 (0.621, 0.490, 0.161)",
+    "their_method": "their method's codes, decoded as their code decodes them (Q(au) diag(sigmoid) Q(av), tanh shift), land within 0.03 of F1 0.691 and IoU 0.572",
+    "if_missed": "report the gap; the verdict is then a verdict under the rebuilt scorer only, stated as such"
+  },
+  "verdict": {
+    "measure": "per-picture mean F1 over the seven views, ours minus theirs, paired bootstrap over the 100 pictures, 95% interval, 20000 resamples",
+    "win": "lower end above zero",
+    "stretch": "win and difference at least 0.05",
+    "level": "interval holds zero and the difference is within 0.03 either way",
+    "behind": "upper end below zero",
+    "also_reported": "ours against their published 0.691; by number of maps (3-4, 5-6, 7-10); full view and zoom views apart; IoU"
+  },
+  "rules": {
+    "views": "one draw, seed 20261216, sampled as their script samples them; theirs were not published",
+    "redraw": "a picture's views are redrawn only if the true code leaves a cropped view empty (their IoU is then undefined), decided on the true code alone before any method is drawn",
+    "cap": "4e9 generated points a code; a view that has not received 50 million by then is scored as it stands and counted",
+    "no_tuning": "no change to our maps, to the decode or to the views after a method's score has been seen; a second view draw may be added only to measure the spread from the draw"
+  }
+}
