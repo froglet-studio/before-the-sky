@@ -36,7 +36,7 @@ def pair(a, b):
                by_maps={g: dict(diff=float(d[np.isin(N, ns)].mean()), ci=boot(d[np.isin(N, ns)])) for g, ns in GROUPS})
     out["verdict"] = ("win, stretch met" if d.mean() >= 0.05 else "win") if ci[0] > 0 else "behind" if ci[1] < 0 else "level" if abs(d.mean()) <= 0.03 else "undecided"
     return out
-want = [(a, "their_code") for a in ARMS if a != "their_code"] + [("ours", "evol"), ("their_code", "evol"), ("ours", "their_old"), ("ours", "rand"), ("bestof", "ours")]
+want = [(a, "their_code") for a in ARMS if a != "their_code"] + [("lead2", "ours"), ("ours", "evol"), ("their_code", "evol"), ("ours", "their_old"), ("ours", "rand"), ("bestof", "ours")]
 res["pairs"] = {f"{a} - {b}": pair(a, b) for a, b in want if a in data and b in data}
 json.dump(res, open(DST, "w"), indent=1)
 print(f"{'arm':12s} {'F1':>6s} {'IoU':>6s} {'full':>6s} {'zoom':>6s} {'view se':>7s}  published   gap    short bad   by maps 3-4 / 5-6 / 7-10")

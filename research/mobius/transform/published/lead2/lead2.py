@@ -20,7 +20,8 @@ Only the input picture is used; the true code is read to draw that picture and f
   python3 lead2.py search <codes.json> <both dir> <dst dir> <sig|rand> [evals=12000] [G=128]
   python3 lead2.py select <codes.json> <out.json> <their|picture> name=dir[@key] ...
   python3 lead2.py export <codes.json> <src dir>[@key] <out.json>
-<src dir> holds one file a picture: a lead_arms.py result ("maps" or "found", as (q, A, B) in the plane) or one of ours ("x")."""
+<src dir> holds one file a picture: a lead_arms.py result ("maps" or "found", as (q, A, B) in the plane), a run.py result
+("ours:rows" or "found:rows", as [a, b, c, d, e, f] in the plane) or one of ours ("x")."""
 import os
 os.environ["OMP_NUM_THREADS"] = "1"; os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import sys, json, time, math, warnings
@@ -76,12 +77,25 @@ class FLoss:
     def __call__(self, x):
         self.evals += 1; O = self.occ(x); return float(sum(((gaussian_filter(O, s) - b) ** 2).sum() / n for s, b, n in zip(self.sig, self.Tb, self.Tn)))
 
-def fit(pic, x, placed=True, seed=4242, W=20000, steps=400):
+def their_cloud(x, seed=4242, W=25000, more=320):
+    """The benchmark renderer's own first batch, then more points: 25,000 walkers from uniform starts in [-5, 5]^2, 250
+    steps of which the first 51 are dropped; the box of what is kept places the code (model_inference.py). The walkers
+    then go on for `more` steps, which are the points drawn. Returns (points, box centre, box longer side)."""
+    t, A, B = parts(x); w = np.abs(np.abs(A) ** 2 - np.abs(B) ** 2) + 0.01; cum = np.cumsum(w / w.sum()); n = len(t) - 1; rng = np.random.default_rng(seed)
+    z = rng.uniform(-5, 5, W) + 1j * rng.uniform(-5, 5, W); lo = [np.inf, np.inf]; hi = [-np.inf, -np.inf]; pts = []
+    for s in range(250 + more):
+        i = np.minimum(np.searchsorted(cum, rng.random(W)), n); z = t[i] + A[i] * z + B[i] * np.conj(z)
+        if 51 <= s < 250: lo = [min(lo[0], z.real.min()), min(lo[1], z.imag.min())]; hi = [max(hi[0], z.real.max()), max(hi[1], z.imag.max())]
+        if s >= 250: pts.append(z)
+    return np.concatenate(pts), complex((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2), max(hi[0] - lo[0], hi[1] - lo[1])
+
+def fit(pic, x, placed=True, seed=4242):
     """F1 at the input's own 1,024 pixels between the input picture and the candidate's drawing (8 million points),
-    placed the benchmark's way when `placed`, else left where it stands in the picture's frame."""
+    placed as the benchmark's renderer places it when `placed`, else left where it stands in the picture's frame."""
     if x is None or len(x) == 0: return 0.0
-    inp = pic.any[2]; tc, te = box(inp); z = walk(x, np.random.default_rng(seed).random((steps, W)), 20); o = raster(place(z, tc, te) if placed else z, inp.shape[0]) > 0
-    tp = float((inp & o).sum()); return 2 * tp / max(float(inp.sum() + o.sum()), 1.0)
+    inp = pic.any[2]; tc, te = box(inp); z, c, ext = their_cloud(x, seed)
+    if placed: z = (z - c) * (te / ext) + tc if np.isfinite(ext) and ext > 1e-9 else None
+    o = raster(z, inp.shape[0]) > 0; tp = float((inp & o).sum()); return 2 * tp / max(float(inp.sum() + o.sum()), 1.0)
 
 def rows_out(x):
     """Frame rows -> benchmark code rows [a, b, c, d, e, f] (x' = a x + b y + e, y' = c x + d y + f); the frame is free, the benchmark re-places."""
@@ -96,6 +110,7 @@ def read(src, code, pic):
     if not os.path.exists(f): return None
     r = json.load(open(f)); key = key or ("x" if "x" in r else "maps")
     if key == "x": return np.array(r["x"]).reshape(-1, 6) if r.get("x") else None
+    if key.endswith(":rows"): m = r.get(key[:-5]); return RS.norm_maps(pic, L.to_qab(m)) if m else None      # run.py's results: [a, b, c, d, e, f] in the plane
     m = r.get(key)
     return RS.norm_maps(pic, [(complex(a[0], a[1]), complex(a[2], a[3]), complex(a[4], a[5])) for a in m]) if m else None
 
