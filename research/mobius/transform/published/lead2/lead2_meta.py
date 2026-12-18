@@ -8,6 +8,12 @@ f3 = lambda x: f"{x:.3f}"; sg = lambda x: f"{x:+.3f}"; mins = lambda s: f"{s / 6
 ci = lambda k: f"{sg(P[k]['diff'])} (95% interval {sg(P[k]['ci'][0])} to {sg(P[k]['ci'][1])})"
 by = lambda k, g: f"{sg(P[k]['by_maps'][g]['diff'])} ({sg(P[k]['by_maps'][g]['ci'][0])} to {sg(P[k]['by_maps'][g]['ci'][1])})"
 d = P["lead2 - their_code"]; o = P["lead2 - ours"]; L = A["lead2"]; TH = A["their_code"]; cost = S["seconds"]; total = cost["frozen_method"] + cost["first_pass"] + cost["second_pass"]
+DF = np.array(S["f1"]["lead2"]) - np.array(S["f1"]["their_code"]); MED = float(np.median(DF)); BIGW, BIGL, NEAR = int((DF > 0.1).sum()), int((DF < -0.1).sum()), int((np.abs(DF) <= 0.05).sum())
+shape = (f" The lead is in the mean, not in the count: on the typical picture the two are within a few hundredths (median difference {MED:+.3f}; {NEAR} of 100 within 0.05), "
+         f"their maps a little ahead on more of those, while on {BIGW} pictures ours is more than 0.1 ahead and on {BIGL} more than 0.1 behind. Ours fails less often; it is not better picture for picture.")
+OS = J("old_scorer.json") if os.path.exists(os.path.join(H, "old_scorer.json")) else None
+cross = (f" A second scorer that shares no code with the authors' (our earlier one, every method placed by its own cloud's box) reads the same maps {OS['lead2']:.3f} against {OS['their_fix']:.3f}: {OS['diff']:+.3f} ({OS['lo']:+.3f} to {OS['hi']:+.3f}), "
+         + ("the same verdict." if OS["lo"] > 0 else "which does not confirm it.")) if OS else ""
 verdict = d["verdict"]; win = verdict.startswith("win"); cls = "ok" if win else "bad" if verdict == "behind" else ""
 word = {"win, stretch met": "ahead, and by more than the stretch bar", "win": "ahead", "level": "level", "behind": "behind", "undecided": "undecided"}[verdict]
 head = {"win, stretch met": "The last lead holds: ahead of the published method on its own table.", "win": "The last lead holds: ahead of the published method on its own table.",
@@ -34,12 +40,13 @@ body = (
     f"signature, then search, then two passes with the placement inside the loss, the second on a 256-cell grid ({mins(total)} CPU minutes a picture).</p>"
     f"<p><b class=\"{cls}\">The one benchmark run: {word}.</b> On the authors' 100 pictures, their scoring, the recipe scores <b>{f3(L['f1'])}</b> (IoU {f3(L['iou'])}) against <b>{f3(TH['f1'])}</b> ({f3(TH['iou'])}) for their published maps: {ci('lead2 - their_code')}, "
     f"better on {d['wins']} pictures and worse on {d['losses']}; IoU {sg(d['diff_iou'])} ({sg(d['ci_iou'][0])} to {sg(d['ci_iou'][1])}). By number of maps: 3 or 4, {by('lead2 - their_code', '3-4')}; 5 or 6, {by('lead2 - their_code', '5-6')}; 7 to 10, {by('lead2 - their_code', '7-10')}. "
-    f"On the full view {sg(d['diff_full'])}, on the zoomed patches {sg(d['diff_zoom'])}. Against the frozen method the recipe gains {ci('lead2 - ours')} here; the practice pictures had said {sg(pr['diff'])}.</p>")
-LAB = [("their_code", "Their published maps (gradient descent through a renderer)", "", "55 GPU minutes"),
-       ("lead2", "Ours, after the last leads: signature, search, then the placement inside the loss", "ok", f"{mins(total)} minutes, one CPU core"),
-       ("ours", "Ours as verified on 16 December: signature, then search", "", f"{mins(cost['frozen_method'])} minutes, one CPU core"),
-       ("bestof", "The selection rule of 15 December (does not repeat on fresh pictures)", "dim", "13 minutes, one CPU core"),
-       ("evol", "Their evolutionary baseline", "", "180 minutes"), ("rand", "Ours: the plain search from a random start", "", "4.5 minutes, one CPU core")]
+    f"On the full view {sg(d['diff_full'])}, on the zoomed patches {sg(d['diff_zoom'])}.{shape} Against the frozen method the recipe gains {ci('lead2 - ours')} here; the practice pictures had said {sg(pr['diff'])}.{cross} "
+    "The scorer is the one calibrated on 16 December, which reproduces all four of the authors' published rows within 0.016.</p>")
+LAB = [("their_code", "Their published maps (gradient descent through a renderer)", "", "55 GPU min"),
+       ("lead2", "Ours, after the last leads: signature, search, then the placement inside the loss", "ok", f"{mins(total)} CPU min"),
+       ("ours", "Ours as verified on 16 December: signature, then search", "", f"{mins(cost['frozen_method'])} CPU min"),
+       ("bestof", "The selection rule of 15 December (does not repeat on fresh pictures)", "dim", "13 CPU min"),
+       ("evol", "Their evolutionary baseline", "", "180 min"), ("rand", "Ours: the plain search from a random start", "", "4.5 CPU min")]
 rows = []
 for k, lab, c, cst in LAB:
     if k not in A: continue
@@ -61,16 +68,19 @@ PLAB = [("frozen", "The frozen method: signature, then search", fr), ("sig", "Si
 prac = [dict(label=lab, f1=PA[k]["f1"], iou=PA[k]["iou"], by=PA[k]["by_maps"], cost=f"{mins(c)} min", gate="passes" if PA[k]["passes_gate"] else "", cls="ok" if k == "b_both" else "",
              diff="" if k == "frozen" else f"{sg(PA[k]['diff'])} ({sg(PA[k]['ci'][0])} to {sg(PA[k]['ci'][1])})", dcls="ok" if PA[k]["ci"][0] > 0 and k != "frozen" else "bad" if PA[k]["ci"][1] < 0 else "dim") for k, lab, c in PLAB if k in PA]
 meaning = {
-    "win, stretch met": "On the benchmark's own table, in its own units, a classical search started from a self-similarity signature now scores above the published gradient method, at a few CPU minutes against 55 GPU minutes. That is a result that could be written up, with the limits below stated in it.",
+    "win, stretch met": "On the benchmark's own table, in its own units, a classical search started from a self-similarity signature now scores above the published gradient method on average, at 12 CPU minutes against 55 GPU minutes. "
+                        "After the false win of 15 December this one was held to more: bars and recipe committed first, settings from fresh pictures, the authors' own scoring, a second scorer. It could be written up as a short note, with the limits below stated in it and one step first: "
+                        "rerun the two added passes on the authors' picture files instead of our drawings of them, which needs a session that can reach their host.",
     "win": "On the benchmark's own table, in its own units, a classical search started from a self-similarity signature now scores above the published gradient method, at a few CPU minutes against 55 GPU minutes. The margin is small; it could be written up as a strong cheap baseline that matches or edges the published method, with the limits below stated in it.",
     "level": "The gap of 16 December is closed and no lead is opened. A classical search started from a self-similarity signature matches the published gradient method on its own table at a few CPU minutes against 55 GPU minutes. That is a strong baseline, not a result that beats the published method.",
     "behind": "The mechanism was real and worth what the practice pictures said, and it is not enough. The published gradient method stays ahead on its own table. The inverse is second, ahead of their three baselines, at a few CPU minutes.",
     "undecided": "The gap is smaller and the test cannot tell the two methods apart. That is not a win."}[verdict]
 rest = (
-    f"<p><b>What this means.</b> {meaning} Either way the question is now closed as Garrett asked: every lead on the list was run to its end on fresh pictures, the one that survived got its one run, and the work goes to the tool. "
+    f"<p><b>What this means.</b> {meaning} The question is now closed as Garrett asked: every lead on the list was run to its end on fresh pictures, the one that survived got its one run, and the work goes to the tool. "
     "The part worth keeping for the tool is plain: score a candidate the way it will be judged. Placing the candidate by its own box inside the loss makes a stray map expensive, which is what an editor that fits maps to a drawing wants too.</p>"
     "<p class=\"dim\">Limits. This is the third time this method family has been read on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe), and the leads were suggested by the benchmark's aggregate numbers; "
-    "the settings were chosen on fresh pictures only, and the gain there predicted the gain here. The input to the two added passes is the true code drawn at the benchmark's 1,024 pixels by our renderer, a stand-in for their picture file. "
+    "the settings were chosen on fresh pictures only, and the gain there predicted the gain here. The two added passes saw the true code drawn at the benchmark's 1,024 pixels by our renderer, a stand-in for the authors' picture file, which this environment cannot download "
+    "(on 15 December our drawings matched their files at a median F1 of 0.986); the search reads only that picture's pixels. A resumed run: the machine restarted at picture 60 of the second pass, finished pictures were kept and the rest run with the same seeds. "
     "The six random patches a picture are our draw of their sampler, the same draw for every method; their GPU renderer is replaced by the CPU one checked on 16 December. "
     f"Views never filled to 50 million points after 4 billion: {L['short_views']} of the recipe's 700, {TH['short_views']} of theirs. Their method always returns 10 maps; so does ours.</p>")
 cols = [("their_code", "Their maps"), ("ours", "Ours, 16 December"), ("lead2", "Ours, after the last leads")]; N = S["maps"]

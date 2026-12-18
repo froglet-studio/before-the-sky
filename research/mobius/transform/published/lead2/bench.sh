@@ -1,9 +1,10 @@
 #!/bin/sh
 # The one benchmark run of the recipe frozen in frozen_recipe.json (bars.json says when it may run).
-#   sh bench.sh <their repo> <gt_codes.json> <the frozen method's run folder> <work dir> <the verification's image dir>
+#   CFVIEW=<the compiled ../verify/cfview> sh bench.sh <their repo> <gt_codes.json> <the frozen method's run folder> <work dir> <the verification's image dir>
 # Step 1 is the recipe; steps 2 to 4 are the verification's own renderer, scorer and table (../verify/), unchanged.
 set -e
 REPO=$1; GT=$2; RUNS=$3; W=$4; IMG=$5; S=$(cd "$(dirname "$0")" && pwd); ARM=lead2
+: "${CFVIEW:?set CFVIEW to the compiled renderer (see ../verify/cfview.c)}"; export CFVIEW
 mkdir -p $W; cd $S
 python3 lead2.py polish $GT $RUNS@ours:rows $W/pol 4000 0.02 128 > $W/pol.log 2>&1
 python3 lead2.py polish $GT $W/pol $W/fine 3000 0.01 256 16000 40 > $W/fine.log 2>&1
