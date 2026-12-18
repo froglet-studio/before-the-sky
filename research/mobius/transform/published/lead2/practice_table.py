@@ -24,6 +24,7 @@ if __name__ == "__main__":
             arms[n] = {k: r[k] for k in ("f1", "iou", "full", "by_maps", "diff", "ci", "up", "down", "short", "per_picture")}
         pics, maps = d["pictures"], d["maps"]
     sec = {n: seconds(p) for n, p in cost.items()}
+    if "frozen" in cost: sec["signature"] = float(np.mean([json.load(open(f))["seconds_signature"] for f in glob.glob(os.path.join(cost["frozen"], "fdb_*.json"))]))
     for n, r in arms.items():
         r["passes_gate"] = bool(n != "frozen" and r["diff"] >= GATE and r["ci"][0] > 0)
     res = dict(pictures=pics, maps=maps, gate=BARS["gate_to_the_benchmark"], cap_seconds=CAP, seconds=sec, arms=arms)

@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-17 23:50 UTC, after every lead was scored on the 24 practice pictures and before any benchmark picture was drawn, searched or scored for this task",
+  "written": "2026-12-17 23:47 UTC, after every lead was scored on the 24 practice pictures and before any benchmark picture was drawn, searched or scored for this task",
   "recipe": "the frozen method of 58cfd4b (signature, then search) followed by two passes of the same search with the benchmark's placement step inside the loss (lead E), the second on a 256-cell grid (lead B)",
   "commands": [
     "python3 lead2.py polish <codes> <frozen run>@ours:rows <work>/pol 4000 0.02 128",

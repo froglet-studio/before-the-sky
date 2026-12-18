@@ -216,7 +216,7 @@ if os.path.exists(PB + "lead_table.json"):
     soft = dict(head=[VL[v] for v in So["variants"]], rows=[[lab.replace(" (gradient descent through a renderer)", "").replace(" (the frozen method)", "").replace("a plain evolution search from a random start", "random-start search"), So["f1"][k], cls] for k, lab, cls, _ in LAB if k in So["f1"]]
                 + [[lab, [f"{r['mean']:+.2f}" for r in So["diff"][k]], "ok"] for k, lab in (("ours_rn - their", "Lead of signature then search over their maps, their framing rule"), ("ours - their", "the same, in the picture's own frame"))])
     cols = [(k, h) for k, h in (("their", "Their maps"), ("evol", "Their evolutionary"), ("sig", "Signature alone"), ("rand", "Random-start search"), ("ours_rn", "Signature, then search<br>(their framing)"), ("ours", "Signature, then search<br>(picture's frame)"), ("bestof", "Follow-up rule<br>(picture's frame)")) if k in Ar]
-    out["pub"] = dict(arms=arms, soft=soft, cols=[h for _, h in cols], rows=[[r["name"].replace("fdb_", ""), r["N"]] + [r.get(k) for k, _ in cols] for r in Tb["rows"]],
+    out["pubb"] = dict(arms=arms, soft=soft, cols=[h for _, h in cols], rows=[[r["name"].replace("fdb_", ""), r["N"]] + [r.get(k) for k, _ in cols] for r in Tb["rows"]],
                       body=Me["body"], mid=Me["mid"], rest=Me["rest"])
     out["pv"]["tiles"] = Me["tiles"]
 # ---------- the verification with the authors' own scoring (transform/published/verify/) ----------
@@ -224,5 +224,9 @@ VB = PB + "verify/"
 if os.path.exists(VB + "verify_meta.json"):
     Vm = json.load(open(VB + "verify_meta.json"))
     out["ver"] = dict(body=Vm["body"], rest=Vm["rest"], rows=Vm["rows"], cols=Vm["cols"], pictures=Vm["pictures"]); out["pv"]["tiles"] = Vm["tiles"]
+# ---------- the last leads (transform/published/lead2/) ----------
+if os.path.exists(PB + "lead2/lead2_meta.json"):
+    Lm = json.load(open(PB + "lead2/lead2_meta.json"))
+    out["l2"] = {k: Lm[k] for k in ("body", "rest", "rows", "practice", "cols", "pictures")}; out["pv"]["tiles"] = Lm["tiles"]
 s = open("page.html").read().replace("/*DATA*/null", json.dumps(out, separators=(",", ":")))
 open("index.html", "w").write(s); print(len(s))

@@ -130,6 +130,11 @@ a{color:var(--sup)}
 <h2>Publish, or put down</h2>
 <p>Garrett (Dec 14, late): take this to the point where there is either a publishable result or a reasoned decision to stop. Three things in this project had a claim on print. Each got a test that could end it.</p>
 <div class="bars" id="pvtiles"></div>
+<div id="l2body"></div>
+<div class="wrap"><table id="l2tab"></table></div>
+<details><summary>Every lead, on the 24 practice pictures</summary><div class="wrap"><table id="l2prac"></table></div></details>
+<div id="l2rest"></div>
+<details><summary>Every benchmark picture, after the last leads</summary><div class="wrap"><table id="l2rows"></table></div></details>
 <div id="verbody"></div>
 <div class="wrap"><table id="vertab"></table></div>
 <div id="verrest"></div>
@@ -254,8 +259,18 @@ function verified() {
   $("verrows").innerHTML = "<tr><th>Picture</th><th>Maps</th>" + V.cols.map((c) => `<th>${c}</th>`).join("") + "</tr>" +
     V.pictures.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td>${r.slice(2, -1).map((x) => `<td>${x.toFixed(2)}</td>`).join("")}<td class="${r[r.length - 1] > 0.02 ? "ok" : r[r.length - 1] < -0.02 ? "bad" : "dim"}">${(r[r.length - 1] > 0 ? "+" : "") + r[r.length - 1].toFixed(2)}</td></tr>`).join("");
 }
+function leads() {
+  const V = D.l2; if (!V) return; const f = (x) => x == null ? "" : x.toFixed(3);
+  $("l2body").innerHTML = V.body; $("l2rest").innerHTML = V.rest;
+  $("l2tab").innerHTML = "<tr><th>Their 100 pictures, their scoring</th><th>F1</th><th>IoU</th><th>F1, full view</th><th>F1 by maps<br>3-4 / 5-6 / 7-10</th><th>Against their maps<br>(95% interval)</th><th>Cost a picture</th></tr>" +
+    V.rows.map((a) => `<tr><td style="text-align:left"${a.cls ? ` class="${a.cls}"` : ""}>${a.label}</td><td><b>${f(a.f1)}</b></td><td>${f(a.iou)}</td><td>${f(a.full)}</td><td class="dim">${a.by.map((x) => x.toFixed(2)).join(" / ")}</td><td class="${a.dcls || "dim"}">${a.diff || ""}</td><td class="dim">${a.cost || ""}</td></tr>`).join("");
+  $("l2prac").innerHTML = "<tr><th>24 fresh pictures from the authors' sampler, their scoring</th><th>F1</th><th>IoU</th><th>F1 by maps<br>3-4 / 5-6 / 7-10</th><th>Against the frozen method<br>(95% interval)</th><th>CPU time a picture</th><th>Gate (+0.04)</th></tr>" +
+    V.practice.map((a) => `<tr><td style="text-align:left"${a.cls ? ` class="${a.cls}"` : ""}>${a.label}</td><td><b>${f(a.f1)}</b></td><td>${f(a.iou)}</td><td class="dim">${a.by.map((x) => x.toFixed(2)).join(" / ")}</td><td class="${a.dcls || "dim"}">${a.diff || ""}</td><td class="dim">${a.cost}</td><td class="ok">${a.gate}</td></tr>`).join("");
+  $("l2rows").innerHTML = "<tr><th>Picture</th><th>Maps</th>" + V.cols.map((c) => `<th>${c}</th>`).join("") + "</tr>" +
+    V.pictures.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td>${r.slice(2, -1).map((x) => `<td>${x.toFixed(2)}</td>`).join("")}<td class="${r[r.length - 1] > 0.02 ? "ok" : r[r.length - 1] < -0.02 ? "bad" : "dim"}">${(r[r.length - 1] > 0 ? "+" : "") + r[r.length - 1].toFixed(2)}</td></tr>`).join("");
+}
 function published() {
-  const P = D.pub; if (!P) return; const f = (x) => x == null ? "" : x.toFixed(2);
+  const P = D.pubb; if (!P) return; const f = (x) => x == null ? "" : x.toFixed(2);
   $("pubbody").innerHTML = P.body; $("pubmid").innerHTML = P.mid; $("pubrest").innerHTML = P.rest;
   $("pubtab").innerHTML = "<tr><th>Their 100 pictures, one scorer</th><th>F1, with zoom</th><th>IoU, with zoom</th><th>F1, full view</th><th>Against their maps<br>(95% interval)</th><th>Cost a picture</th></tr>" +
     P.arms.map((a) => `<tr><td style="text-align:left"${a.cls ? ` class="${a.cls}"` : ""}>${a.label}</td><td><b>${f(a.f1)}</b></td><td>${f(a.iou)}</td><td>${f(a.f512)}</td><td class="${a.dcls || "dim"}">${a.diff || ""}</td><td class="dim">${a.cost || ""}</td></tr>`).join("");
@@ -281,7 +296,7 @@ function bchart(r, codec) {
 }
 const sel = $("pick"); D.items.forEach((v, i) => { const o = document.createElement("option"); o.value = i; o.textContent = label(v); sel.appendChild(o); });
 sel.onchange = () => show(D.items[+sel.value]);
-table(); ortho(); controls(); bench(); bestof(); verdict(); published(); verified(); sel.value = String(D.first); show(D.items[D.first]);
+table(); ortho(); controls(); bench(); bestof(); verdict(); published(); verified(); leads(); sel.value = String(D.first); show(D.items[D.first]);
 </script>
 </body>
 </html>
