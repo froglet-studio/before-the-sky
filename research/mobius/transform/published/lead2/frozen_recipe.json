@@ -1,0 +1,13 @@
+{
+  "written": "2026-12-17 23:47 UTC, after every lead was scored on the 24 practice pictures and before any benchmark picture was drawn, searched or scored for this task",
+  "recipe": "the frozen method of 58cfd4b (signature, then search) followed by two passes of the same search with the benchmark's placement step inside the loss (lead E), the second on a 256-cell grid (lead B)",
+  "commands": [
+    "python3 lead2.py polish <codes> <frozen run>@ours:rows <work>/pol 4000 0.02 128",
+    "python3 lead2.py polish <codes> <work>/pol <work>/fine 3000 0.01 256 16000 40"
+  ],
+  "practice": {"frozen_method_f1": 0.626, "recipe_f1": 0.709, "difference": 0.083, "interval": [0.043, 0.126], "up": 21, "down": 3},
+  "cost_cpu_seconds_a_picture": {"frozen_method": 516, "first_pass": 74, "second_pass": 164, "total": 754, "cap": 1800},
+  "why_this_one": "Six recipes pass the gate (practice_table.json). The highest is the selection over every candidate, 0.715 at 1,530 s; this one is within 0.01 of it (0.709) at half the cost, so by the rule in bars.json the cheaper one is frozen. The next ones down (0.704, 0.697, 0.697, 0.689) are more than 0.01 below the highest.",
+  "closed_without_a_run": "lead A (the 15 December selection rule, fit in the picture's frame): +0.001 (-0.030 to +0.032) on fresh pictures, it does not repeat. Lead A2 (the same rule, fit after placement): +0.030 (+0.011 to +0.052), real but under the gate. Random-start search under the new loss, and polish of the random-start result: under the gate.",
+  "benchmark_run": "bench.sh, once; verdict read by ../verify/verify_table.py against the bars in bars.json"
+}

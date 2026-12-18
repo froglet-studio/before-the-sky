@@ -502,7 +502,7 @@ The classics flattered it (98% or better on all eleven). It is good on clear fra
 - **As a method for the fractal inverse problem: possibly.** A short search (four queries) found an active line with
   a public benchmark: Tu et al. 2023 (arXiv 2303.12722, gradient descent through a renderer); Liu, Luo and Xu, IJCAI
   2024 (auto-encoder); Djeacoumar et al. 2025 (arXiv 2502.17230: F1 0.691, IoU 0.572, 55 min a picture on a GPU, on
-  100 random affine sets of 3 or 10 maps; their evolutionary and cuckoo-search baselines 0.621 and 0.490 in 180 and
+  100 random affine sets of 3 or 10 maps (in fact 3 to 10, as their files showed on 15 December); their evolutionary and cuckoo-search baselines 0.621 and 0.490 in 180 and
   540 min); Yamaguti 2026 (arXiv 2608.24175, a trained network, about a minute). All optimise or learn; the 2025
   paper calls direct methods "only feasible for simple synthetic cases". The transform here needs no training, no
   gradient and no GPU and takes about 26 s. **Not a like-for-like win:** different pictures, their F1 also counts
@@ -589,7 +589,7 @@ with a floor of 0.50; on the 20 zoom-and-turn sets, no worse than the earlier me
   two runs and scores 64% now, from 14 squashed maps. Squash gives the search enough freedom to explain two
   thirds of a picture that is not a fractal, so a middling score no longer says "partly self-similar".
 - **Still not like for like with the published 0.69** (Djeacoumar and others 2025: F1 0.691, IoU 0.572, 55 GPU
-  minutes). Their pictures are not these (their host is not reachable from here), their sets have 3 or 10 maps from
+  minutes). Their pictures are not these (their host is not reachable from here), their sets have 3 or 10 maps (in fact 3 to 10) from
   a wider sampler, and their F1 also counts zoomed-in patches. The harder group above is the nearest thing run here.
 - **Not in the search:** perspective (the projective group's other two numbers) and inversion (Möbius's pole). Each
   would add a warp of the same kind.
@@ -766,6 +766,342 @@ The log-log set missed one of its three (nothing found on the astronaut).
   Fourier is the Fourier-Mellin transform. Specific here: the family of four commuting pairs and one stand-out
   rule for all of them.
 
+### Publish, or put down (Garrett's request, Dec 14 late; `transform/af_bench.py`, `transform/refine_set.py`)
+
+Garrett: "take this to point where we either get a publishable result or a conclusion as to why we should put this
+down. if we can get an objective win that lets take it there." Three things here had a claim on print. Each got a
+test that could end it.
+
+**1. Compression: put down.** The best-of code ties the best standard codec by construction and wins on none of
+14 standard photographs; even the brick wall, a real periodic texture, has no peak that pays for itself against a
+modern codec. Its wins are on pictures built from its own parts. Choosing a transform by measured cost is what
+codecs already do.
+
+**2. The fractal inverse: first on a rebuilt test, then on the published files (2a, a first reading that had it winning), then verified with the authors' own scoring (2b), where it was second, then with the last leads followed (2c), where it is ahead.** The number to beat is F1 0.69, IoU 0.57 at 55 GPU
+minutes (Djeacoumar and others 2025, 100 random map sets of 3 to 10 maps, read at this point as 3 or 10; their best simple baseline, an
+evolutionary search, scores 0.62 / 0.49). Their pictures are on a host this environment blocks
+(chaotic-fractals.mpi-inf.mpg.de), so their sampler was rebuilt from the paper they cite (Anderson and Farrell
+2022, Algorithms 1 and 2, read from the paper: `af_bench.py`). Three arms on 24 fresh pictures (seeds
+9000+; practice was on 8000 to 8003): the frozen signature alone; CMA-ES over ten maps, 12,000 tries, about
+five minutes on one core, from a random start; the same search started at the signature's maps (`refine_set.py`).
+The search sees a 128-cell occupancy grid at two blurs and is not told the number of maps. The scorer draws both
+sides by the same long random walk and scores the full view at 512, 1024, 2048 and 4096 cells (1 to 8 times zoom)
+with no tolerance. Bars set first: floor, the signature start beats the random start by 0.05 F1; bar, 0.69; kill,
+a gap under 0.02.
+
+| pictures | arm | F1, full view | IoU, full view | F1, with zoom | IoU, with zoom |
+|---|---|---|---|---|---|
+| all 24 | the true maps (ceiling) | 0.99 | 0.98 | 0.98 | 0.96 |
+| all 24 | signature alone | 0.42 | 0.35 | 0.39 | 0.31 |
+| all 24 | search from a random start | 0.73 | 0.60 | 0.67 | 0.54 |
+| all 24 | signature, then the same search | 0.78 | 0.65 | 0.72 | 0.58 |
+| 12 with 3 maps | the true maps (ceiling) | 0.99 | 0.98 | 0.98 | 0.96 |
+| 12 with 3 maps | signature alone | 0.43 | 0.36 | 0.39 | 0.32 |
+| 12 with 3 maps | search from a random start | 0.67 | 0.53 | 0.59 | 0.45 |
+| 12 with 3 maps | signature, then the same search | 0.76 | 0.62 | 0.68 | 0.54 |
+| 12 with 10 maps | the true maps (ceiling) | 0.99 | 0.98 | 0.98 | 0.95 |
+| 12 with 10 maps | signature alone | 0.42 | 0.34 | 0.39 | 0.30 |
+| 12 with 10 maps | search from a random start | 0.79 | 0.66 | 0.76 | 0.62 |
+| 12 with 10 maps | signature, then the same search | 0.80 | 0.67 | 0.77 | 0.63 |
+
+**The floor is met, narrowly: a search started at the signature beats the same search started at random.** The paired gap between the two starts is +0.052 F1 with zoom (95% bootstrap interval
++0.016 to +0.094; better on 13, worse on 4, of 24), and it comes from the
+3-map pictures (+0.09; +0.01 with 10 maps). The signature alone is bimodal: 9 of 24
+pictures score under 0.05 and 3 return no map; the search repairs that. **The 0.69 bar is passed by
+the number (0.72, IoU 0.58) and that is not yet a win**: the rebuilt test is not their
+test. The plain random-start search scores 0.67 here and their evolutionary baseline 0.62 on theirs;
+if that difference is the test being easier, signature-then-search is level with the published method, not ahead.
+What is solid is the cost: about 9 minutes on one CPU core against 55 GPU minutes.
+
+What it means: on a rebuilt copy of the benchmark, a signature followed by a five-minute search is level with the
+state of the art at a fraction of the cost, and most of that is the search (CMA-ES alone 0.67, the
+signature adds 0.05). The paper, if there is one, is a strong-simple-baseline paper, not a paper about
+a new transform. It becomes an objective result only on their files: the 100 pictures and their own optimised
+maps are public on that host, and scoring their maps and ours with one scorer settles it in one run of four to
+six hours. Level or better: write it up. Clearly behind on their own pictures: put the inverse down.
+
+**2a. The run on the published files (15 December; `transform/published/`): a first reading, corrected by 2b.**
+**Correction (16 December).** Every comparison with "their published maps" in this block is wrong: our reader decoded
+their saved maps differently from their own code on three maps in four (2b). The win, both bars and the "scorer check"
+paragraph below are withdrawn. Our own rows, their three baselines and the true-map ceiling are as measured. The block
+is kept as the record of the run; 2b is the result.
+
+Garrett: "get to the objective win by getting what you need and completing the job." He allowed the benchmark's host
+for a new session. That session downloaded the 100 test pictures and the maps the authors' own method produced for
+each (`fetch.sh`, `pub.py`; nothing of theirs is kept in this repository), and ran the frozen method (the signature,
+then the five-minute search, settings of commit 58cfd4b) on each picture once (`run.py`). Nothing was tuned or rerun.
+This session scored everything again independently (`lead_score.py`, `lead_table.py`) and ran the plain
+random-start search on all 100 as the control (`lead_arms.py`).
+
+What their files turned out to be: the benchmark is fdb_0 to fdb_99, pictures of 1,024 pixels, with 3 to 10 maps
+(21, 21, 14, 15, 8, 6, 8, 7 pictures), not only 3 or 10 as the paper had been read; the rebuilt test above used 3 and
+10. Their method always returns 10 maps. Their paper places every method's output by one rule: the output's own point
+cloud's box, centred, its longer side 75% of the picture.
+
+Calibration first (bar 0.90): our drawing of the true maps against their picture, median F1
+0.986 (`calibrate.py`). Scorer as above: both sides by the same long random walk, full view at 1, 2, 4
+and 8 times zoom, no tolerance, against an independent drawing of the true maps; the true maps score 0.99. Bars
+set before the run: a win is a paired 95% bootstrap interval of our F1 minus theirs above zero; stretch +0.05;
+level if the interval holds zero and the difference is within 0.03.
+
+| their 100 pictures, one scorer | F1 with zoom, their framing rule | IoU | against their maps (95% interval) | F1 with zoom, picture's own frame | IoU | against their maps (95% interval) |
+|---|---|---|---|---|---|---|
+| the true maps (ceiling) | | | | 0.99 | 0.98 | |
+| **their published maps** (gradient descent, 55 GPU minutes), *as wrongly decoded; see 2b* | 0.56 | 0.42 | | | | |
+| their evolutionary baseline (180 minutes) | 0.58 | 0.43 | +0.017 (+0.002 to +0.032) | | | |
+| their cuckoo-search baseline (540 minutes) | 0.40 | 0.25 | -0.165 (-0.200 to -0.131) | | | |
+| their neural-regression baseline | 0.14 | 0.09 | -0.420 (-0.472 to -0.367) | | | |
+| ours: the signature alone (4 CPU minutes) | 0.28 | 0.22 | -0.284 (-0.370 to -0.194) | 0.33 | 0.26 | -0.235 (-0.335 to -0.133) |
+| ours: CMA-ES from a random start (4.5 CPU minutes) | 0.48 | 0.34 | -0.084 (-0.116 to -0.054) | 0.65 | 0.50 | +0.086 (+0.070 to +0.102) |
+| **ours: signature, then the same search** (8.5 CPU minutes; the frozen method) | 0.63 | 0.48 | +0.071 (+0.037 to +0.106) | 0.73 | 0.58 | +0.164 (+0.135 to +0.194) |
+| follow-up rule: keep whichever of ours fits the input best (13 CPU minutes) | 0.66 | 0.52 | +0.095 (+0.052 to +0.140) | 0.77 | 0.64 | +0.209 (+0.169 to +0.252) |
+
+**(Withdrawn, see 2b.) Both bars are met in both framings.** Placed by their own rule, signature-then-search scores 0.63 against
+0.56 for their published maps: +0.071 (95% interval +0.037 to +0.106; better on 67 of 100). Left where it stands in the picture's own frame, which
+any method that reads pixels knows, it scores 0.73: +0.164 (95% interval +0.135 to +0.194; better on 89 of 100). The lead is in the pictures with few
+maps. Their framing: +0.141 (+0.090 to +0.193) with 3 or 4 maps, +0.059 (-0.010 to +0.120) with 5 or 6,
+-0.018 (-0.068 to +0.031) with 7 to 10, so with many maps the two are level under their rule. Picture's frame:
++0.218 (+0.170 to +0.269), +0.165 (+0.116 to +0.215), +0.084 (+0.053 to +0.123).
+
+**It is the signature that wins it.** The plain search from a random start is ahead of their maps in the picture's
+frame (+0.086 (+0.070 to +0.102)) but behind under their framing rule (-0.084 (-0.116 to -0.054)): its unused maps throw
+stray points that wreck a box. Started at the signature's maps the same search gains +0.078 (+0.056 to +0.101) in the
+picture's frame and +0.155 (+0.117 to +0.196) under their rule. The signature alone is all or nothing (0.33
+on average; above 0.9 on some small pictures; no map at all on 16 pictures, most of them large). Input check: the
+same method run on our own drawings of the true maps instead of their pictures differs by
+-0.004 (-0.015 to +0.006) on 44 pictures, so the random-start arm, which used those drawings, stands.
+
+**The scorer check did not pass cleanly, and this is the main limit.** Their maps score 0.56 / 0.42
+here and 0.69 / 0.57 in their paper. Traced as far as the files allow: the file holds their best checkpoint and no
+hidden scale or frame; the best possible shift and rescale of their cloud lifts it by 0.027 on 20
+pictures, no flip or turn helps, equal map weights change it by -0.006 (`lead_align.py`). So the reading
+is right and our scorer is stricter. Their table is scored on seven views a picture (the full view and six random
+zoomed patches, 50 million points, 8 by 8 supersampling); the patches are not in their files and the paper does not
+say how grey becomes on or off. Their baselines under our scorer: evolutionary 0.58 (they publish 0.62; 0.57
+if its maps that stretch are left out), cuckoo 0.40 to 0.44 (0.49), neural regression 0.14 (0.16): the same
+order, lower. One thing differs: their method is level with their own evolutionary baseline here
+(-0.017 (-0.032 to -0.002)), where they publish it 0.07 ahead. So their scoring rewards something ours does not see
+(ours scores where the fractal is, not how bright it is), or something in their maps is lost in our reading.
+
+Does the verdict depend on how strict the scorer is? Nine scorers on the full view, strict to lenient
+(`lead_soft.py`):
+
+| F1 on the full view | 1,024 cells | 512 | 256 | 128 | 1 px tolerance | 2 px | 4 px | thickened 1 px | thickened 2 px |
+|---|---|---|---|---|---|---|---|---|---|
+| their published maps | 0.58 | 0.62 | 0.67 | 0.72 | 0.66 | 0.70 | 0.76 | 0.65 | 0.68 |
+| their evolutionary baseline | 0.59 | 0.62 | 0.65 | 0.69 | 0.66 | 0.69 | 0.74 | 0.64 | 0.66 |
+| their cuckoo baseline | 0.41 | 0.45 | 0.49 | 0.54 | 0.48 | 0.52 | 0.57 | 0.47 | 0.51 |
+| their neural regression | 0.15 | 0.18 | 0.21 | 0.26 | 0.20 | 0.23 | 0.28 | 0.20 | 0.23 |
+| ours, random start, their framing | 0.50 | 0.54 | 0.59 | 0.64 | 0.58 | 0.62 | 0.68 | 0.57 | 0.60 |
+| **ours, their framing** | 0.66 | 0.70 | 0.75 | 0.79 | 0.75 | 0.80 | 0.85 | 0.73 | 0.76 |
+| ours, picture's frame | 0.75 | 0.79 | 0.83 | 0.86 | 0.85 | 0.89 | 0.93 | 0.81 | 0.84 |
+| follow-up rule, their framing | 0.68 | 0.72 | 0.76 | 0.79 | 0.76 | 0.80 | 0.84 | 0.74 | 0.77 |
+| follow-up rule, picture's frame | 0.79 | 0.82 | 0.85 | 0.88 | 0.87 | 0.90 | 0.94 | 0.84 | 0.86 |
+| lead of ours, their framing | +0.08 | +0.08 | +0.08 | +0.07 | +0.09 | +0.10 | +0.09 | +0.08 | +0.08 |
+| lead of ours, picture's frame | +0.17 | +0.17 | +0.16 | +0.14 | +0.19 | +0.19 | +0.17 | +0.16 | +0.15 |
+
+Their maps reach their published 0.69 near the lenient end. The lead of signature-then-search is +0.07 to
++0.10 under their framing and +0.14 to +0.19 in the picture's frame, and the lower end of every
+interval is above zero (smallest +0.038).
+
+The cautious reading uses their evolutionary baseline as the anchor, since its maps are plain numbers that need no
+decoding: ours is +0.054 (+0.022 to +0.087) above it under their framing and +0.147 (+0.121 to +0.175) in the picture's frame, and
+they publish their own method 0.07 above it. By that reading ours is level with theirs under their rule and ahead in
+the picture's frame; by the direct reading it is ahead in both.
+
+**A follow-up rule, written after the first cross-check pictures, so not part of the frozen run** (`lead_bestof.py`).
+On some small pictures the signature alone is nearly exact and the 128-cell search then blurs it. Keep whichever of
+our three results (signature, random-start search, signature then search) fits the input picture best at its own
+1,024 pixels: no parameter, nothing but the input used. It keeps the signature on 23 pictures, the random-start
+search on 24 and the frozen result on 53, and scores 0.77 / 0.64 in the picture's frame
+(+0.209 (+0.169 to +0.252) against their maps, +0.045 (+0.030 to +0.062) against the frozen method) and 0.66
+under their framing (+0.095 (+0.052 to +0.140)). Because it was chosen after seeing some of these pictures it needs a
+fresh test before it is claimed.
+
+**(Withdrawn, see 2b.) Verdict on the inverse: an objective win on their files under our scorer; not yet a claim in their units.** On
+the benchmark's own pictures, against the authors' released maps, with one scorer, paired intervals and bars set
+first, a self-similarity signature followed by a five-minute evolution search on one CPU core is ahead of gradient
+descent through a renderer (55 GPU minutes), under their framing rule and more so without it, at every strictness
+tried. Limits: we could not run their seven-view scoring; their numbers under our scorer are lower than they
+publish, their main method most of all; with 7 to 10 maps the methods are level under their rule; worst pictures
+for ours are fdb_7 and fdb_40 (0.43, 0.46). The one step left before print is their own evaluation script on our maps
+(`ours_codes.json` holds them); their code is public (github.com/sshadr/chaotic-fractals) but outside what these
+sessions may read. The honest title is a strong simple baseline, not a new transform: the search does most of
+the work in the picture's frame, and the signature is what makes it hold under their rule.
+
+**2b. Verified with the authors' own scoring (16 December; `transform/published/verify/`): the win of 2a does not hold; the frozen method is second on their table (2c takes it further).**
+Garrett: "Let's get it verified." The authors' code is public (github.com/sshadr/chaotic-fractals, MIT, commit 0e47513),
+and a session may read a public repository, so no fork was needed. Reading it settled the two things 2a had guessed at.
+
+*How their table is scored* (`scripts/scale_space_eval.py`, `scripts/compute_metrics.py`): seven views of every
+picture, the full view and two random patches in each of the zoom ranges 1 to 2, 2 to 4 and 4 to 8; every method's
+maps, and the true maps, go through one renderer that places a code by its own point cloud (the box of its first batch,
+longer side 75%); 25,000 walkers, the first 51 steps dropped, map weights |det| + 0.01; points are generated until 50
+million lie inside each view; drawn on an 8,192 grid, averaged 8 by 8; the middle 768 of 1,024 pixels kept; a pixel
+counts when it is above zero; F1 and IoU averaged over the 700 pictures.
+
+*How their saved maps are decoded* (`system/blocks.py`): each map stores two raw 2 by 2 matrices `au`, `av`, two
+stretches and a shift, and is `Q(au) diag(sigmoid(psigmas)) Q(av)` with shift `tanh(lbias)`, where `Q` is the
+orthogonal factor exactly as the library's QR returns it (a Householder reflection) and the second factor is not
+transposed. Our reader (`pub.rows_theirs`) rebuilt the factors with Gram-Schmidt signs and transposed the second. The
+two decodes agree on 236 of 1,000 maps; on 286 the matrix comes out with the opposite sign; ours gave
+478 maps a reflection where their formula can give none. So 2a compared against damaged copies of their maps.
+The damaged maps still drew recognisable pictures, because a map's shift carries the layout, which is how the error
+passed for a strict scorer.
+
+What was built (`verify/`): `cfview.c`, a CPU stand-in for their GPU point renderer that writes the same above-zero
+picture; `verify.py`, which samples views as their script does and runs **their own F1 and IoU functions, loaded from
+their file and unchanged**; `prep.py`, the decodes, from raw copies of their files fetched by the session that can
+reach their host (kept outside the repository); `their_gen.py` and `compare_gen.py`, which run **their own point
+generator unchanged** on a CPU and compare it with `cfview.c`. On 12 codes the stand-in agrees with their generator
+as closely as it agrees with itself: mean F1 0.814 between the two, 0.820 between two runs of the stand-in, at 2 million
+points a view (sparse at that count, and one of the codes blows up and scores 0 either way).
+
+Bars, committed before any method was scored (`bars.json`, commit 2f442e3): the scorer must land their published rows
+within 0.03 F1; the verdict is the paired 95% bootstrap interval, over the 100 pictures, of our F1 minus theirs (win
+above zero, stretch +0.05, level if it holds zero within 0.03, behind if below zero); one draw of views, nothing
+changed after a score is seen; our maps are the frozen run's (`ours_codes.json`), not rerun.
+
+| their 100 pictures, their scoring | F1 | IoU | they publish (F1 / IoU) | F1, full view | F1, zoomed patches | F1 by maps: 3-4 / 5-6 / 7-10 | against their maps (95% interval) | cost a picture |
+|---|---|---|---|---|---|---|---|---|
+| the true maps, drawn a second time (ceiling) | 0.961 | 0.929 |  | 0.977 | 0.959 | 0.96 / 0.96 / 0.97 |  |  |
+| **their published maps**, decoded as their code decodes them | 0.682 | 0.562 | 0.691 / 0.572 | 0.720 | 0.676 | 0.61 / 0.65 / 0.81 |  | 55 GPU minutes |
+| their evolutionary baseline | 0.614 | 0.483 | 0.621 / 0.492 | 0.590 | 0.617 | 0.52 / 0.60 / 0.76 | -0.068 (-0.081 to -0.056) | 180 minutes |
+| their cuckoo-search baseline | 0.506 | 0.367 | 0.490 / 0.351 | 0.412 | 0.522 | 0.47 / 0.47 / 0.59 | -0.176 (-0.207 to -0.148) | 540 minutes |
+| their neural-regression baseline | 0.160 | 0.104 | 0.161 / 0.106 | 0.151 | 0.162 | 0.17 / 0.21 / 0.10 | -0.522 (-0.579 to -0.464) |  |
+| **ours: signature, then search** (the frozen run) | 0.649 | 0.513 |  | 0.661 | 0.647 | 0.62 / 0.61 / 0.74 | -0.033 (-0.061 to -0.006) | 8.5 CPU minutes |
+| ours: the plain search from a random start | 0.523 | 0.399 |  | 0.494 | 0.528 | 0.44 / 0.52 / 0.64 | -0.159 (-0.193 to -0.128) | 4.5 CPU minutes |
+| follow-up rule (chosen after seeing pictures; not a claim) | 0.677 | 0.547 |  | 0.681 | 0.676 | 0.68 / 0.64 / 0.72 | -0.005 (-0.042 to +0.033) | 13 CPU minutes |
+| their maps as 2a decoded them (wrong) | 0.581 | 0.455 |  | 0.581 | 0.581 | 0.49 / 0.56 / 0.73 | -0.101 (-0.115 to -0.088) |  |
+| their maps, Gram-Schmidt signs, not transposed (also wrong) | 0.571 | 0.444 |  | 0.566 | 0.572 | 0.48 / 0.55 / 0.72 | -0.111 (-0.124 to -0.099) |  |
+
+**Calibration: passed.** The rebuilt scorer lands all four published rows within 0.016 F1: their method
+0.682 / 0.562 (0.691 / 0.572), evolutionary 0.614 / 0.483 (0.621 / 0.492), cuckoo 0.506 / 0.367
+(0.490 / 0.351), neural regression 0.160 / 0.104 (0.161 / 0.106). Their random patches were not published, so
+ours are a fresh draw of their sampler; the spread that adds to an average is under 0.003. The ceiling bar (two
+drawings of the true maps agree at 0.97) was missed narrowly: 0.961. Each drawing sets its own frame from a random
+batch, so a pixel of jitter at 8 times zoom is built into their protocol, and their published numbers carry it too.
+
+**Verdict against the bars: behind.** Ours 0.649 / 0.513, theirs 0.682 / 0.562: -0.033 (-0.061 to -0.006), better on
+22 pictures and worse on 78; IoU -0.049 (-0.076 to -0.023). By number of maps: 3 or 4, +0.004 (-0.037 to +0.049), level;
+5 or 6, -0.048 (-0.110 to +0.006); 7 to 10, -0.073 (-0.110 to -0.039), clearly behind. On the full view alone -0.059, on
+the zoomed patches -0.029. Against their evolutionary baseline ours is ahead, +0.035 (+0.008 to +0.064) (with 3 or 4
+maps +0.098 (+0.055 to +0.145)), and far ahead of cuckoo search and neural regression. Their method is +0.068 (+0.056 to +0.081)
+above their evolutionary baseline here; they publish +0.070.
+
+The earlier scorer, fed the right maps, agrees: their maps score 0.696 on it, not 0.562, and ours under
+their framing rule (0.633) is -0.064 (-0.096 to -0.032) against them; left in the picture's own frame (0.725) it is
++0.029 (+0.004 to +0.056), but that sets our maps where the picture is against their maps re-placed by their rule, and their
+protocol re-places every method, so it is not a like-for-like reading. The warning was in 2a all along: their method came out level with their own
+evolutionary baseline, where they publish it 0.07 ahead. That was our decode, not their scorer.
+
+Other arms, for the record: the plain random-start search scores 0.523 their way (-0.159 (-0.193 to -0.128) against
+their maps; the signature start is worth +0.126 (+0.090 to +0.163)). The follow-up rule of 2a scores 0.677
+(-0.005 (-0.042 to +0.033) against their maps, +0.028 (+0.005 to +0.052) against the frozen run); it was chosen after seeing
+some of these pictures, so it is not a claim. Views a code never filled to 50 million points after 4 billion generated
+(scored as they stood): ours 1 of 700, theirs 2, evolutionary 19, cuckoo 7, neural regression 15.
+
+**Where this left the inverse on 16 December (2c changes it).** Not a result that beats the published method, and not to be written up as one. What
+is true: a classical evolution search started from a self-similarity signature takes second place on a published
+benchmark, above the benchmark's own evolutionary baseline (180 minutes) in 8.5 minutes on one CPU core, and level
+with the published method on pictures of 3 or 4 maps. With more maps the gradient method pulls ahead. Limits of the
+verification: the random patches are our draw; the GPU renderer is replaced by a CPU one checked against their
+generator; a cap replaces their endless loop on views a code never reaches.
+
+Lessons: read the authors' code before trusting a home-made decode or scorer (a public repository was readable all
+along); a baseline ordering that contradicts the paper is a bug in our reading until proved otherwise; reproduce every
+published row before reading our own.
+
+**2c. The last leads (17 December; `transform/published/lead2/`): ahead of the published method on its own table, by more than the stretch bar.**
+Garrett: "if there is only one lead (big if) then you may as well follow it so we can focus on the tool knowing that we
+exhausted all avenues." There was one mechanism and five ways to act on it. The benchmark re-places every code by the box
+of its own point cloud before it compares; our search's loss compared the candidate where it stood in the picture, so a
+stray map cost it little and then moved and shrank the whole drawing when re-placed (2b: the same maps score 0.725 left
+in the picture's frame, 0.633 re-placed).
+
+*Bars first* (`bars.json`, committed before any lead was tried): the leads; a cap of 30 CPU minutes a picture; every
+choice made on 24 fresh pictures from the authors' own sampler (`fresh.py`, their `sample_system` run unchanged),
+scored the authors' way (`their_score.py`); a recipe may go to the benchmark only if it gains at least 0.04 F1 over the
+frozen method there with the paired 95% interval above zero; of those, the highest, or the cheaper of two within 0.01;
+one benchmark run; win if the interval of recipe minus their maps is above zero, level if it holds zero within 0.03.
+
+| 24 practice pictures, their scoring | F1 | IoU | against the frozen method (95% interval) | CPU min a picture | gate |
+|---|---|---|---|---|---|
+| the frozen method: signature, then search | 0.626 | 0.507 |  | 8.6 |  |
+| signature alone | 0.397 | 0.341 | -0.230 (-0.326 to -0.135) | 3.8 |  |
+| search from a random start | 0.525 | 0.426 | -0.101 (-0.186 to -0.032) | 3.9 |  |
+| lead A: the 15 December rule (best of the three, fit in the picture's frame) | 0.628 | 0.514 | +0.001 (-0.030 to +0.032) | 12.5 |  |
+| lead A2: the same rule, fit measured after the benchmark's placement | 0.656 | 0.540 | +0.030 (+0.011 to +0.052) | 12.5 |  |
+| lead E: the frozen result, then a short search with the placement inside the loss | 0.697 | 0.577 | +0.071 (+0.041 to +0.108) | 9.8 | passes |
+| the random-start result, then the same short search | 0.660 | 0.543 | +0.034 (-0.000 to +0.073) | 5.2 |  |
+| best of the signature and the two rows above | 0.704 | 0.586 | +0.077 (+0.044 to +0.116) | 15.0 | passes |
+| lead E in full: the whole search under the new loss, from the signature | 0.689 | 0.574 | +0.062 (+0.025 to +0.098) | 7.8 | passes |
+| the whole search under the new loss, from a random start | 0.643 | 0.528 | +0.017 (-0.022 to +0.058) | 3.8 |  |
+| best of the signature and the two rows above | 0.697 | 0.581 | +0.070 (+0.041 to +0.103) | 11.6 | passes |
+| **leads E and B: the short search, then a finer pass on a 256-cell grid (frozen)** | 0.709 | 0.591 | +0.083 (+0.043 to +0.126) | 12.6 | passes |
+| lead D: best of every candidate above | 0.715 | 0.598 | +0.088 (+0.052 to +0.131) | 25.5 | passes |
+
+The selection rule of 15 December does not repeat on fresh pictures (+0.001 (-0.030 to +0.032)); measured after placement it is real and
+under the gate (+0.030 (+0.011 to +0.052)). The placement inside the loss is what works: +0.071 (+0.041 to +0.108) from a short second search, +0.083 (+0.043 to +0.126)
+with the finer pass, better on 21 of 24. The best of every candidate is 0.005 higher at twice the cost, so by the rule the
+cheaper one was frozen (`frozen_recipe.json`, committed before the run).
+
+**The one benchmark run (`bench.sh`): a win, stretch met.** Recipe 0.738 / 0.607, their maps 0.682 / 0.562: +0.056 (+0.029 to +0.084),
+better on 44 pictures and worse on 56; IoU +0.045 (+0.021 to +0.070). By number of maps: 3 or 4, +0.098 (+0.049 to +0.150);
+5 or 6, +0.057 (+0.010 to +0.110); 7 to 10, -0.006 (-0.018 to +0.011). Full view +0.055, zoomed patches +0.056.
+The lead is in the mean, not in the count: median difference -0.005, 64 of 100 within 0.05 (their maps a little ahead on
+more of those); ours more than 0.1 ahead on 24 pictures, more than 0.1 behind on 0. Ours fails less often; it is not better picture for picture.
+Against the frozen method +0.089 (+0.070 to +0.110) (the practice pictures said +0.083). Cost 12.1 CPU minutes a picture on one core
+(8.6 the frozen method, 1.2 and 2.4 the two added passes) against 55 GPU minutes. Views never filled: 2 of 700 (theirs 2).
+
+Cross-check with a scorer that shares no code with the authors' (`../lead_score.py`, every arm placed by its own cloud's box): 0.746 against
+0.696, +0.050 (+0.023 to +0.079), the same verdict (`old_scorer.json`). The authors' scorer is the one calibrated in 2b (all four published rows within 0.016).
+
+Limits: the third reading of these 100 pictures by this method family (frozen run, selection rule, this recipe); leads
+suggested by the benchmark's aggregates, settings chosen on fresh pictures only; the added passes take the true code
+drawn at 1,024 pixels by our renderer as the input picture, because their picture files cannot be downloaded here (our
+drawings matched their files at a median F1 of 0.986 on 15 December; the search reads only the picture's pixels); the
+random patches are our draw and the renderer our CPU stand-in, both as in 2b; the run was resumed once after a machine
+restart (finished pictures kept, same seeds). Before any outside claim: rerun the two added passes on their picture files.
+
+Calibration and a correction to earlier numbers: the old scorer (attractor by iterating the frame, against a
+picture drawn by a random walk) gives the TRUE maps only 0.83 to 0.99 on these weakly contracting sets, because
+frame iteration draws parts the walk almost never visits. The new scorer gives the true maps 0.98.
+The earlier "published-style" rows (0.62 and 0.41) were scored the old way on a sampler rebuilt from memory; this
+table replaces them. Do not tune on seeds 9000 to 9011.
+
+**3. The Mandelbrot rate law: proved for marked points; our wider conjecture disproved** (15 December, `NOTE.md`,
+`rate/`). Garrett: "finish the follow up work before reaching out to an expert. try to be that expert." Done:
+
+- **Theorem A.** Every marked parameter near a Misiurewicz point c0 (a centre, a Misiurewicz point, anything whose
+  critical orbit lands on a holomorphically moving point after k turns) satisfies
+  c_k - c0 = eps_k (1 - k sigma eps_k + tau eps_k) + O(k^2 eps_k^3), eps_k = xi0/(A rho0^k), sigma = rho'(c0)/rho0.
+  That is the r ln(1/r) law with its constant, proved in a page (a contraction plus an expansion), uniform on
+  hyperbolic subsets, with the change of coordinate that removes the logarithm.
+- **Theorem B.** The same law in Hausdorff distance for the whole set, which the note had proposed, is false:
+  beside every small copy there are Misiurewicz parameters at rescaled distance of order r^(1/d) from the model, so
+  the rate in Tan Lei's theorem is at most 1/d. At c = -2 they sit at height (3 pi^2/64) 8^-k above the antenna.
+- **Checks, nothing fitted** (`rate/law.py`, `rate/decor.py`, `rate/antenna.py`, 90 to 120 digits) at c = -2, c = i
+  and a cubic point: the two-term error falls as (k r)^2; the coefficient of the logarithm is right to 4e-21, 3e-13
+  and 1.5e-18 (1e-33 at c = -2 with k = 60); the decoration exponent is 0.50000, 0.50000, 0.33333 and the constant
+  matches to 7e-10, 1e-7, 2e-6.
+- **A prediction tested on old data** (`rate/energy_check.py`): decorations should add r^(gamma + 1/d) to the
+  mean-square deviation. Bar (pooled Spearman 0.4 over d = 3, 4) **missed**, 0.11. For d = 4 alone the predicted
+  points grow 43% against 2% (Spearman 0.40); for d = 3 the effect is too small to see.
+- **Known already:** the bound O(n rho^-n) (inside proofs by Tan Lei, Kawahira and Wolf Jung), the r^(1/d)
+  structures (embedded Julia sets). **Not found:** the coefficient, the uniform statement, the correction, the
+  "at most 1/d" remark. Verdict: correct and complete, folklore-level; a short expository note, not a journal
+  paper. One source (Eckmann and Epstein 1985) could not be opened.
+
+**Recommendation.** Put compression down. The inverse is no longer put down: with the benchmark's placement step inside
+the search's loss (2c) it scores 0.738 against 0.682 for the published method on the authors' own table and scoring,
++0.056 (+0.029 to +0.084), at 12 CPU minutes a picture against 55 GPU minutes, with a second scorer agreeing. The lead is
+in the mean (ours fails less often), not picture for picture, and with 7 to 10 maps the two are level. It could carry a
+short note as a strong classical baseline; before any outside claim, rerun the two added passes on the authors' picture
+files (a session that can reach their host). Garrett's direction stands: every lead is now followed to its end, and the
+work goes to the tool, which should score a candidate the way it will be judged (placed by its own box). The rate-law
+question no longer needs a specialist. The editors, the explorer and the signature stay useful for making fractals for the games.
+
 ### The studio: fractals built from the basis
 
 `studio/index.html` (one file, no build) draws every picture as a sum of basis atoms, with the basis itself under
@@ -823,9 +1159,12 @@ What we did not find, and claim with care:
 - One exact orthogonal split for any loxodromic map (any two fixed points, any complex multiplier), reducing to
   even/odd and cosine/sine; Fourier–Mellin is the case p = infinity, q = 0.
 - Locating an edit inside a self-similar fractal from its one map: the fern's leaf, 14 of 14.
-- A measured convergence rate for Tan Lei's similarity: r·ln(1/r) on M_2, M_3 and M_4 against r on their Julia sets,
-  across 387 points to radius 1e-30. The cause is the multiplier drift, confirmed by a parameter-free correction that
-  removes the term (and doubles it with the wrong sign).
+- A convergence rate for Tan Lei's similarity (updated 15 December, `NOTE.md`): proved for marked parameters, a
+  two-term law with coefficient rho'(c0)/rho0 for the r·ln(1/r) term, checked to 13 to 33 digits; measured in mean
+  square across 387 points on M_2, M_3 and M_4 to radius 1e-30, with a parameter-free correction that removes the
+  term. In Hausdorff distance the rate is no better than r^(1/d) (proved), so the earlier Hausdorff conjecture is
+  withdrawn. The bound O(n rho^-n) and the decorations are in print (Jung; Kawahira and Kisaka); the coefficient and
+  the "at most 1/d" remark were not found.
 - Recovering the map (75 of 79) and the point (2 of 2, exact on a 121-centre grid) from the picture alone.
 - Speed: with the map known the split is one FFT, O(N log N), against O(N^2) or worse for fractal-coding searches.
   Finding the map is still a search, and fitting maps to a fractal failed here (0 of 7).
@@ -857,13 +1196,18 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `fern.py` | the fern test |
 | `transform/` | the fractal transform: signature over the space of maps (fixed point, zoom and turn, squash), and the inverse that rebuilds the picture; `random_ifs.py` is the held-out test on random map sets, `collect.py` the checks on what collects affine maps, `squash_table.py` the summary the page reads |
 | `hybrid/` | two-basis compression (`hybrid.py`, `run_set.py`), the codec benchmark in bytes (`bench.py`, `run_bench.py`), the best-of code over the four reversible sets (`bestof.py`, `run_bestof.py`, `bestof_table.py`; needs `pip install imagecodecs scikit-image`) |
+| `transform/af_bench.py`, `refine_set.py`, `af_table.py` | the published benchmark's sampler rebuilt from its paper; signature alone, CMA-ES from a random start, CMA-ES from the signature; `af_bench.json` (needs `pip install cma`) |
+| `transform/published/verify/` | the verification with the authors' own scoring (16 December). `bars.json` (bars, committed first), `cfview.c` (CPU stand-in for their point renderer; `gcc -O3 -march=native -o cfview cfview.c -lm`), `verify.py` (their view sampler, their F1 and IoU functions run unchanged; `render` and `score`), `prep.py` (the three decodes of their maps), `their_gen.py` and `compare_gen.py` (their own point generator run unchanged on a CPU, against `cfview.c`), `verify_table.py`, `verify_pack.py`, `verify_meta.py` (the page's words), `verify_readme.py` (block 2b), with `verify_table.json`, `verify_scores.json` (every view's F1 and IoU), `gen_check.json`, `old_scorer.json`, `verify_meta.json`. Needs a clone of github.com/sshadr/chaotic-fractals beside the repository, `pip install scikit-learn torch easydict tqdm`, and the raw benchmark files, which are not in the repository |
+| `transform/published/lead2/` | the last leads (17 December). `bars.json` (leads, cap, gate and verdict rule, committed first), `fresh.py` + `practice_codes.json` (24 fresh codes from the authors' sampler), `lead2.py` (the loss with the benchmark's placement inside it; `polish`, `search`, `select`, `export`), `their_score.py` (the authors' scoring on any list of codes), `practice_table.py/.json` (every lead on the practice pictures), `frozen_recipe.json` (the recipe, committed before the run), `bench.sh` (the one benchmark run), `bench_collect.py`, `bench_table.json`, `bench_scores.json`, `bench_codes.json` (our maps), `old_scorer.json` (cross-check), `lead2_meta.py` (the page's words), `lead2_readme.py` (block 2c) |
+| `transform/published/` | the published benchmark itself (15 December). From the session that could reach the files: `fetch.sh`, `pub.py` (reader), `safepth.py` (reads their checkpoints without running pickled code), `export_codes.py`, `calibrate.py`, `run.py` (the frozen method on their pictures), `score.py`, `sensitivity.py`, `table.py`, with `calibration.json`, `ours_codes.json`, `scores.json`, `result.json`. From this session: `lead_arms.py` (random-start arm and cross-check from the true codes), `lead_score.py` (independent re-score, both framings), `lead_table.py`, `lead_soft.py` and `lead_soft_table.py` (nine scorers), `lead_align.py` (is their frame read right), `lead_bestof.py` (the follow-up rule), `lead_pack.py`, `lead_meta.py` (the page's words), with `lead_scores.json`, `lead_soft_scores.json`, `lead_table.json`, `lead_soft.json`, `lead_align.json`, `lead_rand_codes.json`, `lead_bestof.json`. Their pictures and codes are not in the repository; `fetch.sh` then `export_codes.py` rebuild the inputs |
 | `super/` | is there one super transform: the four classes and closure (`classes.py`), the transfer operator of a map set (`transfer.py`), the reversible lift (`lift.py`) |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
 | `studio/` | the basis fractal studio: fractals made of atoms, with the maps and atoms as controls |
 | `explorer/` | the escape-time explorer (`python3 build.py` there inlines the special points) |
 | `affine.py` | conformal / anti-conformal split, the fern's transfer operator and its eigenvalue-1 eigenvector |
 | `basis.py` | the two bases written out, their checks, the fern expanded in them, atom pictures |
-| `NOTE.md`, `deep.py` | the rate-law note; deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
+| `NOTE.md`, `deep.py` | the rate-law note (two theorems, proofs, checks, prior art); deep zoom, multibrot enumeration, the drift correction (`results/deep_*`, `results/law_summary.json`) |
+| `rate/law.py`, `rate/decor.py`, `rate/antenna.py`, `rate/energy_check.py` | the two-term law and the decorations checked at 90 to 120 digits (`pip install mpmath`); the energy prediction on the 387-point data |
 | `mis_enum.py`, `mandel_rate.py`, `mandel_law.py`, `mandel_blind.py` | the 106 points, the rate law, the blind map and point finding |
 | `mandel.py` | Misiurewicz points and the Mandelbrot split (the 16-turn run was by hand, `turns = 16` for c = -1.5437) |
 | `decompose.py`, `decompose_figs.py` | the self-similar / self-dissimilar split, its checks, the scan, the page's pictures |

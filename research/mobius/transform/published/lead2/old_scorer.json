@@ -1,0 +1,13 @@
+{
+ "scorer": "the earlier scorer of 15 December (lead_score.py: F1 with zoom, every arm placed by its own cloud's box), independent of the authors' code",
+ "lead2": 0.746415213735198,
+ "their_fix": 0.696442457373412,
+ "ours_rn": 0.6326238241693075,
+ "diff": 0.04997275636178583,
+ "lo": 0.023385454205214793,
+ "hi": 0.07872199562296317,
+ "wins": 44,
+ "diff_ours": 0.11379138956589058,
+ "lo_ours": 0.09439047681028119,
+ "hi_ours": 0.1344346341257224
+}

@@ -1,0 +1,33 @@
+{
+ "tiles": [
+  [
+   "Put down",
+   "compression: ties the best codec by construction, wins on no photograph",
+   "bad"
+  ],
+  [
+   "+0.07",
+   "F1 ahead of the published method on its own 100 pictures, both placed by its framing rule (95% interval +0.04 to +0.11); +0.16 in the picture's own frame",
+   "ok"
+  ],
+  [
+   "0.63 and 0.56",
+   "signature then search, and their published maps, under one strict scorer; ours takes 8.5 minutes on one CPU core, theirs 55 GPU minutes",
+   ""
+  ],
+  [
+   "Proved, small",
+   "the Mandelbrot rate law: a two-term law for marked points, checked to 13 to 33 digits; our Hausdorff version was false",
+   ""
+  ]
+ ],
+ "body": "<p><b>The run on the published files (15 December): an objective win under our scorer, with its limits.</b> Garrett allowed the benchmark's host; a second session downloaded the 100 test pictures of Djeacoumar and others (2025) and the maps their own method produced for each, and ran the frozen method (the signature, then the five-minute search, settings of the commit before the download) on each picture once. Nothing was tuned or rerun. The scorer is the one above: both sides drawn by the same long random walk, full view at 1, 2, 4 and 8 times zoom, no tolerance; the true maps score 0.99 on it, and our drawing of the true maps matches their pictures to 0.986 (bar 0.90). Bars set before the run: a win is a paired 95% interval for our F1 minus theirs that lies above zero; the stretch is a lead of 0.05.</p><p><b class=\"ok\">Both bars are met.</b> Their paper places every method's output by one rule (its own point cloud's box, centred, filling 75% of the picture). Placed that way, signature-then-search scores <b>0.63</b> (IoU 0.48) against <b>0.56</b> (0.42) for their published maps: +0.071 (95% interval +0.037 to +0.106; better on 67 of 100). Left where it stands in the picture's own frame, which any method that reads pixels knows, ours scores 0.73 (0.58): +0.164 (95% interval +0.135 to +0.194; better on 89 of 100). The lead is in the pictures with few maps: +0.141 (+0.090 to +0.193) with 3 or 4 maps, +0.059 (-0.010 to +0.120) with 5 or 6, -0.018 (-0.068 to +0.031) with 7 to 10 (their framing; +0.218 (+0.170 to +0.269), +0.165 (+0.116 to +0.215), +0.084 (+0.053 to +0.123) in the picture's frame). So with many maps the two are level under their rule.</p><p><b>It is the signature that wins it.</b> The plain search from a random start scores 0.65 in the picture's frame but 0.48 under their framing rule, behind their maps (-0.084 (95% interval -0.116 to -0.054; better on 27 of 100)): its unused maps throw stray points that wreck a box. Started at the signature's maps the same search is ahead in both framings. The signature alone is all or nothing (0.33 on average: above 0.9 on some small pictures, nothing on most large ones).</p>",
+ "mid": "<p><b>The scorer check, which did not pass cleanly.</b> Their maps score 0.56 / 0.42 here and 0.69 / 0.57 in their paper. Traced as far as the files allow: the file holds their best checkpoint and no hidden scale; the best possible shift and rescale of their cloud lifts it by only 0.027 on 20 pictures, no flip helps, and equal map weights change it by -0.006. So the reading is right and our scorer is stricter. Their table is scored on seven views a picture (the full view and six random zoomed patches, drawn with supersampling), which are not in their files, and the paper does not say how grey becomes on or off. Under our scorer their evolutionary baseline 0.58 (they publish 0.62), their cuckoo-search baseline 0.40 (they publish 0.49), their neural-regression baseline 0.14 (they publish 0.16): the same order, lower numbers. One thing differs: their method and their evolutionary baseline are level here (0.56 and 0.58), where they publish a gap of 0.07.</p><p>So the table below asks whether the verdict depends on strictness. Nine scorers on the full view, from strict to lenient. Their maps reach their published 0.69 near the lenient end (0.67 on a 256-cell grid, 0.68 with both pictures thickened two pixels). Our lead under their framing rule is +0.07 to +0.10 in every one, and +0.14 to +0.19 in the picture's frame.</p>",
+ "rest": "<p><b>A follow-up rule, written after the first cross-check pictures, so not part of the frozen run.</b> The signature alone is sometimes nearly exact and the coarse search then blurs it. Keep whichever of our three results (signature, random-start search, signature then search) fits the input picture best at its own 1,024 pixels; no parameter, and nothing but the input is used. It scores <b>0.77</b> in the picture's frame (+0.209 (95% interval +0.169 to +0.252; better on 93 of 100) against their maps; +0.045 (95% interval +0.030 to +0.062; better on 46 of 100) against the frozen method) and 0.66 under their framing (+0.095 (95% interval +0.052 to +0.140; better on 65 of 100)). It costs the three runs, about 13 minutes on one core. Because the rule was chosen after seeing some of these pictures it needs a fresh test set before it is claimed.</p><p><b>What stands, and what does not yet.</b> Stands: on the benchmark's own pictures, against the authors' own released maps, with one scorer and paired intervals, a signature followed by a five-minute CPU search is ahead of gradient descent through a renderer, under their framing rule and more so without it, at every strictness tried. Does not stand yet: a claim in their units. We could not run their seven-view scoring, their numbers under our scorer are lower than they publish, and with many maps the two methods are level. The step that would close it is their own evaluation script on our maps, which are saved for that. The cautious reading takes their evolutionary baseline as the anchor, because its maps are plain numbers that need no decoding: ours is +0.054 (95% interval +0.022 to +0.087; better on 66 of 100) above it under their framing and +0.147 (95% interval +0.121 to +0.175; better on 99 of 100) in the picture's frame, and they publish their own method 0.07 above it. By that reading ours is level with theirs under their rule and ahead in the picture's frame; by the direct reading it is ahead in both. The honest title is a strong simple baseline: a classical evolution search, started from a self-similarity signature, matches or beats a learned-renderer method on its own benchmark at a fraction of the compute.</p>",
+ "cost": {
+  "sig": "4 minutes, one CPU core",
+  "rand": "4.5 minutes, one CPU core",
+  "ours": "8.5 minutes, one CPU core",
+  "bestof": "13 minutes, one CPU core"
+ }
+}

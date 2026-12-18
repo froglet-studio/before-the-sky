@@ -1,0 +1,23 @@
+{
+  "written": "2026-12-17 20:36 UTC, before any lead was tried; the frozen method was still running on the practice pictures",
+  "ask": "Garrett, 17 December: \"if there is only one lead (big if) then you may as well follow it so we can focus on the tool knowing that we exhausted all avenues\"",
+  "where_we_stand": "Scored the authors' way on the benchmark's 100 pictures: their maps 0.682, the frozen method (signature, then search) 0.649, -0.033 (-0.061 to -0.006). The follow-up rule of 15 December 0.677, level, but chosen after seeing benchmark pictures.",
+  "leads": {
+    "A_selection_rule": "keep whichever of signature / random-start search / signature-then-search fits the input best, as written on 15 December (fit measured in the picture's frame): does its gain over the frozen method repeat on pictures it has never seen",
+    "A2_selection_placed": "the same rule with the fit measured after the benchmark's placement step",
+    "E_placement_in_the_loss": "the search's loss with the benchmark's placement inside it: as a short polish of finished results, and as the full search from the signature and from a random start",
+    "B_finer_last_pass": "a last pass of the search on a 256-cell grid instead of 128",
+    "D_more_starts": "selection (A2) over every candidate the other leads produce"
+  },
+  "practice_set": "24 fresh codes from the authors' own sampler (fresh.py, seeds 31000 to 31023), number of maps in the benchmark's mix; scored the authors' way (their_score.py) against the true codes. All choices are made here. No benchmark picture is drawn, searched or scored until one recipe is frozen.",
+  "compute_cap": "a recipe may spend at most 30 CPU minutes a picture on one core in total, signature and every search included (their method: 55 GPU minutes; their evolutionary baseline: 180 minutes)",
+  "gate_to_the_benchmark": "a recipe goes to the benchmark only if, on the practice pictures, its F1 is at least 0.04 above the frozen method's with the paired 95% bootstrap interval above zero. Of the recipes that pass and fit the cap, the one with the highest practice F1 is frozen (the cheaper one if two are within 0.01). If none passes, there is no benchmark run and the leads are closed.",
+  "benchmark_run": "once, with the frozen recipe, on the same input stand-ins and the same view draw (seed 20261216) as the verification, scored by ../verify/verify.py against the renderings already made of their maps",
+  "verdict": {
+    "measure": "per-picture mean F1 over the seven views, recipe minus their maps, paired 95% bootstrap interval over the 100 pictures, 20000 resamples",
+    "win": "lower end above zero", "stretch": "win and a difference of at least 0.05", "level": "interval holds zero and the difference is within 0.03 either way", "behind": "upper end below zero",
+    "also_reported": "against the frozen method; by number of maps; full view and zoomed views apart; IoU; cost a picture"
+  },
+  "disclosed": "this is the third reading of the benchmark's 100 pictures by this method family (frozen run, follow-up rule, this recipe); the leads were suggested by the benchmark's aggregate numbers; every setting is chosen on the practice pictures only",
+  "after": "whatever the verdict, this closes the question of beating the published method; the work then goes to the tool"
+}
