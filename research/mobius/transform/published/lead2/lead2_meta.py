@@ -117,8 +117,15 @@ if os.path.exists(os.path.join(H, "bench_png_table.json")):
     prow = [[i, N[i]] + [round(float(SP["f1"][k][i]), 3) for k, _ in cols] + [round(float(SP["f1"]["lead2png"][i] - SP["f1"]["their_code"][i]), 3)] for i in range(100)]
     step = " and one step first: rerun the two added passes on the authors' picture files instead of our drawings of them, which needs a session that can reach their host."
     assert step in rest or not win
-    rest = rest.replace(step, "." + (" That step is now done (above), and the result stands on their files." if state == "confirmed" else " That rerun is now done (above) and did not confirm the win; the claim is withdrawn to what the rerun shows."))
+    rest = rest.replace(step, "." + (" The step that was owed, rerunning the two added passes on the authors' picture files, is now done (above), and the result stands on their files." if state == "confirmed" else " That rerun is now done (above) and did not confirm the win; the claim is withdrawn to what the rerun shows."))
     rest = rest.replace("This is the third time this method family has been read on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe)", "This method family has now been read four times on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe on our drawings, this recipe on their files)")
+    old = "The two added passes saw the true code drawn at the benchmark's 1,024 pixels by our renderer, a stand-in for the authors' picture file, which this environment cannot download "
+    assert old in rest
+    rest = rest.replace(old, "On 18 December the two added passes saw the true code drawn at the benchmark's 1,024 pixels by our renderer, a stand-in for the authors' picture file; the rerun of 19 December read the authors' files themselves and is the result to quote "
+                             "(the frozen method's first stage read their files from the start) ")
+    rest = rest.replace(" (on 15 December our drawings matched their files at a median F1 of 0.986)", "")
+    rest = rest.replace("A resumed run: the machine restarted", "The 18 December run was resumed once: the machine restarted")
+    rest = rest.replace(f"Views never filled to 50 million points after 4 billion: {L['short_views']} of the recipe's 700", f"Views never filled to 50 million points after 4 billion: {G['short_views']} of the recipe's 700 on their files")
     verdict = verdict + "; on their files: " + state
 json.dump(dict(verdict=verdict, tiles=tiles, body=body, rest=rest, rows=rows, practice=prac, cols=[h for _, h in cols] + ["Ours minus theirs"], pictures=prow), open(os.path.join(H, "lead2_meta.json"), "w"), indent=1)
 print("written", verdict)

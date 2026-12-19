@@ -777,7 +777,7 @@ test that could end it.
 modern codec. Its wins are on pictures built from its own parts. Choosing a transform by measured cost is what
 codecs already do.
 
-**2. The fractal inverse: first on a rebuilt test, then on the published files (2a, a first reading that had it winning), then verified with the authors' own scoring (2b), where it was second, then with the last leads followed (2c), where it is ahead.** The number to beat is F1 0.69, IoU 0.57 at 55 GPU
+**2. The fractal inverse: first on a rebuilt test, then on the published files (2a, a first reading that had it winning), then verified with the authors' own scoring (2b), where it was second, then with the last leads followed (2c), where it is ahead, confirmed on the authors' own picture files (2d).** The number to beat is F1 0.69, IoU 0.57 at 55 GPU
 minutes (Djeacoumar and others 2025, 100 random map sets of 3 to 10 maps, read at this point as 3 or 10; their best simple baseline, an
 evolutionary search, scores 0.62 / 0.49). Their pictures are on a host this environment blocks
 (chaotic-fractals.mpi-inf.mpg.de), so their sampler was rebuilt from the paper they cite (Anderson and Farrell
@@ -1064,6 +1064,29 @@ drawings matched their files at a median F1 of 0.986 on 15 December; the search 
 random patches are our draw and the renderer our CPU stand-in, both as in 2b; the run was resumed once after a machine
 restart (finished pictures kept, same seeds). Before any outside claim: rerun the two added passes on their picture files.
 
+**2d. The rerun on the authors' own picture files (19 December; `rerun_bars.json`): confirmed; ahead of the published method on its own table, stretch met.**
+Garrett: "if there is a potential to show we did something better than anything known and there is an open call to do
+exactly that then we should continue." The one step 2c owed. A second thread on a machine that can reach the authors' host
+fetched their 100 picture files (zip and file checksums match). The rule was committed before any file was read: only the
+input picture of the two added passes changes (their `fdb_K.png`, read as `../run.py` read it, through `LEAD2_PICTURES`);
+recipe, seeds, start maps, views and scorer as before; one run; confirmed only if the paired interval against their maps
+stays above zero. Their files match our drawings at a mean F1 of 0.975 a picture (median 0.986, lowest 0.865; `png_match.json`).
+
+| their 100 pictures, their scoring | F1 | IoU | against their maps (95% interval) |
+|---|---|---|---|
+| their published maps | 0.682 | 0.562 | |
+| **the recipe, reading their picture files** | **0.742** | 0.612 | **+0.060 (+0.033 to +0.090)** |
+| the recipe, reading our drawings (2c) | 0.738 | 0.607 | +0.056 (+0.030 to +0.084) |
+| the frozen method (2b) | 0.649 | 0.513 | -0.033 (-0.061 to -0.006) |
+
+Better on 45 pictures and worse on 55; IoU +0.049 (+0.025 to +0.076). By number of maps: 3 or 4, +0.102 (+0.055 to +0.153);
+5 or 6, +0.066 (+0.015 to +0.124); 7 to 10, -0.005 (-0.019 to +0.016). Against the run on our drawings +0.005 (-0.001 to +0.010);
+against the frozen method +0.094 (+0.076 to +0.113). Median difference from their maps -0.005, 63 of 100 within 0.05, ours more than 0.1
+ahead on 23 pictures and more than 0.1 behind on 0: the lead is still in the mean, not picture for picture.
+The second scorer (`../lead_score.py`) reads these maps 0.749 against 0.696: +0.052 (+0.025 to +0.081) (`old_scorer_png.json`).
+Cost 12.1 CPU minutes a picture. Views never filled: 1 of 700. Fourth reading of these pictures by this method family; this
+rerun could confirm or withdraw 2c, not improve it by choice.
+
 Calibration and a correction to earlier numbers: the old scorer (attractor by iterating the frame, against a
 picture drawn by a random walk) gives the TRUE maps only 0.83 to 0.99 on these weakly contracting sets, because
 frame iteration draws parts the walk almost never visits. The new scorer gives the true maps 0.98.
@@ -1094,13 +1117,14 @@ table replaces them. Do not tune on seeds 9000 to 9011.
   paper. One source (Eckmann and Epstein 1985) could not be opened.
 
 **Recommendation.** Put compression down. The inverse is no longer put down: with the benchmark's placement step inside
-the search's loss (2c) it scores 0.738 against 0.682 for the published method on the authors' own table and scoring,
-+0.056 (+0.029 to +0.084), at 12 CPU minutes a picture against 55 GPU minutes, with a second scorer agreeing. The lead is
-in the mean (ours fails less often), not picture for picture, and with 7 to 10 maps the two are level. It could carry a
-short note as a strong classical baseline; before any outside claim, rerun the two added passes on the authors' picture
-files (a session that can reach their host). Garrett's direction stands: every lead is now followed to its end, and the
-work goes to the tool, which should score a candidate the way it will be judged (placed by its own box). The rate-law
-question no longer needs a specialist. The editors, the explorer and the signature stay useful for making fractals for the games.
+the search's loss (2c), and reading the authors' own picture files (2d), it scores 0.742 against 0.682 for the published
+method on the authors' own table and scoring, +0.060 (+0.033 to +0.090), at 12 CPU minutes a picture against 55 GPU
+minutes, with a second scorer agreeing. The lead is in the mean (ours fails less often), not picture for picture, and
+with 7 to 10 maps the two are level. The step owed before an outside claim is done. What a write-up still needs is in
+the limits of 2c and 2d: say it is the fourth reading of these pictures, give the picture-by-picture shape, and release
+the code so the authors can rerun it on their GPU renderer and their own random patches. The tool should score a
+candidate the way it will be judged (placed by its own box). The rate-law question no longer needs a specialist. The
+editors, the explorer and the signature stay useful for making fractals for the games.
 
 ### The studio: fractals built from the basis
 
@@ -1198,7 +1222,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `hybrid/` | two-basis compression (`hybrid.py`, `run_set.py`), the codec benchmark in bytes (`bench.py`, `run_bench.py`), the best-of code over the four reversible sets (`bestof.py`, `run_bestof.py`, `bestof_table.py`; needs `pip install imagecodecs scikit-image`) |
 | `transform/af_bench.py`, `refine_set.py`, `af_table.py` | the published benchmark's sampler rebuilt from its paper; signature alone, CMA-ES from a random start, CMA-ES from the signature; `af_bench.json` (needs `pip install cma`) |
 | `transform/published/verify/` | the verification with the authors' own scoring (16 December). `bars.json` (bars, committed first), `cfview.c` (CPU stand-in for their point renderer; `gcc -O3 -march=native -o cfview cfview.c -lm`), `verify.py` (their view sampler, their F1 and IoU functions run unchanged; `render` and `score`), `prep.py` (the three decodes of their maps), `their_gen.py` and `compare_gen.py` (their own point generator run unchanged on a CPU, against `cfview.c`), `verify_table.py`, `verify_pack.py`, `verify_meta.py` (the page's words), `verify_readme.py` (block 2b), with `verify_table.json`, `verify_scores.json` (every view's F1 and IoU), `gen_check.json`, `old_scorer.json`, `verify_meta.json`. Needs a clone of github.com/sshadr/chaotic-fractals beside the repository, `pip install scikit-learn torch easydict tqdm`, and the raw benchmark files, which are not in the repository |
-| `transform/published/lead2/` | the last leads (17 December). `bars.json` (leads, cap, gate and verdict rule, committed first), `fresh.py` + `practice_codes.json` (24 fresh codes from the authors' sampler), `lead2.py` (the loss with the benchmark's placement inside it; `polish`, `search`, `select`, `export`), `their_score.py` (the authors' scoring on any list of codes), `practice_table.py/.json` (every lead on the practice pictures), `frozen_recipe.json` (the recipe, committed before the run), `bench.sh` (the one benchmark run), `bench_collect.py`, `bench_table.json`, `bench_scores.json`, `bench_codes.json` (our maps), `old_scorer.json` (cross-check), `lead2_meta.py` (the page's words), `lead2_readme.py` (block 2c) |
+| `transform/published/lead2/` | the last leads (17 December). `bars.json` (leads, cap, gate and verdict rule, committed first), `fresh.py` + `practice_codes.json` (24 fresh codes from the authors' sampler), `lead2.py` (the loss with the benchmark's placement inside it; `polish`, `search`, `select`, `export`), `their_score.py` (the authors' scoring on any list of codes), `practice_table.py/.json` (every lead on the practice pictures), `frozen_recipe.json` (the recipe, committed before the run), `bench.sh` (the one benchmark run), `bench_collect.py`, `bench_table.json`, `bench_scores.json`, `bench_codes.json` (our maps), `old_scorer.json` (cross-check), `rerun_bars.json` (rule for the rerun on the authors' picture files, committed first), `png_match.py/.json` (their files against our drawings), `bench_png_table.json`, `bench_png_scores.json`, `bench_png_codes.json` (our maps from their files), `old_scorer_png.json`, `lead2_meta.py` (the page's words), `lead2_readme.py` (block 2c) |
 | `transform/published/` | the published benchmark itself (15 December). From the session that could reach the files: `fetch.sh`, `pub.py` (reader), `safepth.py` (reads their checkpoints without running pickled code), `export_codes.py`, `calibrate.py`, `run.py` (the frozen method on their pictures), `score.py`, `sensitivity.py`, `table.py`, with `calibration.json`, `ours_codes.json`, `scores.json`, `result.json`. From this session: `lead_arms.py` (random-start arm and cross-check from the true codes), `lead_score.py` (independent re-score, both framings), `lead_table.py`, `lead_soft.py` and `lead_soft_table.py` (nine scorers), `lead_align.py` (is their frame read right), `lead_bestof.py` (the follow-up rule), `lead_pack.py`, `lead_meta.py` (the page's words), with `lead_scores.json`, `lead_soft_scores.json`, `lead_table.json`, `lead_soft.json`, `lead_align.json`, `lead_rand_codes.json`, `lead_bestof.json`. Their pictures and codes are not in the repository; `fetch.sh` then `export_codes.py` rebuild the inputs |
 | `super/` | is there one super transform: the four classes and closure (`classes.py`), the transfer operator of a map set (`transfer.py`), the reversible lift (`lift.py`) |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |
