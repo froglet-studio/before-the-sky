@@ -1084,6 +1084,7 @@ Better on 45 pictures and worse on 55; IoU +0.049 (+0.025 to +0.076). By number 
 against the frozen method +0.094 (+0.076 to +0.113). Median difference from their maps -0.005, 63 of 100 within 0.05, ours more than 0.1
 ahead on 23 pictures and more than 0.1 behind on 0: the lead is still in the mean, not picture for picture.
 The second scorer (`../lead_score.py`) reads these maps 0.749 against 0.696: +0.052 (+0.025 to +0.081) (`old_scorer_png.json`).
+An independent copy on a second machine (its own download, clone and build; `independent_copy.json`) returned the same maps on all 100 pictures and the same score, 0.742 / 0.612: the run repeats exactly. That is reproducibility, not new evidence (same code, same seeds).
 Cost 12.1 CPU minutes a picture. Views never filled: 1 of 700. Fourth reading of these pictures by this method family; this
 rerun could confirm or withdraw 2c, not improve it by choice.
 

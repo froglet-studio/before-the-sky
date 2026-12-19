@@ -96,6 +96,8 @@ if os.path.exists(os.path.join(H, "bench_png_table.json")):
              "not confirmed": "Not confirmed on the authors' own picture files (19 December): the win below is withdrawn to level.",
              "reversed": "Reversed on the authors' own picture files (19 December): behind the published method; the win below is withdrawn."}[state]
     cross2 = (f" The second scorer, which shares no code with the authors', reads these maps {OP['lead2']:.3f} against {OP['their_fix']:.3f}: {OP['diff']:+.3f} ({OP['lo']:+.3f} to {OP['hi']:+.3f}).") if OP else ""
+    IC = J("independent_copy.json") if os.path.exists(os.path.join(H, "independent_copy.json")) else None
+    indep = (f" An independent copy on a second machine (its own download of the authors' files, a fresh clone and build) returned the same maps on all 100 pictures and the same score, {IC['f1']:.3f}: the run repeats exactly. That is reproducibility, not new evidence, since code and seeds are the same.") if IC else ""
     rerun = (
         f"<p><b class=\"{rc}\">{rhead}</b> Garrett (19 December): \"if there is a potential to show we did something better than anything known and there is an open call to do exactly that then we should continue.\" "
         "The run below had one step owed: its two added passes read our own drawing of each picture, because this thread cannot reach the authors' host. A second thread on a machine that can fetched their 100 picture files (checksums match), "
@@ -105,7 +107,7 @@ if os.path.exists(os.path.join(H, "bench_png_table.json")):
         + (", win and stretch bars met" if stretch else ", win bar met" if state == "confirmed" else "") +
         f"; better on {dp['wins']} pictures and worse on {dp['losses']}; IoU {sg(dp['diff_iou'])} ({sg(dp['ci_iou'][0])} to {sg(dp['ci_iou'][1])}). By number of maps: 3 or 4, {xb('lead2png - their_code', '3-4')}; 5 or 6, {xb('lead2png - their_code', '5-6')}; "
         f"7 to 10, {xb('lead2png - their_code', '7-10')}. Against the run on our drawings: {xc('lead2png - lead2')}. Against the frozen method: {xc('lead2png - ours')}. "
-        f"The shape is the same: median difference {m2:+.3f}, {nr} of 100 within 0.05, ours more than 0.1 ahead on {bw} pictures and more than 0.1 behind on {bl}.{cross2} Cost {mins(tot)} CPU minutes a picture.</p>")
+        f"The shape is the same: median difference {m2:+.3f}, {nr} of 100 within 0.05, ours more than 0.1 ahead on {bw} pictures and more than 0.1 behind on {bl}.{cross2}{indep} Cost {mins(tot)} CPU minutes a picture.</p>")
     body = rerun + "<p class=\"dim\"><b>Below: the run of 18 December, as written then.</b></p>" + body
     w2 = "ahead" + (", and by more than the stretch bar" if stretch else "") if state == "confirmed" else "level: not confirmed" if state == "not confirmed" else "behind"
     tiles[1] = [f"{dp['diff']:+.2f}", f"F1 against the published method on its own 100 pictures, reading the authors' own picture files and scored the authors' own way (95% interval {dp['ci'][0]:+.2f} to {dp['ci'][1]:+.2f}): {w2}. Before the last leads it was -0.03", rc if state != "not confirmed" else ""]

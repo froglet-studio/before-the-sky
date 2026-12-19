@@ -92,5 +92,7 @@ if os.path.exists(os.path.join(H, "bench_png_table.json")):
     print(f"against the frozen method {xc('lead2png - ours')}. Median difference from their maps {float(np.median(D2)):+.3f}, {int((np.abs(D2) <= 0.05).sum())} of 100 within 0.05, ours more than 0.1")
     print(f"ahead on {int((D2 > 0.1).sum())} pictures and more than 0.1 behind on {int((D2 < -0.1).sum())}: the lead is still in the mean, not picture for picture.")
     if OP: print(f"The second scorer (`../lead_score.py`) reads these maps {OP['lead2']:.3f} against {OP['their_fix']:.3f}: {OP['diff']:+.3f} ({OP['lo']:+.3f} to {OP['hi']:+.3f}) (`old_scorer_png.json`).")
+    if os.path.exists(os.path.join(H, "independent_copy.json")):
+        IC = J("independent_copy.json"); print(f"An independent copy on a second machine (its own download, clone and build; `independent_copy.json`) returned the same maps on all 100 pictures and the same score, {IC['f1']:.3f} / {IC['iou']:.3f}: the run repeats exactly. That is reproducibility, not new evidence (same code, same seeds).")
     print(f"Cost {mn(tot)} CPU minutes a picture. Views never filled: {G['short_views']} of 700. Fourth reading of these pictures by this method family; this")
     print("rerun could confirm or withdraw 2c, not improve it by choice.")

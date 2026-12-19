@@ -1,0 +1,26 @@
+{
+ "written": "2026-12-19 22:50 UTC",
+ "what": "an independent copy of the rerun on the authors' picture files, by a second session on a separate machine (the one that can reach the authors' host)",
+ "setup": "its own download of the authors' files (checksums match), a fresh clone of the authors' repository at 0e47513, a fresh build of ../verify/cfview.c, codes from ../verify/prep.py on the raw files; the two passes of frozen_recipe.json on the original picture bytes, 20:47 to 22:45 UTC",
+ "scorer_reproduces": {
+  "their_maps": [
+   0.6821,
+   0.5622
+  ],
+  "run_on_our_drawings": [
+   0.7379,
+   0.6068
+  ]
+ },
+ "maps": "identical to bench_png_codes.json on all 100 pictures (largest absolute difference 0.0; checked again here against its file)",
+ "f1": 0.7424,
+ "iou": 0.6117,
+ "diff_vs_their_maps": 0.0604,
+ "ci": [
+  0.033,
+  0.089
+ ],
+ "up": 45,
+ "down": 55,
+ "reading": "the run is deterministic and repeats exactly from a fresh fetch, clone and build on a second machine. It is a reproducibility check, not new statistical evidence: same code, same seeds. The second scorer was not rerun there."
+}
