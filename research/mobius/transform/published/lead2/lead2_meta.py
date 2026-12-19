@@ -85,5 +85,40 @@ rest = (
     f"Views never filled to 50 million points after 4 billion: {L['short_views']} of the recipe's 700, {TH['short_views']} of theirs. Their method always returns 10 maps; so does ours.</p>")
 cols = [("their_code", "Their maps"), ("ours", "Ours, 16 December"), ("lead2", "Ours, after the last leads")]; N = S["maps"]
 prow = [[i, N[i]] + [round(float(S["f1"][k][i]), 3) for k, _ in cols] + [round(float(S["f1"]["lead2"][i] - S["f1"]["their_code"][i]), 3)] for i in range(100)]
+# ---------- the rerun on the authors' picture files (rerun_bars.json), when it has been run ----------
+if os.path.exists(os.path.join(H, "bench_png_table.json")):
+    X = J("bench_png_table.json"); XA = X["arms"]; XP = X["pairs"]; SP = J("bench_png_scores.json"); MT = J("png_match.json"); OP = J("old_scorer_png.json") if os.path.exists(os.path.join(H, "old_scorer_png.json")) else None
+    G = XA["lead2png"]; dp = XP["lead2png - their_code"]; ds = XP["lead2png - lead2"]; do = XP["lead2png - ours"]; cp = SP["seconds"]; tot = cp["frozen_method"] + cp["first_pass"] + cp["second_pass"]
+    xc = lambda k: f"{sg(XP[k]['diff'])} (95% interval {sg(XP[k]['ci'][0])} to {sg(XP[k]['ci'][1])})"; xb = lambda k, g: f"{sg(XP[k]['by_maps'][g]['diff'])} ({sg(XP[k]['by_maps'][g]['ci'][0])} to {sg(XP[k]['by_maps'][g]['ci'][1])})"
+    state = "confirmed" if dp["ci"][0] > 0 else "reversed" if dp["ci"][1] < 0 else "not confirmed"; stretch = state == "confirmed" and dp["diff"] >= 0.05; rc = "ok" if state == "confirmed" else "bad"
+    D2 = np.array(SP["f1"]["lead2png"]) - np.array(SP["f1"]["their_code"]); m2 = float(np.median(D2)); bw, bl, nr = int((D2 > 0.1).sum()), int((D2 < -0.1).sum()), int((np.abs(D2) <= 0.05).sum())
+    rhead = {"confirmed": "Confirmed on the authors' own picture files (19 December): ahead of the published method on its own table.",
+             "not confirmed": "Not confirmed on the authors' own picture files (19 December): the win below is withdrawn to level.",
+             "reversed": "Reversed on the authors' own picture files (19 December): behind the published method; the win below is withdrawn."}[state]
+    cross2 = (f" The second scorer, which shares no code with the authors', reads these maps {OP['lead2']:.3f} against {OP['their_fix']:.3f}: {OP['diff']:+.3f} ({OP['lo']:+.3f} to {OP['hi']:+.3f}).") if OP else ""
+    rerun = (
+        f"<p><b class=\"{rc}\">{rhead}</b> Garrett (19 December): \"if there is a potential to show we did something better than anything known and there is an open call to do exactly that then we should continue.\" "
+        "The run below had one step owed: its two added passes read our own drawing of each picture, because this thread cannot reach the authors' host. A second thread on a machine that can fetched their 100 picture files (checksums match), "
+        "and the rule for the rerun was committed before any file was read: nothing changes but the input picture, one run, confirmed only if the interval against their maps stays above zero, otherwise the win is withdrawn. "
+        f"Their files match our drawings at a mean F1 of {MT['mean_f1']:.3f} a picture (median {MT['median_f1']:.3f}, lowest {MT['min_f1']:.3f}).</p>"
+        f"<p><b class=\"{rc}\">Reading their files, the recipe scores {f3(G['f1'])}</b> (IoU {f3(G['iou'])}) against <b>{f3(XA['their_code']['f1'])}</b> ({f3(XA['their_code']['iou'])}) for their published maps: {xc('lead2png - their_code')}"
+        + (", win and stretch bars met" if stretch else ", win bar met" if state == "confirmed" else "") +
+        f"; better on {dp['wins']} pictures and worse on {dp['losses']}; IoU {sg(dp['diff_iou'])} ({sg(dp['ci_iou'][0])} to {sg(dp['ci_iou'][1])}). By number of maps: 3 or 4, {xb('lead2png - their_code', '3-4')}; 5 or 6, {xb('lead2png - their_code', '5-6')}; "
+        f"7 to 10, {xb('lead2png - their_code', '7-10')}. Against the run on our drawings: {xc('lead2png - lead2')}. Against the frozen method: {xc('lead2png - ours')}. "
+        f"The shape is the same: median difference {m2:+.3f}, {nr} of 100 within 0.05, ours more than 0.1 ahead on {bw} pictures and more than 0.1 behind on {bl}.{cross2} Cost {mins(tot)} CPU minutes a picture.</p>")
+    body = rerun + "<p class=\"dim\"><b>Below: the run of 18 December, as written then.</b></p>" + body
+    w2 = "ahead" + (", and by more than the stretch bar" if stretch else "") if state == "confirmed" else "level: not confirmed" if state == "not confirmed" else "behind"
+    tiles[1] = [f"{dp['diff']:+.2f}", f"F1 against the published method on its own 100 pictures, reading the authors' own picture files and scored the authors' own way (95% interval {dp['ci'][0]:+.2f} to {dp['ci'][1]:+.2f}): {w2}. Before the last leads it was -0.03", rc if state != "not confirmed" else ""]
+    tiles[2] = [f"{G['f1']:.2f} and {XA['their_code']['f1']:.2f}", f"ours ({mins(tot)} minutes, one CPU core) and their published maps (55 GPU minutes), in their units; their evolutionary baseline (180 minutes) scores {XA['evol']['f1']:.2f}", ""]
+    p = dp; rows.insert(1, dict(label="Ours, the same recipe reading the authors' picture files (19 December)", cls="ok", f1=G["f1"], iou=G["iou"], pub="", full=G["f1_full"], by=list(G["by_maps"].values()), cost=f"{mins(tot)} CPU min",
+                                diff=f"{sg(p['diff'])} ({sg(p['ci'][0])} to {sg(p['ci'][1])})", dcls="ok" if p["ci"][0] > 0 else "bad" if p["ci"][1] < 0 else "dim"))
+    rows[2]["label"] = "Ours, the recipe reading our drawings of the pictures (18 December)"; rows[2]["cls"] = ""
+    cols = [("their_code", "Their maps"), ("ours", "Ours, 16 December"), ("lead2", "Recipe, our drawings"), ("lead2png", "Recipe, their files")]
+    prow = [[i, N[i]] + [round(float(SP["f1"][k][i]), 3) for k, _ in cols] + [round(float(SP["f1"]["lead2png"][i] - SP["f1"]["their_code"][i]), 3)] for i in range(100)]
+    step = " and one step first: rerun the two added passes on the authors' picture files instead of our drawings of them, which needs a session that can reach their host."
+    assert step in rest or not win
+    rest = rest.replace(step, "." + (" That step is now done (above), and the result stands on their files." if state == "confirmed" else " That rerun is now done (above) and did not confirm the win; the claim is withdrawn to what the rerun shows."))
+    rest = rest.replace("This is the third time this method family has been read on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe)", "This method family has now been read four times on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe on our drawings, this recipe on their files)")
+    verdict = verdict + "; on their files: " + state
 json.dump(dict(verdict=verdict, tiles=tiles, body=body, rest=rest, rows=rows, practice=prac, cols=[h for _, h in cols] + ["Ours minus theirs"], pictures=prow), open(os.path.join(H, "lead2_meta.json"), "w"), indent=1)
 print("written", verdict)

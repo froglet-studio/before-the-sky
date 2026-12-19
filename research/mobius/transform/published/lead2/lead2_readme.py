@@ -62,3 +62,35 @@ print("drawn at 1,024 pixels by our renderer as the input picture, because their
 print("drawings matched their files at a median F1 of 0.986 on 15 December; the search reads only the picture's pixels); the")
 print("random patches are our draw and the renderer our CPU stand-in, both as in 2b; the run was resumed once after a machine")
 print("restart (finished pictures kept, same seeds). Before any outside claim: rerun the two added passes on their picture files.")
+
+# ---------- block 2d: the rerun on the authors' picture files, when it has been run ----------
+if os.path.exists(os.path.join(H, "bench_png_table.json")):
+    X = J("bench_png_table.json"); XA = X["arms"]; XP = X["pairs"]; SP = J("bench_png_scores.json"); MT = J("png_match.json"); OP = J("old_scorer_png.json") if os.path.exists(os.path.join(H, "old_scorer_png.json")) else None
+    G = XA["lead2png"]; dp = XP["lead2png - their_code"]; cp = SP["seconds"]; tot = cp["frozen_method"] + cp["first_pass"] + cp["second_pass"]
+    xc = lambda k: f"{sg(XP[k]['diff'])} ({sg(XP[k]['ci'][0])} to {sg(XP[k]['ci'][1])})"; xb = lambda k, g: f"{sg(XP[k]['by_maps'][g]['diff'])} ({sg(XP[k]['by_maps'][g]['ci'][0])} to {sg(XP[k]['by_maps'][g]['ci'][1])})"
+    state = "confirmed" if dp["ci"][0] > 0 else "reversed" if dp["ci"][1] < 0 else "not confirmed"; stretch = state == "confirmed" and dp["diff"] >= 0.05
+    D2 = np.array(SP["f1"]["lead2png"]) - np.array(SP["f1"]["their_code"])
+    ttl = {"confirmed": "confirmed; ahead of the published method on its own table" + (", stretch met" if stretch else ""), "not confirmed": "not confirmed; the win of 2c is withdrawn to level", "reversed": "reversed; behind, and the win of 2c is withdrawn"}[state]
+    print()
+    print(f"**2d. The rerun on the authors' own picture files (19 December; `rerun_bars.json`): {ttl}.**")
+    print("Garrett: \"if there is a potential to show we did something better than anything known and there is an open call to do")
+    print("exactly that then we should continue.\" The one step 2c owed. A second thread on a machine that can reach the authors' host")
+    print("fetched their 100 picture files (zip and file checksums match). The rule was committed before any file was read: only the")
+    print("input picture of the two added passes changes (their `fdb_K.png`, read as `../run.py` read it, through `LEAD2_PICTURES`);")
+    print("recipe, seeds, start maps, views and scorer as before; one run; confirmed only if the paired interval against their maps")
+    print(f"stays above zero. Their files match our drawings at a mean F1 of {MT['mean_f1']:.3f} a picture (median {MT['median_f1']:.3f}, lowest {MT['min_f1']:.3f}; `png_match.json`).")
+    print()
+    print("| their 100 pictures, their scoring | F1 | IoU | against their maps (95% interval) |")
+    print("|---|---|---|---|")
+    print(f"| their published maps | {f3(XA['their_code']['f1'])} | {f3(XA['their_code']['iou'])} | |")
+    print(f"| **the recipe, reading their picture files** | **{f3(G['f1'])}** | {f3(G['iou'])} | **{xc('lead2png - their_code')}** |")
+    print(f"| the recipe, reading our drawings (2c) | {f3(XA['lead2']['f1'])} | {f3(XA['lead2']['iou'])} | {xc('lead2 - their_code')} |")
+    print(f"| the frozen method (2b) | {f3(XA['ours']['f1'])} | {f3(XA['ours']['iou'])} | {xc('ours - their_code')} |")
+    print()
+    print(f"Better on {dp['wins']} pictures and worse on {dp['losses']}; IoU {sg(dp['diff_iou'])} ({sg(dp['ci_iou'][0])} to {sg(dp['ci_iou'][1])}). By number of maps: 3 or 4, {xb('lead2png - their_code', '3-4')};")
+    print(f"5 or 6, {xb('lead2png - their_code', '5-6')}; 7 to 10, {xb('lead2png - their_code', '7-10')}. Against the run on our drawings {xc('lead2png - lead2')};")
+    print(f"against the frozen method {xc('lead2png - ours')}. Median difference from their maps {float(np.median(D2)):+.3f}, {int((np.abs(D2) <= 0.05).sum())} of 100 within 0.05, ours more than 0.1")
+    print(f"ahead on {int((D2 > 0.1).sum())} pictures and more than 0.1 behind on {int((D2 < -0.1).sum())}: the lead is still in the mean, not picture for picture.")
+    if OP: print(f"The second scorer (`../lead_score.py`) reads these maps {OP['lead2']:.3f} against {OP['their_fix']:.3f}: {OP['diff']:+.3f} ({OP['lo']:+.3f} to {OP['hi']:+.3f}) (`old_scorer_png.json`).")
+    print(f"Cost {mn(tot)} CPU minutes a picture. Views never filled: {G['short_views']} of 700. Fourth reading of these pictures by this method family; this")
+    print("rerun could confirm or withdraw 2c, not improve it by choice.")
