@@ -102,7 +102,16 @@ def rows_out(x):
     t, A, B = parts(x); return [[float(A[i].real + B[i].real), float(-A[i].imag + B[i].imag), float(A[i].imag + B[i].imag), float(A[i].real - B[i].real), float(t[i].real), float(t[i].imag)] for i in range(len(t))]
 
 def picture(code):
-    k = int(code["name"].split("_")[1]); pic, _ = L.picture(code, "rand", L.SEED0 + k); return k, pic      # the input stand-in every arm has used
+    """The input picture of a code. With LEAD2_PICTURES=<folder of the authors' fdb_K.png> it is their picture file, read as the frozen run read it
+    (../run.py: grey above zero, rows flipped to y up, each pixel a 4 x 4 block of the 4096 Pic, in the code's window). Without it, the stand-in
+    every arm has used: the true code drawn at 1,024 pixels by our renderer."""
+    k = int(code["name"].split("_")[1]); D = os.environ.get("LEAD2_PICTURES")
+    if D:
+        import pub
+        from PIL import Image
+        occ = (np.array(Image.open(os.path.join(D, code["name"] + ".png")).convert("L")) > 0)[::-1]; assert occ.shape == (1024, 1024), occ.shape
+        return k, pub.pic_from_occ(occ, code["window"], seed=L.SEED0 + k)
+    pic, _ = L.picture(code, "rand", L.SEED0 + k); return k, pic
 
 def read(src, code, pic):
     """A candidate from a results folder as frame rows, or None."""
