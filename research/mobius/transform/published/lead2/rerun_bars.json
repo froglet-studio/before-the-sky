@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-19 20:40 UTC, before any of the authors' picture files was read for this rerun",
+  "written": "2026-12-19 20:34 UTC, before any of the authors' picture files was read for this rerun",
   "ask": "Garrett, 19 December: \"yes if there is a potential to show we did something better than anything known and there is an open call to do exactly that then we should continue\"",
   "why": "The run of 18 December (README 2c) gave the recipe's two added passes our own drawing of each true code as the input picture, because this thread cannot reach the authors' host. Before any outside claim the passes must read the authors' picture files, as the frozen method's first stage already did.",
   "what_changes": "only the input picture of the two added passes: the authors' fdb_K.png (grey above zero, rows flipped, in the code's window, exactly as ../run.py read it), through LEAD2_PICTURES. The recipe (frozen_recipe.json), its commands, its seeds, the start maps (the frozen method's run of 15 December on their files) and every setting stay as they were.",
