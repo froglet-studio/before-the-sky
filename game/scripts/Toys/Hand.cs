@@ -104,7 +104,7 @@ public sealed class Hand
         Shelves =
         [
             Of("Ride", ShelfRiders.All), Of("Throw", ShelfThrowers.All), Of("Marvel", ShelfMarvels.All), Of("Smash", ShelfParts.Smash),
-            Of("Parts", ShelfParts.All), new Shelf("Dares", [.. Dares.All.Select(static d => new Item(d.Name, d.Ask, d.Tip, null, h => h.Take(d)))]), new Shelf("Mine", []), new Shelf("World", Worldly()),
+            Of("Parts", ShelfParts.All), new Shelf("Dares", [.. Dares.All.Select(static d => new Item(d.Name, d.Ask, d.Tip, null, h => h.Take(d)))]), new Shelf("Mine", []), new Shelf("World", [.. Worldly()]),
         ];
         if (open)
         {
@@ -116,7 +116,7 @@ public sealed class Hand
     public ToyWorld World { get; private set; }
 
     /// <summary>The shelves.</summary>
-    public List<Shelf> Shelves { get; }
+    public IReadOnlyList<Shelf> Shelves { get; }
 
     /// <summary>Where the player's eye is.</summary>
     public Vec3d Eye { get; set; } = new(0, 3.2, -13);
@@ -190,7 +190,7 @@ public sealed class Hand
         return new Item(b.Name, b.Blurb, b.Try, f);
     })]);
 
-    private List<Item> Worldly()
+    private Item[] Worldly()
     {
         static Item G(string name, string blurb, double g) => new(name, blurb, "", null, h =>
         {
@@ -325,7 +325,7 @@ public sealed class Hand
         }
     }
 
-    private void Tell(List<Happening> now)
+    private void Tell(IReadOnlyCollection<Happening> now)
     {
         story.AddRange(now);
         Told += now.Count;
@@ -634,7 +634,7 @@ public sealed class Hand
         saves++;
         string name = p.From.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').TrimEnd();
         Blueprint print = World.Copy(p, name.Length > 0 ? $"{name} {saves}" : $"Copy {saves}");
-        Shelf mine = Shelves.Find(static s => s.Name == "Mine")!;
+        Shelf mine = Shelves.First(static s => s.Name == "Mine");
         mine.Items.Insert(0, new Item(print.Name, $"{print.Parts.Count} parts, kept by you", "", () => print));
         Take(print);
         Say($"Copied, and kept on your own shelf as {print.Name}");
@@ -675,7 +675,9 @@ public sealed class Hand
             }
         }
 
-        Grab([p], p);
+        var alone = new List<Piece>(1);
+        alone.Add(p);
+        Grab(alone, p);
         Say(stuck ? "Pulled off" : "");
     }
 

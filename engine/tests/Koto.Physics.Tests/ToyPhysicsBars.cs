@@ -310,4 +310,155 @@ public class ToyPhysicsBars
 
         Assert.True(most > 25 && least < 7, $"between {least:F0} and {most:F0} kg");
     }
+
+    [Fact]
+    public void A_clump_of_light_boards_on_a_heavy_hub_stays_rigid_and_calm()
+    {
+        // twelve one-kilo boards stuck round a hub that spins: joint by joint this shook itself apart
+        var w = new PhysicsWorld(new PhysicsSettings { Sleep = false, Gyroscopic = true, Clumps = true, Field = new UniformField(Vec3d.Zero, Vec3d.Zero) });
+        var hub = w.AddBody(Shape.Cylinder(0.2, 0.3), Vec3d.Zero, Wood, 60);
+        var boards = new List<Body>();
+        for (int i = 0; i < 12; i++)
+        {
+            Quatd q = QMath.AxisAngle(Vec3d.Right, i * KMath.PI / 6);
+            var b = w.AddBody(Shape.Box(new Vec3d(0.3, 0.4, 0.02)), q.Rotate(new Vec3d(0, 0.7, 0)), Wood, 1, q);
+            w.Connect(JointKind.Fixed, hub, b, b.Position, Vec3d.Right);
+            boards.Add(b);
+        }
+
+        var spin = new Vec3d(6, 0, 0);
+        foreach (var b in w.Bodies)
+        {
+            b.AngularVelocity = spin;
+            b.Velocity = Vec3d.Cross(spin, b.Position);
+        }
+
+        double before = Energy(w);
+        Worlds.Run(w, 4);
+        foreach (var b in boards)
+        {
+            Assert.InRange(QMath.Len(b.Position - hub.Position), 0.6995, 0.7005);
+        }
+
+        Assert.InRange(Energy(w) / before, 0.95, 1.001);
+    }
+
+    private static double Energy(PhysicsWorld w)
+    {
+        double e = 0;
+        foreach (var b in w.Bodies)
+        {
+            e += b.KineticEnergy;
+        }
+
+        return e;
+    }
+
+    [Fact]
+    public void A_firm_servo_holds_a_heavy_arm_through_a_tiny_pin()
+    {
+        static double Sag(bool firm)
+        {
+            var w = World();
+            var post = w.AddStatic(Shape.Box(new Vec3d(0.05, 0.05, 0.05)), new Vec3d(0, 2, 0), Wood);
+            var pin = w.AddBody(Shape.Box(new Vec3d(0.03, 0.03, 0.03)), new Vec3d(0, 2, 0), Wood, 0.2);
+            var arm = w.AddBody(Shape.Box(new Vec3d(0.05, 0.05, 0.6)), new Vec3d(0, 2, 0.6), Wood, 20);
+            w.Connect(JointKind.Fixed, pin, arm, new Vec3d(0, 2, 0), Vec3d.Right);
+            var servo = w.Connect(JointKind.Motor, post, pin, new Vec3d(0, 2, 0), Vec3d.Right);
+            servo.Servo = true;
+            servo.MotorSpeed = 6;
+            servo.MotorTorque = 400;
+            servo.Firm = firm;
+            Worlds.Run(w, 2);
+            return 2 - arm.Position.Y;
+        }
+
+        Assert.InRange(Sag(true), -0.02, 0.02);
+    }
+
+    [Fact]
+    public void A_block_that_grows_under_a_ball_throws_it_and_harder_the_faster_it_grows()
+    {
+        static double Top(double rate)
+        {
+            var w = new PhysicsWorld(new PhysicsSettings { Sleep = false, EvenGrowth = true, EscapeSpeed = 3 });
+            w.SetLand(new Land(64, 64, 1, -32, -32, -10, (10, 1)));
+            w.Energy.MaxRatePerSecond[(int)Channel.Space] = rate;
+            w.Energy.StrainSmoothing = 0.03;
+            var block = w.AddBody(Shape.Box(new Vec3d(0.3, 0.3, 0.3)), new Vec3d(0, 0.3, 0), Wood, 40);
+            var ball = w.AddBody(Shape.Sphere(0.15), new Vec3d(0, 0.75, 0), Wood, 2);
+            w.Energy.Infuse(w.Energy.AddSource(0, 0, 90, 0), block, Channel.Space, 90);
+            Worlds.Run(w, 0.5);
+            w.Energy.Clamp(block, 0.8);
+            double top = 0;
+            for (int i = 0; i < 240; i++)
+            {
+                w.Step();
+                top = KMath.Max(top, ball.Position.Y);
+            }
+
+            return top;
+        }
+
+        double slow = Top(1), fast = Top(14);
+        Assert.InRange(slow, 1, 2.2);
+        Assert.True(fast > slow + 1, $"grown fast it throws the ball to {fast:F1} m, slowly to {slow:F1} m");
+    }
+
+    [Fact]
+    public void Things_put_inside_each_other_ease_apart_and_are_not_shot_out()
+    {
+        var w = new PhysicsWorld(new PhysicsSettings { Sleep = false, EscapeSpeed = 3, Field = new UniformField(Vec3d.Zero, Vec3d.Zero) });
+        var a = w.AddBody(Shape.Box(new Vec3d(0.5, 0.5, 0.5)), Vec3d.Zero, Wood, 10);
+        var b = w.AddBody(Shape.Box(new Vec3d(0.5, 0.5, 0.5)), new Vec3d(0.3, 0, 0), Wood, 10);
+        double fastest = 0;
+        for (int i = 0; i < 240; i++)
+        {
+            w.Step();
+            fastest = KMath.Max(fastest, KMath.Max(QMath.Len(a.Velocity), QMath.Len(b.Velocity)));
+        }
+
+        Assert.True(QMath.Len(b.Position - a.Position) > 0.97, $"they come apart: {QMath.Len(b.Position - a.Position):F2} m");
+        Assert.True(fastest < 6, $"at {fastest:F1} m/s at most");
+    }
+
+    [Fact]
+    public void A_raft_tipped_on_its_side_comes_back_level()
+    {
+        var w = new PhysicsWorld(new PhysicsSettings { Sleep = false });
+        var water = new Water(16, 16, 1, -8, -8) { MostDrag = 0.3, Rights = true };
+        water.SetFlatGround(-2);
+        for (int x = 0; x < 16; x++)
+        {
+            for (int z = 0; z < 16; z++)
+            {
+                water.AddVolume(x - 7.5, z - 7.5, 2);
+            }
+        }
+
+        w.SetWater(water);
+        var raft = w.AddBody(Shape.Box(new Vec3d(1, 0.12, 1.5)), new Vec3d(0, 0.1, 0), new PhysMaterial(300), rotation: QMath.AxisAngle(Vec3d.Forward, 0.9));
+        Worlds.Run(w, 8);
+        Assert.True(KMath.Abs(raft.Rotation.Rotate(Vec3d.Up).Y) > 0.98, $"it lies at {raft.Rotation.Rotate(Vec3d.Up).Y:F2}");
+        Assert.InRange(raft.Position.Y, -0.2, 0.2);
+    }
+
+    [Fact]
+    public void A_settled_body_shows_its_clamp_at_once_and_a_drained_one_shows_nothing()
+    {
+        var w = World(gravity: false);
+        var b = w.AddBody(Shape.Sphere(0.2), Vec3d.Zero, Wood, 4);
+        int bank = w.Energy.AddSource(0, 0, 60, 0);
+        w.Energy.Infuse(bank, b, Channel.Space, 60);
+        w.Energy.Clamp(b, 1);
+        w.Energy.Settle(b);
+        double big = b.SizeScale;
+        Worlds.Run(w, 1);
+        Assert.InRange(b.SizeScale, big - 0.01, big + 0.01);
+        Assert.True(big > 1.5, $"size {big:F2}");
+        Assert.Equal(60, w.Energy.Drain(bank, b, Channel.Space));
+        Worlds.Run(w, 4);
+        Assert.InRange(b.SizeScale, 0.99, 1.01);
+        Assert.Equal(60, w.Energy.Total(Channel.Space), 6);
+    }
 }

@@ -38,7 +38,7 @@ public class ToyBars
         ["Grapple cart"] = (static _ => new Sticks(1), 4, 15, 0),
         ["Plank plane"] = (static t => new Sticks(Act: 1, Lift: t is > 4 and < 5 ? 0.4 : 0.05), 9, 40, 3),
         ["Bumblebee"] = (static t => new Sticks(Lift: t is > 1 and < 3 ? 1 : 0, Drive: t > 4 ? 1 : 0), 7, 5, 4),
-        ["Flapper"] = (static t => new Sticks(Act: t > 1 ? 1 : 0), 8, 0, 2),
+        ["Flapper"] = (static t => new Sticks(Act: t > 1 ? 1 : 0), 8, 0, 5),
         ["Cloud basket"] = (static _ => new Sticks(Lift: 1), 8, 0, 6),
         ["Broomstick"] = (static t => new Sticks(Act: t < 3 ? 1 : 0, Act2: t > 4 ? 1 : 0), 7, 0, 20),
         ["Paddle boat"] = (static _ => new Sticks(1), 8, 4, 0),
@@ -149,13 +149,13 @@ public class ToyBars
     }
 
     [Fact]
-    public void AMarbleGoesUpTheChimneyAgain()
+    public void TheMarblesKeepGoingUpTheChimney()
     {
         (ToyWorld w, List<Piece> made) = Put("Marble mountain");
         List<Piece> marbles = made.FindAll(static p => p.Spec.Clear >= 100);
         var low = new HashSet<Piece>();
-        int trips = 0;
-        for (int i = 0; i < 40 * 120; i++)
+        var trips = new int[3];
+        for (int i = 0; i < 90 * 120; i++)
         {
             w.Step();
             foreach (Piece m in marbles)
@@ -166,12 +166,13 @@ public class ToyBars
                 }
                 else if (m.Body.Position.Y > 3.2 && low.Remove(m))
                 {
-                    trips++;
+                    trips[i / (30 * 120)]++;
                 }
             }
         }
 
-        Assert.True(trips >= 9, $"{trips} trips up the chimney in 40 s");
+        // it says forever, so the last half minute counts as much as the first
+        Assert.True(trips.Min() >= 9, $"trips up the chimney in each half minute: {string.Join(", ", trips)}");
     }
 
     [Fact]

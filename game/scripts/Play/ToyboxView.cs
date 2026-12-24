@@ -138,7 +138,7 @@ public sealed class ToyboxView : IGameView
         {
             if (slots.TryGetValue(slot, out (List<float> V, List<uint> I) s))
             {
-                b.Raw(slot, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(s.V), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(s.I));
+                b.Raw(slot, s.V.ToArray(), s.I.ToArray());
             }
             else
             {

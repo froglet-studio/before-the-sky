@@ -67,7 +67,7 @@ public static class ShelfMarvels
 
         b.Set(b.Post(Stuff.Glass, V(X0 + 0.27, 2.2, 0), V(0.04, 4.2, 0.5)), static p => p with { Paint = "#a8dadc" });
         b.Set(b.Post(Stuff.Glass, V(X0 - 0.27, 2.15, 0), V(0.04, 2.6, 0.5)), static p => p with { Paint = "#a8dadc" });
-        b.Post(Stuff.Wood, V(X0 + 0.02, 4.32, 0), V(0.8, 0.05, 0.5), Turn(Z, 38));
+        b.Post(Stuff.Wood, V(X0 + 0.02, 4.32, 0), V(0.8, 0.05, 0.5), Turn(Z, -38));
         b.Set(b.Fan(V(X0, 0.12, 0), Y, 0.3, 19, 4, true), static p => p with { Tag = "blower", Tight = true });
         for (int i = 0; i < 9; i++)
         {

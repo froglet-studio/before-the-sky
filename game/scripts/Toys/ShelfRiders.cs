@@ -478,15 +478,15 @@ public static class ShelfRiders
             int hinge = b.Servo(body, wing, V(x * 0.24, 0.78, 0.05), Z, 900, 14, x * 12);
 
             // turning +z lifts the +x wing
-            b.Wire(drum, Out.Main, hinge, In.Target, x * 0.62);
-            b.Wire(drum, Out.Main, wing, In.Strain, -0.65, 0.25);
+            b.Wire(drum, Out.Main, hinge, In.Target, x * 0.6);
+            b.Wire(drum, Out.Main, wing, In.Strain, -1.1, 0.25);
             b.Wire(seat, Out.Steer, wing, In.Strain, x * 0.3);
             wings[x > 0 ? 0 : 1] = wing;
         }
 
         b.Wire(seat, Out.Act, drum, In.Power);
 
-        b.Weld(body, b.Keel(V(0, 0.4, 0.4), 60));
+        b.Weld(body, b.Keel(V(0, 0.4, 0.4), 300));
 
         // the wing on the low side is a little bigger
         int level = b.Gadget(Role.Level, V(0, 0.85, 0.2), 0.1);
