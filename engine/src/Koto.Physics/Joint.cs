@@ -189,6 +189,18 @@ public sealed class Joint
     /// <summary>For motors: the most torque the drive gives, N·m.</summary>
     public double MotorTorque { get; set; }
 
+    /// <summary>
+    /// For motors and driven sliders: solve the drive together with the joints, not after them, so its whole torque reaches
+    /// what it turns even through light parts (a small hub, a pin between two hinges, a crank). Off by default.
+    /// </summary>
+    public bool Firm { get; set; }
+
+    /// <summary>Whether a clump holds this weld, so the solver has nothing to do for it.</summary>
+    internal bool Fused;
+
+    internal double DriveTo;
+    internal double LambdaDrive;
+
     /// <summary>Whether the two bodies still collide with each other (off by default).</summary>
     public bool CollideConnected { get; set; }
 

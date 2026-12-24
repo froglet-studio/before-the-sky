@@ -17,6 +17,9 @@ internal struct Contact
     public double LambdaT;
     public double PreNormalVelocity;
 
+    /// <summary>How far this contact has pushed its two apart in this substep, metres.</summary>
+    public double Moved;
+
     /// <summary>Which corner, vertex or edge pair made it, so the same contact is known again next substep.</summary>
     public int Feature;
 

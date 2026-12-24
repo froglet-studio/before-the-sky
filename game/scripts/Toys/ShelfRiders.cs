@@ -24,7 +24,8 @@ public static class ShelfRiders
         int seat = b.Seat(V(0, 0.86, -0.25));
         int nose = b.Set(b.Box(Stuff.Wood, V(0, 0.8, 0.75), V(0.7, 0.2, 0.5)), static p => p with { Mass = 8, Paint = "#c9553d" });
         int back = b.Set(b.Box(Stuff.Wood, V(0, 1.1, -0.52), V(0.6, 0.5, 0.08), Turn(X, -12)), static p => p with { Mass = 4 });
-        b.Weld(frame, seat, nose, back);
+        int level = b.Gadget(Role.Level, V(0, 0.8, 0.35), 0.1);
+        b.Weld(frame, seat, nose, back, level);
         foreach (double x in (ReadOnlySpan<double>)[-1, 1])
         {
             foreach (double z in (ReadOnlySpan<double>)[-0.85, 0.85])
@@ -39,6 +40,7 @@ public static class ShelfRiders
                     hub = b.Set(b.Box(Stuff.Wood, hubAt + V(x * 0.1, 0, 0), V(0.08, 0.14, 0.14)), static p => p with { Mass = 5, AirCatch = 0 });
                     int steer = b.Servo(strut, hub, hubAt + V(x * 0.1, 0, 0), Y, 600, 5);
                     b.Wire(seat, Out.Steer, steer, In.Target, -0.5);
+                    b.Wire(level, Out.YawRate, steer, In.Target, -0.12);
                 }
 
                 int wheel = b.Set(b.Wheel(Stuff.Rubber, V(x * 0.76, 0.42, z), 0.42, 0.22), static p => p with { Mass = 11, AirCatch = 0.2 });
@@ -47,6 +49,7 @@ public static class ShelfRiders
             }
         }
 
+        b.Clear(first);
         for (int i = first; i < b.Print.Parts.Count; i++)
         {
             parts?.Add(i);
@@ -73,9 +76,14 @@ public static class ShelfRiders
         var b = new Bench("Pocket buggy", "Ride", "Every part holds size, all on one clamp: toy car to monster truck.", "Push the stick up to grow, down to shrink. It keeps its weight, so small is mighty.");
         var parts = new List<int>();
         (_, int seat) = Car(b, Holds(space: 85), 260, parts);
+        int ease = b.Relay(V(0, 0.8, 0.15), Logic.Ease, 0.5);
+        b.Weld(0, ease);
+        b.Wire(seat, Out.Lift, ease, In.Input);
+        b.Set(ease, static p => p with { Clear = 1, Holds = Holds(space: 85) });
+        parts.Add(ease);
         foreach (int p in parts)
         {
-            b.Wire(seat, Out.Lift, p, In.Strain, 1);
+            b.Wire(ease, Out.Main, p, In.Strain, 1);
         }
 
         return b.Print;
@@ -116,12 +124,8 @@ public static class ShelfRiders
     {
         var b = new Bench("Gobbler", "Ride", "A stone on the bonnet grows so heavy that loose things fall toward it.", "Drive through a mess holding the action button. Let go and it drops the lot.");
         (int frame, int seat) = Car(b, null, 260);
-        int boom = b.Set(b.Bar(Stuff.Steel, V(0, 0.75, 1), V(0, 1.15, 2.1), 0.1), static p => p with { Mass = 8 });
-        b.Weld(frame, boom);
-        int stone = b.Set(b.Ball(Stuff.Stone, V(0, 1.2, 2.3), 0.26), static p => p with { Mass = 5, Holds = Holds(mass: 130), Paint = "#5b4a8c", Tag = "well" });
-        b.Weld(boom, stone);
-        int tail = b.Set(b.Box(Stuff.Lead, V(0, 0.72, -1), V(0.6, 0.2, 0.3)), static p => p with { Mass = 110 });
-        b.Weld(frame, tail);
+        int stone = b.Set(b.Ball(Stuff.Stone, V(0, 1.15, 0.45), 0.3), static p => p with { Mass = 4, Holds = Holds(mass: 150), Paint = "#5b4a8c", Tag = "well" });
+        b.Weld(frame, stone);
         b.Wire(seat, Out.Act, stone, In.Strain, 1);
         return b.Print;
     }
@@ -138,7 +142,7 @@ public static class ShelfRiders
             int wheel = b.Set(b.Wheel(Stuff.Rubber, V(x * 0.85, 1.6, 0), 1.6, 0.3), static p => p with { Mass = 60, AirCatch = 0.1 });
             int axle = b.Set(b.Box(Stuff.Steel, V(x * 0.55, 1.2, 0), V(0.08, 0.9, 0.08)), static p => p with { Mass = 6 });
             b.Weld(pod, axle);
-            int motor = b.Motor(axle, wheel, V(x * 0.85, 1.6, 0), X, 0, 900);
+            int motor = b.Motor(axle, wheel, V(x * 0.85, 1.6, 0), X, 0, 480);
             b.Wire(seat, Out.Drive, motor, In.Speed, 9);
 
             // +x is its left: turning right drives the left wheel on and the right one back
@@ -161,7 +165,7 @@ public static class ShelfRiders
         {
             for (int i = -1; i <= 1; i++, k++)
             {
-                var hip = V(x * 0.56, 0.7, i * 0.9);
+                var hip = V(x * (i == 0 ? 0.78 : 0.56), 0.7, i * 0.9);
 
                 // each leg is two bars across the hip, so something is always coming down
                 double lean = k % 2 == 0 ? 0 : 90;
@@ -173,12 +177,13 @@ public static class ShelfRiders
                     b.Weld(leg, foot);
                 }
 
-                int motor = b.Motor(shell, leg, hip, X, 0, 420);
-                b.Wire(seat, Out.Drive, motor, In.Speed, 9);
+                int motor = b.Motor(shell, leg, hip, X, 0, 1200);
+                b.Wire(seat, Out.Drive, motor, In.Speed, 13);
                 b.Wire(seat, Out.Steer, motor, In.Speed, x * 5);
             }
         }
 
+        b.Clear();
         return b.Print;
     }
 
@@ -208,6 +213,7 @@ public static class ShelfRiders
             }
         }
 
+        b.Clear();
         return b.Print;
     }
 
@@ -221,7 +227,7 @@ public static class ShelfRiders
         (double X, double Y) top = Meet(hip, 41.5, pin, 50, true);
         (double X, double Y) knee = Meet(hip, 39.3, pin, 61.9, false);
         (double X, double Y) far = Meet(hip, 40.1, top, 55.8, true);
-        (double X, double Y) ankle = Meet(far, 39.4, knee, 36.7, true);
+        (double X, double Y) ankle = Meet(far, 39.4, knee, 36.7, false);
         (double X, double Y) foot = Meet(ankle, 65.7, knee, 49, false);
         int Rod((double X, double Y) p, (double X, double Y) q, double mass) =>
             b.Set(b.Bar(Stuff.Wood, At(p), At(q), 0.045), x => x with { Mass = mass, AirCatch = 0, Paint = "#efe3c2" });
@@ -261,14 +267,15 @@ public static class ShelfRiders
         int eyeL = b.Set(b.Ball(Stuff.Wood, V(0.25, 1.02, 0.45), 0.13), static p => p with { Mass = 1, Paint = "#f4f2e6" });
         int eyeR = b.Set(b.Ball(Stuff.Wood, V(-0.25, 1.02, 0.45), 0.13), static p => p with { Mass = 1, Paint = "#f4f2e6" });
         b.Weld(body, seat, eyeL, eyeR);
-        b.Add(new JoinSpec { Tie = Tie.Weld, A = body, B = foot, At = V(0, 0.63, 0) });
-        b.Wire(seat, Out.Act, foot, In.Strain, 1.8);
+        int ankle = b.Servo(body, foot, V(0, 0.63, 0), X, 900, 7);
+        b.Wire(seat, Out.Drive, ankle, In.Target, 0.4);
+        b.Wire(seat, Out.Act, foot, In.Strain, 0.95);
 
         // heavy wheels inside turn it in the air: spin one way, the frog goes the other
-        int lean = b.Set(b.Wheel(Stuff.Lead, V(0, 0.98, 0.1), 0.2, 0.06, X), static p => p with { Mass = 22, AirCatch = 0 });
-        int yaw = b.Set(b.Wheel(Stuff.Lead, V(0, 0.98, -0.42), 0.2, 0.06, Y), static p => p with { Mass = 22, AirCatch = 0 });
-        int m1 = b.Motor(body, lean, V(0, 0.98, 0.1), X, 0, 160);
-        int m2 = b.Motor(body, yaw, V(0, 0.98, -0.42), Y, 0, 90);
+        int lean = b.Set(b.Wheel(Stuff.Lead, V(0, 0.98, 0.17), 0.2, 0.06, X), static p => p with { Mass = 22, AirCatch = 0 });
+        int yaw = b.Set(b.Wheel(Stuff.Lead, V(0, 0.98, -0.2), 0.2, 0.06, Y), static p => p with { Mass = 22, AirCatch = 0 });
+        int m1 = b.Motor(body, lean, V(0, 0.98, 0.17), X, 0, 160);
+        int m2 = b.Motor(body, yaw, V(0, 0.98, -0.2), Y, 0, 90);
         b.Wire(seat, Out.Drive, m1, In.Speed, -26);
         b.Wire(seat, Out.Steer, m2, In.Speed, 30);
 
@@ -277,6 +284,7 @@ public static class ShelfRiders
         b.Weld(body, level);
         b.Wire(level, Out.Pitch, m1, In.Speed, 45);
         b.Wire(level, Out.PitchRate, m1, In.Speed, 14);
+        b.Clear();
         return b.Print;
     }
 
@@ -323,11 +331,16 @@ public static class ShelfRiders
                 b.Wire(seat, Out.Steer, bend, In.Target, 0.2);
                 int drum = b.Set(b.Drum(V(0, 0.42, z), 0.8), static p => p with { Mass = 0.5 });
                 b.Weld(seg, drum);
+                b.Wire(seat, Out.Drive, drum, In.Power);
+                b.Set(seg, static p => p with { Holds = Holds(mass: 45) });
+                b.Wire(drum, Out.Main, seg, In.Strain, 1, (-i / 5.0) + 0.25);
                 b.Wire(drum, Out.Main, nod, In.Target, 0.55, -i / 5.0);
             }
 
             before = seg;
         }
+
+        b.Clear();
 
         return b.Print;
     }
@@ -352,7 +365,7 @@ public static class ShelfRiders
             var at = V(x * 1.35, 4.4, z * 1.35);
             int bag = b.Set(b.Ball(Stuff.Felt, at, 0.5), p => p with { Mass = 3, Holds = Holds(space: 110), Strain = 0.72, Paint = paints[i], AirCatch = 0.6 });
             b.Rope(basket, bag, V(x * 0.52, 0.85, z * 0.67), at + V(0, -0.5, 0));
-            b.Wire(seat, Out.Lift, bag, In.Strain, 0.22);
+            b.Wire(seat, Out.Lift, bag, In.Strain, 0.1);
         }
 
         foreach (double x in (ReadOnlySpan<double>)[-1, 1])
@@ -371,7 +384,7 @@ public static class ShelfRiders
     {
         var b = new Bench("Plank plane", "Ride", "Boards fly if you push them hard enough. The tail boards are on servos.", "Hold the action button, wait for speed, then ease the stick back.");
         int hull = b.Set(b.Box(Stuff.Wood, V(0, 0.7, -0.6), V(0.3, 0.3, 4)), static p => p with { Mass = 18, Paint = "#4a86c5", Tag = "hull" });
-        int seat = b.Set(b.Seat(V(0, 0.98, 0.1)), static p => p with { Mass = 6 });
+        int seat = b.Set(b.Seat(V(0, 0.98, 0.17)), static p => p with { Mass = 6 });
         int wing = b.Set(b.Box(Stuff.Cloth, V(0, 0.95, 0.35), V(6.4, 0.05, 1.05), Turn(X, -5)), static p => p with { Mass = 12, Paint = "#f2e8d0" });
         int nose = b.Set(b.Box(Stuff.Lead, V(0, 0.7, 1.55), V(0.24, 0.24, 0.2)), static p => p with { Mass = 14 });
         int fan = b.Fan(V(0, 0.75, 1.75), V(0, 0, -1), 0.55, 0, 4);
@@ -388,11 +401,11 @@ public static class ShelfRiders
         }
 
         int tail = b.Set(b.Box(Stuff.Cloth, V(0, 0.85, -2.5), V(2.1, 0.04, 0.55)), static p => p with { Mass = 1.5, Paint = "#e2574c" });
-        int up = b.Servo(hull, tail, V(0, 0.85, -2.3), X, 220, 6, 3);
-        b.Wire(seat, Out.Lift, up, In.Target, 0.28);
+        int up = b.Servo(hull, tail, V(0, 0.85, -2.3), X, 220, 6, 9);
+        b.Wire(seat, Out.Lift, up, In.Target, 0.4);
         int level = b.Gadget(Role.Level, V(0, 0.9, -0.5), 0.1);
         b.Weld(hull, level);
-        b.Wire(level, Out.PitchRate, up, In.Target, -0.12);
+        b.Wire(level, Out.PitchRate, up, In.Target, 0.15);
         int rudder = b.Set(b.Box(Stuff.Cloth, V(0, 1.15, -2.75), V(0.04, 0.7, 0.35)), static p => p with { Mass = 0.7, Paint = "#e2574c" });
         int yaw = b.Servo(fin, rudder, V(0, 1.15, -2.56), Y, 80, 6);
         b.Wire(seat, Out.Steer, yaw, In.Target, 0.35);
@@ -424,9 +437,9 @@ public static class ShelfRiders
 
                 // each pair of opposite fans leans a little round the middle, so the pairs can turn it
                 double twist = x * z * 0.14;
-                int fan = b.Fan(V(x * 0.95, 0.76, z * 0.95), V(-z * twist, -1, x * twist), 0.42, 15.4, 3);
+                int fan = b.Fan(V(x * 0.95, 0.76, z * 0.95), V(-z * twist, -1, x * twist), 0.42, 15.6, 3);
                 b.Weld(body, arm, fan);
-                b.Wire(seat, Out.Lift, fan, In.Power, 2.2);
+                b.Wire(seat, Out.Lift, fan, In.Power, 5);
                 b.Wire(level, Out.Rise, fan, In.Power, -1.4);
                 b.Wire(level, Out.Pitch, fan, In.Power, z * 9);
                 b.Wire(level, Out.PitchRate, fan, In.Power, z * 3.2);
@@ -447,18 +460,17 @@ public static class ShelfRiders
     public static Blueprint Flapper()
     {
         var b = new Bench("Flapper", "Ride", "Wings that swell on the way down and shrink on the way up, so the air only ever loses.", "Hold the action button to flap. Drive and steer throw the weight about.");
-        int body = b.Set(b.Box(Stuff.Wood, V(0, 0.55, 0), V(0.45, 0.45, 1.3)), static p => p with { Mass = 16, Paint = "#8a5fbf", Tag = "body" });
-        int keel = b.Set(b.Box(Stuff.Lead, V(0, 0.18, 0), V(0.2, 0.16, 0.5)), static p => p with { Mass = 12 });
-        int seat = b.Set(b.Seat(V(0, 0.92, -0.2)), static p => p with { Mass = 3 });
+        int body = b.Set(b.Box(Stuff.Wood, V(0, 0.55, 0), V(0.45, 0.45, 1.3)), static p => p with { Mass = 8, Paint = "#8a5fbf", Tag = "body" });
+        int keel = b.Set(b.Box(Stuff.Lead, V(0, 0.18, 0), V(0.2, 0.16, 0.5)), static p => p with { Mass = 5 });
+        int seat = b.Set(b.Seat(V(0, 0.92, -0.2)), static p => p with { Mass = 2 });
         int beak = b.Set(b.Box(Stuff.Wood, V(0, 0.7, 0.85), V(0.16, 0.14, 0.4)), static p => p with { Mass = 1, Paint = "#f2a03d" });
         int tail = b.Set(b.Box(Stuff.Cloth, V(0, 0.7, -1.1), V(1.1, 0.03, 0.9), Turn(X, 6)), static p => p with { Mass = 1.2, Paint = "#b48fe0" });
         b.Weld(body, keel, seat, beak, tail);
-        int gate = b.Relay(V(0, 0.85, 0.3), Logic.Sum);
         int drum = b.Drum(V(0, 0.85, 0.5), 0.42);
-        b.Weld(body, gate, drum);
+        b.Weld(body, drum);
         foreach (double x in (ReadOnlySpan<double>)[-1, 1])
         {
-            int wing = b.Set(b.Box(Stuff.Cloth, V(x * 1.25, 0.78, 0.05), V(2, 0.03, 1)), static p => p with { Mass = 1.6, Holds = Holds(space: 52), Paint = "#d9c2f5" });
+            int wing = b.Set(b.Box(Stuff.Cloth, V(x * 1.25, 0.78, 0.05), V(2, 0.03, 1), Turn(X, 9)), static p => p with { Mass = 1.6, Holds = Holds(space: 52), Paint = "#d9c2f5" });
             int hinge = b.Servo(body, wing, V(x * 0.24, 0.78, 0.05), Z, 900, 14);
 
             // turning +z lifts the +x wing
@@ -467,7 +479,7 @@ public static class ShelfRiders
             b.Wire(seat, Out.Steer, wing, In.Strain, x * 0.3);
         }
 
-        b.Wire(seat, Out.Act, gate, In.Input);
+        b.Wire(seat, Out.Act, drum, In.Power);
         return b.Print;
     }
 
@@ -497,6 +509,8 @@ public static class ShelfRiders
             b.Wire(seat, Out.Steer, motor, In.Speed, x * 6);
         }
 
+        b.Clear();
+
         return b.Print;
     }
 
@@ -521,7 +535,7 @@ public static class ShelfRiders
             Tag = "burr",
         });
         int hold = b.Add(new JoinSpec { Tie = Tie.Weld, A = gun, B = burr, At = V(0, 1.05, 0.95) + (aim * 0.32) });
-        int winch = b.Add(new JoinSpec { Tie = Tie.Winch, A = frame, B = burr, At = V(0, 0.8, 1.05), To = V(0, 1.05, 0.95) + (aim * 0.32), Length = 24, Min = 1.2, Max = 24, Force = 9000 });
+        int winch = b.Add(new JoinSpec { Tie = Tie.Winch, A = frame, B = burr, At = V(0, 0.55, 1), To = V(0, 1.05, 0.95) + (aim * 0.32), Length = 24, Min = 1.2, Max = 24, Force = 9000 });
 
         // both are charged the moment the button goes, then the gun lets go
         int late = b.Relay(V(0.2, 0.8, 0.3), Logic.Later, 0.06);

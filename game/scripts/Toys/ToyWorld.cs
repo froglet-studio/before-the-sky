@@ -60,6 +60,7 @@ public sealed class Piece
     /// <summary>The rigid clump it is part of (0 for none): parts of a clump never collide.</summary>
     public int Contraption { get; internal set; }
 
+    internal int Batch;
     internal double Wires;
     internal double StrainWires;
     internal double PowerWires;
@@ -67,6 +68,8 @@ public sealed class Piece
     internal bool On;
     internal Vec3d VelocityWas;
     internal bool Pressed;
+    internal bool Driven;
+    internal double Rate = 1;
     internal readonly Queue<double> Late = new();
 }
 
@@ -136,24 +139,25 @@ public sealed class ToyWorld
     private readonly List<Piece> shards = [];
     private readonly int bank;
     private uint dice = 1;
+    private int batches;
 
     /// <summary>A toybox over some land.</summary>
     /// <param name="land">The land, or null for none.</param>
     public ToyWorld(Land? land = null)
     {
-        W = new PhysicsWorld(new PhysicsSettings { Field = Dial, Gyroscopic = true, PanelAir = true, AirLift = true });
+        W = new PhysicsWorld(new PhysicsSettings { Field = Dial, Gyroscopic = true, PanelAir = true, AirLift = true, EvenGrowth = true, Clumps = true, EscapeSpeed = 3 });
         if (land is not null)
         {
             W.SetLand(land);
         }
 
         EnergyLayer e = W.Energy;
-        e.WellPull = 0.006;
+        e.WellPull = 0.03;
 
         // tuned for toys: size snaps, so a squeezed block let go is a push; clocks and weights follow a signal closely;
         // and nothing leaks, so a contraption left on a shelf still works
         e.MaxRatePerSecond[(int)Channel.Mass] = 14;
-        e.MaxRatePerSecond[(int)Channel.Space] = 9;
+        e.MaxRatePerSecond[(int)Channel.Space] = 14;
         e.MaxRatePerSecond[(int)Channel.Time] = 12;
         e.StrainSmoothing = 0.03;
         for (int c = 0; c < 4; c++)
@@ -205,9 +209,12 @@ public sealed class ToyWorld
     {
         Quatd turn = Quatd.Yaw(yaw);
         var made = new List<Piece>(print.Parts.Count);
+        batches++;
         foreach (PartSpec p in print.Parts)
         {
-            made.Add(Make(p, at + turn.Rotate(p.At), QMath.Mul(turn, p.Turn), turn.Rotate(p.Go), turn.Rotate(p.Spin), print.Name));
+            Piece m = Make(p, at + turn.Rotate(p.At), QMath.Mul(turn, p.Turn), turn.Rotate(p.Go), turn.Rotate(p.Spin), print.Name);
+            m.Batch = batches;
+            made.Add(m);
         }
 
         var joined = new List<Link>(print.Joins.Count);
@@ -323,6 +330,7 @@ public sealed class ToyWorld
                 break;
         }
 
+        q.Firm = true;
         q.MotorTorque = j.Force;
         q.MotorSpeed = j.Speed;
         q.Servo = j.Tie is Toys.Tie.Servo or Toys.Tie.Piston;
@@ -544,10 +552,16 @@ public sealed class ToyWorld
             }
         }
 
+        // parts marked clear of each other, of one contraption, count as one thing for this too
+        var clear = new Dictionary<(int, int), Piece>();
         foreach (Piece p in pieces)
         {
             p.Contraption = 0;
             p.Body.Group = 0;
+            if (p.Spec.Clear > 0 && !clear.TryAdd((p.Batch, p.Spec.Clear), p) && Find(clear[(p.Batch, p.Spec.Clear)]) is Piece a && Find(p) is Piece b && a != b)
+            {
+                root[b] = a;
+            }
         }
 
         foreach (Piece p in pieces)
@@ -647,7 +661,7 @@ public sealed class ToyWorld
             switch (p.Spec.Role)
             {
                 case Role.Drum:
-                    p.Was += SimLayer.Dt * p.Body.ClockRate;
+                    p.Was += SimLayer.Dt * p.Body.ClockRate * p.Rate;
                     p.Signal = BeatOf(p, 0);
                     break;
                 case Role.Pad:
@@ -686,6 +700,11 @@ public sealed class ToyWorld
 
                 p.Was = v;
                 return p.On ? 1 : 0;
+            case Logic.Ease:
+                double step = SimLayer.Dt / KMath.Max(0.01, p.Spec.Period);
+                return p.Signal + KMath.Clamp(v - p.Signal, -step, step);
+            case Logic.Hold:
+                return KMath.Clamp(p.Signal + (v * SimLayer.Dt / KMath.Max(0.01, p.Spec.Period)), -1, 1);
             case Logic.Latch:
                 p.On |= up;
                 return p.On ? 1 : 0;
@@ -725,6 +744,7 @@ public sealed class ToyWorld
             p.Wires = 0;
             p.StrainWires = 0;
             p.PowerWires = 0;
+            p.Driven = false;
         }
 
         foreach (Link l in links)
@@ -744,6 +764,7 @@ public sealed class ToyWorld
                     break;
                 case In.Power:
                     w.ToPiece!.PowerWires += v;
+                    w.ToPiece.Driven = true;
                     break;
                 case In.Input:
                     w.ToPiece!.Wires += v;
@@ -779,6 +800,7 @@ public sealed class ToyWorld
             }
 
             p.Power = p.Spec.Power + p.PowerWires;
+            p.Rate = p.Spec.Role == Role.Drum && p.Driven ? p.Power : 1;
             if (p.Gust is Gust g)
             {
                 g.Speed = p.Power;

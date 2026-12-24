@@ -131,6 +131,12 @@ public enum Logic
 
     /// <summary>Goes to 1 the first time it goes up, and stays.</summary>
     Latch,
+
+    /// <summary>Follows it, but takes <see cref="PartSpec.Period"/> seconds over every whole step: sudden in, smooth out.</summary>
+    Ease,
+
+    /// <summary>Adds it up over time, between −1 and 1, a whole step every <see cref="PartSpec.Period"/> seconds: stays where it is put.</summary>
+    Hold,
 }
 
 /// <summary>The shape of a drum's signal.</summary>
@@ -201,7 +207,7 @@ public enum In
     /// <summary>A part's clamp: −1 squeezed to 1 stretched.</summary>
     Strain,
 
-    /// <summary>A fan's air speed or a lamp's power.</summary>
+    /// <summary>A fan's air speed, a lamp's power or a drum's pace.</summary>
     Power,
 
     /// <summary>What a relay or a chute counts, or what sets a popper off.</summary>
@@ -281,7 +287,7 @@ public sealed record PartSpec
     /// <summary>How far its clamp is wound at rest, −1 to 1. Wires add to it.</summary>
     public double Strain { get; init; }
 
-    /// <summary>A fan's air speed or a lamp's power at rest. Wires add to it.</summary>
+    /// <summary>A fan's air speed or a lamp's power at rest. Wires add to it. A drum with a wire here turns at this many times its pace.</summary>
     public double Power { get; init; }
 
     /// <summary>A lamp's line: a narrow channel, not a cone.</summary>
@@ -298,6 +304,9 @@ public sealed record PartSpec
 
     /// <summary>How much of the air's push it feels.</summary>
     public double AirCatch { get; init; } = 1;
+
+    /// <summary>Parts of one contraption with the same number here (above 0) pass through each other: legs, cranks, spokes.</summary>
+    public int Clear { get; init; }
 
     /// <summary>The speed it starts with, m/s, blueprint frame.</summary>
     public Vec3d Go { get; init; }
@@ -547,6 +556,17 @@ public sealed class Bench(string name, string shelf, string blurb, string tryThi
     {
         Print.Parts[part] = change(Print.Parts[part]);
         return part;
+    }
+
+    /// <summary>Let every part from one number on pass through the others of them.</summary>
+    /// <param name="from">The first part's number.</param>
+    /// <param name="group">A number for them.</param>
+    public void Clear(int from = 0, int group = 1)
+    {
+        for (int i = from; i < Print.Parts.Count; i++)
+        {
+            Set(i, p => p with { Clear = group });
+        }
     }
 
     /// <summary>Add a join.</summary>

@@ -49,6 +49,25 @@ public sealed record PhysicsSettings
     /// <summary>Air holds things up by the volume they push aside, so a thing made big and light enough floats away.</summary>
     public bool AirLift { get; init; }
 
+    /// <summary>
+    /// The fastest two things that overlap are pushed apart by the overlap alone, m/s: what closes on contact and what
+    /// grows into contact still pushes as hard as it moves. Things built into each other then ease apart instead of
+    /// bursting. No limit by default.
+    /// </summary>
+    public double EscapeSpeed { get; init; } = double.PositiveInfinity;
+
+    /// <summary>
+    /// A body that changes size does so evenly over the tick's substeps, so it pushes what it touches at the speed its
+    /// faces really move. Off by default: the whole change then lands in the first substep and hits far harder.
+    /// </summary>
+    public bool EvenGrowth { get; init; }
+
+    /// <summary>
+    /// Bodies joined by plain welds (no strength to test) move as one rigid thing instead of being held together by the
+    /// solver: stiff however many parts there are and however light, and cheaper. Off by default.
+    /// </summary>
+    public bool Clumps { get; init; }
+
     /// <summary>Air density for wind drag, kg/m³.</summary>
     public double AirDensity { get; init; } = 1.2;
 }
@@ -76,6 +95,7 @@ public sealed class PhysicsWorld
     private readonly List<Joint> _rated = [];
     private readonly Body _world;
     private bool _pairsStale = true;
+    private readonly List<Clump> _clumps = [];
     private int _nextJointId;
     private int _nextGroup = 1;
 
@@ -343,7 +363,24 @@ public sealed class PhysicsWorld
         }
 
         _pendingEdits.Clear();
+        if (Settings.EvenGrowth)
+        {
+            foreach (var b in _bodies)
+            {
+                b.SizeFrom = b.SizeScale;
+            }
+        }
+
         Energy.Step(SimLayer.Dt);
+        if (Settings.EvenGrowth)
+        {
+            foreach (var b in _bodies)
+            {
+                b.SizeTo = b.SizeScale;
+                b.Growth = KMath.Abs(b.SizeTo - b.SizeFrom) * b.Shape.Radius / SimLayer.Dt;
+                b.SizeScale = b.SizeFrom;
+            }
+        }
 
         if (Water is not null)
         {
@@ -362,7 +399,21 @@ public sealed class PhysicsWorld
 
         if (_pairsStale)
         {
+            if (Settings.Clumps)
+            {
+                RebuildClumps();
+            }
+
             RebuildPairs();
+        }
+
+        foreach (var c in _clumps)
+        {
+            c.Gather();
+            if (Settings.EvenGrowth)
+            {
+                c.SpreadGrowth();
+            }
         }
 
         foreach (var j in _joints)
@@ -374,6 +425,23 @@ public sealed class PhysicsWorld
         double h = SubstepDt;
         for (int s = 0; s < Settings.Substeps; s++)
         {
+            if (Settings.EvenGrowth)
+            {
+                double t = (s + 1.0) / Settings.Substeps;
+                foreach (var b in _bodies)
+                {
+                    if (b.SizeTo != b.SizeScale)
+                    {
+                        b.SizeScale = s + 1 == Settings.Substeps ? b.SizeTo : b.SizeFrom + ((b.SizeTo - b.SizeFrom) * t);
+                    }
+                }
+
+                foreach (var c in _clumps)
+                {
+                    c.Regrow();
+                }
+            }
+
             Substep(h);
         }
 
@@ -536,9 +604,34 @@ public sealed class PhysicsWorld
 
     private void Substep(double h)
     {
+        // 0. where each firm drive should have got to by the end of this substep
+        foreach (var j in _joints)
+        {
+            if (!j.Firm || j.Broken || !(j.MotorTorque > 0) || j.Kind is not (JointKind.Motor or JointKind.Slider))
+            {
+                continue;
+            }
+
+            bool turns = j.Kind == JointKind.Motor;
+            double at = turns ? j.Angle : j.Offset;
+            double want = j.Servo ? KMath.Clamp((turns ? Turn(j.Target - at) : j.Target - at) * j.ServoGain, -j.MotorSpeed, j.MotorSpeed) : j.MotorSpeed;
+            j.DriveTo = at + (want * h * j.A.ClockRate);
+            j.LambdaDrive = 0;
+        }
+
         // 1. integrate: each body runs on its own clock
+        foreach (var c in _clumps)
+        {
+            c.Integrate(h, Field, Settings.Gyroscopic);
+        }
+
         foreach (var b in _bodies)
         {
+            if (b.Clump is not null)
+            {
+                continue;
+            }
+
             b.PrevPosition = b.Position;
             b.PrevRotation = b.Rotation;
             if (!b.Moves)
@@ -607,7 +700,7 @@ public sealed class PhysicsWorld
         {
             foreach (var j in _joints)
             {
-                if (!j.Broken)
+                if (!j.Broken && !j.Fused)
                 {
                     SolveJoint(j, inv);
                 }
@@ -658,9 +751,14 @@ public sealed class PhysicsWorld
         }
 
         // 4. velocities from positions
+        foreach (var c in _clumps)
+        {
+            c.Derive();
+        }
+
         foreach (var b in _bodies)
         {
-            if (!b.Moves)
+            if (!b.Moves || b.Clump is not null)
             {
                 continue;
             }
@@ -679,6 +777,67 @@ public sealed class PhysicsWorld
 
         // 5. velocity solve: friction, restitution, motors
         SolveVelocities(h);
+    }
+
+    /// <summary>Find what is stuck fast to what: every set of moving bodies joined by plain welds is one clump.</summary>
+    private void RebuildClumps()
+    {
+        _clumps.Clear();
+        foreach (var b in _bodies)
+        {
+            b.Clump = null;
+        }
+
+        var welds = new Dictionary<Body, List<Joint>>();
+        void On(Body b, Joint j)
+        {
+            if (!welds.TryGetValue(b, out var list))
+            {
+                welds[b] = list = [];
+            }
+
+            list.Add(j);
+        }
+
+        foreach (var j in _joints)
+        {
+            j.Fused = j.Kind == JointKind.Fixed && !j.Broken && !j.Rated && j.B is not null && j.A.InvMass > 0 && j.B.InvMass > 0
+                && !j.A.LockRotation && !j.B.LockRotation && j.Compliance == 0
+                && double.IsPositiveInfinity(j.BreakForce) && double.IsPositiveInfinity(j.BreakTorque);
+            if (j.Fused)
+            {
+                On(j.A, j);
+                On(j.B!, j);
+            }
+        }
+
+        foreach (var root in _bodies)
+        {
+            if (root.Clump is not null || !welds.ContainsKey(root))
+            {
+                continue;
+            }
+
+            var members = new List<Body> { root };
+            var parents = new List<int> { -1 };
+            var by = new List<Joint?> { null };
+            var seen = new HashSet<Body> { root };
+            for (int i = 0; i < members.Count; i++)
+            {
+                foreach (var j in welds[members[i]])
+                {
+                    var other = j.A == members[i] ? j.B! : j.A;
+                    if (seen.Add(other))
+                    {
+                        members.Add(other);
+                        parents.Add(i);
+                        by.Add(j);
+                    }
+                }
+            }
+
+            _clumps.Add(new Clump(members, parents, by));
+        }
     }
 
     private void RebuildPairs()
@@ -977,6 +1136,19 @@ public sealed class PhysicsWorld
                     var axA = qa.Rotate(Vec3d.Right);
                     var axB = qb.Rotate(Vec3d.Right);
                     SolveAngular(a, b, Vec3d.Cross(axA, axB), alpha, ref j.LambdaAng);
+                    if (j.Firm && j.Kind == JointKind.Motor && j.MotorTorque > 0)
+                    {
+                        var axis = QMath.Mul(a.Rotation, j.FrameA).Rotate(Vec3d.Right);
+                        double w = a.AngularInvMass(axis) + (b?.AngularInvMass(axis) ?? 0);
+                        if (w > 0)
+                        {
+                            double most = j.MotorTorque / inv, was = j.LambdaDrive;
+                            j.LambdaDrive = KMath.Clamp(was + (Turn(j.DriveTo - j.Angle) / w), -most, most);
+                            a.ApplyAngular(axis * (was - j.LambdaDrive));
+                            b?.ApplyAngular(axis * (j.LambdaDrive - was));
+                        }
+                    }
+
                     if (!double.IsNegativeInfinity(j.MinAngle) || !double.IsPositiveInfinity(j.MaxAngle))
                     {
                         double at = j.Angle, over = at < j.MinAngle ? at - j.MinAngle : at > j.MaxAngle ? at - j.MaxAngle : 0;
@@ -1006,6 +1178,24 @@ public sealed class PhysicsWorld
                     var axis = QMath.Mul(a.Rotation, j.FrameA).Rotate(Vec3d.Right);
                     double along = Vec3d.Dot(d, axis);
                     SolvePositional(a, b, pa, pb, d - (axis * along), alpha, ref j.LambdaPos);
+                    if (j.Firm && j.MotorTorque > 0)
+                    {
+                        pa = j.WorldAnchorA;
+                        pb = j.WorldAnchorB;
+                        along = Vec3d.Dot(pb - pa, axis);
+                        var ra = pb - a.Position;
+                        var rb = b is null ? Vec3d.Zero : pb - b.Position;
+                        double w = a.GeneralInvMass(ra, axis) + (b?.GeneralInvMass(rb, axis) ?? 0);
+                        if (w > 0)
+                        {
+                            double most = j.MotorTorque / inv, was = j.LambdaDrive;
+                            j.LambdaDrive = KMath.Clamp(was + ((j.DriveTo - along) / w), -most, most);
+                            a.ApplyPositional(axis * (was - j.LambdaDrive), ra);
+                            b?.ApplyPositional(axis * (j.LambdaDrive - was), rb);
+                            along = Vec3d.Dot(j.WorldAnchorB - j.WorldAnchorA, axis);
+                        }
+                    }
+
                     if (along < j.SlideMin || along > j.SlideMax)
                     {
                         pa = j.WorldAnchorA;
@@ -1138,6 +1328,9 @@ public sealed class PhysicsWorld
 
     private void SolveNormals()
     {
+        double free = Settings.EscapeSpeed;
+        bool limited = !double.IsPositiveInfinity(free);
+        double h = SubstepDt;
         for (int i = 0; i < _contacts.Count; i++)
         {
             var c = _contacts[i];
@@ -1146,6 +1339,19 @@ public sealed class PhysicsWorld
             double depth = Vec3d.Dot(pb - pa, c.Normal);
             if (depth > 0)
             {
+                if (limited)
+                {
+                    // what this contact may move in one substep: what closed on it, what grew into it, and a little more
+                    double closing = KMath.Max(0, -c.PreNormalVelocity) * KMath.Max(c.A.ClockRate, c.B?.ClockRate ?? 1);
+                    depth = KMath.Min(depth, ((closing + free + c.A.Growth + (c.B?.Growth ?? 0)) * h) - c.Moved);
+                    if (depth <= 0)
+                    {
+                        continue;
+                    }
+
+                    c.Moved += depth;
+                }
+
                 SolvePositional(c.A, c.B, pa, pb, c.Normal * depth, 0, ref c.LambdaN);
                 _contacts[i] = c;
             }
@@ -1276,6 +1482,11 @@ public sealed class PhysicsWorld
             if (!j.Broken && j.Damping > 0)
             {
                 Damp(j, h);
+            }
+
+            if (j.Firm)
+            {
+                continue;
             }
 
             if (j.Kind == JointKind.Slider && !j.Broken && j.MotorTorque > 0)
