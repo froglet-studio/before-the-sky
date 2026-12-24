@@ -54,7 +54,8 @@ public sealed class ToyboxView : IGameView
         frame.FovY = 1.0f;
         frame.Far = 600;
         frame.Mood = "noon";
-        frame.DayTime = 0.16f;
+        frame.DayTime = 0f;
+        frame.ExposureBoost = 0.05f;
         Matrix4x4 vp = Matrix4x4.CreateLookAt(frame.CameraPosition, frame.CameraTarget, Vector3.UnitY) *
             Matrix4x4.CreatePerspectiveFieldOfView(frame.FovY, frame.Width / (float)System.Math.Max(1, frame.Height), 0.3f, frame.Far);
 
@@ -95,7 +96,7 @@ public sealed class ToyboxView : IGameView
     {
         Land land = h.World.W.Land!;
         ViewMesh ground = f.Mesh("toy-ground", () => Terrain(land));
-        f.Draw(ground, Matrix4x4.Identity, ViewMaterial.Hex("#8fae6b", 0.95f), ViewMaterial.Hex("#86a662", 0.95f), ViewMaterial.Hex("#a98f6c", 0.95f), ViewMaterial.Hex("#e0cf9f", 0.95f), ViewMaterial.Hex("#f1eedd", 0.9f));
+        f.Draw(ground, Matrix4x4.Identity, ViewMaterial.Hex("#7fa653", 0.95f), ViewMaterial.Hex("#749c4a", 0.95f), ViewMaterial.Hex("#a07d53", 0.95f), ViewMaterial.Hex("#e0cf9f", 0.95f), ViewMaterial.Hex("#f1eedd", 0.9f));
         ViewMesh pond = f.Mesh("toy-pond", static () => new MeshBuilder("toy-pond").Cylinder(0, 1, 1, 0.02f, 48, Matrix4x4.Identity).Build());
         f.DrawUnshadowed(pond, Matrix4x4.CreateScale((float)Playground.PondHalfX, 1, (float)Playground.PondHalfZ) * Matrix4x4.CreateTranslation((float)Playground.PondX, (float)Playground.PondLevel, (float)Playground.PondZ), new ViewMaterial(new Vector4(ViewMaterial.Srgb("#3f9fb8"), 1), 0.08f, 0.1f));
         ViewMesh sea = f.Mesh("toy-sea", static () => new MeshBuilder("toy-sea").Box(0, new Vector3(1600, 0.2f, 1600), Matrix4x4.Identity).Build());
@@ -245,12 +246,45 @@ public sealed class ToyboxView : IGameView
             case ShapeKind.Cylinder:
                 Wheel(f, h, at, main, s);
                 break;
+            case ShapeKind.Box when s.Stuff == Stuff.Glass && s.Role != Role.Mirror && System.Math.Min(h.X, System.Math.Min(h.Y, h.Z)) < 0.04 && s.Shape.Radius > 0.45:
+                Pane(f, h, at, main);
+                break;
             default:
                 float hx = (float)h.X, hy = (float)h.Y, hz = (float)h.Z;
                 f.Draw(Slab(f, hx, hy, hz), at, main);
                 Badge(f, s, at, hx, hy, hz, live);
                 break;
         }
+    }
+
+    /// <summary>A sheet of glass: its frame and a few glints, so what is behind it shows.</summary>
+    private static void Pane(ViewFrame f, Vec3d h, Matrix4x4 at, ViewMaterial main)
+    {
+        float x = (float)h.X, y = (float)h.Y, z = (float)h.Z;
+        ViewMesh pane = f.Mesh($"toy-pane {x:F3} {y:F3} {z:F3}", () =>
+        {
+            // the two long ways of the sheet, and the thin one
+            int thin = x <= y && x <= z ? 0 : y <= z ? 1 : 2;
+            var half = new Vector3(x, y, z);
+            Vector3 n = Unit(thin), u = Unit((thin + 1) % 3), v = Unit((thin + 2) % 3);
+            float hu = Vector3.Dot(half, u), hv = Vector3.Dot(half, v), hn = Vector3.Dot(half, n), rim = 0.03f;
+            var m = new MeshBuilder("toy-pane");
+            foreach (float s in (ReadOnlySpan<float>)[-1, 1])
+            {
+                m.Box(0, (u * 2 * hu) + (v * 2 * rim) + (n * 2 * hn), Matrix4x4.CreateTranslation(v * s * (hv - rim)));
+                m.Box(0, (v * 2 * hv) + (u * 2 * rim) + (n * 2 * hn), Matrix4x4.CreateTranslation(u * s * (hu - rim)));
+            }
+
+            float len = System.Math.Min(hu, hv) * 0.7f;
+            Matrix4x4 slant = Matrix4x4.CreateFromAxisAngle(n, 0.7f);
+            for (int i = 0; i < 3; i++)
+            {
+                m.Box(1, (u * 0.018f) + (v * len * (1 - (0.25f * i))) + (n * hn), slant * Matrix4x4.CreateTranslation((u * ((hu * 0.45f) - (0.13f * i))) + (v * hv * 0.45f)));
+            }
+
+            return m.Build();
+        });
+        f.Draw(pane, at, main, ViewMaterial.Glow("#eafcff", 0.8f));
     }
 
     private static ViewMesh Slab(ViewFrame f, float x, float y, float z) =>
@@ -824,7 +858,6 @@ public sealed class ToyboxView : IGameView
     {
         Hud u = f.Hud;
         float k = f.Height / 900f;
-        u.Rect(0, 0, f.Width, f.Height, new Vector4(0.05f, 0.04f, 0.08f, 0.42f));
         u.Rect(40 * k, 40 * k, 900 * k, 780 * k, Panel);
         float x = 66 * k;
         for (int i = 0; i < h.Shelves.Count; i++)
@@ -896,7 +929,7 @@ public sealed class ToyboxView : IGameView
             hi = new Vec3d(System.Math.Max(hi.X, p.At.X + r), System.Math.Max(hi.Y, p.At.Y + r), System.Math.Max(hi.Z, p.At.Z + r));
         }
 
-        float big = (float)QMath.Len(hi - lo) / 2, scale = 0.62f / System.Math.Max(big, 0.1f);
+        float big = (float)QMath.Len(hi - lo) / 2, scale = 0.78f / System.Math.Max(big, 0.1f);
         Vector3 way = V(h.Way), left = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, way)), up = Vector3.Cross(way, left);
         float aspect = f.Width / (float)f.Height;
         Vector3 at = V(h.Eye) + (way * 2.1f) - (left * 0.62f * aspect) + (up * 0.02f);

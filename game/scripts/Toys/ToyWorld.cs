@@ -158,6 +158,8 @@ public sealed class ToyWorld
             W.SetLand(land);
         }
 
+        // a soft knock still bounces: toys click
+        W.RestitutionThreshold = 0.2;
         EnergyLayer e = W.Energy;
         e.WellPull = WellPull;
         e.WellSoftening = WellSoftening;
@@ -261,6 +263,12 @@ public sealed class ToyWorld
     private Piece Make(PartSpec p, Vec3d at, Quatd turn, Vec3d go, Vec3d spin, string from)
     {
         PhysMaterial stuff = Stuffs.Of(p.Stuff);
+        if (p.Role == Role.Mirror)
+        {
+            // it turns a line aside and takes none of it
+            stuff = stuff with { FieldResponse = 0 };
+        }
+
         Body b = W.AddBody(p.Shape, at, p.Bounce is double back ? stuff with { Restitution = back } : stuff, p.Fixed ? 0 : p.Mass, turn);
         if (p.Shown != 1)
         {
@@ -287,6 +295,7 @@ public sealed class ToyWorld
         {
             piece.Gust = W.Air.Blow(b, Vec3d.Right);
             piece.Gust.Radius = p.Shape.HalfExtents.Y;
+            piece.Gust.Spread = p.Tight ? 0.01 : piece.Gust.Spread;
         }
         else if (p.Role == Role.Mirror)
         {

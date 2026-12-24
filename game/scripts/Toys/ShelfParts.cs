@@ -74,7 +74,7 @@ public static class ShelfParts
         One("Sail", "Cloth on a frame. Give it wind.", Box(Stuff.Cloth, 1.6, 0.03, 1.6) with { Paint = "#f4f2e6" }),
         One("Ice block", "Slides.", Box(Stuff.Ice, 0.7, 0.4, 0.7) with { Paint = "#cfe8ff" }),
         One("Wheel", "Stick it on with a hinge to roll, or a motor to drive.", Round(Stuff.Rubber, 0.35, 0.18, 10) with { Paint = "#3b3f4a" }),
-        One("Big wheel", "The same, more so.", Round(Stuff.Rubber, 1.1, 0.3, 50) with { Paint = "#3b3f4a" }),
+        One("Tractor wheel", "The same, more so.", Round(Stuff.Rubber, 1.1, 0.3, 50) with { Paint = "#3b3f4a" }),
         One("Log", "Rolls one way and not the other.", Round(Stuff.Wood, 0.25, 2, 60) with { Paint = "#a9783f" }),
         MotorWheel,
         PistonPair,

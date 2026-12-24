@@ -33,53 +33,47 @@ public static class ShelfMarvels
         return b.Done();
     }
 
-    /// <summary>Balls carried up by a wheel, rolling down by themselves.</summary>
+    /// <summary>Balls blown up a chimney, rolling down by themselves.</summary>
     public static Blueprint MarbleRun()
     {
-        var b = new Bench("Marble mountain", "Marvel", "A paddle belt takes marbles up. Zigzag gutters bring them down. Forever.", "Drop anything round into the top gutter.");
+        var b = new Bench("Marble mountain", "Marvel", "A fan blows marbles up a chimney. Zigzag gutters bring them down. Forever.", "Drop anything round and light into the top gutter.");
         const double Wide = 0.36;
 
-        // four gutters, each tipped the other way from the last, over a tray that leads back to the lift
-        for (int i = 0; i < 4; i++)
-        {
-            double way = i % 2 == 0 ? 1 : -1, y = 3.3 - (i * 0.72);
-            Gutter(b, V(-way * 1.5, y + 0.17, 0), V(way * 1.35, y - 0.17, 0), Wide, Rainbow[i]);
-        }
-
-        Gutter(b, V(-1.95, 0.62, 0), V(2.45, 0.24, 0), Wide, Rainbow[4]);
+        // three gutters, each tipped the other way from the last, over a tray that leads back to the chimney
+        Gutter(b, V(2.3, 3.62, 0), V(-1.3, 3.3, 0), Wide, Rainbow[0]);
+        Gutter(b, V(-1.75, 2.8, 0), V(1.45, 2.5, 0), Wide, Rainbow[1]);
+        Gutter(b, V(1.95, 2, 0), V(-1.3, 1.7, 0), Wide, Rainbow[2]);
+        Gutter(b, V(-1.75, 1.15, 0), V(2.36, 0.36, 0), Wide, Rainbow[4]);
 
         // stops at the turns
-        for (int i = 0; i < 4; i++)
+        b.Post(Stuff.Wood, V(-1.8, 3.2, 0), V(0.05, 0.9, 0.44));
+        b.Post(Stuff.Wood, V(2, 2.5, 0), V(0.05, 1, 0.44));
+        b.Post(Stuff.Wood, V(-1.8, 1.55, 0), V(0.05, 0.9, 0.44));
+        b.Post(Stuff.Wood, V(-1.95, 1.75, 0), V(0.14, 3.5, 0.14));
+        foreach (double z in (ReadOnlySpan<double>)[-0.24, 0.24])
         {
-            double way = i % 2 == 0 ? 1 : -1, y = 3.3 - (i * 0.72);
-            b.Post(Stuff.Wood, V(way * 1.95, y - 0.2, 0), V(0.05, 0.75, 0.5));
+            foreach ((double x, double y) in (ReadOnlySpan<(double, double)>)[(-1.58, 3.2), (1.75, 2.45), (-1.58, 1.6)])
+            {
+                b.Set(b.Post(Stuff.Glass, V(x, y, z), V(0.5, 1, 0.04)), static p => p with { Paint = "#a8dadc" });
+            }
         }
 
-        // the lift: a big wheel of cups beside it all
-        var hub = V(2.6, 2.05, 0);
-        int stand = b.Post(Stuff.Wood, hub + V(0, -0.9, -0.6), V(0.3, 2.3, 0.2));
-        int wheel = b.Set(b.Wheel(Stuff.Wood, hub, 0.35, 0.16, Z), static p => p with { Mass = 20, Paint = "#e8b04a", Tag = "wheel" });
-        b.Weld(wheel, b.Set(b.Wheel(Stuff.Wood, hub + V(0, 0, -0.27), 1.98, 0.05, Z), static p => p with { Mass = 24, Paint = "#e8b04a", AirCatch = 0 }));
-        for (int i = 0; i < 8; i++)
+        // the chimney: glass on three sides, open to the tray at the foot and to the top gutter at the head
+        const double X0 = 2.62;
+        foreach (double z in (ReadOnlySpan<double>)[-1, 1])
         {
-            Quatd q = Turn(Z, i * 45);
-            int shelf = b.Set(b.Box(Stuff.Wood, hub + q.Rotate(V(1.68, 0, 0)), V(0.56, 0.05, 0.44), QMath.Mul(q, Turn(Z, -14))), static p => p with { Mass = 1.5, Paint = "#c9553d", AirCatch = 0 });
-            int lip = b.Set(b.Box(Stuff.Wood, hub + q.Rotate(V(1.95, 0.12, 0)), V(0.04, 0.24, 0.44), q), static p => p with { Mass = 0.5, Paint = "#c9553d", AirCatch = 0 });
-            b.Weld(wheel, shelf, lip);
+            b.Set(b.Post(Stuff.Glass, V(X0, 2.2, z * 0.23), V(0.56, 4.2, 0.04)), static p => p with { Paint = "#a8dadc" });
         }
 
-        b.Motor(stand, wheel, hub, Z, 0.9, 500);
+        b.Set(b.Post(Stuff.Glass, V(X0 + 0.27, 2.2, 0), V(0.04, 4.2, 0.5)), static p => p with { Paint = "#a8dadc" });
+        b.Set(b.Post(Stuff.Glass, V(X0 - 0.27, 2.15, 0), V(0.04, 2.6, 0.5)), static p => p with { Paint = "#a8dadc" });
+        b.Post(Stuff.Wood, V(X0 + 0.02, 4.32, 0), V(0.8, 0.05, 0.5), Turn(Z, 38));
+        b.Set(b.Fan(V(X0, 0.12, 0), Y, 0.3, 19, 4, true), static p => p with { Tag = "blower", Tight = true });
         for (int i = 0; i < 9; i++)
         {
             string paint = Rainbow[i % 8];
-            b.Set(b.Ball(Stuff.Glass, V(-1.3 + (i * 0.27), 3.72 - (i * 0.02), 0), 0.11), p => p with { Mass = 1.2, Clear = 100, Paint = paint, Tag = i == 0 ? "marble" : null, AirCatch = 0 });
-        }
-
-        for (int i = 0; i < b.Print.Parts.Count; i++)
-        {
-            // marbles bump each other
             int n = i;
-            b.Set(i, p => p.Clear == 100 ? p with { Clear = 100 + n } : p);
+            b.Set(b.Ball(Stuff.Wood, V(1.9 - (i * 0.34), 3.76 - (i * 0.03), 0), 0.12), p => p with { Mass = 0.18, Clear = 100 + n, Paint = paint, Tag = n == 0 ? "marble" : null });
         }
 
         return b.Done();
@@ -128,16 +122,16 @@ public static class ShelfMarvels
     {
         var b = new Bench("Newton's grudge", "Marvel", "Five steel balls on strings. The middle one can be as heavy as a car.", "Hold the action button and see who wins.");
         const double High = 2.6;
-        int beam = b.Post(Stuff.Wood, V(0, High, 0), V(0.5, 0.14, 2.6));
-        b.Post(Stuff.Wood, V(0, High / 2, -1.6), V(0.5, High + 0.14, 0.14));
-        b.Post(Stuff.Wood, V(0, High / 2, 1.6), V(0.5, High + 0.14, 0.14));
+        int beam = b.Post(Stuff.Wood, V(0, High, 0), V(0.5, 0.14, 5.4));
+        b.Post(Stuff.Wood, V(0, High / 2, -2.7), V(0.5, High + 0.14, 0.14));
+        b.Post(Stuff.Wood, V(0, High / 2, 2.7), V(0.5, High + 0.14, 0.14));
         int seat = b.Set(b.Seat(V(1, 0.15, 0)), static p => p with { Fixed = true });
         for (int i = 0; i < 5; i++)
         {
-            double z = (i - 2) * 0.402;
+            double z = (i - 2) * 0.412;
             Vec3d at = V(0, High, z) + (Turn(X, i == 0 ? 50 : 0).Rotate(V(0, -1.9, 0)));
             int n = i;
-            int ball = b.Set(b.Ball(Stuff.Steel, at, 0.2), p => p with { Mass = 10, AirCatch = 0, Clear = 10 + n, Tag = $"ball{n}", Holds = n == 2 ? Holds(mass: 110) : Holds(), Paint = n == 2 ? "#5b4a8c" : "#d8dde2" });
+            int ball = b.Set(b.Ball(Stuff.Steel, at, 0.2), p => p with { Mass = 10, Bounce = 1, AirCatch = 0, Clear = 10 + n, Tag = $"ball{n}", Holds = n == 2 ? Holds(mass: 110) : Holds(), Paint = n == 2 ? "#5b4a8c" : "#d8dde2" });
             b.Rope(beam, ball, V(0.22, High, z), at);
             b.Rope(beam, ball, V(-0.22, High, z), at);
             if (i == 2)
@@ -157,7 +151,8 @@ public static class ShelfMarvels
         for (int i = 0; i < 4; i++)
         {
             Quatd q = Turn(Y, i * 90);
-            b.Post(Stuff.Steel, V(0, 0.8, 0) + q.Rotate(V(0, 0, 0.98)), V(2, 0.75, 0.06), QMath.Mul(q, Turn(X, 14)));
+            b.Post(Stuff.Steel, V(0, 0.68, 0) + q.Rotate(V(0, 0, 0.9)), V(1.84, 0.4, 0.06), q);
+            b.Set(b.Post(Stuff.Glass, V(0, 1.9, 0) + q.Rotate(V(0, 0, 0.9)), V(1.84, 2.04, 0.05), q), static p => p with { Paint = "#a8dadc" });
         }
 
         b.Post(Stuff.Stone, V(0, 0.23, 0), V(0.7, 0.46, 0.7));
@@ -167,7 +162,7 @@ public static class ShelfMarvels
         {
             int n = i;
             int kernel = b.Set(b.Ball(Stuff.Felt, V(((i % 5) - 2) * 0.3, 0.65, ((i / 5) - 2) * 0.3), 0.13), p => p with { Mass = 0.35, Holds = Holds(space: 90), Strain = -0.75, AirCatch = 0.5, Paint = n % 3 == 0 ? "#fff3c4" : "#f7e08a", Clear = 100 + n, Tag = n == 12 ? "kernel" : null });
-            b.Wire(drum, Out.Main, kernel, In.Strain, 1.55, ((i * 7) % 25) / 25.0 * 0.9);
+            b.Wire(drum, Out.Main, kernel, In.Strain, 1.3, ((i * 7) % 25) / 25.0 * 0.9);
         }
 
         return b.Done();
@@ -215,28 +210,28 @@ public static class ShelfMarvels
     /// <summary>Each one knocks over one half as big again.</summary>
     public static Blueprint GrowingDominoes()
     {
-        var b = new Bench("Domino problem", "Chain", "The first domino is as tall as a finger. Each is a third bigger than the one before. The last one is a door, and it rings the bell.", "Action flicks the first. Or flick it yourself.");
-        double z = -2.6, h = 0.12;
+        var b = new Bench("Domino problem", "Chain", "The first domino is as tall as a hand. Each is a third bigger than the one before. The last one is a door, and it rings the bell.", "Action flicks the first. Or flick it yourself.");
+        double z = -2.6, h = 0.26;
         int first = -1;
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 10; i++)
         {
-            double tall = h, thick = h * 0.16, wide = h * 0.52;
+            double tall = h, thick = h * 0.11, wide = h * 0.52;
             string paint = Rainbow[i % 8];
             int n = i;
-            int d = b.Set(b.Box(Stuff.Wood, V(0, tall / 2, z), V(wide, tall, thick)), p => p with { AirCatch = 0.2, Paint = paint, Clear = 10 + n, Tag = n == 11 ? "last" : null });
+            int d = b.Set(b.Box(Stuff.Wood, V(0, tall / 2, z), V(wide, tall, thick)), p => p with { AirCatch = 0.2, Paint = paint, Clear = 10 + n, Tag = n == 9 ? "last" : null });
             first = first < 0 ? d : first;
-            z += (h * 0.5) + (h * 0.1);
-            h *= 1.32;
+            z += h * 0.72;
+            h *= 1.3;
         }
 
-        double lastTall = h / 1.32;
-        int bell = b.Bell(V(0, lastTall * 0.75, z + (lastTall * 0.42)), 0.3);
-        b.Rope(bell, -1, V(0, (lastTall * 0.75) + 0.3, z + (lastTall * 0.42)), V(0, (lastTall * 0.75) + 1.1, z + (lastTall * 0.42)));
+        double lastTall = h / 1.3, hang = z - (lastTall * 0.72) + (lastTall * 0.6);
+        int bell = b.Bell(V(0, lastTall * 0.62, hang), 0.3);
+        b.Rope(bell, -1, V(0, (lastTall * 0.62) + 0.3, hang), V(0, (lastTall * 0.62) + 1.4, hang));
         int seat = b.Set(b.Seat(V(0.8, 0.15, -2.8)), static p => p with { Fixed = true });
-        int flick = b.Set(b.Box(Stuff.Wood, V(0, 0.1, -2.78), V(0.05, 0.05, 0.16)), static p => p with { Mass = 0.5, AirCatch = 0, Clear = 9 });
-        int rail = b.Set(b.Post(Stuff.Wood, V(0, 0.1, -3), V(0.12, 0.2, 0.12)), static p => p with { Clear = 9 });
-        int push = b.Piston(rail, flick, V(0, 0.1, -2.9), Z, 60, 1.2, 0, 0.16);
-        b.Wire(seat, Out.Act, push, In.Target, 0.16);
+        int flick = b.Set(b.Box(Stuff.Wood, V(0, 0.2, -2.76), V(0.05, 0.05, 0.16)), static p => p with { Mass = 0.5, AirCatch = 0, Clear = 9 });
+        int rail = b.Set(b.Post(Stuff.Wood, V(0, 0.13, -3), V(0.12, 0.26, 0.12)), static p => p with { Clear = 9 });
+        int push = b.Piston(rail, flick, V(0, 0.2, -2.9), Z, 60, 1.2, 0, 0.22);
+        b.Wire(seat, Out.Act, push, In.Target, 0.22);
         return b.Done();
     }
 
@@ -318,8 +313,8 @@ public static class ShelfMarvels
         }
 
         b.Fan(V(0, 2.4, 3.6), V(0, 0, -1), 1.3, 11, 4, true);
-        int beat = b.Set(b.Drum(V(0.9, 0.12, 0.9), 1.4, Beat.Swing), static p => p with { Fixed = true });
-        var pin = V(0.9, 1.1, -0.6);
+        int beat = b.Set(b.Drum(V(2.9, 0.12, 0.6), 1.4, Beat.Swing), static p => p with { Fixed = true });
+        var pin = V(2.3, 1.1, -0.6);
         int stand = b.Post(Stuff.Wood, pin + V(0, -0.5, -0.1), V(0.2, 1.1, 0.2));
         int arm = b.Set(b.Bar(Stuff.Wood, pin, pin + V(0, 0, 1.5), 0.1), static p => p with { Mass = 4, AirCatch = 0 });
         int head = b.Set(b.Box(Stuff.Steel, pin + V(0, -0.05, 1.5), V(0.3, 0.5, 0.3)), static p => p with { Mass = 8, Holds = Holds(mass: 60), Tag = "hammer", AirCatch = 0 });
@@ -350,7 +345,14 @@ public static class ShelfMarvels
             y += h;
         }
 
-        b.Critter(V(0, y + 0.22, 0), "critter");
+        for (int i = 0; i < 4; i++)
+        {
+            Quatd q = Turn(Y, i * 90);
+            int rail = b.Set(b.Box(Stuff.Wood, V(0, y + 0.08, 0) + q.Rotate(V(0, 0, 0.3)), V(0.66, 0.16, 0.06), q), static p => p with { Mass = 0.5, AirCatch = 0, Paint = "#f4f2e6" });
+            b.Weld(below, rail);
+        }
+
+        b.Weld(below, b.Critter(V(0, y + 0.2, 0), "critter"));
         return b.Done();
     }
 
@@ -364,14 +366,14 @@ public static class ShelfMarvels
             int n = i;
             int pad = b.Set(b.Box(Stuff.Felt, V(x, 0.2, z), V(0.9, 0.36, 0.9)), p => p with { Role = Role.Pad, Holds = Holds(space: 60), Mass = 30, Paint = Rainbow[n % 8], Clear = 2, AirCatch = 0 });
             b.Add(new JoinSpec { Tie = Tie.Weld, A = pad, B = -1, At = V(x, 0.02, z) });
-            b.Wire(pad, Out.Main, pad, In.Strain, 0.95);
+            b.Wire(pad, Out.Main, pad, In.Strain, 0.8);
         }
 
         for (int i = 0; i < 4; i++)
         {
             int n = i;
             Quatd q = Turn(Y, i * 90);
-            b.Set(b.Post(Stuff.Glass, q.Rotate(V(0, 0.9, 1.75)), V(3.6, 1.8, 0.06), q), static p => p with { Paint = "#a8dadc", Clear = 2 });
+            b.Set(b.Post(Stuff.Glass, q.Rotate(V(0, 1.7, 1.75)), V(3.6, 3.4, 0.06), q), static p => p with { Paint = "#a8dadc", Clear = 2 });
             b.Set(b.Critter(V((i - 1.5) * 0.7, 1.4 + (i * 0.4), ((i % 2) - 0.5) * 0.8), $"critter{n}"), p => p with { Clear = 10 + n });
         }
 
@@ -386,7 +388,7 @@ public static class ShelfMarvels
         for (int i = 0; i < 8; i++)
         {
             Quatd q = Turn(Y, i * 45);
-            b.Post(Stuff.Wood, q.Rotate(V(0, 0.32, 1.9)), V(1.7, 0.06, 0.9), QMath.Mul(q, Turn(X, -24)));
+            b.Post(Stuff.Wood, q.Rotate(V(0, 0.5, 1.95)), V(1.75, 0.06, 1.3), QMath.Mul(q, Turn(X, -36)));
         }
 
         for (int i = 0; i < 4; i++)
@@ -394,8 +396,8 @@ public static class ShelfMarvels
             Vec3d at = Turn(Y, (i * 90) + 45).Rotate(V(0, 0.52, 0.95));
             string paint = Rainbow[i * 2];
             int n = i;
-            Vec3d spin = Y * (i % 2 == 0 ? 60 : -60);
-            int disc = b.Set(b.Wheel(Stuff.Copper, at, 0.34, 0.12, Y), p => p with { Mass = 8, Paint = paint, Clear = 10 + n, Tag = $"top{n}", Spin = spin, AirCatch = 0, Holds = Holds(charge: 60), Strain = 1 });
+            Vec3d spin = Y * (i % 2 == 0 ? 62 - (i * 2) : -58 + (i * 2));
+            int disc = b.Set(b.Wheel(Stuff.Copper, at, 0.34, 0.12, Y), p => p with { Mass = 8, Paint = paint, Clear = 10 + n, Tag = $"top{n}", Spin = spin, AirCatch = 0, Holds = Holds(charge: 14), Strain = 1 });
             int tip = b.Set(b.Ball(Stuff.Ice, at + V(0, -0.2, 0), 0.1), p => p with { Mass = 1, Paint = paint, Clear = 10 + n, Spin = spin, AirCatch = 0 });
             int knob = b.Set(b.Wheel(Stuff.Wood, at + V(0, 0.16, 0), 0.06, 0.24, Y), p => p with { Mass = 0.4, Paint = paint, Clear = 10 + n, Spin = spin, AirCatch = 0 });
             b.Weld(disc, tip, knob);
@@ -410,19 +412,20 @@ public static class ShelfMarvels
         var b = new Bench("Kite", "Marvel", "A board on a string and a big fan. Really, that is all a kite is.", "Wind the string in and out from the seat: stick up lets it out.");
         int peg = b.Post(Stuff.Stone, V(0, 0.2, 0), V(0.5, 0.4, 0.5));
         int seat = b.Set(b.Seat(V(0.7, 0.15, 0)), static p => p with { Fixed = true });
-        b.Fan(V(0, 1.6, -4), Turn(X, -14).Rotate(Z), 2.2, 13, 4, true);
+        b.Fan(V(0, 1.7, -4), Turn(X, -16).Rotate(Z), 2.6, 20, 4, true);
         Quatd tilt = Turn(X, -62);
         var at = V(0, 2.2, 2.4);
         int sail = b.Set(b.Box(Stuff.Cloth, at, V(1.4, 1.7, 0.03), tilt), static p => p with { Mass = 0.8, Paint = "#e2574c", Tag = "kite" });
         int spar = b.Set(b.Box(Stuff.Wood, at, V(0.05, 1.9, 0.05), tilt), static p => p with { Mass = 0.3, AirCatch = 0, Paint = "#f2c230" });
-        b.Weld(sail, spar);
+        int keel = b.Set(b.Keel(at, 30), static p => p with { Mass = 0.15 });
+        b.Weld(sail, spar, keel);
         Vec3d pull = at + tilt.Rotate(V(0, 0.25, -0.7));
         int bridle = b.Set(b.Ball(Stuff.Wood, pull, 0.05), static p => p with { Mass = 0.1, AirCatch = 0 });
         b.Rope(bridle, sail, pull, at + tilt.Rotate(V(0, 0.75, 0)));
         b.Rope(bridle, sail, pull, at + tilt.Rotate(V(0.55, -0.3, 0)));
         b.Rope(bridle, sail, pull, at + tilt.Rotate(V(-0.55, -0.3, 0)));
-        int line = b.Add(new JoinSpec { Tie = Tie.Winch, A = peg, B = bridle, At = V(0, 0.4, 0), To = pull, Length = 5, Min = 1.5, Max = 14, Force = 3000 });
-        b.Wire(seat, Out.Lift, line, In.Speed, 2);
+        int line = b.Add(new JoinSpec { Tie = Tie.Winch, A = peg, B = bridle, At = V(0, 0.4, 0), To = pull, Min = 1.5, Max = 4.6, Force = 3000 });
+        b.Wire(seat, Out.Lift, line, In.Speed, 0.6);
         int before = sail;
         Vec3d end = at + tilt.Rotate(V(0, -0.85, 0));
         for (int i = 0; i < 4; i++)
@@ -447,8 +450,8 @@ public static class ShelfMarvels
         int pole = b.Set(b.Wheel(Stuff.Wood, V(0, 2.4, 0), 0.16, 4, Y), static p => p with { Mass = 80, Paint = "#e2574c" });
         int top = b.Set(b.Wheel(Stuff.Wood, V(0, 4.4, 0), 1.5, 0.12, Y), static p => p with { Mass = 40, Paint = "#f2c230", AirCatch = 0 });
         b.Weld(pole, top);
-        int turn = b.Motor(foot, pole, V(0, 0.4, 0), Y, 1.6, 3000);
-        b.Wire(seat, Out.Act, turn, In.Speed, 3.4);
+        int turn = b.Motor(foot, pole, V(0, 0.4, 0), Y, 1, 3000);
+        b.Wire(seat, Out.Act, turn, In.Speed, 1.5);
         for (int i = 0; i < 6; i++)
         {
             Vec3d hang = Turn(Y, i * 60).Rotate(V(0, 4.4, 1.4)), at = hang + V(0, -2.9, 0);
@@ -496,17 +499,17 @@ public static class ShelfMarvels
     /// <summary>Three spinning mirrors and one lamp.</summary>
     public static Blueprint Disco()
     {
-        var b = new Bench("Disco", "Marvel", "One lamp that lends size, one spinning mirror ball, and a dance floor of felt. Whoever the beam finds, swells.", "Put a friend on the floor. Put a second lamp on the ball.");
-        b.Post(Stuff.Wood, V(0, 1, -3.4), V(0.3, 2, 0.3));
-        b.Set(b.Lamp(V(0, 2.2, -3.4), Z, Holds(space: 110), 1), static p => p with { Paint = "#d864a8" });
+        var b = new Bench("Disco", "Marvel", "One lamp that lends size, one spinning mirror box, and a dance floor of felt. Whoever the beam finds, swells.", "Put a friend on the floor. Put a second lamp on the ball.");
+        b.Post(Stuff.Wood, V(0, 1.7, -3.4), V(0.24, 3.4, 0.24));
+        b.Set(b.Lamp(V(0, 3.6, -3.4), V(0, -1.55, 3.4), Holds(space: 110), 1), static p => p with { Paint = "#d864a8" });
         int post = b.Post(Stuff.Steel, V(0, 3.4, 0), V(0.1, 1, 0.1));
         b.Post(Stuff.Steel, V(0, 3.95, 0), V(0.1, 0.1, 3));
         b.Post(Stuff.Steel, V(0, 2, 1.5), V(0.14, 4, 0.14));
-        int ball = b.Set(b.Box(Stuff.Glass, V(0, 2.2, 0), V(0.75, 0.75, 0.75), Turn(V(0.6, 0, 0.8), 34)), static p => p with { Mass = 20, Role = Role.Mirror, Paint = "#e8f4ff", AirCatch = 0, Tag = "mirror" });
-        b.Motor(post, ball, V(0, 2.9, 0), Y, 0.9, 200);
+        int ball = b.Set(b.Box(Stuff.Glass, V(0, 2, 0), V(0.8, 1, 0.8)), static p => p with { Mass = 20, Role = Role.Mirror, Paint = "#e8f4ff", AirCatch = 0, Tag = "mirror" });
+        b.Motor(post, ball, V(0, 2.9, 0), Y, 0.6, 200);
         for (int i = 0; i < 12; i++)
         {
-            Vec3d at = Turn(Y, i * 30).Rotate(V(0, 0.25, 2.2 + ((i % 3) * 0.7)));
+            Vec3d at = Turn(Y, 85 + (i * 17)).Rotate(V(0, 0.25, 3.3 + ((i % 3) * 0.4)));
             string paint = Rainbow[i % 8];
             int n = i;
             b.Set(b.Box(Stuff.Felt, at, V(0.45, 0.45, 0.45)), p => p with { Mass = 3, Paint = paint, Clear = 10 + n, Tag = n == 0 ? "dancer" : null });

@@ -299,6 +299,9 @@ public sealed record PartSpec
     /// <summary>A lamp's line: a narrow channel, not a cone.</summary>
     public bool Narrow { get; init; } = true;
 
+    /// <summary>A fan's stream: it stays as narrow as it starts, as if it ran in a pipe, and does not spread and fade.</summary>
+    public bool Tight { get; init; }
+
     /// <summary>A drum's turn, a relay's delay or its threshold.</summary>
     public double Period { get; init; } = 1;
 
