@@ -93,6 +93,15 @@ public sealed class Body
     /// <summary>A force applied for the next tick only (cleared after), N.</summary>
     public Vec3d Force { get; set; }
 
+    /// <summary>A torque applied for the next tick only (cleared after), N·m, world frame.</summary>
+    public Vec3d Torque { get; set; }
+
+    /// <summary>
+    /// How much of the air's push it feels when the world has panel air (<see cref="PhysicsSettings.PanelAir"/>):
+    /// 1 is a plain solid, 0 lets the air through.
+    /// </summary>
+    public double AirCatch { get; set; } = 1;
+
     /// <summary>Ticks left in a hold effect; a held body is still and immovable.</summary>
     public int HoldTicks { get; internal set; }
 

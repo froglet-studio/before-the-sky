@@ -47,6 +47,17 @@ public sealed class FieldLine
     /// <summary>The bodies it reached in the last tick.</summary>
     public IReadOnlyList<Body> Reached => Hits;
 
+    /// <summary>
+    /// Where the line ran in the last tick: from its source, to each mirror it met, to its end. Two points when nothing
+    /// turned it aside.
+    /// </summary>
+    public IReadOnlyList<Vec3d> Path => Points;
+
+    internal List<Vec3d> Points { get; } = [];
+
+    /// <summary>The mirrors it met, one for each turn in <see cref="Path"/>.</summary>
+    internal List<Body> Mirrors { get; } = [];
+
     internal List<Body> Hits { get; } = [];
 }
 
@@ -85,6 +96,7 @@ public sealed class EnergyLayer
     private readonly double[] _created = new double[4];
     private readonly List<FieldLine> _lines = [];
     private readonly List<Body> _charged = [];
+    private readonly List<Body> _mirrors = [];
 
     internal EnergyLayer(PhysicsWorld world) => _world = world;
 
@@ -134,6 +146,37 @@ public sealed class EnergyLayer
     }
 
     /// <summary>
+    /// How hard a body the layer has made heavy pulls on everything near it: force = WellPull × (what it has gained, kg) ×
+    /// (the other's mass) / (distance² + softening²). A body made light pushes away, faintly. 0 turns it off, which is
+    /// the default; ordinary weight never pulls, so only a thing the layer has changed is a well.
+    /// </summary>
+    public double WellPull { get; set; }
+
+    /// <summary>Keeps a well's pull finite close in, metres.</summary>
+    public double WellSoftening { get; set; } = 0.6;
+
+    /// <summary>A well reaches this far, metres.</summary>
+    public double WellRange { get; set; } = 30;
+
+    /// <summary>How many mirrors a line can turn at.</summary>
+    public int MostTurns { get; set; } = 8;
+
+    /// <summary>
+    /// Let a body read its strain from a joint too: a spring that is pulled long stretches what it is made of, so whatever
+    /// that holds shows by the load on it. Strain = the joint's own strain × gain, on top of any clamp or grip.
+    /// </summary>
+    /// <param name="b">The body that reads it.</param>
+    /// <param name="j">A rope or a link.</param>
+    /// <param name="gain">How much of the joint's strain it reads; below 0 reads it the other way round.</param>
+    public void Feel(Body b, Joint j, double gain)
+    {
+        var s = Of(b);
+        s.Felt = j;
+        s.FeltGain = gain;
+        b.Wake();
+    }
+
+    /// <summary>
     /// Whether a body lies on a line's path, whatever the line's power, and how much of the source's state reaches
     /// it there (1 at the source, falling with distance).
     /// </summary>
@@ -150,6 +193,11 @@ public sealed class EnergyLayer
         }
 
         var d = src.Rotation.Rotate(line.Axis);
+        if (line.Mirrors.Count > 0)
+        {
+            return CoversPath(line, o, out strength);
+        }
+
         var rel = o.Position - src.Position;
         double along = Vec3d.Dot(rel, d);
         if (along <= 0 || along > LineRange)
@@ -168,6 +216,181 @@ public sealed class EnergyLayer
             ? KMath.Exp(-along / ConfinedLength)
             : OpenReach * OpenReach / ((OpenReach * OpenReach) + (along * along));
         return true;
+    }
+
+    private bool CoversPath(FieldLine line, Body o, out double strength)
+    {
+        strength = 0;
+        double before = 0;
+        for (int i = 0; i + 1 < line.Points.Count; i++)
+        {
+            var from = line.Points[i];
+            var step = line.Points[i + 1] - from;
+            double len = QMath.Len(step);
+            if (len < 1e-9)
+            {
+                continue;
+            }
+
+            var d = step * (1 / len);
+            var rel = o.Position - from;
+            double along = Vec3d.Dot(rel, d);
+            bool last = i + 2 == line.Points.Count;
+            if (along > 0 && (last || along < len + o.BoundRadius))
+            {
+                double far = before + along;
+                double width = line.Confined ? ConfinedHalfWidth : KMath.Tan(OpenHalfAngle) * far;
+                if (far <= LineRange && QMath.Len(rel - (d * along)) <= width + o.BoundRadius)
+                {
+                    strength = line.Confined ? KMath.Exp(-far / ConfinedLength) : OpenReach * OpenReach / ((OpenReach * OpenReach) + (far * far));
+                    return true;
+                }
+            }
+
+            before += len;
+        }
+
+        return false;
+    }
+
+    /// <summary>Follow a line from its source, turning it at each mirror it meets.</summary>
+    private void Trace(FieldLine line)
+    {
+        line.Points.Clear();
+        line.Mirrors.Clear();
+        var at = line.Source.Position;
+        var d = line.Source.Rotation.Rotate(line.Axis);
+        double left = LineRange;
+        Body from = line.Source;
+        line.Points.Add(at);
+        while (_mirrors.Count > 0 && line.Mirrors.Count < MostTurns)
+        {
+            Body? hit = null;
+            double near = left;
+            var normal = Vec3d.Zero;
+            foreach (var m in _mirrors)
+            {
+                if (m != from && m.Alive && MeetsBox(m, at, d, out double t, out var n) && t < near)
+                {
+                    near = t;
+                    hit = m;
+                    normal = n;
+                }
+            }
+
+            if (hit is null)
+            {
+                break;
+            }
+
+            at = at.AddScaled(d, near);
+            left -= near;
+            line.Points.Add(at);
+            line.Mirrors.Add(hit);
+            d = d.AddScaled(normal, -2 * Vec3d.Dot(d, normal));
+            from = hit;
+        }
+
+        line.Points.Add(at.AddScaled(d, left));
+    }
+
+    /// <summary>Where a ray meets a body's box (a ball counts as its box).</summary>
+    private static bool MeetsBox(Body m, Vec3d at, Vec3d d, out double t, out Vec3d normal)
+    {
+        var o = m.Rotation.InverseRotate(at - m.Position);
+        var v = m.Rotation.InverseRotate(d);
+        var h = m.HalfExtents;
+        double enter = 0, leave = double.PositiveInfinity;
+        int face = -1;
+        double sign = 1;
+        t = 0;
+        normal = Vec3d.Zero;
+        for (int i = 0; i < 3; i++)
+        {
+            double oi = i == 0 ? o.X : i == 1 ? o.Y : o.Z, vi = i == 0 ? v.X : i == 1 ? v.Y : v.Z, hi = i == 0 ? h.X : i == 1 ? h.Y : h.Z;
+            if (KMath.Abs(vi) < 1e-12)
+            {
+                if (KMath.Abs(oi) > hi)
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            double t0 = (-hi - oi) / vi, t1 = (hi - oi) / vi;
+            if (t0 > t1)
+            {
+                (t0, t1) = (t1, t0);
+            }
+
+            if (t0 > enter)
+            {
+                enter = t0;
+                face = i;
+                sign = vi > 0 ? -1 : 1;
+            }
+
+            leave = KMath.Min(leave, t1);
+        }
+
+        if (face < 0 || enter > leave)
+        {
+            return false;
+        }
+
+        t = enter;
+        normal = m.Rotation.Rotate(face == 0 ? new Vec3d(sign, 0, 0) : face == 1 ? new Vec3d(0, sign, 0) : new Vec3d(0, 0, sign));
+        return true;
+    }
+
+    /// <summary>Make a body a mirror: lines that meet it bounce off it instead of going on.</summary>
+    /// <param name="b">The body.</param>
+    public void Mirror(Body b) => _mirrors.Add(b);
+
+    /// <summary>Whether a body turns lines aside.</summary>
+    /// <param name="b">The body.</param>
+    public bool IsMirror(Body b) => _mirrors.Contains(b);
+
+    private void Wells(double dt)
+    {
+        double soft = WellSoftening * WellSoftening, range = WellRange * WellRange;
+        foreach (var a in _world.Bodies)
+        {
+            if (!a.Alive || a.Id >= _states.Count || KMath.Abs(_states[a.Id].Log[1]) < 1e-3)
+            {
+                continue;
+            }
+
+            // what it has gained over its own weight; a fixed body counts as what its stuff would weigh
+            double own = a.BaseMass > 0 ? a.BaseMass : a.Material.Density * a.Shape.Volume(1);
+            double gained = own * (KMath.Exp(_states[a.Id].Log[1]) - 1);
+            foreach (var b in _world.Bodies)
+            {
+                if (b == a || !b.Alive || b.InvMass == 0)
+                {
+                    continue;
+                }
+
+                // where they will be, on average, over the tick this push lasts: a push read off old places feeds an orbit
+                var d = a.Position - b.Position + ((a.Velocity - b.Velocity) * (0.4375 * dt));
+                double r2 = QMath.Len2(d);
+                if (r2 > range || r2 < 1e-9)
+                {
+                    continue;
+                }
+
+                var pull = d * (WellPull * gained * b.Mass / ((r2 + soft) * KMath.Sqrt(r2)));
+                if (b.Asleep && QMath.Len2(pull) < 0.25 * b.Mass * b.Mass)
+                {
+                    continue;
+                }
+
+                b.Force += pull;
+                a.Force -= pull;
+                EnergyAdded += dt * (Vec3d.Dot(pull, b.Velocity * b.ClockRate) - Vec3d.Dot(pull, a.Velocity * a.ClockRate));
+            }
+        }
     }
 
     /// <summary>Take a line away.</summary>
@@ -447,6 +670,11 @@ public sealed class EnergyLayer
 
             // the strain it reads: a clamp's alone, or else the hand's
             double wantStrain = s.Clamped ? s.Clamp : s.Gripped ? s.Grip : 0;
+            if (s.Felt is Joint felt && !felt.Broken)
+            {
+                wantStrain = KMath.Clamp(wantStrain + (felt.Strain * s.FeltGain), -1, 1);
+            }
+
             double wantBend = s.Clamped ? s.ClampBend : s.Gripped ? s.GripBend : 0;
             b.Strain = Settle(b.Strain, wantStrain, follow);
             b.Bend = Settle(b.Bend, wantBend, follow);
@@ -481,6 +709,10 @@ public sealed class EnergyLayer
         }
 
         PushAndPull(dt);
+        if (WellPull != 0)
+        {
+            Wells(dt);
+        }
     }
 
     /// <summary>
@@ -524,6 +756,7 @@ public sealed class EnergyLayer
         foreach (var line in _lines)
         {
             line.Hits.Clear();
+            Trace(line);
             var src = line.Source;
             if (!src.Alive || line.Power <= 0)
             {
@@ -695,5 +928,7 @@ public sealed class EnergyLayer
         public bool Gripped;
         public double Grip;
         public double GripBend;
+        public Joint? Felt;
+        public double FeltGain;
     }
 }

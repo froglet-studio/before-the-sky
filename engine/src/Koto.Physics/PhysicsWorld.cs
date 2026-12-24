@@ -34,6 +34,21 @@ public sealed record PhysicsSettings
     /// <summary>Ticks a whole group must stay still before it sleeps (half a second).</summary>
     public int SleepTicks { get; init; } = 60;
 
+    /// <summary>
+    /// Spinning bodies keep their angular momentum, so tops stand, wheels steady a bike and thrown planks tumble.
+    /// Off by default: worlds that recorded a hash without it keep it.
+    /// </summary>
+    public bool Gyroscopic { get; init; }
+
+    /// <summary>
+    /// Air pushes on every face it meets (<see cref="Air"/>), so a flat panel is a wing, a sail, a kite, a parachute or
+    /// a propeller blade by how it moves, and gusts blow. Off by default: only bodies with a drag area feel the air.
+    /// </summary>
+    public bool PanelAir { get; init; }
+
+    /// <summary>Air holds things up by the volume they push aside, so a thing made big and light enough floats away.</summary>
+    public bool AirLift { get; init; }
+
     /// <summary>Air density for wind drag, kg/m³.</summary>
     public double AirDensity { get; init; } = 1.2;
 }
@@ -73,6 +88,7 @@ public sealed class PhysicsWorld
         _world = new Body(-1, Shape.Sphere(0), PhysMaterial.Default, 0);
         Effects = new Effects(this);
         Energy = new EnergyLayer(this);
+        Air = new Air(this);
     }
 
     /// <summary>The settings it was made with.</summary>
@@ -117,6 +133,9 @@ public sealed class PhysicsWorld
     /// <summary>The energy-field layer: per-body charge in four channels that leaks, with a ledger.</summary>
     public EnergyLayer Energy { get; }
 
+    /// <summary>The air: panels, lift and gusts.</summary>
+    public Air Air { get; }
+
     /// <summary>Ticks stepped so far.</summary>
     public long Tick { get; private set; }
 
@@ -140,6 +159,24 @@ public sealed class PhysicsWorld
 
     /// <summary>How many contacts the last substep found.</summary>
     public int ContactCount => _contacts.Count;
+
+    /// <summary>
+    /// Every pair that pressed on each other in the last substep, with how hard, N: what a pressure pad, a bell or a burr
+    /// reads. B is null for the land. A pair touching at several points comes up once for each.
+    /// </summary>
+    /// <param name="into">Cleared, then filled in the order the contacts were found.</param>
+    public void Touches(List<(Body A, Body? B, double Push, Vec3d At)> into)
+    {
+        into.Clear();
+        double inv = 1 / (SubstepDt * SubstepDt);
+        foreach (var c in _contacts)
+        {
+            if (c.LambdaN > 0)
+            {
+                into.Add((c.A, c.B, c.LambdaN * inv, c.A.WorldPoint(c.LocalA)));
+            }
+        }
+    }
 
     /// <summary>Attach land (and keep water's ground in step with its edits).</summary>
     /// <param name="land">The land.</param>
@@ -314,9 +351,10 @@ public sealed class PhysicsWorld
         }
 
         ApplyAir();
+        Air.Apply();
         foreach (var b in _bodies)
         {
-            if (b.Asleep && (b.Force != Vec3d.Zero || b.Submerged > 0))
+            if (b.Asleep && (b.Force != Vec3d.Zero || b.Torque != Vec3d.Zero || b.Submerged > 0))
             {
                 b.Wake();
             }
@@ -365,6 +403,7 @@ public sealed class PhysicsWorld
         foreach (var b in _bodies)
         {
             b.Force = Vec3d.Zero;
+            b.Torque = Vec3d.Zero;
             if (b.HoldTicks > 0)
             {
                 b.HoldTicks--;
@@ -521,7 +560,27 @@ public sealed class PhysicsWorld
             b.Position = b.Position.AddScaled(b.Velocity, hb);
             if (!b.LockRotation)
             {
+                if (b.Torque != Vec3d.Zero)
+                {
+                    b.AngularVelocity += b.InvInertiaTimes(b.Torque) * hb;
+                }
+
+                if (Settings.Gyroscopic)
+                {
+                    KeepMomentum(b, hb);
+                }
+
                 b.Rotation = b.Rotation.Step(b.AngularVelocity, hb);
+            }
+        }
+
+        foreach (var j in _joints)
+        {
+            if (j.ReelSpeed != 0 && j.Kind == JointKind.Rope && !(j.ReelSpeed < 0 && j.LastForce > j.ReelForce))
+            {
+                j.RestLength = KMath.Clamp(j.RestLength + (j.ReelSpeed * h), j.ReelMin, j.ReelMax);
+                j.A.Wake();
+                j.B?.Wake();
             }
         }
 
@@ -918,6 +977,16 @@ public sealed class PhysicsWorld
                     var axA = qa.Rotate(Vec3d.Right);
                     var axB = qb.Rotate(Vec3d.Right);
                     SolveAngular(a, b, Vec3d.Cross(axA, axB), alpha, ref j.LambdaAng);
+                    if (!double.IsNegativeInfinity(j.MinAngle) || !double.IsPositiveInfinity(j.MaxAngle))
+                    {
+                        double at = j.Angle, over = at < j.MinAngle ? at - j.MinAngle : at > j.MaxAngle ? at - j.MaxAngle : 0;
+                        if (over != 0)
+                        {
+                            SolveAngular(a, b, QMath.Mul(a.Rotation, j.FrameA).Rotate(Vec3d.Right) * over, 0, ref j.LambdaLimit);
+                            j.LambdaLimit = 0;
+                        }
+                    }
+
                     break;
                 }
         }
@@ -1204,6 +1273,17 @@ public sealed class PhysicsWorld
 
         foreach (var j in _joints)
         {
+            if (!j.Broken && j.Damping > 0)
+            {
+                Damp(j, h);
+            }
+
+            if (j.Kind == JointKind.Slider && !j.Broken && j.MotorTorque > 0)
+            {
+                Push(j, h);
+                continue;
+            }
+
             if (j.Kind != JointKind.Motor || j.Broken)
             {
                 continue;
@@ -1217,10 +1297,106 @@ public sealed class PhysicsWorld
                 continue;
             }
 
-            double imp = KMath.Clamp((j.MotorSpeed - rel) / w, -j.MotorTorque * h, j.MotorTorque * h);
+            double want = j.Servo ? KMath.Clamp(Turn(j.Target - j.Angle) * j.ServoGain, -j.MotorSpeed, j.MotorSpeed) : j.MotorSpeed;
+            double imp = KMath.Clamp((want - rel) / w, -j.MotorTorque * h, j.MotorTorque * h);
             j.A.ApplyAngularImpulse(axis * -imp);
             j.B?.ApplyAngularImpulse(axis * imp);
         }
+    }
+
+    private static double Turn(double a) => a > KMath.PI ? a - (2 * KMath.PI) : a < -KMath.PI ? a + (2 * KMath.PI) : a;
+
+    /// <summary>A slider's drive: push B along the axis at the speed asked for, with no more than its force.</summary>
+    private static void Push(Joint j, double h)
+    {
+        var axis = QMath.Mul(j.A.Rotation, j.FrameA).Rotate(Vec3d.Right);
+        var pa = j.WorldAnchorA;
+        var pb = j.WorldAnchorB;
+        double rel = Vec3d.Dot((j.B?.PointVelocity(pb) ?? Vec3d.Zero) - j.A.PointVelocity(pb), axis);
+        double w = j.A.GeneralInvMass(pb - j.A.Position, axis) + (j.B?.GeneralInvMass(pb - j.B.Position, axis) ?? 0);
+        if (w <= 0)
+        {
+            return;
+        }
+
+        double want = j.Servo ? KMath.Clamp((j.Target - Vec3d.Dot(pb - pa, axis)) * j.ServoGain, -j.MotorSpeed, j.MotorSpeed) : j.MotorSpeed;
+        var imp = axis * KMath.Clamp((want - rel) / w, -j.MotorTorque * h, j.MotorTorque * h);
+        j.A.ApplyImpulse(QMath.Neg(imp), pb - j.A.Position);
+        j.B?.ApplyImpulse(imp, pb - j.B.Position);
+    }
+
+    /// <summary>A joint's damping: implicit, so however strong it is it can only slow the joint, never turn it round.</summary>
+    private static void Damp(Joint j, double h)
+    {
+        if (j.Kind is JointKind.Hinge or JointKind.Motor)
+        {
+            var axis = QMath.Mul(j.A.Rotation, j.FrameA).Rotate(Vec3d.Right);
+            double rel = Vec3d.Dot((j.B?.AngularVelocity ?? Vec3d.Zero) - j.A.AngularVelocity, axis);
+            double w = j.A.AngularInvMass(axis) + (j.B?.AngularInvMass(axis) ?? 0);
+            var turn = axis * (rel * j.Damping * h / (1 + (j.Damping * h * w)));
+            j.A.ApplyAngularImpulse(turn);
+            j.B?.ApplyAngularImpulse(QMath.Neg(turn));
+            return;
+        }
+
+        var pa = j.WorldAnchorA;
+        var pb = j.WorldAnchorB;
+        var d = pb - pa;
+        double len = QMath.Len(d);
+        Vec3d n;
+        if (j.Kind == JointKind.Slider)
+        {
+            n = QMath.Mul(j.A.Rotation, j.FrameA).Rotate(Vec3d.Right);
+        }
+        else
+        {
+            if (len < 1e-9 || (j.Kind == JointKind.Rope && len < j.ScaledRest))
+            {
+                return;
+            }
+
+            n = d * (1 / len);
+        }
+
+        double v = Vec3d.Dot((j.B?.PointVelocity(pb) ?? Vec3d.Zero) - j.A.PointVelocity(pa), n);
+        double wl = j.A.GeneralInvMass(pa - j.A.Position, n) + (j.B?.GeneralInvMass(pb - j.B.Position, n) ?? 0);
+        var p = n * (v * j.Damping * h / (1 + (j.Damping * h * wl)));
+        j.A.ApplyImpulse(p, pa - j.A.Position);
+        j.B?.ApplyImpulse(QMath.Neg(p), pb - j.B.Position);
+    }
+
+    /// <summary>
+    /// Keep a spinning body's angular momentum through the turn it is about to make: one implicit Newton step on Euler's
+    /// equations in the body's frame, which never adds energy.
+    /// </summary>
+    private static void KeepMomentum(Body b, double h)
+    {
+        var ii = b.InvInertia;
+        if (ii.X <= 0 || ii.Y <= 0 || ii.Z <= 0 || (ii.X == ii.Y && ii.Y == ii.Z))
+        {
+            return;
+        }
+
+        double ix = 1 / ii.X, iy = 1 / ii.Y, iz = 1 / ii.Z;
+        var w = b.Rotation.InverseRotate(b.AngularVelocity);
+        var l = new Vec3d(ix * w.X, iy * w.Y, iz * w.Z);
+        var f = Vec3d.Cross(w, l) * h;
+
+        // J = I + h (skew(w) I − skew(I w)), row by row
+        var r0 = new Vec3d(ix, h * ((-w.Z * iy) + l.Z), h * ((w.Y * iz) - l.Y));
+        var r1 = new Vec3d(h * ((w.Z * ix) - l.Z), iy, h * ((-w.X * iz) + l.X));
+        var r2 = new Vec3d(h * ((-w.Y * ix) + l.Y), h * ((w.X * iy) - l.X), iz);
+        var c0 = Vec3d.Cross(r1, r2);
+        double det = Vec3d.Dot(r0, c0);
+        if (KMath.Abs(det) < 1e-300)
+        {
+            return;
+        }
+
+        var c1 = Vec3d.Cross(r2, r0);
+        var c2 = Vec3d.Cross(r0, r1);
+        var d = ((c0 * f.X) + (c1 * f.Y) + (c2 * f.Z)) * (1 / det);
+        b.AngularVelocity = b.Rotation.Rotate(w - d);
     }
 
     /// <summary>The shortest rotation taking unit u to unit v.</summary>

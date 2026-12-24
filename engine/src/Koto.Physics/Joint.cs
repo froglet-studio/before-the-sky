@@ -132,6 +132,57 @@ public sealed class Joint
     /// <summary>For sliders: the highest offset along the axis, metres.</summary>
     public double SlideMax { get; set; } = double.PositiveInfinity;
 
+    /// <summary>
+    /// Damping, N·s/m along a rope, link or slider, or N·m·s about a hinge's axis: it only ever takes energy out.
+    /// </summary>
+    public double Damping { get; set; }
+
+    /// <summary>
+    /// For motors and sliders: drive to <see cref="Target"/> and hold there, at up to <see cref="MotorSpeed"/> and with no
+    /// more than <see cref="MotorTorque"/> (N·m for a motor, N for a slider): a servo, or a piston.
+    /// </summary>
+    public bool Servo { get; set; }
+
+    /// <summary>Where a servo goes: radians about the hinge's axis, or metres along the slider's.</summary>
+    public double Target { get; set; }
+
+    /// <summary>How hard a servo closes on its target, per second: the speed it asks for is this times what is left.</summary>
+    public double ServoGain { get; set; } = 20;
+
+    /// <summary>For hinges and motors: the lowest angle of B relative to A, radians (−∞ for none).</summary>
+    public double MinAngle { get; set; } = double.NegativeInfinity;
+
+    /// <summary>For hinges and motors: the highest angle, radians.</summary>
+    public double MaxAngle { get; set; } = double.PositiveInfinity;
+
+    /// <summary>For ropes: how fast the rest length changes, m/s (below 0 winds in).</summary>
+    public double ReelSpeed { get; set; }
+
+    /// <summary>For ropes: a winch stops winding in while the rope carries more than this, N.</summary>
+    public double ReelForce { get; set; } = double.PositiveInfinity;
+
+    /// <summary>For ropes: the shortest it winds in to, metres.</summary>
+    public double ReelMin { get; set; } = 0.2;
+
+    /// <summary>For ropes: the longest it lets out to, metres.</summary>
+    public double ReelMax { get; set; } = double.PositiveInfinity;
+
+    /// <summary>A hinge's angle now: B's turn about the axis relative to A, −π to π.</summary>
+    public double Angle
+    {
+        get
+        {
+            var qa = QMath.Mul(A.Rotation, FrameA);
+            var qb = B is null ? FrameB : QMath.Mul(B.Rotation, FrameB);
+            var q = QMath.Mul(QMath.Conj(qa), qb);
+            double a = 2 * KMath.Atan2(q.X, q.W);
+            return a > KMath.PI ? a - (2 * KMath.PI) : a < -KMath.PI ? a + (2 * KMath.PI) : a;
+        }
+    }
+
+    /// <summary>A slider's offset now, metres: how far B's anchor is along A's axis.</summary>
+    public double Offset => Vec3d.Dot(WorldAnchorB - WorldAnchorA, QMath.Mul(A.Rotation, FrameA).Rotate(Vec3d.Right));
+
     /// <summary>For motors: target turn rate of B relative to A about the axis, rad/s.</summary>
     public double MotorSpeed { get; set; }
 
