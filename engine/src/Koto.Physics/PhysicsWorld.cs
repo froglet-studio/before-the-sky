@@ -430,15 +430,18 @@ public sealed class PhysicsWorld
                 double t = (s + 1.0) / Settings.Substeps;
                 foreach (var b in _bodies)
                 {
+                    b.GrowRate = 0;
                     if (b.SizeTo != b.SizeScale)
                     {
+                        double was = b.SizeScale;
                         b.SizeScale = s + 1 == Settings.Substeps ? b.SizeTo : b.SizeFrom + ((b.SizeTo - b.SizeFrom) * t);
+                        b.GrowRate = (b.SizeScale - was) / (h * b.SizeScale);
                     }
                 }
 
                 foreach (var c in _clumps)
                 {
-                    c.Regrow();
+                    c.Regrow(h);
                 }
             }
 
@@ -944,8 +947,8 @@ public sealed class PhysicsWorld
         {
             var c = _contacts[i];
             var pa = c.A.WorldPoint(c.LocalA);
-            var vb = c.B is null ? Vec3d.Zero : c.B.PointVelocity(pa);
-            c.PreNormalVelocity = Vec3d.Dot(c.A.PointVelocity(pa) - vb, c.Normal);
+            var vb = c.B is null ? Vec3d.Zero : c.B.SurfaceVelocity(pa);
+            c.PreNormalVelocity = Vec3d.Dot(c.A.SurfaceVelocity(pa) - vb, c.Normal);
             if (_anchors.TryGetValue((c.A.Id, c.B?.Id ?? -1, c.Feature), out var held) && _substep - held.Substep <= AnchorMemory)
             {
                 c.AnchorA = held.A;
@@ -1438,7 +1441,7 @@ public sealed class PhysicsWorld
             var pa = a.WorldPoint(c.LocalA);
             var ra = pa - a.Position;
             var rb = b is null ? Vec3d.Zero : pa - b.Position;
-            var v = a.PointVelocity(pa) - (b is null ? Vec3d.Zero : b.PointVelocity(pa));
+            var v = a.SurfaceVelocity(pa) - (b is null ? Vec3d.Zero : b.SurfaceVelocity(pa));
             double vn = Vec3d.Dot(v, n);
             var vt = v - (n * vn);
             double vtl = QMath.Len(vt);

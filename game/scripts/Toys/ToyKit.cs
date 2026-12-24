@@ -703,6 +703,22 @@ public sealed class Bench(string name, string shelf, string blurb, string tryThi
     /// <param name="at">Where.</param>
     public int Seat(Vec3d at) => Set(Gadget(Role.Seat, at, 0.3), static p => p with { Mass = 4, Paint = "#e8b04a" });
 
+    /// <summary>A critter.</summary>
+    /// <param name="at">Its middle.</param>
+    /// <param name="tag">A name to find it by.</param>
+    public int Critter(Vec3d at, string? tag = null) => Add(new PartSpec
+    {
+        Shape = Shape.Sphere(0.2),
+        Stuff = Stuff.Rubber,
+        Mass = 5,
+        At = at,
+        Role = Role.Critter,
+        Paint = "#f7c9d4",
+        Tag = tag,
+        AirCatch = 0.6,
+        Clear = 3,
+    });
+
     /// <summary>A drum.</summary>
     /// <param name="at">Where.</param>
     /// <param name="period">Its turn, seconds.</param>

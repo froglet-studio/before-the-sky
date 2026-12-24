@@ -87,6 +87,15 @@ public sealed class Body
     /// <summary>How fast its surface grows or shrinks this tick, m/s, when growth is even.</summary>
     internal double Growth;
 
+    /// <summary>Its growth as a share of its size a second, and how fast a growing clump slides it along, m/s, this substep.</summary>
+    internal double GrowRate;
+
+    internal Vec3d Slide;
+
+    /// <summary>The velocity of its surface at a world point: the body's motion and its own growth.</summary>
+    internal Vec3d SurfaceVelocity(Vec3d world) =>
+        GrowRate == 0 && Slide == Vec3d.Zero ? PointVelocity(world) : PointVelocity(world) + Slide + ((world - Position) * GrowRate);
+
     /// <summary>Bodies with the same group above 0 never collide with each other (a soft lattice, one vessel).</summary>
     public int Group { get; set; }
 

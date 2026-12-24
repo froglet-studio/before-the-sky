@@ -238,14 +238,30 @@ internal sealed class Clump
     }
 
     /// <summary>Its parts changed size within a tick: lay them out again about the same middle.</summary>
-    internal void Regrow()
+    /// <param name="h">The substep, seconds.</param>
+    internal void Regrow(double h)
     {
+        foreach (var b in _members)
+        {
+            b.Slide = Vec3d.Zero;
+        }
+
         for (int i = 0; i < _members.Length; i++)
         {
             if (_members[i].SizeScale != _sizes[i])
             {
                 Measure();
+                foreach (var b in _members)
+                {
+                    b.Slide = b.Position;
+                }
+
                 Place();
+                foreach (var b in _members)
+                {
+                    b.Slide = (b.Position - b.Slide) * (1 / h);
+                }
+
                 return;
             }
         }

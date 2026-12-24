@@ -727,7 +727,7 @@ public sealed class ToyWorld
 
             Vec3d rel = p.Body.Position - from;
             double along = Vec3d.Dot(rel, d);
-            if (along > 0 && along < 10 && QMath.Len(rel - (d * along)) < p.Body.BoundRadius)
+            if (along > 0 && along < 12 && QMath.Len(rel - (d * along)) < p.Body.BoundRadius + (0.25 * along))
             {
                 return true;
             }

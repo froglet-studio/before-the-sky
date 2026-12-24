@@ -270,13 +270,16 @@ public static class ShelfRiders
             int foot = b.Set(b.Box(Stuff.Felt, V(0, 0.32, z * 0.42), V(1.5, 0.62, 0.8)), static p => p with { Mass = 7, Holds = Holds(space: 100), Strain = -0.9, Paint = "#6fbf4a" });
             b.Add(new JoinSpec { Tie = Tie.Weld, A = body, B = foot, At = V(0, 0.63, z * 0.42) });
             b.Wire(seat, Out.Act, foot, In.Strain, 0.95);
-            b.Wire(seat, Out.Drive, foot, In.Strain, z * -0.35);
+            b.Wire(seat, Out.Drive, foot, In.Strain, z * -0.25);
         }
 
         // a heavy wheel inside turns it in the air: spin one way, the frog goes the other
         int yaw = b.Set(b.Wheel(Stuff.Lead, V(0, 0.98, 0.1), 0.2, 0.06, Y), static p => p with { Mass = 30, AirCatch = 0 });
         int m2 = b.Motor(body, yaw, V(0, 0.98, 0.1), Y, 0, 120);
         b.Wire(seat, Out.Steer, m2, In.Speed, 45);
+        int level = b.Gadget(Role.Level, V(0.3, 0.98, -0.3));
+        b.Weld(body, level);
+        b.Wire(level, Out.YawRate, m2, In.Speed, 25);
         int keel = b.Keel(V(0, 0.98, -0.35), 1400);
         b.Weld(body, keel);
         return b.Done();
