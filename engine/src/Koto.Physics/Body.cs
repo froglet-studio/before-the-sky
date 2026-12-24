@@ -262,6 +262,10 @@ public sealed class Body
         return (a.X * a.X * ii.X) + (a.Y * a.Y * ii.Y) + (a.Z * a.Z * ii.Z);
     }
 
+    /// <summary>The turn rate an angular impulse gives it on its own, rad/s (world frame).</summary>
+    /// <param name="impulse">N·m·s.</param>
+    public Vec3d InvInertiaWorld(Vec3d impulse) => InvInertiaTimes(impulse);
+
     /// <summary>World inverse inertia times v.</summary>
     internal Vec3d InvInertiaTimes(Vec3d v)
     {

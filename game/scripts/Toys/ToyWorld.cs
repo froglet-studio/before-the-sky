@@ -61,6 +61,7 @@ public sealed class Piece
     public int Contraption { get; internal set; }
 
     internal int Batch;
+    internal int Poked;
     internal double Wires;
     internal double StrainWires;
     internal double PowerWires;
@@ -259,7 +260,8 @@ public sealed class ToyWorld
     /// <summary>Make one part.</summary>
     private Piece Make(PartSpec p, Vec3d at, Quatd turn, Vec3d go, Vec3d spin, string from)
     {
-        Body b = W.AddBody(p.Shape, at, Stuffs.Of(p.Stuff), p.Fixed ? 0 : p.Mass, turn);
+        PhysMaterial stuff = Stuffs.Of(p.Stuff);
+        Body b = W.AddBody(p.Shape, at, p.Bounce is double back ? stuff with { Restitution = back } : stuff, p.Fixed ? 0 : p.Mass, turn);
         if (p.Shown != 1)
         {
             W.SetSize(b, p.Shown);
@@ -609,6 +611,206 @@ public sealed class ToyWorld
         }
     }
 
+    /// <summary>
+    /// Poke a thing with a finger. If what it is part of has a seat or a pad, that goes down for half a second, as if someone
+    /// had pressed it; a popper goes off; a bell rings; anything loose gets a flick.
+    /// </summary>
+    /// <param name="p">What the finger is on.</param>
+    /// <param name="way">Which way it pokes (unit).</param>
+    /// <param name="at">Where, world.</param>
+    public void Poke(Piece p, Vec3d way, Vec3d at)
+    {
+        bool worked = false;
+        foreach (Piece q in Whole(p))
+        {
+            if (q.Spec.Role is Role.Seat or Role.Pad)
+            {
+                q.Poked = 60;
+                q.Body.Wake();
+                worked = true;
+            }
+        }
+
+        Happened.Add(new Happening("poke", at, 0.3));
+        if (p.Spec.Role == Role.Popper)
+        {
+            Pop(p);
+            return;
+        }
+
+        if (!worked && p.Body.InvMass > 0)
+        {
+            // a flick: the same speed whatever it weighs, up to what a hand can do
+            Body b = p.Body;
+            double push = KMath.Min(b.Mass * 3, 60);
+            b.Velocity += way * (push / b.Mass);
+            b.AngularVelocity += b.InvInertiaWorld(Vec3d.Cross(at - b.Position, way * push)) * 0.5;
+            b.Wake();
+        }
+    }
+
+    /// <summary>
+    /// Pour a channel into a part, in place of whatever it held; or empty it.
+    /// </summary>
+    /// <param name="p">The part.</param>
+    /// <param name="c">The channel, or null to empty it.</param>
+    /// <param name="amount">How much.</param>
+    public void Pour(Piece p, Channel? c, double amount)
+    {
+        double[] holds = [0, 0, 0, 0];
+        for (int k = 0; k < 4; k++)
+        {
+            W.Energy.Drain(bank, p.Body, (Channel)k);
+        }
+
+        if (c is Channel to)
+        {
+            holds[(int)to] = amount;
+            W.Energy.Infuse(bank, p.Body, to, amount);
+        }
+
+        p.Spec = p.Spec with { Holds = holds };
+        W.Energy.Clamp(p.Body, p.Strain);
+        p.Body.Wake();
+    }
+
+    /// <summary>Move a whole contraption by a step, wherever it is fixed to the world too.</summary>
+    /// <param name="whole">Its parts.</param>
+    /// <param name="by">How far.</param>
+    public void Shift(List<Piece> whole, Vec3d by)
+    {
+        foreach (Piece p in whole)
+        {
+            p.Body.Position += by;
+            p.Body.Wake();
+        }
+
+        foreach (Link l in links)
+        {
+            if (l.B is null && whole.Contains(l.A))
+            {
+                l.Joint.AnchorB += by;
+            }
+        }
+    }
+
+    /// <summary>Tell the world that joins were made by hand, so parts stuck fast stop colliding with each other.</summary>
+    public void Joined() => Regroup();
+
+    /// <summary>Tell the world that parts were set down by hand, so the change of speed is not taken for a knock.</summary>
+    /// <param name="whole">The parts.</param>
+    public static void Rested(List<Piece> whole)
+    {
+        foreach (Piece p in whole)
+        {
+            p.VelocityWas = p.Body.Velocity;
+        }
+    }
+
+    /// <summary>Whether a contraption is fixed to the world anywhere.</summary>
+    /// <param name="whole">Its parts.</param>
+    public bool Rooted(List<Piece> whole) => whole.Exists(static p => p.Spec.Fixed) || links.Exists(l => l.B is null && whole.Contains(l.A));
+
+    /// <summary>Put everything away.</summary>
+    public void Clear()
+    {
+        while (pieces.Count > 0)
+        {
+            Drop(pieces[^1]);
+        }
+
+        Regroup();
+    }
+
+    /// <summary>The first part a ray meets, and where.</summary>
+    /// <param name="from">Where it starts.</param>
+    /// <param name="way">Its direction (unit).</param>
+    /// <param name="far">How far it looks.</param>
+    /// <param name="not">Parts it looks past.</param>
+    /// <param name="slack">How wide of a part it may pass and still count, a share of the distance: small things stay easy to take.</param>
+    public (Piece Piece, Vec3d At, double Far)? Look(Vec3d from, Vec3d way, double far, List<Piece>? not = null, double slack = 0.012)
+    {
+        (Piece Piece, Vec3d At, double Far)? best = null;
+        double nearest = far;
+        foreach (Piece p in pieces)
+        {
+            Body b = p.Body;
+            Vec3d rel = b.Position - from;
+            double along = Vec3d.Dot(rel, way), r = b.BoundRadius + (slack * along);
+            if (along + r < 0 || along - r > nearest || QMath.Len2(rel - (way * along)) > r * r || (not?.Contains(p) ?? false))
+            {
+                continue;
+            }
+
+            Vec3d o = b.Rotation.InverseRotate(from - b.Position), d = b.Rotation.InverseRotate(way), h = b.HalfExtents;
+            double grow = slack * KMath.Max(0, along);
+            double t;
+            if (b.Shape.Kind == ShapeKind.Sphere)
+            {
+                double c = QMath.Len2(o) - (r * r), half = Vec3d.Dot(o, d), disc = (half * half) - c;
+                if (disc < 0)
+                {
+                    continue;
+                }
+
+                t = KMath.Max(0, -half - KMath.Sqrt(disc));
+            }
+            else
+            {
+                double lo = 0, hi = nearest;
+                if (!Slab(o.X, d.X, h.X + grow, ref lo, ref hi) || !Slab(o.Y, d.Y, h.Y + grow, ref lo, ref hi) || !Slab(o.Z, d.Z, h.Z + grow, ref lo, ref hi))
+                {
+                    continue;
+                }
+
+                t = lo;
+            }
+
+            if (t < nearest)
+            {
+                nearest = t;
+                best = (p, from + (way * t), t);
+            }
+        }
+
+        return best;
+    }
+
+    private static bool Slab(double o, double d, double h, ref double lo, ref double hi)
+    {
+        if (KMath.Abs(d) < 1e-9)
+        {
+            return KMath.Abs(o) <= h;
+        }
+
+        double a = (-h - o) / d, b = (h - o) / d;
+        lo = KMath.Max(lo, KMath.Min(a, b));
+        hi = KMath.Min(hi, KMath.Max(a, b));
+        return lo <= hi;
+    }
+
+    /// <summary>The point of a part nearest a world point (the point itself when it is inside).</summary>
+    /// <param name="p">The part.</param>
+    /// <param name="to">The world point.</param>
+    public static Vec3d Nearest(Piece p, Vec3d to)
+    {
+        Body b = p.Body;
+        Vec3d l = b.Rotation.InverseRotate(to - b.Position), h = b.HalfExtents;
+        if (b.Shape.Kind == ShapeKind.Sphere)
+        {
+            double len = QMath.Len(l), r = b.BoundRadius;
+            return len <= r ? to : b.Position + ((to - b.Position) * (r / len));
+        }
+
+        if (b.Shape.Kind == ShapeKind.Cylinder)
+        {
+            double round = KMath.Hypot(l.Y, l.Z), k = round > h.Y ? h.Y / round : 1;
+            return b.WorldPoint(new Vec3d(KMath.Clamp(l.X, -h.X, h.X), l.Y * k, l.Z * k));
+        }
+
+        return b.WorldPoint(new Vec3d(KMath.Clamp(l.X, -h.X, h.X), KMath.Clamp(l.Y, -h.Y, h.Y), KMath.Clamp(l.Z, -h.Z, h.Z)));
+    }
+
     /// <summary>One tick.</summary>
     public void Step()
     {
@@ -630,6 +832,10 @@ public sealed class ToyWorld
         }
     }
 
+    /// <summary>What a wire carries now, before its gain.</summary>
+    /// <param name="w">The wire.</param>
+    public double Reads(Wire w) => SignalOf(w.From, w.Spec.Out, w.Spec.Phase);
+
     private double SignalOf(Piece p, Out o, double phase)
     {
         Body b = p.Body;
@@ -646,7 +852,7 @@ public sealed class ToyWorld
             case Out.Lift:
                 return Seat == p ? Sticks.Lift : 0;
             case Out.Act:
-                return Seat == p ? Sticks.Act : 0;
+                return p.Poked > 0 ? 1 : Seat == p ? Sticks.Act : 0;
             case Out.Act2:
                 return Seat == p ? Sticks.Act2 : 0;
             case Out.Pitch:
@@ -687,6 +893,7 @@ public sealed class ToyWorld
         {
             p.Age++;
             p.Quiet++;
+            p.Poked = p.Poked > 0 ? p.Poked - 1 : 0;
             switch (p.Spec.Role)
             {
                 case Role.Drum:
@@ -694,7 +901,7 @@ public sealed class ToyWorld
                     p.Signal = BeatOf(p, 0);
                     break;
                 case Role.Pad:
-                    p.Signal = p.Pressed ? 1 : 0;
+                    p.Signal = p.Pressed || p.Poked > 0 ? 1 : 0;
                     break;
                 case Role.Bell:
                     p.Signal = p.Quiet < 24 ? 1 : 0;
@@ -1006,6 +1213,16 @@ public sealed class ToyWorld
         }
 
         W.Touches(touches);
+        foreach ((Body a, Body? b, double _, Vec3d _) in touches)
+        {
+            // a ball that rolls slows down and stops, or every ball ever thrown would roll to the end of the land
+            Roll(a);
+            if (b is not null)
+            {
+                Roll(b);
+            }
+        }
+
         List<(Piece Burr, Piece? To, Vec3d At)>? stuck = null;
         foreach ((Body a, Body? b, double push, Vec3d at) in touches)
         {
@@ -1057,6 +1274,14 @@ public sealed class ToyWorld
         else if (p.Spec.Role == Role.Burr && !p.On && p.Age > 6 && !(stuck?.Exists(s => s.Item1 == p) ?? false))
         {
             (stuck ??= []).Add((p, other, at));
+        }
+    }
+
+    private static void Roll(Body b)
+    {
+        if (b.Shape.Kind == ShapeKind.Sphere && b.InvMass > 0)
+        {
+            b.AngularVelocity *= 1 - (0.9 * SimLayer.Dt);
         }
     }
 

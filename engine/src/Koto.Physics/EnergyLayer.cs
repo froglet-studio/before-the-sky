@@ -791,6 +791,21 @@ public sealed class EnergyLayer
         }
     }
 
+    /// <summary>Pour what a body holds in a channel back into a source.</summary>
+    /// <param name="source">The source, from <see cref="AddSource"/>.</param>
+    /// <param name="b">The body.</param>
+    /// <param name="c">The channel.</param>
+    /// <returns>How much came out.</returns>
+    public double Drain(int source, Body b, Channel c)
+    {
+        var s = Of(b);
+        double had = s.Held[(int)c];
+        s.Held[(int)c] = 0;
+        _sources[source][(int)c] += had;
+        b.Wake();
+        return had;
+    }
+
     /// <summary>
     /// Bring a body at once to what its clamp calls for, instead of getting there at the layer's own pace: for setting a scene
     /// out with things already wound.

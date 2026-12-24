@@ -284,6 +284,9 @@ public sealed record PartSpec
     /// <summary>Its mass, kg; from its stuff when null.</summary>
     public double? Mass { get; init; }
 
+    /// <summary>How much of a knock it gives back, 0 to 1; its stuff's own when null.</summary>
+    public double? Bounce { get; init; }
+
     /// <summary>What it holds of each channel, in channel order (charge, mass, space, time).</summary>
     public double[] Holds { get; init; } = [0, 0, 0, 0];
 
