@@ -131,6 +131,12 @@ public sealed class ToyWorld
     /// <summary>The most parts there may be; the oldest shards go first.</summary>
     public const int MostParts = 700;
 
+    /// <summary>How hard a thing wound heavy pulls on what is near it (<see cref="EnergyLayer.WellPull"/>).</summary>
+    public const double WellPull = 0.03;
+
+    /// <summary>What keeps that pull finite close in, metres.</summary>
+    public const double WellSoftening = 0.6;
+
     private readonly List<Piece> pieces = [];
     private readonly List<Link> links = [];
     private readonly List<Wire> wires = [];
@@ -152,7 +158,8 @@ public sealed class ToyWorld
         }
 
         EnergyLayer e = W.Energy;
-        e.WellPull = 0.03;
+        e.WellPull = WellPull;
+        e.WellSoftening = WellSoftening;
 
         // tuned for toys: size snaps, so a squeezed block let go is a push; clocks and weights follow a signal closely;
         // and nothing leaks, so a contraption left on a shelf still works
@@ -223,6 +230,13 @@ public sealed class ToyWorld
             joined.Add(Tie(j, made[j.A], j.B < 0 ? null : made[j.B], at + turn.Rotate(j.At), at + turn.Rotate(j.To), turn.Rotate(j.Axis), j.Feels < 0 ? null : made[j.Feels]));
         }
 
+        // what is wound at rest starts wound, not on its way there
+        foreach (Piece m in made)
+        {
+            Wind(m, m.Spec.Strain);
+            W.Energy.Settle(m.Body);
+        }
+
         foreach (WireSpec w in print.Wires)
         {
             wires.Add(new Wire(w, made[w.From], w.ToJoin ? null : made[w.To], w.ToJoin ? joined[w.To] : null));
@@ -232,10 +246,25 @@ public sealed class ToyWorld
         return made;
     }
 
+    private void Wind(Piece p, double strain)
+    {
+        if (p.Spec.Holds.AsSpan().ContainsAnyExcept(0.0))
+        {
+            W.Energy.Clamp(p.Body, strain);
+        }
+
+        p.Strain = strain;
+    }
+
     /// <summary>Make one part.</summary>
     private Piece Make(PartSpec p, Vec3d at, Quatd turn, Vec3d go, Vec3d spin, string from)
     {
         Body b = W.AddBody(p.Shape, at, Stuffs.Of(p.Stuff), p.Fixed ? 0 : p.Mass, turn);
+        if (p.Shown != 1)
+        {
+            W.SetSize(b, p.Shown);
+        }
+
         b.Velocity = go;
         b.AngularVelocity = spin;
         b.AirCatch = p.AirCatch;
@@ -483,7 +512,7 @@ public sealed class ToyWorld
         var print = new Blueprint { Name = name, Blurb = "copied from the world" };
         foreach (Piece q in whole)
         {
-            print.Parts.Add(q.Spec with { At = q.Body.Position - middle, Turn = q.Body.Rotation, Strain = KMath.Clamp(q.Spec.Strain + q.Wound, -1, 1), Go = Vec3d.Zero, Spin = Vec3d.Zero });
+            print.Parts.Add(q.Spec with { Shown = q.Body.SizeScale, At = q.Body.Position - middle, Turn = q.Body.Rotation, Strain = KMath.Clamp(q.Spec.Strain + q.Wound, -1, 1), Go = Vec3d.Zero, Spin = Vec3d.Zero });
         }
 
         var kept = new List<Link>();
@@ -781,7 +810,6 @@ public sealed class ToyWorld
             }
         }
 
-        EnergyLayer e = W.Energy;
         List<Piece>? going = null;
         for (int i = 0; i < pieces.Count; i++)
         {
@@ -791,12 +819,7 @@ public sealed class ToyWorld
             double strain = KMath.Clamp(p.Spec.Strain + p.Wound + p.StrainWires, -1, 1);
             if (strain != p.Strain || p.Age == 1)
             {
-                if (p.Spec.Holds.AsSpan().ContainsAnyExcept(0.0))
-                {
-                    e.Clamp(p.Body, strain);
-                }
-
-                p.Strain = strain;
+                Wind(p, strain);
             }
 
             p.Power = p.Spec.Power + p.PowerWires;

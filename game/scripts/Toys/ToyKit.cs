@@ -311,6 +311,9 @@ public sealed record PartSpec
     /// <summary>Parts of one contraption with the same number here (above 0) pass through each other: legs, cranks, spokes.</summary>
     public int Clear { get; init; }
 
+    /// <summary>The size it is set down at, as a share of its own: a copy of a swollen thing is joined up where it was joined.</summary>
+    public double Shown { get; init; } = 1;
+
     /// <summary>The speed it starts with, m/s, blueprint frame.</summary>
     public Vec3d Go { get; init; }
 
@@ -702,6 +705,11 @@ public sealed class Bench(string name, string shelf, string blurb, string tryThi
     /// <summary>A seat for the player.</summary>
     /// <param name="at">Where.</param>
     public int Seat(Vec3d at) => Set(Gadget(Role.Seat, at, 0.3), static p => p with { Mass = 4, Paint = "#e8b04a" });
+
+    /// <summary>A bell.</summary>
+    /// <param name="at">Its middle.</param>
+    /// <param name="r">Its radius.</param>
+    public int Bell(Vec3d at, double r) => Add(new PartSpec { Shape = Shape.Cylinder(r, r), Turn = PointX(Vec3d.Up), Stuff = Stuff.Steel, Mass = 10, At = at, Role = Role.Bell, Paint = "#f2c230", Tag = "bell", Clear = 90, AirCatch = 0 });
 
     /// <summary>A critter.</summary>
     /// <param name="at">Its middle.</param>

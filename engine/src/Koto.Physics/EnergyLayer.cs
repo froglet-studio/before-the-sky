@@ -791,6 +791,38 @@ public sealed class EnergyLayer
         }
     }
 
+    /// <summary>
+    /// Bring a body at once to what its clamp calls for, instead of getting there at the layer's own pace: for setting a scene
+    /// out with things already wound.
+    /// </summary>
+    /// <param name="b">The body.</param>
+    public void Settle(Body b)
+    {
+        var s = Of(b);
+        double r = b.Material.FieldResponse;
+        if (!s.Clamped || r == 0)
+        {
+            return;
+        }
+
+        b.Strain = s.Clamp;
+        b.Bend = s.ClampBend;
+        Own(b, s, r, double.PositiveInfinity);
+        for (int c = 1; c < 4; c++)
+        {
+            s.Log[c] = KMath.Clamp(s.Own[c], LeastLog[c], MostLog[c]);
+        }
+
+        b.Charge = s.OwnCharge;
+        if (b.BaseMass > 0)
+        {
+            b.SetMass(b.BaseMass * KMath.Exp(s.Log[(int)Channel.Mass]));
+        }
+
+        _world.SetSize(b, KMath.Exp(s.Log[(int)Channel.Space]));
+        b.ClockRate = KMath.Exp(s.Log[(int)Channel.Time]);
+    }
+
     private static double Settle(double now, double want, double follow)
     {
         double next = now + ((want - now) * follow);
