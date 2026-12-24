@@ -93,6 +93,12 @@ terms:
   - Charge: its charge (forces between charged bodies, arcs).
   - Space: **its size**. Collision shapes, inertia and joint anchors scale at runtime.
   - Time: **its clock rate**. The body moves, ages and acts faster or slower than its neighbours.
+- **One clock (Law VI, the Tide; Garrett, 2026-12-19).** The world has one now: the sim's global tick. A body's Time
+  energization is a rate against that tick, never a clock of its own, so it runs faster or slower and never backward,
+  and no effect writes into an earlier tick. Lines may act within a tick (instantly, as far as the sim can tell):
+  that is causal precisely because every body shares the one tick. On Tumult's ground the stretch is 1, so the game
+  needs no relativity code. `Body.ClockRate` (a share of each substep, floored above 0 by `EnergyLayer.LeastLog`)
+  already obeys this; keep it so. Source: the Atlas's `Docs/Lore/HyperSea/THE_TIDE.md` and `ETHERION_LAWS.md`.
 - **A ledger.** Nothing is made or destroyed, only moved; every effect is paid for. Make it a bar: the sum of etherion
   across the world changes only by what crystals and leaks account for.
 - **Hard to change later:** runtime size change and per-body clock rate. Most off-the-shelf physics engines assume
@@ -108,6 +114,10 @@ Gadgets and vessels are magic items that do not follow the contraption rules (VI
   state directly and records that it did.
 - Every effect has a **cost in crystals** and is **logged**, so bars like "no free energy" can exclude exactly the
   gadget effects and still catch real bugs.
+- **A rewind restores one body, never the world.** `Effects.Rewind` puts a tracked body back to an earlier state and
+  pays for it; the world's tick keeps going and nothing is sent to an earlier tick. Gadgets break the contraption
+  rules, never the one clock (Law VI; the Atlas's `finding:gadget-rewind-vs-tide`). The same holds for the netcode's
+  lag compensation, which judges a hit against recorded history and changes no past tick.
 - **Hard to change later:** letting gadget code reach into physics internals. Keep the door narrow.
 
 ### F7. Actors: people, pets, creatures, vessels

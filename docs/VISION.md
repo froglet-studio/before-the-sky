@@ -175,6 +175,11 @@ air and on its sea, never above it **G**. The Atlas's Tumult world model
 - **High winds everywhere**, with windbreaks.
 - **Deformable, living land** (the prototype's storms, quakes and spires are a start).
 
+One physics covers both games (Law VI, the Tide, Garrett 2026-12-19): an etherion-stretched body carries its own,
+faster light, and every etherion effect runs forward in one shared time. On Tumult's ground the stretch is 1, so
+physics is exact ordinary relativity; faster than light belongs only to expanded travellers in the open sea, above
+this game's sky.
+
 **P:** a vessel or contraption that works at 1 g should behave differently at 0.3 g and at 4 g, by the same equations.
 That alone gives the game regions that play differently without a single new rule.
 
@@ -195,7 +200,9 @@ do what feels right and consistent for now"). Each is also a finding in the Frog
    and squeeze, Downhill, Lines, Doors), which are smaller and checkable, and keeps the Codex's wilder cells (luck,
    temporal drift, inertial memory) as **Terminal-gadget effects**, where breaking the physics is the point. Expect
    the laws to change as contraptions are built and played; the engine keeps them as data and bars (ENGINE F5), so a
-   change is a tuning pass, not a rewrite.
+   change is a tuning pass, not a rewrite. **Law VI, the Tide, was added on 2026-12-19 (Garrett):** the world keeps
+   one now, so Time energization changes a rate and never a direction, and no gadget reaches an earlier tick (ENGINE
+   F5, F6; the Atlas's `Docs/Lore/HyperSea/THE_TIDE.md`).
 4. **Terminal gadgets and the Ledger. Decided.** Gadgets ignore the contraption rules but always pay in crystals, so
    the one law they keep is that nothing is free.
 5. **Inventory. Decided.** A pet or a vessel is a companion you have, not an item you carry.
