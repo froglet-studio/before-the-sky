@@ -1,0 +1,22 @@
+{
+  "$schema": "../../engine/schemas/kscene.schema.json",
+  "format": "koto.scene/0",
+  "id": "314d5966-fe8f-4ea7-9d46-949f4ac2be22",
+  "settings": {
+    "seed": 1
+  },
+  "entities": [
+    {
+      "id": "53829df1-1477-4af4-8c85-2e43db05ea66",
+      "name": "Toybox",
+      "components": {
+        "Transform": {
+          "position": [0, 0, 0]
+        },
+        "Toybox": {
+          "seed": 1
+        }
+      }
+    }
+  ]
+}

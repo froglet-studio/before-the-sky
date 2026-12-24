@@ -54,16 +54,39 @@ compare worlds each second.
 | Lines | `FieldLineBars`, each a contraption: a line makes a far boulder light enough to shove, and the energy of its getting heavy again is logged; a line grows what it points at and nothing beside or behind it; crossed lines multiply; a confined line reaches 30 m where an open one has faded; felt takes size in full and iron a third; a ball falls down a slow line in twice the time; a spinning lamp sweeps; a rock that sinks floats where a light line and a growing line cross; a block grown between glass posts snaps them; same hash every run |
 | Charge forces | `ChargeForceBars`: like charges push apart and unlike pull together with no net momentum; the push follows the inverse square and its work is logged; a charged crate floats over a floor plate of the same charge at the height its weight sets; a line that lends its charge shoves what it points at, and a plate of the other sign hauls it in; same hash every run |
 | Field law | `FieldLawBars`: nothing shows at rest; the exponential law and its mirror; each material's take; half-lives by hold and door; the hand's reach by stiffness and shape; a bent bar's two faces; a body growing heavy gains only logged energy; same hash every run |
+| Toy physics | `ToyPhysicsBars`: motors with real torque and servos that hold a target; panels that catch and lift air, fans and gusts, wells, mirrors; clumps stay rigid and never gain energy; a firm servo holds a 20 kg arm through a 0.2 kg pin; a block that grows fast throws what stands on it; overlapping things ease apart; a tipped raft comes back level; settling and draining a body keep the energy ledger exact |
 | P8 step budget | `DeterminismBars`: the bench world (4 players, 24 foes, a contraption, land) steps under 4 ms in Release |
 
 Scene bridge bars are in `Koto.Core.Tests/PhysicsSceneBars`. The contraptions yard (`game/scenes/yard.kscene`) plays the lines, charge forces and strength with a pad; its bars are `game/tests/BeforeTheSky.Tests/YardBars`.
+
+## Toy physics (all off by default)
+
+These settings exist because contraptions needed them; with them off, every recorded hash is what it was.
+
+| Setting | What it does | What it fixed |
+|---|---|---|
+| `Gyroscopic` | spinning bodies keep their angular momentum | tops, big wheels |
+| `PanelAir`, `AirLift` | thin faces catch the air and lift; `Gust` blows it | planes, kites, sails, parachutes, propellers |
+| `Clumps` | everything fixed together moves as one rigid body (`Joint.Fused`) | light boards on a heavy hub shook apart |
+| `Joint.Firm` | a motor or servo drives the clumps at its two ends, not two tiny pins | weak, sagging cranks and legs |
+| `EvenGrowth` | a size change is spread over the substeps and pushes at the speed the face moves | poppers, hopping legs, pads that throw |
+| `EscapeSpeed` | overlapping bodies part at a capped speed | things burst when stuck together by hand |
+| `Water.MostDrag`, `Water.Rights` | capped water drag, and buoyancy that levels a hull | boats that stopped dead or lay on their side |
+
+## The toybox
+
+`game/scenes/toybox.kscene` is the contraption playground. A contraption is data (`Blueprint`: parts, joins, wires), so the
+shelf's, the player's own copies and a dare's are the same thing. The pure part is `game/scripts/Toys/`: `ToyKit` (parts and
+the bench that builds a blueprint), `ToyWorld` (runs them), the `Shelf*` files (the contraptions), `Hand` (what the player
+can do), `Dares` and `Playground`. `Play/Toybox*.cs` draws it. To add a contraption, write one function on a shelf and add it to that
+shelf's `All`; `ToyBars` then puts it out, runs it and wants it to do something without shaking apart.
 
 ## Known limits
 
 - A single rigid body never deforms or breaks: a part that should bend or break is a beam, or bodies welded with `Structure.Weld`. A weld bends about any axis at the strength of its thin side, and a twist counts as a bend.
 - A load put on all at once strains a beam up to twice as hard for a moment, as in life, so a beam can yield under a sudden load below its steady limit.
-- Lines pass through everything: no material blocks, bends or carries one round a corner yet, and a line's power and shape are set by code, not yet by a circuit or by what the source is made of.
-- Shapes are spheres and boxes only; capsules, convex hulls and meshes come when content needs them.
+- Lines pass through everything but a mirror: no other material blocks, bends or carries one yet, and a line's power and shape are set by code, not yet by a circuit or by what the source is made of.
+- Shapes are spheres, boxes and cylinders; capsules, convex hulls and meshes come when content needs them.
 - Water runs on the CPU at 30 Hz; the spec's GPU water and 32,000 splash particles are not measured yet.
 - Net sync of physics, `physics.*` MCP tools and a physics debugger wait for M5's play
   mode and M6's netcode.

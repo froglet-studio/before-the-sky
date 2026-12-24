@@ -61,6 +61,18 @@ public sealed class Water
     /// <summary>Linear drag on bodies in the liquid, per second, times the mass of liquid they push aside.</summary>
     public double LinearDrag { get; set; } = 1;
 
+    /// <summary>
+    /// The largest share of a body's speed the drag may take in one tick. A light thing thrown into water has far more drag
+    /// than weight; without a limit (the default) one step can turn it round harder than it came.
+    /// </summary>
+    public double MostDrag { get; set; } = double.PositiveInfinity;
+
+    /// <summary>
+    /// Lift where the water is, not at the middle: boats ride upright and roll back. Off by default: worlds that recorded a
+    /// hash without it keep it.
+    /// </summary>
+    public bool Rights { get; set; }
+
     /// <summary>Flow kept from one step to the next (below 1 lets waves die down).</summary>
     public double Damping { get; set; } = 0.995;
 
@@ -230,6 +242,12 @@ public sealed class Water
             }
 
             b.Submerged = f;
+            if (Rights && !b.LockRotation && b.Shape.Kind != ShapeKind.Sphere)
+            {
+                Right(b, field, dt);
+                continue;
+            }
+
             double full = b.Shape.Volume(b.SizeScale);
             var g = field.Gravity(b.Position);
             var force = g * (-Density * full * f);
@@ -237,14 +255,61 @@ public sealed class Water
             // drag on the wet part, and the liquid's hold on its spin
             double area = b.Shape.MeanArea(b.SizeScale);
             double speed = QMath.Len(b.Velocity);
-            force = force.AddScaled(b.Velocity, -0.5 * Density * area * f * speed);
-            force = force.AddScaled(b.Velocity, -Density * full * f * LinearDrag);
+            double form = 0.5 * Density * area * f * speed, linear = Density * full * f * LinearDrag;
+            double most = MostDrag * b.Mass / dt;
+            if (form + linear > most)
+            {
+                force = force.AddScaled(b.Velocity, -most);
+            }
+            else
+            {
+                force = force.AddScaled(b.Velocity, -form);
+                force = force.AddScaled(b.Velocity, -linear);
+            }
+
             b.Force += force;
             if (!b.LockRotation)
             {
                 b.AngularVelocity *= KMath.Max(0, 1 - (2 * f * dt));
             }
         }
+    }
+
+    /// <summary>
+    /// Lift and drag on the eight eighths of a body, each where it is: the deeper side is pushed up harder, so a raft rides
+    /// level, a boat rolls back and a pole tips over to lie flat.
+    /// </summary>
+    private void Right(Body b, IField field, double dt)
+    {
+        var h = b.HalfExtents;
+        Vec3d x = b.Rotation.Rotate(Vec3d.Right) * (h.X / 2), y = b.Rotation.Rotate(Vec3d.Up) * (h.Y / 2), z = b.Rotation.Rotate(Vec3d.Forward) * (h.Z / 2);
+        double tall = KMath.Abs(x.Y) + KMath.Abs(y.Y) + KMath.Abs(z.Y);
+        double full = b.Shape.Volume(b.SizeScale) / 8, area = b.Shape.MeanArea(b.SizeScale) / 8, share = b.Mass / 8, wet = 0;
+        for (int i = 0; i < 8; i++)
+        {
+            var arm = (x * ((i & 1) == 0 ? 1 : -1)) + (y * ((i & 2) == 0 ? 1 : -1)) + (z * ((i & 4) == 0 ? 1 : -1));
+            var p = b.Position + arm;
+            int c = CellAt(p.X, p.Z);
+            if (c < 0 || _depth[c] <= 0.001)
+            {
+                continue;
+            }
+
+            double f = KMath.Clamp((_ground[c] + _depth[c] - (p.Y - tall)) / (2 * tall), 0, 1);
+            if (f <= 0)
+            {
+                continue;
+            }
+
+            wet += f / 8;
+            var v = b.PointVelocity(p);
+            double drag = ((0.5 * Density * area * f * QMath.Len(v)) + (Density * full * f * LinearDrag));
+            var force = (field.Gravity(p) * (-Density * full * f)).AddScaled(v, -KMath.Min(drag, MostDrag * share / dt));
+            b.Force += force;
+            b.Torque += Vec3d.Cross(arm, force);
+        }
+
+        b.AngularVelocity *= KMath.Max(0, 1 - (0.5 * wet * dt));
     }
 
     /// <summary>Hash of every cell's depth.</summary>

@@ -120,6 +120,86 @@
     "time": [
       "pad/dpad_right",
       "key/x"
+    ],
+    "toy_move_x": [
+      "pad/ls_x",
+      "key/d",
+      "-key/a"
+    ],
+    "toy_move_y": [
+      "pad/ls_y",
+      "key/w",
+      "-key/s"
+    ],
+    "toy_look_x": [
+      "pad/rs_x",
+      "key/right",
+      "-key/left"
+    ],
+    "toy_look_y": [
+      "pad/rs_y",
+      "key/up",
+      "-key/down"
+    ],
+    "toy_up": [
+      "pad/rt",
+      "key/r"
+    ],
+    "toy_down": [
+      "pad/lt",
+      "key/f"
+    ],
+    "toy_a": [
+      "pad/a",
+      "key/space"
+    ],
+    "toy_b": [
+      "pad/b",
+      "key/b"
+    ],
+    "toy_x": [
+      "pad/x",
+      "key/e"
+    ],
+    "toy_y": [
+      "pad/y",
+      "key/tab"
+    ],
+    "toy_lb": [
+      "pad/lb",
+      "key/q"
+    ],
+    "toy_rb": [
+      "pad/rb",
+      "key/c"
+    ],
+    "toy_pad_x": [
+      "pad/dpad_right",
+      "-pad/dpad_left",
+      "key/3",
+      "-key/1"
+    ],
+    "toy_pad_y": [
+      "pad/dpad_up",
+      "-pad/dpad_down",
+      "key/2",
+      "-key/x"
+    ],
+    "toy_l3": [
+      "pad/l3",
+      "key/t"
+    ],
+    "toy_r3": [
+      "pad/r3",
+      "key/v"
+    ],
+    "toy_back": [
+      "pad/back",
+      "key/backspace"
+    ],
+    "toy_start": [
+      "pad/start",
+      "key/enter"
     ]
   },
   "sim": {

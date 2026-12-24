@@ -81,6 +81,21 @@ public sealed class Body
     /// <summary>Its size scale. Change it with <see cref="PhysicsWorld.SetSize"/> so joints and inertia follow.</summary>
     public double SizeScale { get; internal set; } = 1;
 
+    internal double SizeFrom = 1;
+    internal double SizeTo = 1;
+
+    /// <summary>How fast its surface grows or shrinks this tick, m/s, when growth is even.</summary>
+    internal double Growth;
+
+    /// <summary>Its growth as a share of its size a second, and how fast a growing clump slides it along, m/s, this substep.</summary>
+    internal double GrowRate;
+
+    internal Vec3d Slide;
+
+    /// <summary>The velocity of its surface at a world point: the body's motion and its own growth.</summary>
+    internal Vec3d SurfaceVelocity(Vec3d world) =>
+        GrowRate == 0 && Slide == Vec3d.Zero ? PointVelocity(world) : PointVelocity(world) + Slide + ((world - Position) * GrowRate);
+
     /// <summary>Bodies with the same group above 0 never collide with each other (a soft lattice, one vessel).</summary>
     public int Group { get; set; }
 
@@ -92,6 +107,15 @@ public sealed class Body
 
     /// <summary>A force applied for the next tick only (cleared after), N.</summary>
     public Vec3d Force { get; set; }
+
+    /// <summary>A torque applied for the next tick only (cleared after), N·m, world frame.</summary>
+    public Vec3d Torque { get; set; }
+
+    /// <summary>
+    /// How much of the air's push it feels when the world has panel air (<see cref="PhysicsSettings.PanelAir"/>):
+    /// 1 is a plain solid, 0 lets the air through.
+    /// </summary>
+    public double AirCatch { get; set; } = 1;
 
     /// <summary>Ticks left in a hold effect; a held body is still and immovable.</summary>
     public int HoldTicks { get; internal set; }
@@ -107,6 +131,9 @@ public sealed class Body
     internal Vec3d PreSolveVelocity;
     internal Vec3d PreSolveAngular;
     internal double StepDt;
+
+    /// <summary>The rigid clump it is stuck into, or null.</summary>
+    internal Clump? Clump;
 
     /// <summary>The mass now, kg (+∞ when static).</summary>
     public double Mass => InvMass == 0 ? double.PositiveInfinity : 1 / InvMass;
@@ -196,6 +223,11 @@ public sealed class Body
     /// <summary>The generalised inverse mass for a push along unit n at world offset r from the centre.</summary>
     internal double GeneralInvMass(Vec3d r, Vec3d n)
     {
+        if (Clump is not null)
+        {
+            return Clump.GeneralInvMass(r + Position - Clump.Position, n);
+        }
+
         double w = W;
         if (w == 0)
         {
@@ -215,6 +247,11 @@ public sealed class Body
     /// <summary>The generalised inverse mass for a turn about unit axis n.</summary>
     internal double AngularInvMass(Vec3d n)
     {
+        if (Clump is not null)
+        {
+            return Clump.AngularInvMass(n);
+        }
+
         if (W == 0 || LockRotation)
         {
             return 0;
@@ -224,6 +261,10 @@ public sealed class Body
         var ii = InvInertia;
         return (a.X * a.X * ii.X) + (a.Y * a.Y * ii.Y) + (a.Z * a.Z * ii.Z);
     }
+
+    /// <summary>The turn rate an angular impulse gives it on its own, rad/s (world frame).</summary>
+    /// <param name="impulse">N·m·s.</param>
+    public Vec3d InvInertiaWorld(Vec3d impulse) => InvInertiaTimes(impulse);
 
     /// <summary>World inverse inertia times v.</summary>
     internal Vec3d InvInertiaTimes(Vec3d v)
@@ -236,6 +277,12 @@ public sealed class Body
     /// <summary>Apply a positional impulse p at world offset r (sign: +1 or -1).</summary>
     internal void ApplyPositional(Vec3d p, Vec3d r)
     {
+        if (Clump is not null)
+        {
+            Clump.ApplyPositional(p, r + Position - Clump.Position);
+            return;
+        }
+
         double w = W;
         if (w == 0)
         {
@@ -252,6 +299,12 @@ public sealed class Body
     /// <summary>Apply an angular positional impulse (a rotation vector times λ).</summary>
     internal void ApplyAngular(Vec3d p)
     {
+        if (Clump is not null)
+        {
+            Clump.ApplyAngular(p);
+            return;
+        }
+
         if (W == 0 || LockRotation)
         {
             return;
@@ -263,6 +316,12 @@ public sealed class Body
     /// <summary>Apply an angular velocity-level impulse (N·m·s, world frame).</summary>
     internal void ApplyAngularImpulse(Vec3d j)
     {
+        if (Clump is not null)
+        {
+            Clump.ApplyAngularImpulse(j);
+            return;
+        }
+
         if (W == 0 || LockRotation)
         {
             return;
@@ -274,6 +333,12 @@ public sealed class Body
     /// <summary>Apply a velocity-level impulse j at world offset r.</summary>
     internal void ApplyImpulse(Vec3d j, Vec3d r)
     {
+        if (Clump is not null)
+        {
+            Clump.ApplyImpulse(j, r + Position - Clump.Position);
+            return;
+        }
+
         double w = W;
         if (w == 0)
         {

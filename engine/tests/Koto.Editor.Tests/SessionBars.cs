@@ -138,19 +138,19 @@ public class SessionBars
     }
 
     [Fact]
-    public void TheGamesScenesPlayInFourSessionsAtOnceWhileOneHostsAMatch()
+    public void TheGamesScenesPlayInFiveSessionsAtOnceWhileOneHostsAMatch()
     {
-        // the real game: the overland mission, the contraptions yard, and the vessel kits and living land labs
+        // the real game: the overland mission, the contraptions yard, the vessel kits and living land labs, and the toybox
         using EditorSession ed = EditorSession.Open(Path.Combine(TestProject.Root, "game"));
         ed.OpenScene("scenes/overland.kscene");
         using var work = new EditorWorkspace(ed);
-        string[] scenes = ["scenes/yard.kscene", "scenes/vessels.kscene", "scenes/land.kscene"];
+        string[] scenes = ["scenes/yard.kscene", "scenes/vessels.kscene", "scenes/land.kscene", "scenes/toybox.kscene"];
         foreach (string scene in scenes)
         {
             ed.Run("session.open", $$"""{"scene":"{{scene}}"}""");
         }
 
-        Assert.Equal(4, work.Sessions.Count);
+        Assert.Equal(5, work.Sessions.Count);
         ed.Run("play.clients", """{"copies":1,"ai":2}""");
         foreach (WorkSession s in work.Sessions.Skip(1))
         {
