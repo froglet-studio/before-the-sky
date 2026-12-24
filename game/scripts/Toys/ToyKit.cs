@@ -107,6 +107,9 @@ public enum Role
     /// <summary>Fragile: shatters when it is struck hard.</summary>
     Fragile,
 
+    /// <summary>A keel: leans whatever it is stuck to back upright, however it was knocked (its power is how hard, N·m a radian).</summary>
+    Keel,
+
     /// <summary>A critter: an egg-shaped passenger who hops now and then and hates being dropped.</summary>
     Critter,
 }
@@ -569,6 +572,17 @@ public sealed class Bench(string name, string shelf, string blurb, string tryThi
         }
     }
 
+    /// <summary>The blueprint, its parts passing through each other wherever they were not told otherwise.</summary>
+    public Blueprint Done()
+    {
+        for (int i = 0; i < Print.Parts.Count; i++)
+        {
+            Set(i, static p => p.Clear == 0 ? p with { Clear = 1 } : p);
+        }
+
+        return Print;
+    }
+
     /// <summary>Add a join.</summary>
     /// <param name="j">The join.</param>
     public int Add(JoinSpec j)
@@ -694,6 +708,11 @@ public sealed class Bench(string name, string shelf, string blurb, string tryThi
     /// <param name="period">Its turn, seconds.</param>
     /// <param name="beat">Its beat.</param>
     public int Drum(Vec3d at, double period, Beat beat = Beat.Wave) => Set(Gadget(Role.Drum, at), p => p with { Period = period, Beat = beat, Paint = "#d86a4a" });
+
+    /// <summary>A keel.</summary>
+    /// <param name="at">Where.</param>
+    /// <param name="power">How hard it holds upright, N·m a radian.</param>
+    public int Keel(Vec3d at, double power) => Set(Gadget(Role.Keel, at, 0.2), p => p with { Power = power, Paint = "#7fd8c8" });
 
     /// <summary>A relay.</summary>
     /// <param name="at">Where.</param>

@@ -813,6 +813,10 @@ public sealed class ToyWorld
             {
                 line.Power = KMath.Clamp(p.Power, 0, 1);
             }
+            else if (p.Spec.Role == Role.Keel)
+            {
+                Right(p);
+            }
             else if (rises && p.Spec.Role == Role.Chute)
             {
                 Release(p);
@@ -884,6 +888,29 @@ public sealed class ToyWorld
         {
             Regroup();
         }
+    }
+
+    /// <summary>A keel's turn toward upright, with just enough drag on the tipping to settle there.</summary>
+    private static void Right(Piece p)
+    {
+        Body b = p.Body;
+        if (b.Asleep || p.Power <= 0)
+        {
+            return;
+        }
+
+        Vec3d up = b.Rotation.Rotate(Vec3d.Up), lean = Vec3d.Cross(up, Vec3d.Up);
+        double far = QMath.Len(lean);
+
+        // past level it pulls at its full strength; dead upside down it picks its own forward to roll over
+        if (up.Y < 0)
+        {
+            lean = far > 0.05 ? lean * (1 / far) : b.Rotation.Rotate(Vec3d.Forward);
+        }
+
+        Vec3d tipping = b.AngularVelocity;
+        tipping -= Vec3d.Up * tipping.Y;
+        b.Torque += (lean * p.Power) - (tipping * (p.Power * 0.22));
     }
 
     private void Release(Piece chute)
