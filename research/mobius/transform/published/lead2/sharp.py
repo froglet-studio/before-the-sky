@@ -13,7 +13,8 @@ batch's box, then 50 million points, any point turns a pixel on) and is the yard
 
   python3 sharp.py fidelity <codes.json> <src dir> <out.json> [count=8]          how well each loss drawing matches the judge's
   python3 sharp.py polish <codes.json> <src dir> <dst dir> <evals> <sigma> <G> <W> <take> <mix> [blurs=1.5,4]
-  python3 sharp.py permap <codes.json> <src dir> <dst dir> <evals per map> <sigma> <G> <W> <take> <mix> [sweeps=1]"""
+  python3 sharp.py permap <codes.json> <src dir> <dst dir> <evals per map> <sigma> <G> <W> <take> <mix> [sweeps=1]
+  python3 sharp.py jpolish <codes.json> <src dir> <dst dir> <evals> <sigma> <steps drawn> <draws> [blur=1.5,4] [permap]     the judge's drawing in the loss"""
 import os, sys, json, time, math
 import numpy as np
 from multiprocessing import Pool
@@ -113,6 +114,36 @@ def job_polish(arg):
     res = dict(name=code["name"], N=code["N"], x=np.asarray(x).reshape(-1, 6).tolist(), loss0=l0, loss=fb, evals=evals, G=G, W=W, take=take, mix=mix, sig=list(sig), seconds=round(time.time() - t0, 1))
     json.dump(res, open(out, "w")); print("polish", code["name"], "N", code["N"], "loss", round(l0, 4), "->", round(fb, 4), res["seconds"], "s", flush=True)
 
+class JAvg:
+    """The mean of JLoss over several draws (different random numbers), so a candidate whose box moves with the draw pays for it."""
+    def __init__(self, pic, seed, steps, draws, sig=None): self.L = [JLoss(pic, seed + 7919 * d, steps=steps, sig=sig) for d in range(draws)]; self.evals = 0
+    def __call__(self, x): self.evals += 1; return float(np.mean([l(x) for l in self.L]))
+
+def fresh_fit(pic, x, seed=987654321, steps=2000):
+    """F1 of a fresh benchmark-style drawing (50 million points, random numbers no loss has used) against the input picture, full view."""
+    return JLoss(pic, seed, steps=steps).f1(x) if x is not None else 0.0
+
+def job_jpolish(arg):
+    code, src, dst, evals, sigma, steps, draws, sig, permap = arg; out = os.path.join(dst, code["name"] + ".json")
+    if os.path.exists(out): return
+    k, pic = Z.picture(code); x0 = Z.read(src, code, pic); t0 = time.time()
+    if x0 is None: json.dump(dict(name=code["name"], x=None), open(out, "w")); return
+    loss = JAvg(pic, 80000 + k, steps, draws, sig); x = np.array(x0, float).reshape(-1, 6); l0 = fb = loss(x)
+    if not permap:
+        y, f = RS.search(loss, x, sigma, evals, 81000 + k)
+        if f < fb: x, fb = np.asarray(y, float).reshape(-1, 6), f
+    else:
+        import cma
+        for j in range(len(x)):
+            def one(v, j=j):
+                y = x.copy(); y[j] = v; return loss(y)
+            es = cma.CMAEvolutionStrategy(x[j].copy(), sigma, dict(maxfevals=evals // len(x), verbose=-9, seed=82000 + 100 * k + j, tolfun=0, tolx=0, tolstagnation=10 ** 9))
+            while not es.stop():
+                X = es.ask(); es.tell(X, [one(v) for v in X])
+            if es.result.fbest < fb: fb = float(es.result.fbest); x[j] = es.result.xbest
+    sec = time.time() - t0; res = dict(name=code["name"], N=code["N"], x=x.tolist(), loss0=l0, loss=fb, evals=loss.evals, steps=steps, draws=draws, sig=list(sig) if sig else None, permap=bool(permap), seconds=round(sec, 1), check0=fresh_fit(pic, x0), check=fresh_fit(pic, x))
+    json.dump(res, open(out, "w")); print("jpolish", code["name"], "N", code["N"], "loss", round(l0, 4), "->", round(fb, 4), "fresh drawing", round(res["check0"], 3), "->", round(res["check"], 3), res["seconds"], "s", flush=True)
+
 def job_permap(arg):
     """One map at a time: CMA-ES over a single map's six numbers with the other nine held, each map in turn."""
     import cma
@@ -142,5 +173,10 @@ if __name__ == "__main__":
         elif cmd == "polish":
             os.makedirs(a[1], exist_ok=True); sig = tuple(float(v) for v in a[8].split(",")) if len(a) > 8 else RS.SIG
             p.map(job_polish, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), int(a[6]), float(a[7]), sig) for c in codes], chunksize=1)
+        elif cmd == "jpolish":
+            os.makedirs(a[1], exist_ok=True); opt = a[6:]; sig = next((tuple(float(v) for v in o[5:].split(",")) for o in opt if o.startswith("blur=")), None)
+            p.map(job_jpolish, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), sig, "permap" in opt) for c in codes], chunksize=1)
+            R = [json.load(open(os.path.join(a[1], c["name"] + ".json"))) for c in codes]; R = [r for r in R if r.get("x")]
+            print("fresh drawing against the input, full view:", round(float(np.mean([r["check0"] for r in R])), 4), "->", round(float(np.mean([r["check"] for r in R])), 4), "| up", sum(r["check"] > r["check0"] for r in R), "of", len(R), "| seconds", round(float(np.mean([r["seconds"] for r in R]))))
         elif cmd == "permap":
             os.makedirs(a[1], exist_ok=True); p.map(job_permap, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), int(a[6]), float(a[7]), int(a[8]) if len(a) > 8 else 1) for c in codes], chunksize=1)

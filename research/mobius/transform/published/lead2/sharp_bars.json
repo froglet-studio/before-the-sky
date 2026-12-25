@@ -1,5 +1,5 @@
 {
- "written": "2026-12-25 19:20 UTC, before any of these leads was tried or timed",
+ "written": "committed 2026-12-25T19:12:50+00:00 (652b9b3), before any of these leads was tried or timed",
  "ask": "Garrett, 25 December: \"Continue on all research threads\"",
  "where_we_stand": "On the benchmark (authors' files, authors' scoring as rebuilt): recipe 0.742 against 0.682 for the published maps, +0.060 (+0.033 to +0.090). The lead is in the mean only: better on 45 pictures, worse on 55, median -0.005. On the 62 pictures where the published maps score at least 0.7, the recipe is 0.015 behind on average; on the 27 where they score at least 0.85 it is 0.021 behind and ahead on 1. The deficit there is largest in the full view (-0.032) and smallest at zoom 4 to 8 (-0.008), and both methods sit well under a second drawing of the true maps (0.98). So the recipe is right in layout and soft at the picture's own pixels: its last pass sees a 256-cell grid blurred by 1.5 and 4 cells, 6 to 16 pixels of the 1,024 it is scored at. No reply from the authors yet (mail of 20 December).",
  "question": "Can the recipe be made at least as good as the published method picture by picture, not only on average, without reading anything but the input picture?",
@@ -24,7 +24,7 @@
  "stop": "if no lead passes gate 1, or the chosen one fails gate 2, there is no benchmark run and the question is closed as: ahead in the mean, level picture by picture",
  "disclosed": "this would be the fifth reading of the benchmark's 100 pictures by this method family. The lead was suggested by the benchmark's per-picture and per-view numbers (above). The maps already sent to the authors (bench_png_codes.json at e84b2d5) stay as sent; a new result is a second file, not a replacement",
  "amended": {
-  "written": "2026-12-25 19:55 UTC, after a calibration of the loss's drawing and before any lead was run or scored",
+  "written": "committed 2026-12-25T19:18:42+00:00 (f5e063f), after a calibration of the loss's drawing and before any lead was run or scored",
   "calibration": "For the recipe's maps on 8 practice pictures, the loss's own drawing at 1,024 pixels (2.6 million points, sharp.py fidelity) matches the benchmark-style drawing of the SAME maps (50 million points, own first-batch box) at F1 0.87 on average; with 0.6 million points 0.81; mixing in equal map weights makes it worse (0.81 at half, 0.66 at equal), so that idea is dropped before use. The loss's drawing is under-filled (68 to 95% of the judge's pixels), so a search under it is blind beyond that and can be pushed to over-fill. Two benchmark-style drawings of the same maps with different random numbers agree at 0.92 on average and as low as 0.68: where a candidate has rare far points, the sampled box that places it changes with the draw (longer side 0.93 to 1.11 of the other draw's).",
   "consequence": "Z1 to Z5 as written would inherit the under-filled drawing. They are replaced by leads that draw the candidate the judge's way inside the loss (judge_draw.c: 25,000 walkers, first-batch box, any point turns a pixel on), fast enough to search under.",
   "leads": {
