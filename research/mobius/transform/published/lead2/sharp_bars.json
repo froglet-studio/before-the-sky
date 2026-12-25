@@ -67,5 +67,15 @@
    "X_exact_box": "the redraw search (R1's settings: 256 cells, 32,000 walkers, 6000 evaluations, sigma 0.01) with the candidate placed by its attractor's EXACT box in place of its sampled one (sharp.XLoss), so a far point always costs. Kept only if two full benchmark-style drawings are not worse. Variants if X1 is short: a longer or two-stage search, or the same placement in the recipe's own two passes."
   },
   "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_5": {
+  "written": "2026-12-25T20:58+00:00 (see this file's commit), as the first pilot of G started and before its results were read. A two-picture trial of the gradient step WITHOUT the exact box had been read before this was written: fdb_1002 0.869 -> 0.907, fdb_1004 0.933 -> 0.921 (four fresh benchmark-style drawings).",
+  "pilots_so_far": "X1 (the redraw search placed by the exact box, one pass from the recipe's maps): the exact box comes in to the sampled one on all four pictures that had far points (13.8 -> 1.8, 6.9 -> 2.3, 3.5 -> 1.6, 1.8 -> 1.5), but the benchmark-style reading comes back level, not better (3 of 8 kept by the guard, mean of kept +0.009; unguarded -0.002). X2 (a second such pass) moves the loss by 2% and the reading not at all. So the far points can be removed, and the search under a 256-cell loss then stalls at the same fit.",
+  "reading": "CMA-ES in sixty dimensions with a few thousand evaluations places the maps to within 12 to 25 pixels of 1,024 and no closer. The published method descends a gradient. The remaining gap on pictures both methods solve looks like precision, not the loss.",
+  "lead": {
+   "G_gradient": "a last pass by gradient (grad.py): the searches' own loss (blurred squared difference of the placed drawing from the input) made differentiable with bilinear counts and a soft cell, its exact gradient in the maps by reverse mode along every walker's path with the random picks held fixed, Adam with the picks redrawn each step. Placed by the attractor's exact box (grad.extremes), and the gradient runs through the box along the path of maps that reaches each extreme point, so a far point is pulled in along the path that makes it. G1: 300 steps at 256 cells (16,000 walkers, step 0.003 falling to a tenth), then 120 steps at 512 cells (48,000 walkers, step 0.0007). Kept only if two full benchmark-style drawings are not worse.",
+   "note": "With this the method is no longer gradient-free: signature, then CMA-ES, then a gradient polish. Any write-up must say so; the maps sent to the authors on Dec 20 came from the gradient-free recipe and stay as sent."
+  },
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
  }
 }
