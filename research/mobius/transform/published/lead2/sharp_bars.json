@@ -1,0 +1,26 @@
+{
+ "written": "2026-12-25 19:20 UTC, before any of these leads was tried or timed",
+ "ask": "Garrett, 25 December: \"Continue on all research threads\"",
+ "where_we_stand": "On the benchmark (authors' files, authors' scoring as rebuilt): recipe 0.742 against 0.682 for the published maps, +0.060 (+0.033 to +0.090). The lead is in the mean only: better on 45 pictures, worse on 55, median -0.005. On the 62 pictures where the published maps score at least 0.7, the recipe is 0.015 behind on average; on the 27 where they score at least 0.85 it is 0.021 behind and ahead on 1. The deficit there is largest in the full view (-0.032) and smallest at zoom 4 to 8 (-0.008), and both methods sit well under a second drawing of the true maps (0.98). So the recipe is right in layout and soft at the picture's own pixels: its last pass sees a 256-cell grid blurred by 1.5 and 4 cells, 6 to 16 pixels of the 1,024 it is scored at. No reply from the authors yet (mail of 20 December).",
+ "question": "Can the recipe be made at least as good as the published method picture by picture, not only on average, without reading anything but the input picture?",
+ "leads": {
+  "Z1_512": "a third pass of the same search (placement in the loss) on a 512-cell grid",
+  "Z2_1024": "Z1, then a fourth pass on the full 1,024-cell grid",
+  "Z3_1024_direct": "the 1,024-cell pass straight after the recipe, without the 512 step (tried only if Z2 passes, to see whether the step is needed)",
+  "Z4_per_map": "a pass that refines one map at a time (six numbers) instead of all ten at once, at the finest grid that passed",
+  "Z5_control_budget": "control: the same number of extra evaluations at the recipe's own 256 cells, to tell resolution from budget"
+ },
+ "settings": "evaluations, walkers and step sizes of each pass are fixed by timing on one practice picture before anything is scored, to fit the cap; they are written into sharp_recipe.json with the choice",
+ "compute_cap": "as in bars.json: at most 30 CPU minutes a picture on one core in total, signature and every pass included (the recipe uses 12.6)",
+ "practice_set": "the 24 practice pictures of bars.json (seeds 31000 to 31023). They have already chosen the recipe among 13, so a gain seen there is provisional",
+ "gate_1_practice": "a lead passes if its F1, scored the authors' way (their_score.py), is at least 0.010 above the recipe's (b_both, 0.709) with the paired 95% bootstrap interval above zero. Of those that pass and fit the cap the highest is chosen (the cheaper if two are within 0.005)",
+ "gate_2_new_pictures": "the one chosen recipe is then run once on 24 NEW codes from the authors' sampler (fresh.py, seeds 32000 to 32023, names fdb_1100 on), never seen by any choice. It goes to the benchmark only if its paired interval against the recipe is above zero there too",
+ "benchmark_run": "once, from the stored results of the rerun on the authors' files, reading the authors' picture files (LEAD2_PICTURES), the same view draw (seed 20261216) and scorer (../verify/); arm name sharp",
+ "verdict": {
+  "mean": "paired 95% bootstrap interval over the 100 pictures of the new recipe minus the published maps (20000 resamples): must stay above zero, or the new recipe is not adopted",
+  "picture_by_picture": "ahead if the new recipe is better than the published maps on more than half of the 100 pictures; clearly ahead if on at least 61 (two-sided sign test at 5%); level if on 40 to 60; still behind if on fewer than 40",
+  "also_reported": "against the recipe; the 27 and 62 well-solved pictures; by number of maps; full view and zoomed views apart; IoU; cost a picture; the second scorer"
+ },
+ "stop": "if no lead passes gate 1, or the chosen one fails gate 2, there is no benchmark run and the question is closed as: ahead in the mean, level picture by picture",
+ "disclosed": "this would be the fifth reading of the benchmark's 100 pictures by this method family. The lead was suggested by the benchmark's per-picture and per-view numbers (above). The maps already sent to the authors (bench_png_codes.json at e84b2d5) stay as sent; a new result is a second file, not a replacement"
+}
