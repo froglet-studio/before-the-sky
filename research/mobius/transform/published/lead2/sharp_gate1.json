@@ -1,5 +1,5 @@
 {
- "what": "Gate 1 of sharp_bars.json: the plan of amended_7 on the 24 practice pictures, scored the authors' way (their_score.py: seven views, their placement, their F1 and IoU) against the recipe's maps on the same pictures.",
+ "what": "Gate 1 of sharp_bars.json: the plan of amended_7 on the 24 practice pictures (seeds 31000 to 31023, used before, so provisional), scored the authors' way (their_score.py) against the recipe's maps on the same pictures. Needs at least +0.010 with the 95% interval above zero, within 30 CPU minutes a picture.",
  "plan": "256:16000:600:0.003:::judge:0.5+512:48000:300:0.001:::judge:0.5+1024:200000:60:0.0004:1,2.5:6:judge:0.5",
  "pictures": [
   "fdb_1000",
@@ -136,17 +136,84 @@
   "largest_gain": 0.14909999999999995,
   "largest_loss": -0.014600000000000002
  },
+ "by_recipe_score": {
+  "under 0.5": {
+   "pictures": 5,
+   "gain": 0.04449999999999996,
+   "up": 3,
+   "down": 2
+  },
+  "0.5 to 0.7": {
+   "pictures": 8,
+   "gain": 0.0343875,
+   "up": 7,
+   "down": 1
+  },
+  "0.7 to 0.85": {
+   "pictures": 4,
+   "gain": 0.03505,
+   "up": 4,
+   "down": 0
+  },
+  "0.85 and over": {
+   "pictures": 7,
+   "gain": 0.00691428571428573,
+   "up": 7,
+   "down": 0
+  }
+ },
  "guard": {
   "kept": 24,
   "of": 24,
   "judge_before": 0.252377414531247,
   "judge_after": 0.20728640337046056
  },
+ "exact_box": {
+  "what": "the attractor's exact box, longer side, before and after the polish, for the pictures where it was over 2.5 before (the frame is about 1.5 to 2 wide)",
+  "pictures": {
+   "fdb_1000": [
+    13.81,
+    1.71
+   ],
+   "fdb_1005": [
+    3.47,
+    1.47
+   ],
+   "fdb_1006": [
+    6.91,
+    1.96
+   ],
+   "fdb_1008": [
+    5.33,
+    1.11
+   ],
+   "fdb_1012": [
+    4.49,
+    1.38
+   ],
+   "fdb_1014": [
+    2.52,
+    1.35
+   ],
+   "fdb_1016": [
+    2.79,
+    1.95
+   ],
+   "fdb_1019": [
+    2.75,
+    2.23
+   ],
+   "fdb_1021": [
+    2.58,
+    2.47
+   ],
+   "fdb_1023": [
+    2.54,
+    1.29
+   ]
+  }
+ },
  "seconds_a_picture": 235.875,
  "cpu_minutes_total": 16.5,
- "exact_box_over_1_02_times_sampled": "see sharp_bars.json amended_4; the polish brings the exact box in: 13.81->1.71, 3.47->1.47, 6.91->1.96, 5.33->1.11, 4.49->1.38, 2.52->1.35, 2.79->1.95, 2.75->2.23, 2.58->2.47, 2.54->1.29",
- "gate": {
-  "needs": "at least +0.010 with the 95% interval above zero, within 30 CPU minutes a picture",
-  "passed": true
- }
+ "passed": true
 }
