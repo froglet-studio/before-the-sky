@@ -170,3 +170,44 @@ int walker_path(const double *M, int n, uint64_t seed, int k, int upto, int *pic
     for (s = 0; s <= upto; s++) { uint32_t r = (uint32_t)(next(&st) >> 32); for (i = 0; r > cum[i]; i++); picks[s] = i; }
     return 0;
 }
+
+/* The two heavy halves of grad.py's loss, in C; the picture arithmetic between them stays in Python.
+ *
+ * walk_splat: the walkers' paths for rows x (K rows t.re, t.im, A.re, A.im, B.re, B.im: z' = t + A z + B conj z) with
+ * the uniforms U ((S + 1) rows of W, row-major: U[s * W + k]) deciding the picks by the benchmark's weights, each
+ * walker starting on the fixed point of its first pick; points of steps burn + 1 to S are placed (u = (z - c) * sc + tc)
+ * and counted into a G x G grid with bilinear weights. The picks and points are kept (idx, zr, zi: W rows of S + 1,
+ * walker-major) for walk_back. Returns 0, or -1 if a point is not finite. */
+int walk_splat(const double *x, int K, const double *U, int W, int S, int burn, double cre, double cim, double sc, double tcre, double tcim, int G, uint8_t *idx, double *zr, double *zi, double *C) {
+    double cum[64], w[64], tot = 0, fxr[64], fxi[64]; int i, k, s; if (K < 1 || K > 64) return -1;
+    for (i = 0; i < K; i++) { const double *m = x + 6 * i; double tr = m[0], ti = m[1], ar = m[2], ai = m[3], br = m[4], bi = m[5];
+        w[i] = fabs(ar * ar + ai * ai - br * br - bi * bi) + 0.01; tot += w[i];
+        double den = (1 - ar) * (1 - ar) + ai * ai - br * br - bi * bi;                       /* fixed point ((1 - conj A) t + B conj t) / (|1 - A|^2 - |B|^2) */
+        fxr[i] = ((1 - ar) * tr - ai * ti + br * tr + bi * ti) / den; fxi[i] = ((1 - ar) * ti + ai * tr + bi * tr - br * ti) / den; }
+    { double c = 0; for (i = 0; i < K; i++) { c += w[i] / tot; cum[i] = c; } }
+    memset(C, 0, sizeof(double) * (size_t)G * G); int bad = 0; double h = G / 2.0;
+    for (k = 0; k < W; k++) { uint8_t *id = idx + (size_t)k * (S + 1); double *pr = zr + (size_t)k * (S + 1), *pi = zi + (size_t)k * (S + 1), zre, zim;
+        { double u = U[k]; for (i = 0; i < K - 1 && cum[i] < u; i++); id[0] = (uint8_t)i; zre = fxr[i]; zim = fxi[i]; pr[0] = zre; pi[0] = zim; }
+        for (s = 1; s <= S; s++) { double u = U[(size_t)s * W + k]; for (i = 0; i < K - 1 && cum[i] < u; i++); id[s] = (uint8_t)i; const double *m = x + 6 * i;
+            double nr = m[0] + m[2] * zre - m[3] * zim + m[4] * zre + m[5] * zim, ni = m[1] + m[2] * zim + m[3] * zre + m[5] * zre - m[4] * zim; zre = nr; zim = ni; pr[s] = zre; pi[s] = zim;
+            if (s > burn) { if (!isfinite(zre) || !isfinite(zim)) { bad = 1; continue; }
+                double qx = ((zre - cre) * sc + tcre + 1) * h - 0.5, qy = ((zim - cim) * sc + tcim + 1) * h - 0.5, fx0 = floor(qx), fy0 = floor(qy);
+                if (fx0 >= 0 && fx0 < G - 1 && fy0 >= 0 && fy0 < G - 1) { long b = (long)fy0 * G + (long)fx0; double fx = qx - fx0, fy = qy - fy0; C[b] += (1 - fx) * (1 - fy); C[b + 1] += fx * (1 - fy); C[b + G] += (1 - fx) * fy; C[b + G + 1] += fx * fy; } } } }
+    return bad ? -1 : 0;
+}
+
+/* walk_back: with H = dL/dC, the gradient back along every walker's path. out: gt, gA, gB as K (re, im) pairs each
+ * (dL/d re + i dL/d im), then sum of gu (re, im) and sum of gu . (z - c), where gu = dL/du of a drawn point: the
+ * three sums the placement's own gradient needs. */
+void walk_back(const double *x, int K, int W, int S, int burn, double cre, double cim, double sc, double tcre, double tcim, int G, const uint8_t *idx, const double *zr, const double *zi, const double *H, double *gt, double *gA, double *gB, double *sums) {
+    double h = G / 2.0, sur = 0, sui = 0, sdot = 0; int k, s; memset(gt, 0, sizeof(double) * 2 * K); memset(gA, 0, sizeof(double) * 2 * K); memset(gB, 0, sizeof(double) * 2 * K);
+    for (k = 0; k < W; k++) { const uint8_t *id = idx + (size_t)k * (S + 1); const double *pr = zr + (size_t)k * (S + 1), *pi = zi + (size_t)k * (S + 1); double gr = 0, gi = 0;
+        for (s = S; s >= 1; s--) {
+            if (s > burn) { double zre = pr[s], zim = pi[s], qx = ((zre - cre) * sc + tcre + 1) * h - 0.5, qy = ((zim - cim) * sc + tcim + 1) * h - 0.5, fx0 = floor(qx), fy0 = floor(qy);
+                if (fx0 >= 0 && fx0 < G - 1 && fy0 >= 0 && fy0 < G - 1) { long b = (long)fy0 * G + (long)fx0; double fx = qx - fx0, fy = qy - fy0, h00 = H[b], h10 = H[b + 1], h01 = H[b + G], h11 = H[b + G + 1];
+                    double ur = ((1 - fy) * (h10 - h00) + fy * (h11 - h01)) * h, ui = ((1 - fx) * (h01 - h00) + fx * (h11 - h10)) * h; sur += ur; sui += ui; sdot += ur * (zre - cre) + ui * (zim - cim); gr += sc * ur; gi += sc * ui; } }
+            int i = id[s]; const double *m = x + 6 * i; double zpr = pr[s - 1], zpi = pi[s - 1];
+            gt[2 * i] += gr; gt[2 * i + 1] += gi; gA[2 * i] += zpr * gr + zpi * gi; gA[2 * i + 1] += zpr * gi - zpi * gr; gB[2 * i] += zpr * gr - zpi * gi; gB[2 * i + 1] += zpr * gi + zpi * gr;
+            double nr = m[2] * gr + m[3] * gi + m[4] * gr + m[5] * gi, ni = m[2] * gi - m[3] * gr + m[5] * gr - m[4] * gi; gr = nr; gi = ni; } }
+    sums[0] = sur; sums[1] = sui; sums[2] = sdot;
+}

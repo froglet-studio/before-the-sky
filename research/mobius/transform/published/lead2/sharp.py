@@ -71,6 +71,8 @@ def judge_lib():
     lib.attr_draw_box.restype = ctypes.c_long; lib.attr_draw_box.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
     lib.box_walk.restype = ctypes.c_int; lib.box_walk.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_uint64, P(ctypes.c_double), P(ctypes.c_int), P(ctypes.c_int)]
     lib.walker_path.restype = ctypes.c_int; lib.walker_path.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_uint64, ctypes.c_int, ctypes.c_int, P(ctypes.c_int), P(ctypes.c_double)]
+    D = P(ctypes.c_double); lib.walk_splat.restype = ctypes.c_int; lib.walk_splat.argtypes = [D, ctypes.c_int, D, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), D, D, D]
+    lib.walk_back.restype = None; lib.walk_back.argtypes = [D, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), D, D, D, D, D, D, D]
     lib.both_on.restype = ctypes.c_long; lib.both_on.argtypes = [P(ctypes.c_uint8), P(ctypes.c_uint8), ctypes.c_long]; return lib
 
 def code_rows(x):
