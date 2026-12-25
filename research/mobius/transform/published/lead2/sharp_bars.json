@@ -77,5 +77,23 @@
    "note": "With this the method is no longer gradient-free: signature, then CMA-ES, then a gradient polish. Any write-up must say so; the maps sent to the authors on Dec 20 came from the gradient-free recipe and stay as sent."
   },
   "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_6": {
+  "written": "2026-12-25T21:33+00:00 (see this file's commit). Records pilots G1 to G5, which were read before this entry, and the variants G6 and G7, which were started at 21:32 and not yet read.",
+  "pilots_so_far": {
+   "reading": "judge's reading = 1 - F1 of two full benchmark-style drawings against the input picture (the guard's own numbers, random numbers no step used); start 0.2778 on the first 8 practice pictures, 0.1382 on the four best-solved of them (fdb_1000, 1002, 1004, 1005).",
+   "G1_exact_box": "0.2778 -> 0.2619 guarded, 0.2698 unguarded, 3 of 8 kept, 129 s. Pulls every far point in, but then draws three pictures too large: the exact box reaches further than the box a benchmark drawing samples, so a shape placed by it is laid too small in the loss and comes out too big in the benchmark.",
+   "G2_benchmark_box_with_penalty": "placed by the box of a benchmark first batch (judge_draw.c box_walk, redrawn each step, gradient along the walker's path that made each side), plus 0.5 * (exact longer side / sampled longer side - 1): 0.2778 -> 0.2523 guarded, 0.2540 unguarded, 5 of 8 kept, 176 s. The largest gain of any pass (+0.094, +0.067, +0.039 on three pictures), and the benchmark-style F1 no longer moves between drawings (fdb_1000: 0.782 / 0.797 / 0.816 before, 0.798 / 0.799 / 0.803 after).",
+   "G3_benchmark_box_no_penalty": "0.2778 -> 0.2530 guarded, 0.2548 unguarded, 6 of 8 kept, 171 s: the penalty is not what does it.",
+   "over_fill": "after G2 the four best-solved pictures are drawn too full (precision 0.70 to 0.91, recall 0.91 to 0.99): with kappa 1 a cell holding a fifth of a point counts as a fifth on, the benchmark with 80 times the points sees it fully on, so the loss under-counts the fringe and the descent inflates the shape.",
+   "G4_kappa_5": "on the four best-solved: 0.1382 -> 0.1236, 4 of 4 kept, 179 s; better than kappa 1 on the three blob-like pictures, worse on the thin one (fdb_1002: 0.886 against 0.908).",
+   "G5_twice_the_steps": "600 steps at 256 cells and 300 at 512 (step 0.001), kappa 1: 0.1382 -> 0.1208, 4 of 4 kept, 437 s."
+  },
+  "variants_running": {
+   "G6": "G5 with kappa 5 in its second stage",
+   "G7": "G5, then a third stage at the benchmark's own 1,024 pixels: 200,000 walkers (8 million points), 60 steps of 0.0004, blurs 1 and 2.5 pixels, the count blurred by 0.7 pixel, kappa 6 = 50 million / 8 million, which is the benchmark's own rule for a pixel at that depth"
+  },
+  "choice_rule": "the one setting run on all 24 practice pictures for gate 1 is the variant with the best judge's reading on the four best-solved pilot pictures among those within the cap, because those are the pictures the question is about; ties go to the cheaper.",
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
  }
 }

@@ -140,3 +140,33 @@ long attr_draw_box(const double *M, int n, int W, int burn, int take, uint64_t s
     for (long j = 0; j < (long)G * G; j++) on += occ[j];
     return on;
 }
+
+/* The benchmark's first batch, for its box alone (the same walkers and random numbers as judge_draw with this seed):
+ * ext4 = x0, x1, y0, y1 of steps 51 to 249, and for each of the four the walker (who) and step (when) that made it,
+ * so that walker's path can be retraced (walker_path) and a gradient sent back along it. Returns 0, or -1. */
+int box_walk(const double *M, int n, int walkers, uint64_t seed, double *ext4, int *who, int *when) {
+    uint32_t cum[64]; double w[64], tot = 0; int i, k, s;
+    if (n < 1 || n > 64) return -1;
+    for (i = 0; i < n; i++) { w[i] = fabs(M[6 * i] * M[6 * i + 3] - M[6 * i + 1] * M[6 * i + 2]) + 0.01; tot += w[i]; }
+    { double c = 0; for (i = 0; i < n; i++) { c += w[i] / tot; cum[i] = c >= 1.0 ? 0xFFFFFFFFu : (uint32_t)(c * 4294967296.0); } cum[n - 1] = 0xFFFFFFFFu; }
+    double x0 = INFINITY, x1 = -INFINITY, y0 = INFINITY, y1 = -INFINITY; for (i = 0; i < 4; i++) { who[i] = 0; when[i] = 51; }
+    for (k = 0; k < walkers; k++) {
+        uint64_t st = mix64(seed + 0x1000003ULL * (uint64_t)k) | 1ULL; double x = (double)(next(&st) >> 11) / 9007199254740992.0 * 10 - 5, y = (double)(next(&st) >> 11) / 9007199254740992.0 * 10 - 5;
+        for (s = 0; s < 250; s++) {
+            uint32_t r = (uint32_t)(next(&st) >> 32); for (i = 0; r > cum[i]; i++); const double *m = M + 6 * i; double nx = m[0] * x + m[1] * y + m[4]; y = m[2] * x + m[3] * y + m[5]; x = nx;
+            if (s >= 51) { if (x < x0) { x0 = x; who[0] = k; when[0] = s; } if (x > x1) { x1 = x; who[1] = k; when[1] = s; } if (y < y0) { y0 = y; who[2] = k; when[2] = s; } if (y > y1) { y1 = y; who[3] = k; when[3] = s; } }
+        }
+    }
+    ext4[0] = x0; ext4[1] = x1; ext4[2] = y0; ext4[3] = y1; return 0;
+}
+
+/* Walker k of that batch: its starting point and the maps it picks at steps 0 to upto (picks: upto + 1 ints). */
+int walker_path(const double *M, int n, uint64_t seed, int k, int upto, int *picks, double *start) {
+    uint32_t cum[64]; double w[64], tot = 0; int i, s;
+    if (n < 1 || n > 64) return -1;
+    for (i = 0; i < n; i++) { w[i] = fabs(M[6 * i] * M[6 * i + 3] - M[6 * i + 1] * M[6 * i + 2]) + 0.01; tot += w[i]; }
+    { double c = 0; for (i = 0; i < n; i++) { c += w[i] / tot; cum[i] = c >= 1.0 ? 0xFFFFFFFFu : (uint32_t)(c * 4294967296.0); } cum[n - 1] = 0xFFFFFFFFu; }
+    uint64_t st = mix64(seed + 0x1000003ULL * (uint64_t)k) | 1ULL; start[0] = (double)(next(&st) >> 11) / 9007199254740992.0 * 10 - 5; start[1] = (double)(next(&st) >> 11) / 9007199254740992.0 * 10 - 5;
+    for (s = 0; s <= upto; s++) { uint32_t r = (uint32_t)(next(&st) >> 32); for (i = 0; r > cum[i]; i++); picks[s] = i; }
+    return 0;
+}

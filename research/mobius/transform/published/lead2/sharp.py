@@ -69,6 +69,8 @@ def judge_lib():
     lib.attr_draw.restype = ctypes.c_long; lib.attr_draw.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
     lib.exact_box.restype = ctypes.c_int; lib.exact_box.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, P(ctypes.c_double)]
     lib.attr_draw_box.restype = ctypes.c_long; lib.attr_draw_box.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
+    lib.box_walk.restype = ctypes.c_int; lib.box_walk.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_uint64, P(ctypes.c_double), P(ctypes.c_int), P(ctypes.c_int)]
+    lib.walker_path.restype = ctypes.c_int; lib.walker_path.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_uint64, ctypes.c_int, ctypes.c_int, P(ctypes.c_int), P(ctypes.c_double)]
     lib.both_on.restype = ctypes.c_long; lib.both_on.argtypes = [P(ctypes.c_uint8), P(ctypes.c_uint8), ctypes.c_long]; return lib
 
 def code_rows(x):
@@ -244,7 +246,9 @@ def job_read(arg):
     """The pilots' reading: mean F1 over several fresh benchmark-style drawings (full view, random numbers no loss or guard has used) of each arm's maps against the input picture. One drawing is only good to about 0.01."""
     code, arms, draws, key = arg; k, pic = Z.picture(code); J = [JLoss(pic, 555000 + 101 * d + k, steps=2000) for d in range(draws)]; row = dict(name=code["name"], N=code["N"])
     for name, src in arms:
-        x = Z.read(src + ("@" + key if key else ""), code, pic) if "@" not in src else Z.read(src, code, pic); row[name] = float(np.mean([j.f1(x) for j in J])) if x is not None else 0.0
+        if src.endswith("@y"): r = json.load(open(os.path.join(src[:-2], code["name"] + ".json"))); x = np.array(r["y"], float).reshape(-1, 6) if r.get("y") else None      # a pass's maps before its guard
+        else: x = Z.read(src, code, pic)
+        row[name] = float(np.mean([j.f1(x) for j in J])) if x is not None else 0.0
     return row
 
 def prune(x, judge, tol=0.0, least=2):
