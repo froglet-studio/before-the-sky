@@ -54,5 +54,18 @@
    "R_redraw": "the recipe's own loss, but every generation of the search is scored on a NEW drawing (the same one for all candidates of that generation), and the pass returns the mean of the search's final distribution, not its best sample (sharp.search_redraw, QLoss drawn in C: judge_draw.c attr_draw). R1: 256 cells, 32,000 walkers, 6000 evaluations, sigma 0.01. R2: 512 cells, 128,000 walkers, 3000 evaluations, sigma 0.005. Kept only if two full benchmark-style drawings (random numbers the search never used) are not worse."
   },
   "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_4": {
+  "written": "2026-12-25T20:37+00:00 (see this file's commit), while the first pilot of X ran and before any of its results were read",
+  "pilots_so_far": "Steadier reading (mean of 6 fresh benchmark-style drawings, sharp.py read) on the first 8 practice pictures: recipe 0.7271, K1 +0.006, H1 +0.002, R1 (redraw, 256 cells) +0.006; R2 (512 cells) matched R1 on its first four pictures at twice the cost and was stopped. Pruning maps by the judge's drawing removes at most one map and changes nothing. A uniform shrink of every map about its fixed point makes things worse. Local polishing of any kind is worth under +0.01.",
+  "finding": {
+   "what": "The recipe's maps throw rare far points. The exact bounding box of a map set's attractor can be computed without sampling (its support function obeys h(u) = max_i [t_i.u + h(L_i^T u)]; judge_draw.c exact_box, about 1 ms, checked on the Sierpinski triangle). For the TRUE maps the exact box is the box a benchmark drawing samples (ratio 1.000 to 1.007 on 7 of 8 practice pictures, 1.045 on one). For the recipe's maps it is 1.2, 1.8, 2.8 and 7.2 times the sampled box on 4 of the 8, and on those the box the benchmark places a drawing by moves 3 to 11% from one drawing to the next (true maps: under 1% on 7 of 8).",
+   "on_the_benchmark": "A diagnostic only (maps, no scores re-read, nothing chosen with it): of the 100 benchmark pictures the exact box is more than 1.02 times the sampled one on 2 for the true maps, 2 for the published maps and 44 for ours (more than 1.2 times on 0, 0 and 18); the sampled box moves more than 0.5% between drawings on 9, 11 and 50. Among the 58 pictures where both methods score at least 0.7: where our box is steady (18) we are 0.004 behind, where it moves (40) 0.015 behind.",
+   "why": "the recipe's loss places a candidate by its own sampled cloud (0.64 million points), which rarely meets such points, so they cost nothing in the search; the benchmark's box comes from 5 million points and meets them sometimes."
+  },
+  "lead": {
+   "X_exact_box": "the redraw search (R1's settings: 256 cells, 32,000 walkers, 6000 evaluations, sigma 0.01) with the candidate placed by its attractor's EXACT box in place of its sampled one (sharp.XLoss), so a far point always costs. Kept only if two full benchmark-style drawings are not worse. Variants if X1 is short: a longer or two-stage search, or the same placement in the recipe's own two passes."
+  },
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
  }
 }

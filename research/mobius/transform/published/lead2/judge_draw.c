@@ -93,3 +93,50 @@ long attr_draw(const double *M, int n, int W, int burn, int take, uint64_t seed,
     for (long j = 0; j < (long)G * G; j++) on += occ[j];
     return on;
 }
+
+/* The attractor's exact bounding box, with no sampling. The support function h(u) = max over the attractor of p.u
+ * obeys h(u) = max_i [ t_i.u + h(L_i^T u) ], and h(v) = |v| h(v / |v|); on D directions, iterated up from the maps'
+ * fixed points (which lie on the attractor) until it stops moving. box = x0, x1, y0, y1. Returns the iterations used,
+ * or -1. A far point that a random walk meets once in a million steps is inside this box all the same. */
+#define HD 360
+int exact_box(const double *M, int n, int iters, double *box) {
+    static const double TWO_PI = 6.283185307179586;
+    double h[HD], g[HD], ux[HD], uy[HD]; int i, d, it;
+    if (n < 1 || n > 64) return -1;
+    double *tu = malloc(sizeof(double) * n * HD), *rr = malloc(sizeof(double) * n * HD), *fr = malloc(sizeof(double) * n * HD); int *ix = malloc(sizeof(int) * n * HD);
+    for (d = 0; d < HD; d++) { ux[d] = cos(TWO_PI * d / HD); uy[d] = sin(TWO_PI * d / HD); h[d] = -INFINITY; }
+    for (i = 0; i < n; i++) { const double *m = M + 6 * i; double a = 1 - m[0], b = -m[1], c = -m[2], e = 1 - m[3], det = a * e - b * c, px = (e * m[4] - b * m[5]) / det, py = (a * m[5] - c * m[4]) / det;
+        for (d = 0; d < HD; d++) { double vx = m[0] * ux[d] + m[2] * uy[d], vy = m[1] * ux[d] + m[3] * uy[d], r = sqrt(vx * vx + vy * vy), ph = atan2(vy, vx); if (ph < 0) ph += TWO_PI; double q = ph / TWO_PI * HD; int k = (int)q; if (k >= HD) k = HD - 1;
+            tu[i * HD + d] = m[4] * ux[d] + m[5] * uy[d]; rr[i * HD + d] = r; ix[i * HD + d] = k; fr[i * HD + d] = q - k; double s = px * ux[d] + py * uy[d]; if (isfinite(s) && s > h[d]) h[d] = s; } }
+    for (d = 0; d < HD; d++) if (!isfinite(h[d])) h[d] = 0;
+    for (it = 0; it < iters; it++) { double mv = 0, big = 0;
+        for (d = 0; d < HD; d++) { double best = -INFINITY; for (i = 0; i < n; i++) { int j = i * HD + d, k = ix[j]; double v = tu[j] + rr[j] * ((1 - fr[j]) * h[k] + fr[j] * h[k + 1 < HD ? k + 1 : 0]); if (v > best) best = v; } g[d] = best; }
+        for (d = 0; d < HD; d++) { double dv = fabs(g[d] - h[d]); if (dv > mv) mv = dv; if (fabs(g[d]) > big) big = fabs(g[d]); h[d] = g[d]; }
+        if (!(big < 1e12)) { it = -1; break; }
+        if (mv < 1e-9 * (big + 1e-12)) break; }
+    box[0] = -h[HD / 2]; box[1] = h[0]; box[2] = -h[3 * HD / 4]; box[3] = h[HD / 4];
+    free(tu); free(rr); free(fr); free(ix); return it;
+}
+
+/* attr_draw, but placed by a given box (x0, x1, y0, y1) in place of the cloud's own: with exact_box, the candidate is
+ * placed as a drawing of unlimited length would place it. */
+long attr_draw_box(const double *M, int n, int W, int burn, int take, uint64_t seed, double tcx, double tcy, double te, int G, uint8_t *occ, const double *box) {
+    uint32_t cum[64]; double w[64], tot = 0, fx[64], fy[64]; int i, k, s; long on = 0;
+    if (n < 1 || n > 64) return -1;
+    for (i = 0; i < n; i++) { const double *m = M + 6 * i; w[i] = fabs(m[0] * m[3] - m[1] * m[2]) + 0.01; tot += w[i];
+        double a = 1 - m[0], b = -m[1], c = -m[2], d = 1 - m[3], det = a * d - b * c; fx[i] = (d * m[4] - b * m[5]) / det; fy[i] = (a * m[5] - c * m[4]) / det; }
+    { double c = 0; for (i = 0; i < n; i++) { c += w[i] / tot; cum[i] = c >= 1.0 ? 0xFFFFFFFFu : (uint32_t)(c * 4294967296.0); } cum[n - 1] = 0xFFFFFFFFu; }
+    memset(occ, 0, (size_t)G * G);
+    double ext = (box[1] - box[0] > box[3] - box[2]) ? box[1] - box[0] : box[3] - box[2];
+    if (!(ext > 1e-9) || !isfinite(ext)) return 0;
+    double cx = (box[0] + box[1]) / 2, cy = (box[2] + box[3]) / 2, sc = te / ext * G / 2, ox = (tcx + 1) * G / 2, oy = (tcy + 1) * G / 2;
+    for (k = 0; k < W; k++) {
+        uint64_t st = mix64(seed + 0x1000003ULL * (uint64_t)k) | 1ULL; uint32_t r = (uint32_t)(next(&st) >> 32); for (i = 0; r > cum[i]; i++); double x = fx[i], y = fy[i];
+        for (s = 0; s < burn + take; s++) {
+            r = (uint32_t)(next(&st) >> 32); for (i = 0; r > cum[i]; i++); const double *m = M + 6 * i; double nx = m[0] * x + m[1] * y + m[4]; y = m[2] * x + m[3] * y + m[5]; x = nx;
+            if (s >= burn) { double px = (x - cx) * sc + ox, py = (y - cy) * sc + oy; if (px >= 0 && py >= 0 && px < G && py < G) occ[(long)py * G + (long)px] = 1; }
+        }
+    }
+    for (long j = 0; j < (long)G * G; j++) on += occ[j];
+    return on;
+}

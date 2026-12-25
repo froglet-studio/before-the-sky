@@ -67,6 +67,8 @@ def judge_lib():
     lib.judge_draw.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
     lib.collage.restype = ctypes.c_long; lib.collage.argtypes = [P(ctypes.c_double), ctypes.c_int, P(ctypes.c_double), ctypes.c_long, ctypes.c_int, P(ctypes.c_uint8)]
     lib.attr_draw.restype = ctypes.c_long; lib.attr_draw.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
+    lib.exact_box.restype = ctypes.c_int; lib.exact_box.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, P(ctypes.c_double)]
+    lib.attr_draw_box.restype = ctypes.c_long; lib.attr_draw_box.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
     lib.both_on.restype = ctypes.c_long; lib.both_on.argtypes = [P(ctypes.c_uint8), P(ctypes.c_uint8), ctypes.c_long]; return lib
 
 def code_rows(x):
@@ -157,6 +159,21 @@ class QLoss:
     def __call__(self, x, seed=None):
         self.evals += 1; O = self.occ(x, seed).astype(np.float32); return float(sum(((gaussian_filter(O, s) - b) ** 2).sum() / n for s, b, n in zip(self.sig, self.Tb, self.Tn)))
 
+def exact_box(rows, iters=4000):
+    """The attractor's exact bounding box (x0, x1, y0, y1) of benchmark rows, by judge_draw.c exact_box; None if it does not settle."""
+    import ctypes
+    M = np.ascontiguousarray(rows, dtype=np.float64); b = np.zeros(4); it = judge_lib().exact_box(M.ctypes.data_as(ctypes.POINTER(ctypes.c_double)), len(M), iters, b.ctypes.data_as(ctypes.POINTER(ctypes.c_double)))
+    return b if it >= 0 and np.all(np.isfinite(b)) else None
+
+class XLoss(QLoss):
+    """QLoss with the candidate placed by its attractor's EXACT box in place of its own cloud's box. A map set that
+    throws rare far points is then drawn small against the input every time, where a sampled box would mostly miss
+    them: so the search is pushed to sets whose box does not move from one drawing to the next."""
+    def occ(self, x, seed=None):
+        M = code_rows(x); c = self.ct; P = c.POINTER; b = exact_box(M)
+        if b is None: self.O[:] = 0; return self.O
+        self.lib.attr_draw_box(M.ctypes.data_as(P(c.c_double)), len(M), self.W, self.burn, self.take, self.seed if seed is None else seed, self.tc.real, self.tc.imag, self.te, self.G, self.O.ctypes.data_as(P(c.c_uint8)), b.ctypes.data_as(P(c.c_double))); return self.O
+
 def search_redraw(loss, x0, sigma, evals, seed, popsize=None):
     """CMA-ES in which every generation is scored on a new drawing (the same one for all its candidates), so the search
     cannot fit the accidents of one drawing. Returns the mean of the final distribution, not the best sample: a best
@@ -172,14 +189,15 @@ def search_redraw(loss, x0, sigma, evals, seed, popsize=None):
 def job_rpolish(arg):
     """The recipe's own kind of pass, redrawn every generation (search_redraw) with the fast drawing; kept only if two
     full benchmark-style drawings (random numbers the search never used) are not worse."""
-    code, src, dst, evals, sigma, G, W, take, sig, pop = arg; out = os.path.join(dst, code["name"] + ".json")
+    code, src, dst, evals, sigma, G, W, take, sig, pop, exact = arg; out = os.path.join(dst, code["name"] + ".json")
     if os.path.exists(out): return
     k, pic = Z.picture(code); x0 = Z.read(src, code, pic); t0 = time.time()
     if x0 is None: json.dump(dict(name=code["name"], x=None), open(out, "w")); return
-    x0 = np.array(x0, float).reshape(-1, 6); loss = QLoss(pic, 90000 + k, G=G, W=W, take=take, sig=sig); y, gens = search_redraw(loss, x0, sigma, evals, 91000 + k, pop)
+    x0 = np.array(x0, float).reshape(-1, 6); loss = (XLoss if exact else QLoss)(pic, 90000 + k, G=G, W=W, take=take, sig=sig); y, gens = search_redraw(loss, x0, sigma, evals, 91000 + k, pop)
     fresh = [97000 + 13 * k + d for d in range(4)]; l0 = float(np.mean([loss(x0, s) for s in fresh])); l1 = float(np.mean([loss(y, s) for s in fresh]))
     judge = JAvg(pic, 87000 + k, 2000, 2); j0 = judge(x0); j1 = judge(y); kept = bool(j1 <= j0); x = y if kept else x0
-    sec = time.time() - t0; res = dict(name=code["name"], N=code["N"], x=x.tolist(), y=y.tolist(), loss0=l0, loss=l1, judge0=j0, judge=j1, kept=kept, evals=evals, generations=gens, G=G, W=W, take=take, sig=list(sig), seconds=round(sec, 1), check0=fresh_fit(pic, x0), check=fresh_fit(pic, x), check_unguarded=fresh_fit(pic, y))
+    sec = time.time() - t0; bx = lambda v: (lambda b: float(max(b[1] - b[0], b[3] - b[2])) if b is not None else float("nan"))(exact_box(code_rows(v)))
+    res = dict(name=code["name"], N=code["N"], x=x.tolist(), y=y.tolist(), loss0=l0, loss=l1, judge0=j0, judge=j1, kept=kept, evals=evals, generations=gens, exact=bool(exact), exact_extent0=bx(x0), exact_extent=bx(y), G=G, W=W, take=take, sig=list(sig), seconds=round(sec, 1), check0=fresh_fit(pic, x0), check=fresh_fit(pic, x), check_unguarded=fresh_fit(pic, y))
     json.dump(res, open(out, "w")); print("rpolish", code["name"], "N", code["N"], "loss on fresh drawings", round(l0, 4), "->", round(l1, 4), "judge", round(j0, 4), "->", round(j1, 4), "kept" if kept else "REVERTED", "fresh drawing", round(res["check0"], 3), "->", round(res["check"], 3), f"(unguarded {res['check_unguarded']:.3f})", res["seconds"], "s", flush=True)
 
 def job_qpolish(arg):
@@ -221,6 +239,50 @@ class JAvg:
 def fresh_fit(pic, x, seed=987654321, steps=2000):
     """F1 of a fresh benchmark-style drawing (50 million points, random numbers no loss has used) against the input picture, full view."""
     return JLoss(pic, seed, steps=steps).f1(x) if x is not None else 0.0
+
+def job_read(arg):
+    """The pilots' reading: mean F1 over several fresh benchmark-style drawings (full view, random numbers no loss or guard has used) of each arm's maps against the input picture. One drawing is only good to about 0.01."""
+    code, arms, draws, key = arg; k, pic = Z.picture(code); J = [JLoss(pic, 555000 + 101 * d + k, steps=2000) for d in range(draws)]; row = dict(name=code["name"], N=code["N"])
+    for name, src in arms:
+        x = Z.read(src + ("@" + key if key else ""), code, pic) if "@" not in src else Z.read(src, code, pic); row[name] = float(np.mean([j.f1(x) for j in J])) if x is not None else 0.0
+    return row
+
+def prune(x, judge, tol=0.0, least=2):
+    """Drop maps one at a time while the judge's own reading (1 - F1 of benchmark-style drawings against the input) does not get worse by more than tol."""
+    x = np.array(x, float).reshape(-1, 6); cur = judge(x); dropped = 0
+    while len(x) > least:
+        tries = [(judge(np.delete(x, i, 0)), i) for i in range(len(x))]; v, i = min(tries)
+        if v > cur + tol: break
+        x = np.delete(x, i, 0); cur = min(cur, v); dropped += 1
+    return x, cur, dropped
+
+def block_redraw(loss, x, sigma, evals_map, sweeps, seed):
+    """One map at a time (six numbers, the others held), each by search_redraw; a map's new value is taken only if the loss on fresh drawings fell."""
+    x = np.array(x, float).reshape(-1, 6); rng = np.random.default_rng(seed); n = 0
+    for sw in range(sweeps):
+        for j in rng.permutation(len(x)):
+            def one(v, s, j=j):
+                y = x.copy(); y[j] = v; return loss(y, s)
+            v, g = search_redraw(one, x[j].copy(), sigma, evals_map, seed + 1000 * sw + int(j)); v = v.ravel(); n += 1
+            chk = [seed * 7 + 31 * n + d for d in range(3)]; y = x.copy(); y[j] = v
+            if np.mean([loss(y, s) for s in chk]) < np.mean([loss(x, s) for s in chk]): x = y
+    return x
+
+def job_bpolish(arg):
+    """Prune (optional), then all maps together and/or one map at a time, every search redrawn each generation; kept only if two full benchmark-style drawings are not worse than the start's."""
+    code, src, dst, plan, G, W, take = arg; out = os.path.join(dst, code["name"] + ".json")
+    if os.path.exists(out): return
+    k, pic = Z.picture(code); x0 = Z.read(src, code, pic); t0 = time.time()
+    if x0 is None: json.dump(dict(name=code["name"], x=None), open(out, "w")); return
+    x0 = np.array(x0, float).reshape(-1, 6); judge = JAvg(pic, 87000 + k, 2000, 2); j0 = judge(x0); y = x0.copy(); log = []; loss = QLoss(pic, 92000 + k, G=G, W=W, take=take)
+    for n, step in enumerate(plan.split("+")):
+        kind, *v = step.split(":")
+        if kind == "prune": y, jv, d = prune(y, JAvg(pic, 93000 + k, 2000, 2), float(v[0]) if v else 0.0); log.append(f"prune -{d}")
+        elif kind == "all": y, g = search_redraw(loss, y, float(v[1]), int(v[0]), 94000 + 10 * n + k); log.append(f"all {g} generations")
+        elif kind == "map": y = block_redraw(loss, y, float(v[1]), int(v[0]), int(v[2]) if len(v) > 2 else 1, 95000 + 10 * n + k); log.append("map")
+    j1 = judge(y); kept = bool(j1 <= j0); x = y if kept else x0; sec = time.time() - t0
+    res = dict(name=code["name"], N=code["N"], x=x.tolist(), y=y.tolist(), judge0=j0, judge=j1, kept=kept, plan=plan, log=log, maps=len(y), G=G, W=W, take=take, seconds=round(sec, 1))
+    json.dump(res, open(out, "w")); print("bpolish", code["name"], "N", code["N"], plan, log, "maps", len(y), "judge", round(j0, 4), "->", round(j1, 4), "kept" if kept else "REVERTED", res["seconds"], "s", flush=True)
 
 def job_jpolish(arg):
     code, src, dst, evals, sigma, steps, draws, sig, permap = arg; out = os.path.join(dst, code["name"] + ".json")
@@ -293,8 +355,15 @@ if __name__ == "__main__":
             print("fresh drawing against the input, full view:", round(float(np.mean([r["check0"] for r in R])), 4), "->", round(float(np.mean([r["check"] for r in R])), 4), "| unguarded", round(float(np.mean([r["check_unguarded"] for r in R])), 4), "| kept", sum(r["kept"] for r in R), "of", len(R), "| seconds", round(float(np.mean([r["seconds"] for r in R]))))
         elif cmd == "rpolish":
             os.makedirs(a[1], exist_ok=True); g = lambda i, d, f=float: f(a[i]) if len(a) > i else d; sig = tuple(float(v) for v in a[7].split(",")) if len(a) > 7 else RS.SIG
-            p.map(job_rpolish, [(c, a[0], a[1], int(a[2]), float(a[3]), g(4, 256, int), g(5, 32000, int), g(6, 40, int), sig, g(8, 0, int) or None) for c in codes], chunksize=1)
+            p.map(job_rpolish, [(c, a[0], a[1], int(a[2]), float(a[3]), g(4, 256, int), g(5, 32000, int), g(6, 40, int), sig, g(8, 0, int) or None, "exact" in a[9:]) for c in codes], chunksize=1)
             R = [json.load(open(os.path.join(a[1], c["name"] + ".json"))) for c in codes]; R = [r for r in R if r.get("x")]
             print("fresh drawing against the input, full view:", round(float(np.mean([r["check0"] for r in R])), 4), "->", round(float(np.mean([r["check"] for r in R])), 4), "| unguarded", round(float(np.mean([r["check_unguarded"] for r in R])), 4), "| kept", sum(r["kept"] for r in R), "of", len(R), "| seconds", round(float(np.mean([r["seconds"] for r in R]))))
+        elif cmd == "bpolish":
+            os.makedirs(a[1], exist_ok=True); g = lambda i, d, f=float: f(a[i]) if len(a) > i else d
+            p.map(job_bpolish, [(c, a[0], a[1], a[2], g(3, 256, int), g(4, 32000, int), g(5, 40, int)) for c in codes], chunksize=1)
+        elif cmd == "read":
+            arms = [tuple(v.split("=", 1)) for v in a[2:]]; rows = p.map(job_read, [(c, arms, int(a[1]), None) for c in codes], chunksize=1); m = {n: float(np.mean([r[n] for r in rows])) for n, _ in arms}; ref = arms[0][0]
+            json.dump(dict(what=job_read.__doc__, draws=int(a[1]), rows=rows, mean=m), open(a[0], "w"), indent=1)
+            for n, _ in arms: print(f"{n:10s} {m[n]:.4f}  vs {ref} {m[n] - m[ref]:+.4f}  up on {sum(r[n] > r[ref] + 0.003 for r in rows)}, down on {sum(r[n] < r[ref] - 0.003 for r in rows)} of {len(rows)}   " + " ".join(f"{r[n]:.3f}" for r in rows))
         elif cmd == "permap":
             os.makedirs(a[1], exist_ok=True); p.map(job_permap, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), int(a[6]), float(a[7]), int(a[8]) if len(a) > 8 else 1) for c in codes], chunksize=1)
