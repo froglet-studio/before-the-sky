@@ -95,5 +95,14 @@
   },
   "choice_rule": "the one setting run on all 24 practice pictures for gate 1 is the variant with the best judge's reading on the four best-solved pilot pictures among those within the cap, because those are the pictures the question is about; ties go to the cheaper.",
   "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_7": {
+  "written": "2026-12-25T21:52+00:00 (see this file's commit), after the last pilots were read and before the chosen plan was run on any picture outside the pilot's eight",
+  "last_pilots": "on the four best-solved pilot pictures, judge's reading from 0.1382: G6 (kappa 5 in the second stage) 0.1172; G5 then G7 (third stage with the count blurred) 0.1121 guarded, 0.1217 unguarded (the thin picture got worse and was reverted); G5 then G8 (third stage, no blur of the count) 0.1121, all four better and kept (F1 0.869 -> 0.912, 0.797 -> 0.820, 0.930 -> 0.942, 0.851 -> 0.878); G5 then G9 (third stage of 150 steps) 0.1098 for 92 s more. The heavy halves of the loss were moved to C in between (grad.py check: the same numbers to 2e-14), so times fell about 2.5 times.",
+  "chosen": "G5 then G8, by the choice rule of amended_6 with this file's own tie width of 0.005: G9 is 0.0023 better and dearer, so the cheaper one stands.",
+  "plan": "256:16000:600:0.003:::judge:0.5+512:48000:300:0.001:::judge:0.5+1024:200000:60:0.0004:1,2.5:6:judge:0.5",
+  "command": "python3 grad.py polish <codes.json> <the recipe's results> <out dir> <plan>   (kept only if two full benchmark-style drawings are not worse than the recipe's)",
+  "the_method_then": "signature, then CMA-ES search (the frozen method), then the recipe's two CMA-ES passes with the benchmark's placement in the loss, then this gradient polish in three stages. No longer gradient-free.",
+  "next": "gate 1 on all 24 practice pictures (their_score.py, reference b_both), then gate 2 on new_codes.json, then the one benchmark run, as first written"
  }
 }
