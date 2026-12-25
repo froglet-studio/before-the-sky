@@ -44,5 +44,15 @@
    "C2_collage_then_judge": "C1 followed by K1"
   },
   "unchanged": "gates, cap, verdict and stopping rule"
+ },
+ "amended_3": {
+  "written": "2026-12-25T20:07+00:00 (see this file's commit). H1 was run before this entry was written (noted here so the order is plain); R was written down while its first pilot ran and before any of its results were read.",
+  "pilots_so_far": "On the first 8 practice pictures, by a fresh full-view benchmark-style drawing (start 0.7243): K1 +0.0095 (up on 4 of 8, 471 s), C1 worse (7 of 8 reverted by the guard), H1 (below) +0.0076 (6 of 8 kept, 559 s). None is near what gate 1 needs.",
+  "finding": "The recipe's maps are fitted to the one fixed random drawing its search used. On fdb_1000 the recipe's loss is 0.15 on the drawing the search saw and 0.29 on a fresh drawing with the same settings. K1 and H1 show the same thing from the other side: each drives its own fixed drawing's loss down by a third to a half and a fresh drawing barely moves.",
+  "leads": {
+   "H1_hybrid": "the recipe's loss at 256 cells plus the collage loss (sharp.HLoss), 6000 evaluations, sigma 0.02; kept only if two full benchmark-style drawings are not worse",
+   "R_redraw": "the recipe's own loss, but every generation of the search is scored on a NEW drawing (the same one for all candidates of that generation), and the pass returns the mean of the search's final distribution, not its best sample (sharp.search_redraw, QLoss drawn in C: judge_draw.c attr_draw). R1: 256 cells, 32,000 walkers, 6000 evaluations, sigma 0.01. R2: 512 cells, 128,000 walkers, 3000 evaluations, sigma 0.005. Kept only if two full benchmark-style drawings (random numbers the search never used) are not worse."
+  },
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
  }
 }
