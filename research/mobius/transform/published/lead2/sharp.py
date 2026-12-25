@@ -65,6 +65,7 @@ def judge_lib():
     if not os.path.exists(so): subprocess.check_call(["cc", "-O2", "-ffp-contract=off", "-fPIC", "-shared", "-o", so + f".{os.getpid()}", src, "-lm"]); os.replace(so + f".{os.getpid()}", so)
     lib = ctypes.CDLL(so); P = ctypes.POINTER; lib.judge_draw.restype = ctypes.c_long
     lib.judge_draw.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
+    lib.collage.restype = ctypes.c_long; lib.collage.argtypes = [P(ctypes.c_double), ctypes.c_int, P(ctypes.c_double), ctypes.c_long, ctypes.c_int, P(ctypes.c_uint8)]
     lib.both_on.restype = ctypes.c_long; lib.both_on.argtypes = [P(ctypes.c_uint8), P(ctypes.c_uint8), ctypes.c_long]; return lib
 
 def code_rows(x):
@@ -113,6 +114,32 @@ def job_polish(arg):
     if fb > l0: x, fb = x0, l0
     res = dict(name=code["name"], N=code["N"], x=np.asarray(x).reshape(-1, 6).tolist(), loss0=l0, loss=fb, evals=evals, G=G, W=W, take=take, mix=mix, sig=list(sig), seconds=round(time.time() - t0, 1))
     json.dump(res, open(out, "w")); print("polish", code["name"], "N", code["N"], "loss", round(l0, 4), "->", round(fb, 4), res["seconds"], "s", flush=True)
+
+class CLoss:
+    """1 - F1 between the input picture and its collage under the candidate (every on pixel sent through every map),
+    at the input's 1,024 pixels. Exact and cheap. A map near the identity makes any collage perfect, so the candidate
+    may not leave a box of half-width `trust` around its start (a steep penalty outside), and whoever uses this loss
+    checks the result with the judge's drawing."""
+    def __init__(self, pic, x0, G=1024, trust=0.06):
+        import ctypes
+        self.ct = ctypes; self.lib = judge_lib(); self.G = G; R = pic.any[0].shape[0]; lev = int(round(math.log2(R / G))); self.T = np.ascontiguousarray(pic.any[lev] > 0, dtype=np.uint8); self.nT = int(self.T.sum())
+        iy, ix = np.nonzero(self.T); self.P = np.ascontiguousarray(np.stack([(ix + 0.5) / G * 2 - 1, (iy + 0.5) / G * 2 - 1], 1), dtype=np.float64); self.O = np.zeros((G, G), np.uint8); self.x0 = np.array(x0, float).ravel(); self.trust = trust; self.evals = 0
+    def f1(self, x):
+        M = code_rows(x); c = self.ct; P = c.POINTER; on = self.lib.collage(M.ctypes.data_as(P(c.c_double)), len(M), self.P.ctypes.data_as(P(c.c_double)), len(self.P), self.G, self.O.ctypes.data_as(P(c.c_uint8)))
+        return 2.0 * self.lib.both_on(self.O.ctypes.data_as(P(c.c_uint8)), self.T.ctypes.data_as(P(c.c_uint8)), self.O.size) / max(on + self.nT, 1)
+    def __call__(self, x):
+        self.evals += 1; out = np.maximum(np.abs(np.asarray(x, float).ravel() - self.x0) - self.trust, 0).sum(); return 1.0 - self.f1(x) + 10.0 * out
+
+def job_cpolish(arg):
+    """A pass under the collage loss, kept only if the judge's drawing (three draws, 10 million points each) is not worse for it."""
+    code, src, dst, evals, sigma, trust = arg; out = os.path.join(dst, code["name"] + ".json")
+    if os.path.exists(out): return
+    k, pic = Z.picture(code); x0 = Z.read(src, code, pic); t0 = time.time()
+    if x0 is None: json.dump(dict(name=code["name"], x=None), open(out, "w")); return
+    x0 = np.array(x0, float).reshape(-1, 6); loss = CLoss(pic, x0, trust=trust); c0 = loss(x0); y, cf = RS.search(loss, x0, sigma, evals, 83000 + k); y = np.asarray(y, float).reshape(-1, 6)
+    judge = JAvg(pic, 84000 + k, 400, 3); j0 = judge(x0); j1 = judge(y); kept = bool(cf < c0 and j1 <= j0); x = y if kept else x0
+    sec = time.time() - t0; res = dict(name=code["name"], N=code["N"], x=x.tolist(), collage0=c0, collage=cf, judge0=j0, judge=j1, kept=kept, evals=loss.evals, trust=trust, seconds=round(sec, 1), check0=fresh_fit(pic, x0), check=fresh_fit(pic, x), check_unguarded=fresh_fit(pic, y))
+    json.dump(res, open(out, "w")); print("cpolish", code["name"], "N", code["N"], "collage", round(c0, 4), "->", round(cf, 4), "judge", round(j0, 4), "->", round(j1, 4), "kept" if kept else "REVERTED", "fresh drawing", round(res["check0"], 3), "->", round(res["check"], 3), f"(unguarded {res['check_unguarded']:.3f})", res["seconds"], "s", flush=True)
 
 class JAvg:
     """The mean of JLoss over several draws (different random numbers), so a candidate whose box moves with the draw pays for it."""
@@ -178,5 +205,9 @@ if __name__ == "__main__":
             p.map(job_jpolish, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), sig, "permap" in opt) for c in codes], chunksize=1)
             R = [json.load(open(os.path.join(a[1], c["name"] + ".json"))) for c in codes]; R = [r for r in R if r.get("x")]
             print("fresh drawing against the input, full view:", round(float(np.mean([r["check0"] for r in R])), 4), "->", round(float(np.mean([r["check"] for r in R])), 4), "| up", sum(r["check"] > r["check0"] for r in R), "of", len(R), "| seconds", round(float(np.mean([r["seconds"] for r in R]))))
+        elif cmd == "cpolish":
+            os.makedirs(a[1], exist_ok=True); p.map(job_cpolish, [(c, a[0], a[1], int(a[2]), float(a[3]), float(a[4]) if len(a) > 4 else 0.06) for c in codes], chunksize=1)
+            R = [json.load(open(os.path.join(a[1], c["name"] + ".json"))) for c in codes]; R = [r for r in R if r.get("x")]
+            print("fresh drawing against the input, full view:", round(float(np.mean([r["check0"] for r in R])), 4), "->", round(float(np.mean([r["check"] for r in R])), 4), "| kept", sum(r["kept"] for r in R), "of", len(R), "| seconds", round(float(np.mean([r["seconds"] for r in R]))))
         elif cmd == "permap":
             os.makedirs(a[1], exist_ok=True); p.map(job_permap, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), int(a[6]), float(a[7]), int(a[8]) if len(a) > 8 else 1) for c in codes], chunksize=1)

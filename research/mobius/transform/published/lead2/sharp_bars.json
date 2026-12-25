@@ -35,5 +35,14 @@
   },
   "unchanged": "the practice set, gate 1 (+0.010 with the interval above zero), gate 2 (24 new codes), the cap (30 CPU minutes a picture in total), the one benchmark run, the verdict and the stopping rule",
   "pilot": "settings (steps drawn, evaluations, step size) are picked on the first 8 practice pictures by a quick in-process check (a fresh benchmark-style drawing against the input, full view only), then fixed for the run on all 24 that the gate reads"
+ },
+ "amended_2": {
+  "written": "before the collage lead was run (see this file's commit)",
+  "why": "the first four pilot pictures of K1 gained 0, +0.011, +0.015 and +0.023 in a fresh full-view drawing: real but small, and the judge-drawn loss costs 0.3 s an evaluation, so few evaluations fit the cap in 60 dimensions. A look at the recipe's maps on three practice pictures showed they are near true maps or their compositions on one (errors of 0.03 to 0.05 of the frame, 12 to 25 pixels) and a different code for the same set on the other two.",
+  "lead": {
+   "C1_collage": "a last pass under the collage loss: 1 - F1 between the input picture and the union of its images under the candidate's maps, at 1,024 pixels. Exact (no sampling, no placement noise) and about ten times cheaper, so the search gets ten times the evaluations. A collage is fooled by near-identity maps, so the pass is held to a box around its start and its result is kept only if the judge's drawing (three draws) is not worse",
+   "C2_collage_then_judge": "C1 followed by K1"
+  },
+  "unchanged": "gates, cap, verdict and stopping rule"
  }
 }

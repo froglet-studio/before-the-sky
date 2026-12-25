@@ -54,3 +54,15 @@ long judge_draw(const double *M, int n, int walkers, int steps, uint64_t seed, d
 
 /* Pixels on in both pictures (for F1 and IoU). */
 long both_on(const uint8_t *a, const uint8_t *b, long n) { long t = 0; for (long j = 0; j < n; j++) t += a[j] & b[j]; return t; }
+
+/* The collage of a picture under a code: every "on" pixel of the picture (P: np points x, y in the frame [-1, 1]^2)
+ * sent through every map, drawn on a G x G grid. By the collage theorem a code whose collage of the picture equals
+ * the picture has the picture as its attractor. Exact: no random numbers and no sampling. Returns pixels turned on. */
+long collage(const double *M, int n, const double *P, long np, int G, uint8_t *occ) {
+    long on = 0; double h = G / 2.0; memset(occ, 0, (size_t)G * G);
+    for (int i = 0; i < n; i++) { const double *m = M + 6 * i;
+        for (long j = 0; j < np; j++) { double x = P[2 * j], y = P[2 * j + 1], px = (m[0] * x + m[1] * y + m[4] + 1) * h, py = (m[2] * x + m[3] * y + m[5] + 1) * h;
+            if (px >= 0 && py >= 0 && px < G && py < G) occ[(long)py * G + (long)px] = 1; } }
+    for (long j = 0; j < (long)G * G; j++) on += occ[j];
+    return on;
+}
