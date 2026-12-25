@@ -1,0 +1,146 @@
+"""A sharper last pass for the recipe (sharp_bars.json): the search under the benchmark's placement, at the picture's own pixels.
+
+What the per-picture numbers showed: where the published maps do well the recipe is 0.01 to 0.03 behind, most in the
+full view. Its last pass compares 256-cell grids blurred by 1.5 and 4 cells. Two things separate that from the judge:
+  resolution   the benchmark scores 1,024 pixels (and zooms of them)
+  coverage     the benchmark draws 50 million points and turns a pixel on if any point lands in it, so the image of a
+               low-weight map is drawn in full; the loss draws 0.2 to 0.6 million points with the same weights
+               (|det| + 0.01) and hardly sees those images, nor the box they stretch
+SLoss is lead2.FLoss with both made adjustable: any grid, and a walk whose map choice mixes the benchmark's weights
+with equal weights (mix = 0 is FLoss's walk). The support of the attractor does not depend on the weights, so a mixed
+walk draws the same set, only more evenly. bench_occ draws a candidate as the benchmark's renderer does (its own first
+batch's box, then 50 million points, any point turns a pixel on) and is the yardstick the loss's drawing is checked on.
+
+  python3 sharp.py fidelity <codes.json> <src dir> <out.json> [count=8]          how well each loss drawing matches the judge's
+  python3 sharp.py polish <codes.json> <src dir> <dst dir> <evals> <sigma> <G> <W> <take> <mix> [blurs=1.5,4]
+  python3 sharp.py permap <codes.json> <src dir> <dst dir> <evals per map> <sigma> <G> <W> <take> <mix> [sweeps=1]"""
+import os, sys, json, time, math
+import numpy as np
+from multiprocessing import Pool
+from scipy.ndimage import gaussian_filter
+import lead2 as Z
+from lead2 import RS
+
+def walk_mix(M, U, burn, mix):
+    """lead2.walk with the map drawn from (1 - mix) * the benchmark's weights + mix * equal weights."""
+    t, A, B = Z.parts(M); w = np.abs(np.abs(A) ** 2 - np.abs(B) ** 2) + 0.01; p = (1 - mix) * w / w.sum() + mix / len(t); cum = np.cumsum(p / p.sum()); n = len(t) - 1
+    a = 1 - A; q = (np.conj(a) * t + B * np.conj(t)) / (np.abs(a) ** 2 - np.abs(B) ** 2)
+    z = q[np.minimum(np.searchsorted(cum, U[0]), n)]; pts = []
+    for s in range(1, len(U)):
+        i = np.minimum(np.searchsorted(cum, U[s]), n); z = t[i] + A[i] * z + B[i] * np.conj(z)
+        if s > burn: pts.append(z)
+    return np.concatenate(pts)
+
+class SLoss:
+    """FLoss at any grid, with the mixed walk. Same value as lead2.FLoss when mix = 0 and sig = RS.SIG."""
+    def __init__(self, pic, seed, G=512, W=32000, burn=10, take=40, mix=0.5, sig=RS.SIG):
+        R = pic.any[0].shape[0]; lev = int(round(math.log2(R / G))); self.G = G; self.burn = burn; self.mix = mix; self.sig = sig
+        self.T = pic.any[lev].astype(np.float32); self.Tb = [gaussian_filter(self.T, s) for s in sig]; self.Tn = [float((b ** 2).sum()) for b in self.Tb]
+        self.tc, self.te = Z.box(pic.any[2]); self.U = np.random.default_rng(seed).random((1 + burn + take, W), dtype=np.float32); self.evals = 0
+    def occ(self, x):
+        return Z.raster(Z.place(walk_mix(x, self.U, self.burn, self.mix), self.tc, self.te), self.G)
+    def __call__(self, x):
+        self.evals += 1; O = self.occ(x); return float(sum(((gaussian_filter(O, s) - b) ** 2).sum() / n for s, b, n in zip(self.sig, self.Tb, self.Tn)))
+
+def bench_occ(x, tc, te, G=1024, seed=4242, W=25000, steps=2000):
+    """The candidate as the benchmark draws it: 25,000 walkers from uniform starts in [-5, 5]^2, the box of steps 51 to
+    249 places the code, then W * steps points (50 million by default) are drawn; a pixel is on if any point lands in it."""
+    t, A, B = Z.parts(x); w = np.abs(np.abs(A) ** 2 - np.abs(B) ** 2) + 0.01; cum = np.cumsum(w / w.sum()); n = len(t) - 1; rng = np.random.default_rng(seed)
+    z = rng.uniform(-5, 5, W) + 1j * rng.uniform(-5, 5, W); lo = [np.inf, np.inf]; hi = [-np.inf, -np.inf]; O = np.zeros(G * G, bool)
+    for s in range(250 + steps):
+        i = np.minimum(np.searchsorted(cum, rng.random(W)), n); z = t[i] + A[i] * z + B[i] * np.conj(z)
+        if 51 <= s < 250: lo = [min(lo[0], z.real.min()), min(lo[1], z.imag.min())]; hi = [max(hi[0], z.real.max()), max(hi[1], z.imag.max())]
+        if s == 250: c = complex((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2); ext = max(hi[0] - lo[0], hi[1] - lo[1])
+        if s >= 250:
+            p = (z - c) * (te / ext) + tc; ix = np.floor((p.real + 1) / 2 * G).astype(np.int64); iy = np.floor((p.imag + 1) / 2 * G).astype(np.int64); ok = (ix >= 0) & (ix < G) & (iy >= 0) & (iy < G); O[iy[ok] * G + ix[ok]] = True
+    return O.reshape(G, G), ext
+
+f1 = lambda a, b: 2 * float((a & b).sum()) / max(float(a.sum() + b.sum()), 1.0)
+
+def judge_lib():
+    """judge_draw.c as a shared library: JUDGE_SO if set, else built once beside the system's temporary files."""
+    import ctypes, hashlib, subprocess, tempfile
+    src = os.path.join(Z.HERE, "judge_draw.c"); so = os.environ.get("JUDGE_SO") or os.path.join(tempfile.gettempdir(), "judge_draw_" + hashlib.sha256(open(src, "rb").read()).hexdigest()[:12] + ".so")
+    if not os.path.exists(so): subprocess.check_call(["cc", "-O2", "-ffp-contract=off", "-fPIC", "-shared", "-o", so + f".{os.getpid()}", src, "-lm"]); os.replace(so + f".{os.getpid()}", so)
+    lib = ctypes.CDLL(so); P = ctypes.POINTER; lib.judge_draw.restype = ctypes.c_long
+    lib.judge_draw.argtypes = [P(ctypes.c_double), ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, P(ctypes.c_uint8), P(ctypes.c_double)]
+    lib.both_on.restype = ctypes.c_long; lib.both_on.argtypes = [P(ctypes.c_uint8), P(ctypes.c_uint8), ctypes.c_long]; return lib
+
+def code_rows(x):
+    """Frame rows (t, A, B) -> [a, b, c, d, e, f] rows, clamped as every loss here clamps them."""
+    t, A, B = Z.parts(x); return np.ascontiguousarray(np.stack([A.real + B.real, -A.imag + B.imag, A.imag + B.imag, A.real - B.real, t.real, t.imag], 1), dtype=np.float64)
+
+class JLoss:
+    """1 - F1 at the input picture's own 1,024 pixels, the candidate drawn the benchmark's way (judge_draw.c): its own
+    first-batch box laid onto the input's box, `steps` drawn steps of 25,000 walkers, a pixel on if any point lands in
+    it. The same random numbers for every candidate, so the loss is a fixed function of the maps. With `sig`, the
+    frozen search's blurred squared difference on that drawing instead (to tell the drawing from the measure)."""
+    def __init__(self, pic, seed, steps=400, walkers=25000, G=1024, sig=None):
+        import ctypes
+        self.ct = ctypes; self.lib = judge_lib(); self.G = G; self.steps = steps; self.walkers = walkers; self.seed = seed; self.sig = sig; R = pic.any[0].shape[0]; lev = int(round(math.log2(R / G)))
+        self.T = np.ascontiguousarray(pic.any[lev] > 0, dtype=np.uint8); self.nT = int(self.T.sum()); self.tc, self.te = Z.box(pic.any[2]); self.O = np.zeros((G, G), np.uint8); self.ext = ctypes.c_double(0); self.evals = 0
+        if sig: self.Tb = [gaussian_filter(self.T.astype(np.float32), s) for s in sig]; self.Tn = [float((b ** 2).sum()) for b in self.Tb]
+    def occ(self, x, steps=None, seed=None):
+        M = code_rows(x); c = self.ct; P = c.POINTER
+        on = self.lib.judge_draw(M.ctypes.data_as(P(c.c_double)), len(M), self.walkers, steps or self.steps, self.seed if seed is None else seed, self.tc.real, self.tc.imag, self.te, self.G, self.O.ctypes.data_as(P(c.c_uint8)), c.byref(self.ext))
+        return self.O, on
+    def f1(self, x, **kw):
+        O, on = self.occ(x, **kw); c = self.ct; P = c.POINTER
+        if on <= 0: return 0.0
+        return 2.0 * self.lib.both_on(O.ctypes.data_as(P(c.c_uint8)), self.T.ctypes.data_as(P(c.c_uint8)), O.size) / (on + self.nT)
+    def __call__(self, x):
+        self.evals += 1
+        if not self.sig: return 1.0 - self.f1(x)
+        O, on = self.occ(x); Of = O.astype(np.float32); return float(sum(((gaussian_filter(Of, s) - b) ** 2).sum() / n for s, b, n in zip(self.sig, self.Tb, self.Tn)))
+
+def job_fidelity(arg):
+    code, src = arg; k, pic = Z.picture(code); x = Z.read(src, code, pic)
+    if x is None: return None
+    tc, te = Z.box(pic.any[2]); ref, ext = bench_occ(x, tc, te); tgt = pic.any[2] > 0; row = dict(name=code["name"], N=code["N"], judge_fit=f1(ref, tgt), judge_cells=int(ref.sum()), target_cells=int(tgt.sum()))
+    for name, (W, take, mix) in dict(w64_m0=(64000, 40, 0.0), w64_m25=(64000, 40, 0.25), w64_m50=(64000, 40, 0.5), w64_m100=(64000, 40, 1.0), w16_m0=(16000, 40, 0.0), w16_m50=(16000, 40, 0.5)).items():
+        L = SLoss(pic, 50000 + k, G=1024, W=W, take=take, mix=mix); O = L.occ(x) > 0; z = walk_mix(x, L.U, L.burn, mix); z = z[np.isfinite(z)]
+        row[name] = dict(match=f1(O, ref), cells=int(O.sum()), ext_ratio=float(max(np.ptp(z.real), np.ptp(z.imag)) / ext), fit=f1(O, tgt))
+    print(code["name"], "N", code["N"], "judge fit", round(row["judge_fit"], 3), {n: (round(v["match"], 3), round(v["ext_ratio"], 3)) for n, v in row.items() if isinstance(v, dict)}, flush=True)
+    return row
+
+def job_polish(arg):
+    code, src, dst, evals, sigma, G, W, take, mix, sig = arg; out = os.path.join(dst, code["name"] + ".json")
+    if os.path.exists(out): return
+    k, pic = Z.picture(code); x0 = Z.read(src, code, pic); t0 = time.time()
+    if x0 is None: json.dump(dict(name=code["name"], x=None), open(out, "w")); return
+    loss = SLoss(pic, 60000 + k, G=G, W=W, take=take, mix=mix, sig=sig); l0 = loss(x0); x, fb = RS.search(loss, x0, sigma, evals, 61000 + k)
+    if fb > l0: x, fb = x0, l0
+    res = dict(name=code["name"], N=code["N"], x=np.asarray(x).reshape(-1, 6).tolist(), loss0=l0, loss=fb, evals=evals, G=G, W=W, take=take, mix=mix, sig=list(sig), seconds=round(time.time() - t0, 1))
+    json.dump(res, open(out, "w")); print("polish", code["name"], "N", code["N"], "loss", round(l0, 4), "->", round(fb, 4), res["seconds"], "s", flush=True)
+
+def job_permap(arg):
+    """One map at a time: CMA-ES over a single map's six numbers with the other nine held, each map in turn."""
+    import cma
+    code, src, dst, evals, sigma, G, W, take, mix, sweeps = arg; out = os.path.join(dst, code["name"] + ".json")
+    if os.path.exists(out): return
+    k, pic = Z.picture(code); x0 = Z.read(src, code, pic); t0 = time.time()
+    if x0 is None: json.dump(dict(name=code["name"], x=None), open(out, "w")); return
+    loss = SLoss(pic, 60000 + k, G=G, W=W, take=take, mix=mix); x = np.array(x0, float).reshape(-1, 6); l0 = fb = loss(x)
+    for sw in range(sweeps):
+        for j in range(len(x)):
+            def one(v, j=j):
+                y = x.copy(); y[j] = v; return loss(y)
+            es = cma.CMAEvolutionStrategy(x[j].copy(), sigma, dict(maxfevals=evals, verbose=-9, seed=62000 + 100 * k + 10 * sw + j, tolfun=0, tolx=0, tolstagnation=10 ** 9))
+            while not es.stop():
+                X = es.ask(); es.tell(X, [one(v) for v in X])
+            if es.result.fbest < fb: fb = float(es.result.fbest); x[j] = es.result.xbest
+    res = dict(name=code["name"], N=code["N"], x=x.tolist(), loss0=l0, loss=fb, evals=evals * len(x) * sweeps, G=G, W=W, take=take, mix=mix, seconds=round(time.time() - t0, 1))
+    json.dump(res, open(out, "w")); print("permap", code["name"], "N", code["N"], "loss", round(l0, 4), "->", round(fb, 4), res["seconds"], "s", flush=True)
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]; codes = json.load(open(sys.argv[2])); a = sys.argv[3:]
+    with Pool(Z.POOL) as p:
+        if cmd == "fidelity":
+            n = int(a[2]) if len(a) > 2 else 8; rows = [r for r in p.map(job_fidelity, [(c, a[0]) for c in codes[:n]], chunksize=1) if r]
+            keys = [k for k in rows[0] if isinstance(rows[0][k], dict)]; summ = {k: dict(match=float(np.mean([r[k]["match"] for r in rows])), ext_ratio=float(np.mean([r[k]["ext_ratio"] for r in rows])), worst=float(min(r[k]["match"] for r in rows))) for k in keys}
+            json.dump(dict(rows=rows, mean=summ), open(a[1], "w"), indent=1); print(json.dumps(summ, indent=1))
+        elif cmd == "polish":
+            os.makedirs(a[1], exist_ok=True); sig = tuple(float(v) for v in a[8].split(",")) if len(a) > 8 else RS.SIG
+            p.map(job_polish, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), int(a[6]), float(a[7]), sig) for c in codes], chunksize=1)
+        elif cmd == "permap":
+            os.makedirs(a[1], exist_ok=True); p.map(job_permap, [(c, a[0], a[1], int(a[2]), float(a[3]), int(a[4]), int(a[5]), int(a[6]), float(a[7]), int(a[8]) if len(a) > 8 else 1) for c in codes], chunksize=1)
