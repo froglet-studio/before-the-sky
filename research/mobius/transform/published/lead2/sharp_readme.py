@@ -7,7 +7,7 @@ sg = lambda x: f"{x:+.3f}"; f3 = lambda x: f"{x:.3f}"; ci = lambda p: f"{sg(p['d
 gate = lambda g: f"{sg(g['difference']['f1'])} ({sg(g['difference']['interval'][0])} to {sg(g['difference']['interval'][1])})"
 A = B["arms"]; V = B["against_their_maps"]; R = B["against_the_recipe"]; RV = B["recipe_against_their_maps"]; P = B["picture_by_picture"]; pv, pr, po = P["against_their_maps"], P["against_the_recipe"], P["recipe_against_their_maps"]
 bm = lambda p, g: f"{sg(p['by_maps'][g]['diff'])} ({sg(p['by_maps'][g]['ci'][0])} to {sg(p['by_maps'][g]['ci'][1])})"; n = len(B["maps"]); X = B["boxes"]; vd = B["verdict"]
-head = {"clearly ahead picture by picture": "ahead in the mean and clearly ahead picture by picture", "ahead picture by picture": "ahead in the mean and ahead on more than half the pictures",
+head = {"clearly ahead picture by picture": "further ahead in the mean, and now ahead picture by picture", "ahead picture by picture": "ahead in the mean and ahead on more than half the pictures",
         "level picture by picture": "the mean lead grows; picture by picture the two are level", "behind picture by picture": "the mean lead grows; picture by picture still behind"}[vd["pictures"]]
 if vd["mean"] != "ahead in the mean": head = "not adopted: " + vd["mean"]
 w = pv["where_both_score_at_least_0_7"]; wo = po["where_both_score_at_least_0_7"]; t7, t85 = pv["where_arm_b_scores"]["at least 0.7"], pv["where_arm_b_scores"]["at least 0.85"]; o7, o85 = po["where_arm_b_scores"]["at least 0.7"], po["where_arm_b_scores"]["at least 0.85"]
@@ -49,15 +49,19 @@ print(f"| **the recipe with the gradient polish** | **{f3(A['sharp']['f1'])}** |
 print(f"| the recipe (2d) | {f3(A['recipe']['f1'])} | {f3(A['recipe']['iou'])} | {ci(RV)} | {po['ahead']} / {po['behind']} |")
 print()
 print(f"Verdict by the rule written first: **{vd['mean']}; {vd['pictures']}** ({pv['ahead']} of {n} ahead; the rule: {vd['rule'].split('pictures: ')[1]}).")
+m2 = pv["by_margin"]["0.002"]; S2 = B.get("second_scorer")
+print(f"How firm the count is: {pv['ahead']} sits " + ("exactly on the bar for \"clearly\"" if pv["ahead"] == 61 else "on the count the rule names") + f"; {m2['ahead_by_more']} pictures are ahead and {m2['behind_by_more']} behind by more than 0.002, {m2['within']} are closer than that" + (f", and the second scorer counts {S2['against_their_maps']['ahead']} ahead." if S2 else ".") + " Read it as ahead on a clear majority, not as a settled 61.")
+bym = pv["by_maps"]; bo = po["by_maps"]
+print(f"Ahead by number of maps: 3 or 4, {bym['3-4']['ahead']} of {bym['3-4']['pictures']} (the recipe {bo['3-4']['ahead']}); 5 or 6, {bym['5-6']['ahead']} of {bym['5-6']['pictures']} ({bo['5-6']['ahead']}); 7 to 10, {bym['7-10']['ahead']} of {bym['7-10']['pictures']} ({bo['7-10']['ahead']}).")
 print(f"Median difference from their maps {pv['median']:+.3f} (the recipe's was {po['median']:+.3f}); {pv['within_0_05']} of {n} within 0.05; more than 0.1 ahead on {pv['ahead_by_over_0_1']}, more than 0.1 behind on {pv['behind_by_over_0_1']}.")
 print(f"Where both methods score at least 0.7: {w['pictures']} pictures, {iv(w)}, ahead on {w['ahead']} (the recipe: {wo['pictures']} pictures, {iv(wo)}, ahead on {wo['ahead']}).")
 print(f"Where their maps score at least 0.7: {t7['pictures']} pictures, {iv(t7)}, ahead on {t7['ahead']} (the recipe {sg(o7['difference'])}, ahead on {o7['ahead']}); at least 0.85: {t85['pictures']} pictures, {iv(t85)}, ahead on {t85['ahead']} (the recipe {sg(o85['difference'])}, ahead on {o85['ahead']}).")
 print(f"By number of maps: 3 or 4, {bm(V, '3-4')}; 5 or 6, {bm(V, '5-6')}; 7 to 10, {bm(V, '7-10')}. IoU {sg(V['diff_iou'])} ({sg(V['ci_iou'][0])} to {sg(V['ci_iou'][1])}). Full view {sg(V['diff_full'])}, zoomed patches {sg(V['diff_zoom'])}.")
 if "sharp" in X: print(f"Far points after the polish: exact box over 1.02 times the sampled box on {X['sharp']['exact_over_1_02_times_sampled']} pictures (the recipe {X['recipe']['exact_over_1_02_times_sampled']}); sampled box moving over half a percent on {X['sharp']['sampled_box_moves_over_half_a_percent']} (the recipe {X['recipe']['sampled_box_moves_over_half_a_percent']}).")
-S2 = B.get("second_scorer")
 if S2: print(f"The second scorer (`../lead_score.py`, no code shared with the authors') reads these maps {f3(S2['sharp'])} against {f3(S2['their_maps'])}: {ci(S2['against_their_maps'])}, ahead on {S2['against_their_maps']['ahead']}; against the recipe {ci(S2['against_the_recipe'])}.")
 print(f"Cost: the polish {B['seconds_a_picture'] / 60:.1f} CPU minutes a picture, {B['cpu_minutes_total']} in all (their method: 55 GPU minutes). Views never filled: {A['sharp']['short_views']} of 700.")
 print("Limits: the fifth reading of these 100 pictures by this method family, and the lead was suggested by their per-picture numbers; the plan was")
-print("chosen on 8 practice pictures and held on 24 new ones before the run; the gain shrank from practice to new pictures to here as such gains do.")
+print(f"chosen on 8 practice pictures and held on 24 new ones before the run (gain over the recipe: practice {sg(G1['difference']['f1'])}, new {sg(G2['difference']['f1'])}, here {sg(R['diff'])}).")
+print(f"On the pictures the published method solves best (their maps at 0.85 or more) it is still behind, {iv(t85)}: the gap there halved, it did not close.")
 print("The scorer is still our CPU rebuild of the authors' evaluation with our draw of their random patches. The maps sent to the authors on")
 print("20 December (`bench_png_codes.json`) stay as sent; these are a second file (`sharp_bench_codes.json`).")

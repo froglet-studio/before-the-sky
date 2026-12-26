@@ -16,7 +16,8 @@ def shape(a, b):
     """Picture by picture, arm a against arm b."""
     d = F[a] - F[b]; both = np.minimum(F[a], F[b]) >= 0.7; m = (F[a] + F[b]) / 2
     band = lambda s: dict(pictures=int(s.sum()), difference=float(d[s].mean()) if s.any() else None, ahead=int((d[s] > 0).sum()))
-    return dict(ahead=int((d > 0).sum()), behind=int((d < 0).sum()), median=float(np.median(d)), within_0_05=int((np.abs(d) <= 0.05).sum()), ahead_by_over_0_1=int((d > 0.1).sum()), behind_by_over_0_1=int((d < -0.1).sum()),
+    firm = {str(e): dict(ahead_by_more=int((d > e).sum()), behind_by_more=int((d < -e).sum()), within=int((np.abs(d) <= e).sum())) for e in (0.002, 0.005, 0.01, 0.02)}
+    return dict(ahead=int((d > 0).sum()), behind=int((d < 0).sum()), median=float(np.median(d)), by_margin=firm, by_maps={g: dict(pictures=int(m.sum()), ahead=int((d[m] > 0).sum())) for g, m in (("3-4", N <= 4), ("5-6", (N >= 5) & (N <= 6)), ("7-10", N >= 7))}, within_0_05=int((np.abs(d) <= 0.05).sum()), ahead_by_over_0_1=int((d > 0.1).sum()), behind_by_over_0_1=int((d < -0.1).sum()),
                 where_both_score_at_least_0_7=dict(band(both), interval=boot(d[both]) if both.sum() > 1 else None),
                 where_arm_b_scores={"at least 0.7": dict(band(F[b] >= 0.7), interval=boot(d[F[b] >= 0.7])), "at least 0.85": dict(band(F[b] >= 0.85), interval=boot(d[F[b] >= 0.85]))},
                 by_mean_of_the_two={"under 0.5": band(m < 0.5), "0.5 to 0.7": band((m >= 0.5) & (m < 0.7)), "0.7 to 0.8": band((m >= 0.7) & (m < 0.8)), "0.8 to 0.9": band((m >= 0.8) & (m < 0.9)), "0.9 and over": band(m >= 0.9)},
@@ -50,11 +51,14 @@ P = T["pairs"]; pv = P["sharp - their_code"]; res = dict(
     arms={k: T["arms"][a_] for k, a_ in (("their_maps", "their_code"), ("recipe", "lead2png"), ("sharp", "sharp"))}, against_their_maps=pv, against_the_recipe=P["sharp - lead2png"], recipe_against_their_maps=P["lead2png - their_code"],
     second_scorer=second, picture_by_picture=dict(against_their_maps=sv, against_the_recipe=sr, recipe_against_their_maps=shape("lead2png", "their_code")), boxes=bx,
     guard=dict(kept=int(sum(r["kept"] for r in R)), of=len(R)), seconds_a_picture=float(np.mean([r["seconds"] for r in R])), cpu_minutes_total=round((728.2 + float(np.mean([r["seconds"] for r in R]))) / 60, 1),
-    verdict=dict(mean="ahead in the mean" if pv["ci"][0] > 0 else "not ahead in the mean", pictures=rule, rule="mean: the paired 95% interval against their maps above zero; pictures: ahead on more than half, clearly at 61 of 100 or more, level from 40 to 60, behind under 40"))
+    verdict=dict(mean="ahead in the mean" if pv["ci"][0] > 0 else "not ahead in the mean", pictures=rule,
+                 how_firm=f"{sv['ahead']} of {n} by the count the rule names; {sv['by_margin']['0.002']['ahead_by_more']} ahead and {sv['by_margin']['0.002']['behind_by_more']} behind by more than 0.002, {sv['by_margin']['0.002']['within']} closer than that"
+                          + (f"; the second scorer counts {second['against_their_maps']['ahead']} ahead and {second['against_their_maps']['behind']} behind" if second else ""), rule="mean: the paired 95% interval against their maps above zero; pictures: ahead on more than half, clearly at 61 of 100 or more, level from 40 to 60, behind under 40"))
 json.dump(res, open(os.path.join(H, "sharp_bench.json"), "w"), indent=1); shutil.copy(os.path.join(W, "sharp_codes.json"), os.path.join(H, "sharp_bench_codes.json"))
 print(f"sharp {F['sharp'].mean():.4f}  recipe {F['lead2png'].mean():.4f}  their maps {F['their_code'].mean():.4f}")
 print(f"against their maps {pv['diff']:+.3f} ({pv['ci'][0]:+.3f} to {pv['ci'][1]:+.3f}); ahead on {sv['ahead']}, behind on {sv['behind']}, median {sv['median']:+.4f}; where both >= 0.7: {sv['where_both_score_at_least_0_7']}")
 print(f"against the recipe {P['sharp - lead2png']['diff']:+.3f} ({P['sharp - lead2png']['ci'][0]:+.3f} to {P['sharp - lead2png']['ci'][1]:+.3f}); up {sr['ahead']}, down {sr['behind']}")
 print("by mean of the two:", {k: (v["pictures"], None if v["difference"] is None else round(v["difference"], 4), v["ahead"]) for k, v in sv["by_mean_of_the_two"].items()}); print("by view:", {k: round(v, 4) for k, v in sv["by_view"].items()})
 print("where their maps score at least 0.7 / 0.85:", sv["where_arm_b_scores"]); print("second scorer:", second)
-print("boxes:", bx); print("verdict:", res["verdict"]["mean"], "/", rule, "| kept", res["guard"], "| CPU minutes", res["cpu_minutes_total"])
+print("boxes:", bx); print("how firm:", res["verdict"]["how_firm"]); print("short views:", [(r["name"], sum(v["points"] < 50000000 for v in r["views"])) for r in json.load(open(f"{IMG}/scores_sharp.json")) if any(v["points"] < 50000000 for v in r["views"])])
+print("verdict:", res["verdict"]["mean"], "/", rule, "| kept", res["guard"], "| CPU minutes", res["cpu_minutes_total"])

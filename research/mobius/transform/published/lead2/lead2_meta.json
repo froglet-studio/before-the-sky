@@ -1,5 +1,5 @@
 {
- "verdict": "win, stretch met; on their files: confirmed",
+ "verdict": "win, stretch met; on their files: confirmed; with the gradient polish: ahead in the mean, clearly ahead picture by picture",
  "tiles": [
   [
    "Put down",
@@ -7,13 +7,13 @@
    "bad"
   ],
   [
-   "+0.06",
-   "F1 against the published method on its own 100 pictures, reading the authors' own picture files and scored the authors' own way (95% interval +0.03 to +0.09): ahead, and by more than the stretch bar. Before the last leads it was -0.03",
+   "+0.09",
+   "F1 against the published method on its own 100 pictures, scored the authors' own way (95% interval +0.06 to +0.12); better on 61 of 100 pictures (58 by a second scorer). Before the gradient polish it was +0.06 and 45 of 100",
    "ok"
   ],
   [
-   "0.74 and 0.68",
-   "ours (12.1 minutes, one CPU core) and their published maps (55 GPU minutes), in their units; their evolutionary baseline (180 minutes) scores 0.61",
+   "0.77 and 0.68",
+   "ours (16 minutes, one CPU core) and their published maps (55 GPU minutes), in their units; their evolutionary baseline (180 minutes) scores 0.61",
    ""
   ],
   [
@@ -22,8 +22,8 @@
    ""
   ]
  ],
- "body": "<p><b class=\"ok\">Confirmed on the authors' own picture files (19 December): ahead of the published method on its own table.</b> Garrett (19 December): \"if there is a potential to show we did something better than anything known and there is an open call to do exactly that then we should continue.\" The run below had one step owed: its two added passes read our own drawing of each picture, because this thread cannot reach the authors' host. A second thread on a machine that can fetched their 100 picture files (checksums match), and the rule for the rerun was committed before any file was read: nothing changes but the input picture, one run, confirmed only if the interval against their maps stays above zero, otherwise the win is withdrawn. Their files match our drawings at a mean F1 of 0.975 a picture (median 0.986, lowest 0.865).</p><p><b class=\"ok\">Reading their files, the recipe scores 0.742</b> (IoU 0.612) against <b>0.682</b> (0.562) for their published maps: +0.060 (95% interval +0.033 to +0.090), win and stretch bars met; better on 45 pictures and worse on 55; IoU +0.049 (+0.025 to +0.076). By number of maps: 3 or 4, +0.102 (+0.055 to +0.153); 5 or 6, +0.066 (+0.015 to +0.124); 7 to 10, -0.005 (-0.019 to +0.016). Against the run on our drawings: +0.005 (95% interval -0.001 to +0.010). Against the frozen method: +0.094 (95% interval +0.076 to +0.113). The shape is the same: median difference -0.005, 63 of 100 within 0.05, ours more than 0.1 ahead on 23 pictures and more than 0.1 behind on 0. The second scorer, which shares no code with the authors', reads these maps 0.749 against 0.696: +0.052 (+0.025 to +0.081). An independent copy on a second machine (its own download of the authors' files, a fresh clone and build) returned the same maps on all 100 pictures and the same score, 0.742: the run repeats exactly. That is reproducibility, not new evidence, since code and seeds are the same. Cost 12.1 CPU minutes a picture.</p><p class=\"dim\"><b>Below: the run of 18 December, as written then.</b></p><p><b class=\"ok\">The last lead holds: ahead of the published method on its own table.</b> Garrett (17 December): \"if there is only one lead (big if) then you may as well follow it so we can focus on the tool knowing that we exhausted all avenues.\" There was one mechanism and five ways to act on it. The benchmark does not score a method's maps where the method put them: it re-places every code by the box of its own point cloud, then compares. Our search never saw that step. Its loss compared the candidate where it stood in the picture, so one stray map cost it little, and the same stray map then moved and shrank the whole drawing when the benchmark re-placed it. The verification had shown the size of this: the same maps scored 0.725 left in the picture's frame and 0.633 once re-placed.</p><p><b>Bars first, and fresh pictures.</b> The leads, a compute cap (30 CPU minutes a picture), a gate and the verdict rule were committed before any lead was tried. Every choice was made on 24 new pictures drawn from the authors' own sampler, never on the benchmark's 100, and scored the authors' way. A recipe could go to the benchmark only if it gained at least 0.04 F1 over the frozen method there with the interval above zero; the benchmark run was allowed once.</p><p><b>On the practice pictures</b> the frozen method scores 0.626. <b>The selection rule of 15 December does not repeat</b>: +0.001 (-0.030 to +0.032); with the fit measured after placement it gains +0.030, real and under the gate. <b>Putting the placement step inside the search's loss works</b>: a short second search from the frozen result gains +0.071 (+0.041 to +0.108), a finer last pass on top +0.083 (+0.043 to +0.126), better on 21 of 24. 6 recipes passed the gate; the best was within 0.01 of this one at twice the cost, so this one was frozen and committed: signature, then search, then two passes with the placement inside the loss, the second on a 256-cell grid (12.1 CPU minutes a picture).</p><p><b class=\"ok\">The one benchmark run: ahead, and by more than the stretch bar.</b> On the authors' 100 pictures, their scoring, the recipe scores <b>0.738</b> (IoU 0.607) against <b>0.682</b> (0.562) for their published maps: +0.056 (95% interval +0.029 to +0.084), better on 44 pictures and worse on 56; IoU +0.045 (+0.021 to +0.070). By number of maps: 3 or 4, +0.098 (+0.049 to +0.150); 5 or 6, +0.057 (+0.010 to +0.110); 7 to 10, -0.006 (-0.018 to +0.011). On the full view +0.055, on the zoomed patches +0.056. The lead is in the mean, not in the count: on the typical picture the two are within a few hundredths (median difference -0.005; 64 of 100 within 0.05), their maps a little ahead on more of those, while on 24 pictures ours is more than 0.1 ahead and on 0 more than 0.1 behind. Ours fails less often; it is not better picture for picture. Against the frozen method the recipe gains +0.089 (95% interval +0.070 to +0.110) here; the practice pictures had said +0.083. A second scorer that shares no code with the authors' (our earlier one, every method placed by its own cloud's box) reads the same maps 0.746 against 0.696: +0.050 (+0.023 to +0.079), the same verdict. The scorer is the one calibrated on 16 December, which reproduces all four of the authors' published rows within 0.016.</p>",
- "rest": "<p><b>What this means.</b> On the benchmark's own table, in its own units, a classical search started from a self-similarity signature now scores above the published gradient method on average, at 12 CPU minutes against 55 GPU minutes. After the false win of 15 December this one was held to more: bars and recipe committed first, settings from fresh pictures, the authors' own scoring, a second scorer. It could be written up as a short note, with the limits below stated in it. The step that was owed, rerunning the two added passes on the authors' picture files, is now done (above), and the result stands on their files. The question is now closed as Garrett asked: every lead on the list was run to its end on fresh pictures, the one that survived got its one run, and the work goes to the tool. The part worth keeping for the tool is plain: score a candidate the way it will be judged. Placing the candidate by its own box inside the loss makes a stray map expensive, which is what an editor that fits maps to a drawing wants too.</p><p class=\"dim\">Limits. This method family has now been read four times on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe on our drawings, this recipe on their files), and the leads were suggested by the benchmark's aggregate numbers; the settings were chosen on fresh pictures only, and the gain there predicted the gain here. On 18 December the two added passes saw the true code drawn at the benchmark's 1,024 pixels by our renderer, a stand-in for the authors' picture file; the rerun of 19 December read the authors' files themselves and is the result to quote (the frozen method's first stage read their files from the start); the search reads only that picture's pixels. The 18 December run was resumed once: the machine restarted at picture 60 of the second pass, finished pictures were kept and the rest run with the same seeds. The six random patches a picture are our draw of their sampler, the same draw for every method; their GPU renderer is replaced by the CPU one checked on 16 December. Views never filled to 50 million points after 4 billion: 1 of the recipe's 700 on their files, 2 of theirs. Their method always returns 10 maps; so does ours.</p>",
+ "body": "<p><b class=\"ok\">Further ahead in the mean, and now ahead picture by picture (25 December): better than the published maps on 61 of 100 pictures.</b> Garrett (25 December): \"Continue on all research threads.\" The result below had a known shape: ahead in the mean because it fails less often, and a little behind on most pictures, by 0.012 to 0.02 wherever both methods solve the picture. The question was whether a last pass could close that, reading only the input picture. The leads, two gates, the verdict rule and a stop rule (a failed gate means no benchmark run) were committed before anything was tried.</p><p><b>What did not work, and why.</b> Four more passes of the same derivative-free search, under losses closer and closer to the benchmark's own drawing, each gained under 0.01. The reason turned out to be in our maps, not in the loss: they throw rare far-off points. The attractor's exact bounding box is more than 2% wider than the box the benchmark samples on 45 of the 100 pictures for our maps, and on 2 for the true maps and 2 for the published maps. The benchmark places every drawing by that sampled box, so ours shifted from one scoring to the next. Our drawings of solved pictures were also 14% too full. A search that cannot feel which way to move a map by a pixel cannot fix either.</p><p><b>What worked: a gradient polish.</b> The same loss, made differentiable, with the exact gradient followed back along every walker's path, the drawing placed by the benchmark's own sampled box, and a penalty on far points. About 4 CPU minutes a picture on top of the recipe, kept only where two full benchmark-style drawings are not worse. One setting was chosen on 8 practice pictures and fixed. <b>Gate 1</b>, the 24 practice pictures: +0.029 (+0.014 to +0.046) over the recipe, 21 up and 3 down. <b>Gate 2</b>, 24 new pictures it had never seen, once: +0.020 (+0.010 to +0.030), 19 up and 5 down. Both passed, so it got its one benchmark run.</p><p><b class=\"ok\">The one benchmark run.</b> On the authors' 100 pictures and scoring it reaches <b>0.772</b> (IoU 0.649) against <b>0.682</b> (0.562) for their published maps: +0.090 (95% interval +0.059 to +0.123); against the recipe below +0.029 (95% interval +0.022 to +0.037), 91 pictures up and 9 down. <b>Picture by picture it is better than their maps on 61 and worse on 39</b> (the recipe: 45 and 55); median difference +0.007 (the recipe's -0.005); more than 0.1 ahead on 29, more than 0.1 behind on 0. Where both methods score at least 0.7 (59 pictures) the difference is +0.004 (-0.005 to +0.014), ahead on 27; the recipe was -0.012 there. By number of maps: 3 or 4, +0.144 (+0.090 to +0.201); 5 or 6, +0.094 (+0.037 to +0.160); 7 to 10, +0.007 (-0.007 to +0.030). The far points are gone from most pictures: exact box over the sampled one on 15 (was 45). By the rule written first: ahead in the mean; clearly ahead picture by picture. <b>How firm the count is:</b> 61 of 100 by the count the rule names; 56 ahead and 35 behind by more than 0.002, 9 closer than that; the second scorer counts 58 ahead and 42 behind, and 61 is exactly the bar for \"clearly\". Read it as ahead on a clear majority, not as a settled 61. On the pictures the published method solves best (their maps at 0.85 or more, 27 pictures) ours is still behind, -0.009 (-0.016 to -0.003), ahead on 9: that gap halved (it was -0.021) and did not close. The second scorer, which shares no code with the authors', reads these maps 0.785 against 0.696: +0.088 (+0.059 to +0.120), ahead on 58 pictures. Cost 15.8 CPU minutes a picture in all, against 55 GPU minutes.</p><p class=\"dim\">Limits of this step. It is the fifth reading of the benchmark's 100 pictures by this method family, and the lead was suggested by their per-picture numbers; the setting was fixed on practice pictures and held on new ones before the run. The method is no longer gradient-free: signature, search, the recipe's two passes, then gradient descent. The scorer is still our CPU rebuild of the authors' evaluation. The maps sent to the authors on 20 December are the recipe's, below, and stay as sent; these are a second file.</p><p class=\"dim\"><b>Below: the rerun of 19 December and the run of 18 December, as written then.</b></p><p><b class=\"ok\">Confirmed on the authors' own picture files (19 December): ahead of the published method on its own table.</b> Garrett (19 December): \"if there is a potential to show we did something better than anything known and there is an open call to do exactly that then we should continue.\" The run below had one step owed: its two added passes read our own drawing of each picture, because this thread cannot reach the authors' host. A second thread on a machine that can fetched their 100 picture files (checksums match), and the rule for the rerun was committed before any file was read: nothing changes but the input picture, one run, confirmed only if the interval against their maps stays above zero, otherwise the win is withdrawn. Their files match our drawings at a mean F1 of 0.975 a picture (median 0.986, lowest 0.865).</p><p><b class=\"ok\">Reading their files, the recipe scores 0.742</b> (IoU 0.612) against <b>0.682</b> (0.562) for their published maps: +0.060 (95% interval +0.033 to +0.090), win and stretch bars met; better on 45 pictures and worse on 55; IoU +0.049 (+0.025 to +0.076). By number of maps: 3 or 4, +0.102 (+0.055 to +0.153); 5 or 6, +0.066 (+0.015 to +0.124); 7 to 10, -0.005 (-0.019 to +0.016). Against the run on our drawings: +0.005 (95% interval -0.001 to +0.010). Against the frozen method: +0.094 (95% interval +0.076 to +0.113). The shape is the same: median difference -0.005, 63 of 100 within 0.05, ours more than 0.1 ahead on 23 pictures and more than 0.1 behind on 0. The second scorer, which shares no code with the authors', reads these maps 0.749 against 0.696: +0.052 (+0.025 to +0.081). An independent copy on a second machine (its own download of the authors' files, a fresh clone and build) returned the same maps on all 100 pictures and the same score, 0.742: the run repeats exactly. That is reproducibility, not new evidence, since code and seeds are the same. Cost 12.1 CPU minutes a picture.</p><p class=\"dim\"><b>Below: the run of 18 December, as written then.</b></p><p><b class=\"ok\">The last lead holds: ahead of the published method on its own table.</b> Garrett (17 December): \"if there is only one lead (big if) then you may as well follow it so we can focus on the tool knowing that we exhausted all avenues.\" There was one mechanism and five ways to act on it. The benchmark does not score a method's maps where the method put them: it re-places every code by the box of its own point cloud, then compares. Our search never saw that step. Its loss compared the candidate where it stood in the picture, so one stray map cost it little, and the same stray map then moved and shrank the whole drawing when the benchmark re-placed it. The verification had shown the size of this: the same maps scored 0.725 left in the picture's frame and 0.633 once re-placed.</p><p><b>Bars first, and fresh pictures.</b> The leads, a compute cap (30 CPU minutes a picture), a gate and the verdict rule were committed before any lead was tried. Every choice was made on 24 new pictures drawn from the authors' own sampler, never on the benchmark's 100, and scored the authors' way. A recipe could go to the benchmark only if it gained at least 0.04 F1 over the frozen method there with the interval above zero; the benchmark run was allowed once.</p><p><b>On the practice pictures</b> the frozen method scores 0.626. <b>The selection rule of 15 December does not repeat</b>: +0.001 (-0.030 to +0.032); with the fit measured after placement it gains +0.030, real and under the gate. <b>Putting the placement step inside the search's loss works</b>: a short second search from the frozen result gains +0.071 (+0.041 to +0.108), a finer last pass on top +0.083 (+0.043 to +0.126), better on 21 of 24. 6 recipes passed the gate; the best was within 0.01 of this one at twice the cost, so this one was frozen and committed: signature, then search, then two passes with the placement inside the loss, the second on a 256-cell grid (12.1 CPU minutes a picture).</p><p><b class=\"ok\">The one benchmark run: ahead, and by more than the stretch bar.</b> On the authors' 100 pictures, their scoring, the recipe scores <b>0.738</b> (IoU 0.607) against <b>0.682</b> (0.562) for their published maps: +0.056 (95% interval +0.029 to +0.084), better on 44 pictures and worse on 56; IoU +0.045 (+0.021 to +0.070). By number of maps: 3 or 4, +0.098 (+0.049 to +0.150); 5 or 6, +0.057 (+0.010 to +0.110); 7 to 10, -0.006 (-0.018 to +0.011). On the full view +0.055, on the zoomed patches +0.056. The lead is in the mean, not in the count: on the typical picture the two are within a few hundredths (median difference -0.005; 64 of 100 within 0.05), their maps a little ahead on more of those, while on 24 pictures ours is more than 0.1 ahead and on 0 more than 0.1 behind. Ours fails less often; it is not better picture for picture. Against the frozen method the recipe gains +0.089 (95% interval +0.070 to +0.110) here; the practice pictures had said +0.083. A second scorer that shares no code with the authors' (our earlier one, every method placed by its own cloud's box) reads the same maps 0.746 against 0.696: +0.050 (+0.023 to +0.079), the same verdict. The scorer is the one calibrated on 16 December, which reproduces all four of the authors' published rows within 0.016.</p>",
+ "rest": "<p><b>After the gradient polish (25 December).</b> The paragraphs below were written for the recipe before it and still hold for that recipe. What changes: the method's last step now descends a gradient, so it is no longer derivative-free; it costs 16 CPU minutes a picture; it is ahead on a clear majority of pictures and not only in the mean; and this is the fifth reading of the benchmark's pictures. For the tool the lesson is the same one, sharper: draw the candidate the way the judge draws it, and when the search stalls a pixel or two off, follow the gradient of that same loss.</p><p><b>What this means.</b> On the benchmark's own table, in its own units, a classical search started from a self-similarity signature now scores above the published gradient method on average, at 12 CPU minutes against 55 GPU minutes. After the false win of 15 December this one was held to more: bars and recipe committed first, settings from fresh pictures, the authors' own scoring, a second scorer. It could be written up as a short note, with the limits below stated in it. The step that was owed, rerunning the two added passes on the authors' picture files, is now done (above), and the result stands on their files. The question is now closed as Garrett asked: every lead on the list was run to its end on fresh pictures, the one that survived got its one run, and the work goes to the tool. The part worth keeping for the tool is plain: score a candidate the way it will be judged. Placing the candidate by its own box inside the loss makes a stray map expensive, which is what an editor that fits maps to a drawing wants too.</p><p class=\"dim\">Limits. This method family has now been read four times on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe on our drawings, this recipe on their files), and the leads were suggested by the benchmark's aggregate numbers; the settings were chosen on fresh pictures only, and the gain there predicted the gain here. On 18 December the two added passes saw the true code drawn at the benchmark's 1,024 pixels by our renderer, a stand-in for the authors' picture file; the rerun of 19 December read the authors' files themselves and is the result to quote (the frozen method's first stage read their files from the start); the search reads only that picture's pixels. The 18 December run was resumed once: the machine restarted at picture 60 of the second pass, finished pictures were kept and the rest run with the same seeds. The six random patches a picture are our draw of their sampler, the same draw for every method; their GPU renderer is replaced by the CPU one checked on 16 December. Views never filled to 50 million points after 4 billion: 1 of the recipe's 700 on their files, 2 of theirs. Their method always returns 10 maps; so does ours.</p>",
  "rows": [
   {
    "label": "Their published maps (gradient descent through a renderer)",
@@ -42,8 +42,24 @@
    "dcls": ""
   },
   {
-   "label": "Ours, the same recipe reading the authors' picture files (19 December)",
+   "label": "Ours, the recipe with the gradient polish (25 December)",
    "cls": "ok",
+   "f1": 0.7719145711881296,
+   "iou": 0.6493655247168028,
+   "pub": "",
+   "full": 0.815038618452124,
+   "by": [
+    0.7550464873993707,
+    0.7476615135757463,
+    0.8205972673911293
+   ],
+   "cost": "15.8 CPU min",
+   "diff": "+0.090 (+0.059 to +0.123)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Ours, the same recipe reading the authors' picture files (19 December)",
+   "cls": "",
    "f1": 0.7424202469412151,
    "iou": 0.6116636181703364,
    "pub": "",
@@ -340,6 +356,7 @@
   "Ours, 16 December",
   "Recipe, our drawings",
   "Recipe, their files",
+  "With the gradient polish",
   "Ours minus theirs"
  ],
  "pictures": [
@@ -350,7 +367,8 @@
    0.509,
    0.82,
    0.821,
-   0.037
+   0.857,
+   0.073
   ],
   [
    1,
@@ -359,7 +377,8 @@
    0.711,
    0.725,
    0.735,
-   -0.015
+   0.742,
+   -0.008
   ],
   [
    2,
@@ -368,7 +387,8 @@
    0.718,
    0.757,
    0.758,
-   -0.003
+   0.814,
+   0.053
   ],
   [
    3,
@@ -377,7 +397,8 @@
    0.48,
    0.611,
    0.624,
-   0.233
+   0.636,
+   0.244
   ],
   [
    4,
@@ -386,7 +407,8 @@
    0.856,
    0.896,
    0.887,
-   -0.039
+   0.911,
+   -0.015
   ],
   [
    5,
@@ -395,7 +417,8 @@
    0.769,
    0.828,
    0.836,
-   0.0
+   0.835,
+   -0.001
   ],
   [
    6,
@@ -404,7 +427,8 @@
    0.411,
    0.668,
    0.668,
-   0.255
+   0.774,
+   0.361
   ],
   [
    7,
@@ -413,7 +437,8 @@
    0.347,
    0.418,
    0.455,
-   0.166
+   0.504,
+   0.216
   ],
   [
    8,
@@ -422,7 +447,8 @@
    0.754,
    0.793,
    0.792,
-   -0.045
+   0.791,
+   -0.046
   ],
   [
    9,
@@ -431,7 +457,8 @@
    0.58,
    0.642,
    0.65,
-   -0.072
+   0.652,
+   -0.07
   ],
   [
    10,
@@ -440,7 +467,8 @@
    0.497,
    0.815,
    0.759,
-   0.422
+   0.825,
+   0.488
   ],
   [
    11,
@@ -449,7 +477,8 @@
    0.299,
    0.565,
    0.526,
-   0.373
+   0.616,
+   0.463
   ],
   [
    12,
@@ -458,7 +487,8 @@
    0.967,
    0.971,
    0.971,
-   -0.011
+   0.978,
+   -0.004
   ],
   [
    13,
@@ -467,7 +497,8 @@
    0.611,
    0.707,
    0.746,
-   0.47
+   0.791,
+   0.515
   ],
   [
    14,
@@ -476,7 +507,8 @@
    0.586,
    0.678,
    0.673,
-   0.166
+   0.805,
+   0.298
   ],
   [
    15,
@@ -485,7 +517,8 @@
    0.676,
    0.706,
    0.795,
-   0.355
+   0.838,
+   0.398
   ],
   [
    16,
@@ -494,7 +527,8 @@
    0.574,
    0.592,
    0.62,
-   0.032
+   0.628,
+   0.041
   ],
   [
    17,
@@ -503,7 +537,8 @@
    0.602,
    0.864,
    0.853,
-   -0.05
+   0.898,
+   -0.005
   ],
   [
    18,
@@ -512,7 +547,8 @@
    0.513,
    0.594,
    0.589,
-   -0.007
+   0.715,
+   0.119
   ],
   [
    19,
@@ -521,7 +557,8 @@
    0.626,
    0.698,
    0.615,
-   0.454
+   0.696,
+   0.535
   ],
   [
    20,
@@ -530,7 +567,8 @@
    0.612,
    0.647,
    0.722,
-   0.031
+   0.853,
+   0.163
   ],
   [
    21,
@@ -539,7 +577,8 @@
    0.696,
    0.722,
    0.718,
-   -0.062
+   0.75,
+   -0.03
   ],
   [
    22,
@@ -548,7 +587,8 @@
    0.789,
    0.803,
    0.8,
-   -0.074
+   0.808,
+   -0.067
   ],
   [
    23,
@@ -557,7 +597,8 @@
    0.184,
    0.463,
    0.485,
-   0.256
+   0.535,
+   0.306
   ],
   [
    24,
@@ -566,7 +607,8 @@
    0.809,
    0.828,
    0.831,
-   -0.043
+   0.84,
+   -0.035
   ],
   [
    25,
@@ -575,7 +617,8 @@
    0.614,
    0.703,
    0.712,
-   0.258
+   0.773,
+   0.319
   ],
   [
    26,
@@ -584,7 +627,8 @@
    0.652,
    0.674,
    0.671,
-   -0.038
+   0.684,
+   -0.025
   ],
   [
    27,
@@ -593,7 +637,8 @@
    0.886,
    0.883,
    0.899,
-   -0.023
+   0.911,
+   -0.011
   ],
   [
    28,
@@ -602,7 +647,8 @@
    0.532,
    0.634,
    0.651,
-   0.384
+   0.726,
+   0.459
   ],
   [
    29,
@@ -611,7 +657,8 @@
    0.386,
    0.575,
    0.602,
-   0.318
+   0.65,
+   0.366
   ],
   [
    30,
@@ -620,7 +667,8 @@
    0.868,
    0.881,
    0.885,
-   -0.023
+   0.908,
+   0.001
   ],
   [
    31,
@@ -629,7 +677,8 @@
    0.397,
    0.512,
    0.525,
-   0.09
+   0.532,
+   0.096
   ],
   [
    32,
@@ -638,7 +687,8 @@
    0.687,
    0.727,
    0.737,
-   0.027
+   0.731,
+   0.021
   ],
   [
    33,
@@ -647,7 +697,8 @@
    0.679,
    0.723,
    0.708,
-   -0.035
+   0.759,
+   0.017
   ],
   [
    34,
@@ -656,7 +707,8 @@
    0.118,
    0.24,
    0.284,
-   -0.017
+   0.249,
+   -0.052
   ],
   [
    35,
@@ -665,7 +717,8 @@
    0.44,
    0.584,
    0.595,
-   0.182
+   0.71,
+   0.296
   ],
   [
    36,
@@ -674,7 +727,8 @@
    0.604,
    0.756,
    0.74,
-   0.1
+   0.77,
+   0.13
   ],
   [
    37,
@@ -683,7 +737,8 @@
    0.509,
    0.58,
    0.571,
-   -0.055
+   0.573,
+   -0.053
   ],
   [
    38,
@@ -692,7 +747,8 @@
    0.218,
    0.466,
    0.49,
-   0.249
+   0.449,
+   0.208
   ],
   [
    39,
@@ -701,7 +757,8 @@
    0.91,
    0.96,
    0.959,
-   -0.006
+   0.966,
+   0.001
   ],
   [
    40,
@@ -710,7 +767,8 @@
    0.222,
    0.547,
    0.494,
-   0.4
+   0.651,
+   0.557
   ],
   [
    41,
@@ -719,7 +777,8 @@
    0.929,
    0.962,
    0.962,
-   -0.003
+   0.963,
+   -0.002
   ],
   [
    42,
@@ -728,7 +787,8 @@
    0.492,
    0.58,
    0.608,
-   0.272
+   0.694,
+   0.358
   ],
   [
    43,
@@ -737,7 +797,8 @@
    0.638,
    0.634,
    0.643,
-   -0.073
+   0.659,
+   -0.058
   ],
   [
    44,
@@ -746,7 +807,8 @@
    0.721,
    0.757,
    0.757,
-   -0.042
+   0.788,
+   -0.01
   ],
   [
    45,
@@ -755,7 +817,8 @@
    0.5,
    0.59,
    0.559,
-   -0.097
+   0.598,
+   -0.059
   ],
   [
    46,
@@ -764,7 +827,8 @@
    0.499,
    0.685,
    0.645,
-   0.201
+   0.707,
+   0.263
   ],
   [
    47,
@@ -773,7 +837,8 @@
    0.566,
    0.675,
    0.71,
-   -0.036
+   0.731,
+   -0.015
   ],
   [
    48,
@@ -782,7 +847,8 @@
    0.771,
    0.775,
    0.779,
-   -0.015
+   0.782,
+   -0.012
   ],
   [
    49,
@@ -791,7 +857,8 @@
    0.658,
    0.74,
    0.799,
-   0.03
+   0.801,
+   0.032
   ],
   [
    50,
@@ -800,7 +867,8 @@
    0.237,
    0.808,
    0.789,
-   -0.082
+   0.831,
+   -0.04
   ],
   [
    51,
@@ -809,7 +877,8 @@
    0.813,
    0.808,
    0.812,
-   -0.03
+   0.818,
+   -0.025
   ],
   [
    52,
@@ -818,7 +887,8 @@
    0.838,
    0.892,
    0.895,
-   -0.013
+   0.906,
+   -0.002
   ],
   [
    53,
@@ -827,7 +897,8 @@
    0.741,
    0.758,
    0.763,
-   0.159
+   0.857,
+   0.254
   ],
   [
    54,
@@ -836,7 +907,8 @@
    0.833,
    0.857,
    0.851,
-   0.028
+   0.863,
+   0.041
   ],
   [
    55,
@@ -845,7 +917,8 @@
    0.747,
    0.79,
    0.788,
-   0.023
+   0.806,
+   0.04
   ],
   [
    56,
@@ -854,7 +927,8 @@
    0.682,
    0.725,
    0.745,
-   0.058
+   0.834,
+   0.147
   ],
   [
    57,
@@ -863,7 +937,8 @@
    0.746,
    0.756,
    0.761,
-   -0.015
+   0.76,
+   -0.016
   ],
   [
    58,
@@ -872,7 +947,8 @@
    0.58,
    0.768,
    0.778,
-   -0.009
+   0.802,
+   0.015
   ],
   [
    59,
@@ -881,7 +957,8 @@
    0.588,
    0.742,
    0.769,
-   0.033
+   0.793,
+   0.057
   ],
   [
    60,
@@ -890,7 +967,8 @@
    0.795,
    0.865,
    0.86,
-   0.06
+   0.881,
+   0.081
   ],
   [
    61,
@@ -899,7 +977,8 @@
    0.44,
    0.559,
    0.714,
-   0.56
+   0.713,
+   0.558
   ],
   [
    62,
@@ -908,7 +987,8 @@
    0.631,
    0.683,
    0.689,
-   0.014
+   0.698,
+   0.023
   ],
   [
    63,
@@ -917,7 +997,8 @@
    0.459,
    0.584,
    0.551,
-   -0.003
+   0.602,
+   0.047
   ],
   [
    64,
@@ -926,7 +1007,8 @@
    0.595,
    0.656,
    0.67,
-   0.256
+   0.736,
+   0.322
   ],
   [
    65,
@@ -935,7 +1017,8 @@
    0.204,
    0.422,
    0.456,
-   0.044
+   0.422,
+   0.009
   ],
   [
    66,
@@ -944,7 +1027,8 @@
    0.598,
    0.685,
    0.682,
-   -0.048
+   0.735,
+   0.005
   ],
   [
    67,
@@ -953,7 +1037,8 @@
    0.815,
    0.86,
    0.865,
-   -0.015
+   0.875,
+   -0.006
   ],
   [
    68,
@@ -962,7 +1047,8 @@
    0.863,
    0.878,
    0.878,
-   0.007
+   0.889,
+   0.019
   ],
   [
    69,
@@ -971,7 +1057,8 @@
    0.783,
    0.9,
    0.892,
-   -0.023
+   0.907,
+   -0.008
   ],
   [
    70,
@@ -980,7 +1067,8 @@
    0.853,
    0.857,
    0.861,
-   -0.04
+   0.87,
+   -0.031
   ],
   [
    71,
@@ -989,7 +1077,8 @@
    0.94,
    0.953,
    0.953,
-   -0.004
+   0.955,
+   -0.002
   ],
   [
    72,
@@ -998,7 +1087,8 @@
    0.787,
    0.806,
    0.799,
-   -0.025
+   0.802,
+   -0.023
   ],
   [
    73,
@@ -1007,7 +1097,8 @@
    0.883,
    0.885,
    0.887,
-   -0.008
+   0.897,
+   0.002
   ],
   [
    74,
@@ -1016,7 +1107,8 @@
    0.836,
    0.907,
    0.909,
-   -0.005
+   0.92,
+   0.006
   ],
   [
    75,
@@ -1025,7 +1117,8 @@
    0.839,
    0.919,
    0.921,
-   -0.01
+   0.925,
+   -0.005
   ],
   [
    76,
@@ -1034,7 +1127,8 @@
    0.497,
    0.767,
    0.763,
-   -0.018
+   0.772,
+   -0.01
   ],
   [
    77,
@@ -1043,7 +1137,8 @@
    0.863,
    0.882,
    0.878,
-   -0.011
+   0.892,
+   0.002
   ],
   [
    78,
@@ -1052,7 +1147,8 @@
    0.678,
    0.715,
    0.719,
-   0.021
+   0.723,
+   0.025
   ],
   [
    79,
@@ -1061,7 +1157,8 @@
    0.377,
    0.469,
    0.462,
-   -0.037
+   0.495,
+   -0.004
   ],
   [
    80,
@@ -1070,7 +1167,8 @@
    0.737,
    0.764,
    0.762,
-   -0.009
+   0.779,
+   0.009
   ],
   [
    81,
@@ -1079,7 +1177,8 @@
    0.585,
    0.606,
    0.656,
-   0.248
+   0.686,
+   0.278
   ],
   [
    82,
@@ -1088,7 +1187,8 @@
    0.678,
    0.653,
    0.676,
-   -0.021
+   0.7,
+   0.003
   ],
   [
    83,
@@ -1097,7 +1197,8 @@
    0.963,
    0.974,
    0.977,
-   -0.002
+   0.98,
+   0.001
   ],
   [
    84,
@@ -1106,7 +1207,8 @@
    0.772,
    0.87,
    0.88,
-   -0.017
+   0.89,
+   -0.006
   ],
   [
    85,
@@ -1115,7 +1217,8 @@
    0.757,
    0.84,
    0.84,
-   -0.026
+   0.846,
+   -0.02
   ],
   [
    86,
@@ -1124,7 +1227,8 @@
    0.763,
    0.787,
    0.786,
-   0.002
+   0.788,
+   0.005
   ],
   [
    87,
@@ -1133,7 +1237,8 @@
    0.678,
    0.708,
    0.735,
-   0.032
+   0.746,
+   0.042
   ],
   [
    88,
@@ -1142,7 +1247,8 @@
    0.372,
    0.773,
    0.734,
-   -0.036
+   0.754,
+   -0.015
   ],
   [
    89,
@@ -1151,7 +1257,8 @@
    0.562,
    0.738,
    0.726,
-   -0.039
+   0.744,
+   -0.021
   ],
   [
    90,
@@ -1160,7 +1267,8 @@
    0.698,
    0.755,
    0.754,
-   0.005
+   0.757,
+   0.008
   ],
   [
    91,
@@ -1169,7 +1277,8 @@
    0.923,
    0.941,
    0.939,
-   -0.007
+   0.948,
+   0.002
   ],
   [
    92,
@@ -1178,7 +1287,8 @@
    0.868,
    0.894,
    0.898,
-   -0.008
+   0.893,
+   -0.013
   ],
   [
    93,
@@ -1187,7 +1297,8 @@
    0.873,
    0.902,
    0.903,
-   -0.005
+   0.917,
+   0.008
   ],
   [
    94,
@@ -1196,7 +1307,8 @@
    0.641,
    0.721,
    0.704,
-   -0.051
+   0.712,
+   -0.042
   ],
   [
    95,
@@ -1205,7 +1317,8 @@
    0.816,
    0.824,
    0.821,
-   -0.006
+   0.828,
+   0.002
   ],
   [
    96,
@@ -1214,7 +1327,8 @@
    0.571,
    0.653,
    0.658,
-   0.155
+   0.691,
+   0.188
   ],
   [
    97,
@@ -1223,7 +1337,8 @@
    0.723,
    0.822,
    0.758,
-   0.009
+   0.901,
+   0.153
   ],
   [
    98,
@@ -1232,7 +1347,8 @@
    0.94,
    0.943,
    0.948,
-   -0.023
+   0.956,
+   -0.015
   ],
   [
    99,
@@ -1241,7 +1357,8 @@
    0.761,
    0.813,
    0.817,
-   0.089
+   0.842,
+   0.115
   ]
  ]
 }

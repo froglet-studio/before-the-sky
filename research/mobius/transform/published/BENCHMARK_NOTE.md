@@ -4,6 +4,10 @@ Froglet, 19 December 2026. Not peer reviewed. The code, the runs and this text w
 direction from Froglet; AI-written work is labelled in this repository. The check that matters most, the authors
 scoring our maps with their own renderer and patches, has not been run (see "Limits").
 
+**Addendum, 25 December 2026.** The note below is as it stood on 19 December and describes a derivative-free method.
+A later last step that descends a gradient raises the score to 0.772 and puts the method ahead on a majority of the
+pictures; it is set out in "Addendum: a gradient polish" at the end, with its own limits.
+
 ## Summary
 
 The benchmark of Djeacoumar, Mujkanovic, Seidel and Leimkühler (*Learning Image Fractals Using Chaotic Differentiable
@@ -278,3 +282,62 @@ earlier wrong reading and its correction left in place, is in [`research/mobius/
 recovered codes as rows `[a, b, c, d, e, f]` in the benchmark's own convention (x′ = a·x + b·y + e,
 y′ = c·x + d·y + f), ten maps a picture. Scoring that file with the original evaluation script, renderer and patches
 is the test this note cannot run itself, and we would report its outcome whichever way it falls.
+
+## Addendum: a gradient polish (25 December 2026)
+
+The result above has a known shape: ahead in the mean because it fails less often, and a little behind on most
+pictures, by 0.012 to 0.02 wherever both methods solve the picture. We asked whether a last pass could close that,
+reading only the input picture. The leads, two gates, the verdict rule and a stop rule (a failed gate means no
+benchmark run) were committed before anything was tried (`lead2/sharp_bars.json`; every later choice is an amendment
+in that file, in order).
+
+**What did not work.** Four more derivative-free passes, under losses closer and closer to the benchmark's own
+drawing (including 1 − F1 of a benchmark-style drawing), each gained under 0.01 on practice pictures.
+
+**Why.** Our maps threw rare far-off points. The attractor's exact bounding box, computed from its support function,
+was more than 2% wider than the box a benchmark first batch samples on 45 of the 100 pictures for our maps, on 2 for
+the true maps and on 2 for the published maps. The benchmark places every code by that sampled box, so our drawings
+moved from one scoring to the next. Our drawings of solved pictures were also about 14% too full. A search without a
+gradient left maps a pixel or two off and could fix neither.
+
+**What worked.** The same loss made differentiable (bilinear counts; a cell on to the degree 1 − exp(−κ·count)), with
+the exact reverse-mode gradient along every walker's path, the candidate placed by the box of a benchmark first batch
+with the gradient sent through the walker that made each side, and a penalty on the exact box exceeding it. Adam,
+three stages (256, 512 and 1,024 cells, the last with the benchmark's own on/off rule), 3.6 CPU minutes a picture, kept
+only where two full benchmark-style drawings are not worse (98 of 100). The gradient was checked against finite
+differences (`python3 grad.py check`). **The method is then no longer gradient-free.**
+
+**Protocol.** One setting was chosen on 8 practice pictures and fixed. Gate 1, the 24 practice pictures: +0.029
+(+0.014 to +0.046) over the recipe, 21 up and 3 down. Gate 2, 24 new pictures the setting had never seen, run once:
++0.020 (+0.010 to +0.030), 19 up and 5 down. Then one benchmark run.
+
+| On the benchmark's 100 pictures, the authors' scoring as rebuilt on CPU | F1 | IoU | Against their maps (95% interval) | Pictures ahead / behind |
+|---|---|---|---|---|
+| Published method, their released maps | 0.682 | 0.562 | | |
+| This note with the gradient polish | 0.772 | 0.649 | +0.090 (+0.059 to +0.123) | 61 / 39 |
+| This note as above | 0.742 | 0.612 | +0.060 (+0.033 to +0.090) | 45 / 55 |
+
+Against the recipe above: +0.029 (+0.022 to +0.037), 91 pictures up and 9 down. By number of maps, against their
+maps: 3 or 4, +0.144 (+0.090 to +0.201); 5 or 6, +0.094 (+0.037 to +0.160); 7 to 10, +0.007 (−0.007 to +0.030).
+After the polish the exact box exceeds the sampled one on 15 pictures, down from 45.
+
+**How to read the picture count.** The rule written first called 61 of 100 or more "clearly ahead", and 61 is exactly
+that bar. Nine pictures are within 0.002 of level (56 ahead and 35 behind by more than that), and the second scorer,
+which shares no code with the authors', counts 58 ahead while agreeing on the mean (0.785 against 0.696, +0.088,
++0.059 to +0.120). We read it as ahead on a clear majority of pictures, not as a settled 61. The median difference
+moved from −0.005 to +0.007.
+
+**Where it is still behind.** On the 27 pictures the published method solves best (their maps at 0.85 or more) ours is
+still behind by 0.009 (−0.016 to −0.003), ahead on 9; before the polish it was 0.021 behind and ahead on 1. Where both
+methods score at least 0.7 the two are level: +0.004 (−0.005 to +0.014), ahead on 27 of 59. With 7 to 10 maps the two
+are level in the mean, and ours is ahead on 15 of 29.
+
+**Limits of this step.** It is the fifth reading of the benchmark's 100 pictures by this method family, and the lead
+was suggested by their per-picture numbers; the setting was fixed on practice pictures and held on new ones before the
+run. The scorer is still our CPU rebuild of the authors' evaluation, with our draw of their random patches; views
+never filled to 50 million points: 4 of 700 (1 before). Total cost 15.8 CPU minutes a picture. The maps of the note
+above (`lead2/bench_png_codes.json`) are unchanged; the maps of this step are a second file,
+`lead2/sharp_bench_codes.json`, in the same [a, b, c, d, e, f] row format.
+
+**Reproducing it.** `lead2/bench_sharp.sh` runs the polish from the recipe's results and scores it; `lead2/grad.py`
+is the polish, `lead2/judge_draw.c` its compiled part, `lead2/sharp_bench.json` the per-picture results.

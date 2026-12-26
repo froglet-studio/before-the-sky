@@ -1088,6 +1088,58 @@ An independent copy on a second machine (its own download, clone and build; `ind
 Cost 12.1 CPU minutes a picture. Views never filled: 1 of 700. Fourth reading of these pictures by this method family; this
 rerun could confirm or withdraw 2c, not improve it by choice.
 
+**2e. Picture by picture (25 December; `lead2/sharp_bars.json`): further ahead in the mean, and now ahead picture by picture.**
+Garrett: "Continue on all research threads." The question 2d left: the recipe leads in the mean because it fails less often, and trails on 55 of the
+100 pictures, by 0.012 to 0.02 wherever both methods solve the picture. Can a last pass close that, reading only the input picture?
+The leads, a gate on the practice pictures (+0.010 over the recipe, interval above zero), a second gate on 24 new pictures, the cap (30 CPU
+minutes), the verdict rule and the stop rule (a failed gate means no benchmark run) were committed before anything was tried; every later
+choice is an amendment in that file, in order.
+
+- **Calibration.** The recipe's own loss draws a candidate with 16,000 walkers on a 256-cell grid; that drawing matches a benchmark-style
+  drawing of the same maps (50 million points, 1,024 pixels) at an F1 of only 0.87, and two benchmark-style drawings of the same maps agree at
+  0.92. So `judge_draw.c` draws the benchmark's way inside the loss, and every pilot is read on several fresh drawings (one is good to 0.01).
+- **What did not work** (8 practice pictures, all recorded): a further CMA-ES pass under 1 - F1 of a benchmark-style drawing, +0.006; a collage
+  loss, worse; the two mixed, +0.002; a pass that redraws every generation, +0.006; removing maps, nothing removable; shrinking, worse.
+- **Finding: rare far points.** The attractor's exact bounding box (by its support function, `exact_box`) is more than 1.02 times the box a
+  benchmark first batch samples on 45 of the 100 benchmark pictures for the recipe's maps, 2 for the true maps and 2 for the published maps;
+  the sampled box moves by more than half a percent between drawings on 50, 10 and 7. The benchmark places every code by that box,
+  so our drawings shift from one scoring to the next. On solved pictures ours are also drawn 14% too full (precision 0.81 against 0.88).
+  A CMA-ES pass that places by the exact box removes the far points and leaves the fit level: the search is too blunt, not the loss.
+- **The lead that works: a gradient polish** (`grad.py`). The same loss made differentiable (bilinear counts, a cell on to the degree
+  1 - exp(-kappa count)), with the exact reverse-mode gradient along every walker's path (picks held, redrawn each step), Adam, the candidate
+  placed by the box of a benchmark first batch with the gradient sent through the walker that made each side, plus a penalty on the exact
+  box exceeding it. Three stages (256, 512, 1,024 cells; the last with the benchmark's own on/off rule); kept only if two full benchmark-style
+  drawings are not worse. Checked against finite differences and against a numpy reference (`python3 grad.py check`). **The method is no
+  longer gradient-free**: signature, CMA-ES, the recipe's two passes, then this.
+
+| scored the authors' way | the recipe | with the polish | difference (95% interval) | up / down | kept by the guard |
+|---|---|---|---|---|---|
+| gate 1: the 24 practice pictures (used before) | 0.709 | 0.738 | +0.029 (+0.014 to +0.046) | 21 / 3 | 24 of 24 |
+| gate 2: 24 new pictures, the fixed plan, once | 0.651 | 0.670 | +0.020 (+0.010 to +0.030) | 19 / 5 | 21 of 24 |
+| **the benchmark's 100 pictures, once** | 0.742 | **0.772** | +0.029 (+0.022 to +0.037) | 91 / 9 | 98 of 100 |
+
+| their 100 pictures, their scoring | F1 | IoU | against their maps (95% interval) | pictures ahead / behind |
+|---|---|---|---|---|
+| their published maps | 0.682 | 0.562 | | |
+| **the recipe with the gradient polish** | **0.772** | 0.649 | **+0.090 (+0.059 to +0.123)** | **61 / 39** |
+| the recipe (2d) | 0.742 | 0.612 | +0.060 (+0.034 to +0.089) | 45 / 55 |
+
+Verdict by the rule written first: **ahead in the mean; clearly ahead picture by picture** (61 of 100 ahead; the rule: ahead on more than half, clearly at 61 of 100 or more, level from 40 to 60, behind under 40).
+How firm the count is: 61 sits exactly on the bar for "clearly"; 56 pictures are ahead and 35 behind by more than 0.002, 9 are closer than that, and the second scorer counts 58 ahead. Read it as ahead on a clear majority, not as a settled 61.
+Ahead by number of maps: 3 or 4, 28 of 42 (the recipe 24); 5 or 6, 18 of 29 (15); 7 to 10, 15 of 29 (6).
+Median difference from their maps +0.007 (the recipe's was -0.005); 60 of 100 within 0.05; more than 0.1 ahead on 29, more than 0.1 behind on 0.
+Where both methods score at least 0.7: 59 pictures, +0.004 (-0.005 to +0.014), ahead on 27 (the recipe: 58 pictures, -0.012 (-0.019 to -0.004), ahead on 14).
+Where their maps score at least 0.7: 62 pictures, +0.002 (-0.007 to +0.011), ahead on 27 (the recipe -0.015, ahead on 14); at least 0.85: 27 pictures, -0.009 (-0.016 to -0.003), ahead on 9 (the recipe -0.021, ahead on 1).
+By number of maps: 3 or 4, +0.144 (+0.090 to +0.201); 5 or 6, +0.094 (+0.037 to +0.160); 7 to 10, +0.007 (-0.007 to +0.030). IoU +0.087 (+0.057 to +0.118). Full view +0.095, zoomed patches +0.089.
+Far points after the polish: exact box over 1.02 times the sampled box on 15 pictures (the recipe 45); sampled box moving over half a percent on 25 (the recipe 50).
+The second scorer (`../lead_score.py`, no code shared with the authors') reads these maps 0.785 against 0.696: +0.088 (+0.059 to +0.120), ahead on 58; against the recipe +0.036 (+0.030 to +0.042).
+Cost: the polish 3.6 CPU minutes a picture, 15.8 in all (their method: 55 GPU minutes). Views never filled: 4 of 700.
+Limits: the fifth reading of these 100 pictures by this method family, and the lead was suggested by their per-picture numbers; the plan was
+chosen on 8 practice pictures and held on 24 new ones before the run (gain over the recipe: practice +0.029, new +0.020, here +0.029).
+On the pictures the published method solves best (their maps at 0.85 or more) it is still behind, -0.009 (-0.016 to -0.003): the gap there halved, it did not close.
+The scorer is still our CPU rebuild of the authors' evaluation with our draw of their random patches. The maps sent to the authors on
+20 December (`bench_png_codes.json`) stay as sent; these are a second file (`sharp_bench_codes.json`).
+
 Calibration and a correction to earlier numbers: the old scorer (attractor by iterating the frame, against a
 picture drawn by a random walk) gives the TRUE maps only 0.83 to 0.99 on these weakly contracting sets, because
 frame iteration draws parts the walk almost never visits. The new scorer gives the true maps 0.98.
@@ -1118,12 +1170,14 @@ table replaces them. Do not tune on seeds 9000 to 9011.
   paper. One source (Eckmann and Epstein 1985) could not be opened.
 
 **Recommendation.** Put compression down. The inverse is no longer put down: with the benchmark's placement step inside
-the search's loss (2c), and reading the authors' own picture files (2d), it scores 0.742 against 0.682 for the published
-method on the authors' own table and scoring, +0.060 (+0.033 to +0.090), at 12 CPU minutes a picture against 55 GPU
-minutes, with a second scorer agreeing. The lead is in the mean (ours fails less often), not picture for picture, and
-with 7 to 10 maps the two are level. The step owed before an outside claim is done. What a write-up still needs is in
-the limits of 2c and 2d: say it is the fourth reading of these pictures, give the picture-by-picture shape, and release
-the code so the authors can rerun it on their GPU renderer and their own random patches. The tool should score a
+the search's loss (2c), reading the authors' own picture files (2d), and a gradient polish as its last step (2e), it
+scores 0.772 against 0.682 for the published method on the authors' own table and scoring, +0.090 (+0.059 to +0.123),
+at 16 CPU minutes a picture against 55 GPU minutes, with a second scorer agreeing on the mean. It is now better on a
+clear majority of the pictures too (61 of 100 by the authors' scoring, 58 by the second scorer; 2d had 45), though on
+the pictures the published method solves best it is still 0.009 behind, and with 7 to 10 maps the two are level. What a
+write-up still needs is in the limits of 2c to 2e: say it is the fifth reading of these pictures, that the last step
+descends a gradient, give the picture-by-picture shape, and release the code so the authors can rerun it on their GPU
+renderer and their own random patches. The tool should score a
 candidate the way it will be judged (placed by its own box). The rate-law question no longer needs a specialist. The
 editors, the explorer and the signature stay useful for making fractals for the games.
 
@@ -1224,7 +1278,7 @@ invariant measure (Patterson–Sullivan) and is not built.
 | `transform/af_bench.py`, `refine_set.py`, `af_table.py` | the published benchmark's sampler rebuilt from its paper; signature alone, CMA-ES from a random start, CMA-ES from the signature; `af_bench.json` (needs `pip install cma`) |
 | `transform/published/verify/` | the verification with the authors' own scoring (16 December). `bars.json` (bars, committed first), `cfview.c` (CPU stand-in for their point renderer; `gcc -O3 -march=native -o cfview cfview.c -lm`), `verify.py` (their view sampler, their F1 and IoU functions run unchanged; `render` and `score`), `prep.py` (the three decodes of their maps), `their_gen.py` and `compare_gen.py` (their own point generator run unchanged on a CPU, against `cfview.c`), `verify_table.py`, `verify_pack.py`, `verify_meta.py` (the page's words), `verify_readme.py` (block 2b), with `verify_table.json`, `verify_scores.json` (every view's F1 and IoU), `gen_check.json`, `old_scorer.json`, `verify_meta.json`. Needs a clone of github.com/sshadr/chaotic-fractals beside the repository, `pip install scikit-learn torch easydict tqdm`, and the raw benchmark files, which are not in the repository |
 | `transform/published/BENCHMARK_NOTE.md` | the result as a short technical note for the benchmark's audience (19 December): summary, setting, method, protocol, results, checks, limits, how to reproduce it; its chart is `lead2/shape.svg` from `lead2/shape_chart.py` |
-| `transform/published/lead2/` | the last leads (17 December). `bars.json` (leads, cap, gate and verdict rule, committed first), `fresh.py` + `practice_codes.json` (24 fresh codes from the authors' sampler), `lead2.py` (the loss with the benchmark's placement inside it; `polish`, `search`, `select`, `export`), `their_score.py` (the authors' scoring on any list of codes), `practice_table.py/.json` (every lead on the practice pictures), `frozen_recipe.json` (the recipe, committed before the run), `bench.sh` (the one benchmark run), `bench_collect.py`, `bench_table.json`, `bench_scores.json`, `bench_codes.json` (our maps), `old_scorer.json` (cross-check), `rerun_bars.json` (rule for the rerun on the authors' picture files, committed first), `png_match.py/.json` (their files against our drawings), `bench_png_table.json`, `bench_png_scores.json`, `bench_png_codes.json` (our maps from their files), `old_scorer_png.json`, `lead2_meta.py` (the page's words), `lead2_readme.py` (block 2c) |
+| `transform/published/lead2/` | the last leads (17 December). `bars.json` (leads, cap, gate and verdict rule, committed first), `fresh.py` + `practice_codes.json` (24 fresh codes from the authors' sampler), `lead2.py` (the loss with the benchmark's placement inside it; `polish`, `search`, `select`, `export`), `their_score.py` (the authors' scoring on any list of codes), `practice_table.py/.json` (every lead on the practice pictures), `frozen_recipe.json` (the recipe, committed before the run), `bench.sh` (the one benchmark run), `bench_collect.py`, `bench_table.json`, `bench_scores.json`, `bench_codes.json` (our maps), `old_scorer.json` (cross-check), `rerun_bars.json` (rule for the rerun on the authors' picture files, committed first), `png_match.py/.json` (their files against our drawings), `bench_png_table.json`, `bench_png_scores.json`, `bench_png_codes.json` (our maps from their files), `old_scorer_png.json`, `lead2_meta.py` (the page's words), `lead2_readme.py` (block 2c). **The gradient polish (25 December):** `sharp_bars.json` (leads, two gates, verdict and stop rules, committed first; every pilot and choice as an amendment), `judge_draw.c` (the benchmark's drawing, the exact box, and the heavy halves of the gradient; `cc -O2 -ffp-contract=off -fPIC -shared -o judge_draw.so judge_draw.c -lm`), `sharp.py` (the losses and passes that did not work, and the pilots' reading), `grad.py` (the gradient polish; `check`, `polish`), `sharp_pilots.json`, `new_codes.json` (24 new codes for gate 2), `sharp_collect.py`, `sharp_gate1.json`, `sharp_gate2.json`, `bench_sharp.sh` (the one benchmark run), `sharp_bench_collect.py`, `sharp_bench.json`, `sharp_bench_codes.json` (our maps), `sharp_readme.py` (block 2e) |
 | `transform/published/` | the published benchmark itself (15 December). From the session that could reach the files: `fetch.sh`, `pub.py` (reader), `safepth.py` (reads their checkpoints without running pickled code), `export_codes.py`, `calibrate.py`, `run.py` (the frozen method on their pictures), `score.py`, `sensitivity.py`, `table.py`, with `calibration.json`, `ours_codes.json`, `scores.json`, `result.json`. From this session: `lead_arms.py` (random-start arm and cross-check from the true codes), `lead_score.py` (independent re-score, both framings), `lead_table.py`, `lead_soft.py` and `lead_soft_table.py` (nine scorers), `lead_align.py` (is their frame read right), `lead_bestof.py` (the follow-up rule), `lead_pack.py`, `lead_meta.py` (the page's words), with `lead_scores.json`, `lead_soft_scores.json`, `lead_table.json`, `lead_soft.json`, `lead_align.json`, `lead_rand_codes.json`, `lead_bestof.json`. Their pictures and codes are not in the repository; `fetch.sh` then `export_codes.py` rebuild the inputs |
 | `super/` | is there one super transform: the four classes and closure (`classes.py`), the transfer operator of a map set (`transfer.py`), the reversible lift (`lift.py`) |
 | `generator/` | one set of sliders for any fractal, with the slider positions of 20 classics |

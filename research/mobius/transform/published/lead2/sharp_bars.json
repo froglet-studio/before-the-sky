@@ -104,5 +104,15 @@
   "command": "python3 grad.py polish <codes.json> <the recipe's results> <out dir> <plan>   (kept only if two full benchmark-style drawings are not worse than the recipe's)",
   "the_method_then": "signature, then CMA-ES search (the frozen method), then the recipe's two CMA-ES passes with the benchmark's placement in the loss, then this gradient polish in three stages. No longer gradient-free.",
   "next": "gate 1 on all 24 practice pictures (their_score.py, reference b_both), then gate 2 on new_codes.json, then the one benchmark run, as first written"
+ },
+ "result": {
+  "written": "2026-12-26T02:20+00:00, after the one benchmark run",
+  "gate_1": "passed: +0.029 (+0.014 to +0.046), 21 up, 3 down (sharp_gate1.json)",
+  "gate_2": "passed: +0.020 (+0.010 to +0.030), 19 up, 5 down (sharp_gate2.json)",
+  "benchmark": "sharp 0.772 / 0.649 against their maps 0.682 / 0.562: +0.090 (+0.059 to +0.123); against the recipe +0.029 (+0.022 to +0.037), 91 up, 9 down (sharp_bench.json)",
+  "verdict_by_the_rule": "ahead in the mean; clearly ahead picture by picture",
+  "how_firm": "61 of 100 by the count the rule names; 56 ahead and 35 behind by more than 0.002, 9 closer than that; the second scorer counts 58 ahead and 42 behind. 61 is exactly the bar for 'clearly'; read as ahead on a clear majority, not a settled 61.",
+  "still_behind": "on the 27 pictures where their maps score at least 0.85: -0.009 (-0.016 to -0.003), ahead on 9 (the recipe: -0.021, ahead on 1)",
+  "not_done": "no variant was tried after the gates; the maps sent to the authors on 20 December are unchanged; nothing new has been sent"
  }
 }

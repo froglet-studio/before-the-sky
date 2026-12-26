@@ -135,12 +135,12 @@ if os.path.exists(os.path.join(H, "sharp_bench.json")):
     BX = SB["boxes"]; vd = SB["verdict"]; nn = len(SB["maps"]); c3 = lambda q: f"{sg(q['diff'])} (95% interval {sg(q['ci'][0])} to {sg(q['ci'][1])})"; gg = lambda g: f"{sg(g['difference']['f1'])} ({sg(g['difference']['interval'][0])} to {sg(g['difference']['interval'][1])})"
     sb = lambda q, g: f"{sg(q['by_maps'][g]['diff'])} ({sg(q['by_maps'][g]['ci'][0])} to {sg(q['by_maps'][g]['ci'][1])})"; mean_ok = vd["mean"] == "ahead in the mean"; pw = vd["pictures"]
     shead = ("Not adopted (25 December): with a gradient polish the mean no longer leads." if not mean_ok else
-             {"clearly ahead picture by picture": f"Now ahead picture by picture too (25 December): better than the published maps on {pv['ahead']} of {nn} pictures, and further ahead in the mean.",
+             {"clearly ahead picture by picture": f"Further ahead in the mean, and now ahead picture by picture (25 December): better than the published maps on {pv['ahead']} of {nn} pictures.",
               "ahead picture by picture": f"A wider lead, and now ahead on more than half the pictures (25 December): better than the published maps on {pv['ahead']} of {nn}.",
               "level picture by picture": f"A wider lead in the mean; picture by picture the two are level (25 December): better than the published maps on {pv['ahead']} of {nn}.",
               "behind picture by picture": f"A wider lead in the mean; picture by picture still behind (25 December): better than the published maps on {pv['ahead']} of {nn}."}[pw])
     sc = "ok" if mean_ok and pw in ("clearly ahead picture by picture", "ahead picture by picture") else "" if mean_ok else "bad"
-    w = pv["where_both_score_at_least_0_7"]; wo = po["where_both_score_at_least_0_7"]; S2 = SB.get("second_scorer")
+    w = pv["where_both_score_at_least_0_7"]; wo = po["where_both_score_at_least_0_7"]; S2 = SB.get("second_scorer"); t85 = pv["where_arm_b_scores"]["at least 0.85"]; o85 = po["where_arm_b_scores"]["at least 0.85"]
     cross3 = (f" The second scorer, which shares no code with the authors', reads these maps {S2['sharp']:.3f} against {S2['their_maps']:.3f}: {sg(S2['against_their_maps']['diff'])} ({sg(S2['against_their_maps']['ci'][0])} to {sg(S2['against_their_maps']['ci'][1])}), ahead on {S2['against_their_maps']['ahead']} pictures.") if S2 else ""
     sharp = (
         f"<p><b class=\"{sc}\">{shead}</b> Garrett (25 December): \"Continue on all research threads.\" The result below had a known shape: ahead in the mean because it fails less often, and a little behind on most pictures, by 0.012 to 0.02 wherever both methods solve the picture. "
@@ -158,18 +158,22 @@ if os.path.exists(os.path.join(H, "sharp_bench.json")):
         f"Where both methods score at least 0.7 ({w['pictures']} pictures) the difference is {sg(w['difference'])} ({sg(w['interval'][0])} to {sg(w['interval'][1])}), ahead on {w['ahead']}; the recipe was {sg(wo['difference'])} there. "
         f"By number of maps: 3 or 4, {sb(sv, '3-4')}; 5 or 6, {sb(sv, '5-6')}; 7 to 10, {sb(sv, '7-10')}. "
         + (f"The far points are gone from most pictures: exact box over the sampled one on {BX['sharp']['exact_over_1_02_times_sampled']} (was {BX['recipe']['exact_over_1_02_times_sampled']}). " if "sharp" in BX else "")
-        + f"By the rule written first: {vd['mean']}; {pw}.{cross3} Cost {SB['cpu_minutes_total']} CPU minutes a picture in all, against 55 GPU minutes.</p>"
+        + f"By the rule written first: {vd['mean']}; {pw}. <b>How firm the count is:</b> {vd['how_firm']}" + (", and 61 is exactly the bar for \"clearly\"" if pv["ahead"] == 61 else "") + f". Read it as ahead on a clear majority, not as a settled {pv['ahead']}. "
+          f"On the pictures the published method solves best (their maps at 0.85 or more, {t85['pictures']} pictures) ours is still behind, {sg(t85['difference'])} ({sg(t85['interval'][0])} to {sg(t85['interval'][1])}), ahead on {t85['ahead']}: that gap halved (it was {sg(o85['difference'])}) and did not close.{cross3} Cost {SB['cpu_minutes_total']} CPU minutes a picture in all, against 55 GPU minutes.</p>"
         "<p class=\"dim\">Limits of this step. It is the fifth reading of the benchmark's 100 pictures by this method family, and the lead was suggested by their per-picture numbers; the setting was fixed on practice pictures and held on new ones before the run. "
         "The method is no longer gradient-free: signature, search, the recipe's two passes, then gradient descent. The scorer is still our CPU rebuild of the authors' evaluation. "
         "The maps sent to the authors on 20 December are the recipe's, below, and stay as sent; these are a second file.</p>")
     body = sharp + "<p class=\"dim\"><b>Below: the rerun of 19 December and the run of 18 December, as written then.</b></p>" + body
-    tiles[1] = [f"{sv['diff']:+.2f}", f"F1 against the published method on its own 100 pictures, scored the authors' own way (95% interval {sv['ci'][0]:+.2f} to {sv['ci'][1]:+.2f}); better on {pv['ahead']} of {nn} pictures: {pw}. Before the gradient polish it was {dp['diff']:+.2f} and {po['ahead']} of {nn}", sc]
+    tiles[1] = [f"{sv['diff']:+.2f}", f"F1 against the published method on its own 100 pictures, scored the authors' own way (95% interval {sv['ci'][0]:+.2f} to {sv['ci'][1]:+.2f}); better on {pv['ahead']} of {nn} pictures" + (f" ({S2['against_their_maps']['ahead']} by a second scorer)" if S2 else "") + f". Before the gradient polish it was {dp['diff']:+.2f} and {po['ahead']} of {nn}", sc]
     tiles[2] = [f"{SA['sharp']['f1']:.2f} and {SA['their_maps']['f1']:.2f}", f"ours ({SB['cpu_minutes_total']:.0f} minutes, one CPU core) and their published maps (55 GPU minutes), in their units; their evolutionary baseline (180 minutes) scores {XA['evol']['f1']:.2f}", ""]
     a = SA["sharp"]; rows.insert(1, dict(label="Ours, the recipe with the gradient polish (25 December)", cls="ok", f1=a["f1"], iou=a["iou"], pub="", full=a["f1_full"], by=list(a["by_maps"].values()), cost=f"{SB['cpu_minutes_total']} CPU min",
                                          diff=f"{sg(sv['diff'])} ({sg(sv['ci'][0])} to {sg(sv['ci'][1])})", dcls="ok" if sv["ci"][0] > 0 else "bad" if sv["ci"][1] < 0 else "dim"))
     rows[2]["cls"] = ""
     cols = cols + [("sharp", "With the gradient polish")]; fs = SB["f1"]["sharp"]
     prow = [r[:-1] + [round(float(fs[i]), 3), round(float(fs[i] - SP["f1"]["their_code"][i]), 3)] for i, r in enumerate(prow)]
+    rest = ("<p><b>After the gradient polish (25 December).</b> The paragraphs below were written for the recipe before it and still hold for that recipe. What changes: the method's last step now descends a gradient, so it is no longer derivative-free; "
+            f"it costs {SB['cpu_minutes_total']:.0f} CPU minutes a picture; it is ahead on a clear majority of pictures and not only in the mean; and this is the fifth reading of the benchmark's pictures. "
+            "For the tool the lesson is the same one, sharper: draw the candidate the way the judge draws it, and when the search stalls a pixel or two off, follow the gradient of that same loss.</p>") + rest
     verdict = verdict + "; with the gradient polish: " + vd["mean"] + ", " + pw
 json.dump(dict(verdict=verdict, tiles=tiles, body=body, rest=rest, rows=rows, practice=prac, cols=[h for _, h in cols] + ["Ours minus theirs"], pictures=prow), open(os.path.join(H, "lead2_meta.json"), "w"), indent=1)
 print("written", verdict)
