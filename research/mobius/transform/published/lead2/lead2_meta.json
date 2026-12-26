@@ -1,0 +1,1364 @@
+{
+ "verdict": "win, stretch met; on their files: confirmed; with the gradient polish: ahead in the mean, clearly ahead picture by picture",
+ "tiles": [
+  [
+   "Put down",
+   "compression: ties the best codec by construction, wins on no photograph",
+   "bad"
+  ],
+  [
+   "+0.09",
+   "F1 against the published method on its own 100 pictures, scored the authors' own way (95% interval +0.06 to +0.12); better on 61 of 100 pictures (58 by a second scorer). Before the gradient polish it was +0.06 and 45 of 100",
+   "ok"
+  ],
+  [
+   "0.77 and 0.68",
+   "ours (16 minutes, one CPU core) and their published maps (55 GPU minutes), in their units; their evolutionary baseline (180 minutes) scores 0.61",
+   ""
+  ],
+  [
+   "Proved, small",
+   "the Mandelbrot rate law: a two-term law for marked points, checked to 13 to 33 digits; our Hausdorff version was false",
+   ""
+  ]
+ ],
+ "body": "<p><b class=\"ok\">Further ahead in the mean, and now ahead picture by picture (25 December): better than the published maps on 61 of 100 pictures.</b> Garrett (25 December): \"Continue on all research threads.\" The result below had a known shape: ahead in the mean because it fails less often, and a little behind on most pictures, by 0.012 to 0.02 wherever both methods solve the picture. The question was whether a last pass could close that, reading only the input picture. The leads, two gates, the verdict rule and a stop rule (a failed gate means no benchmark run) were committed before anything was tried.</p><p><b>What did not work, and why.</b> Four more passes of the same derivative-free search, under losses closer and closer to the benchmark's own drawing, each gained under 0.01. The reason turned out to be in our maps, not in the loss: they throw rare far-off points. The attractor's exact bounding box is more than 2% wider than the box the benchmark samples on 45 of the 100 pictures for our maps, and on 2 for the true maps and 2 for the published maps. The benchmark places every drawing by that sampled box, so ours shifted from one scoring to the next. Our drawings of solved pictures were also 14% too full. A search that cannot feel which way to move a map by a pixel cannot fix either.</p><p><b>What worked: a gradient polish.</b> The same loss, made differentiable, with the exact gradient followed back along every walker's path, the drawing placed by the benchmark's own sampled box, and a penalty on far points. About 4 CPU minutes a picture on top of the recipe, kept only where two full benchmark-style drawings are not worse. One setting was chosen on 8 practice pictures and fixed. <b>Gate 1</b>, the 24 practice pictures: +0.029 (+0.014 to +0.046) over the recipe, 21 up and 3 down. <b>Gate 2</b>, 24 new pictures it had never seen, once: +0.020 (+0.010 to +0.030), 19 up and 5 down. Both passed, so it got its one benchmark run.</p><p><b class=\"ok\">The one benchmark run.</b> On the authors' 100 pictures and scoring it reaches <b>0.772</b> (IoU 0.649) against <b>0.682</b> (0.562) for their published maps: +0.090 (95% interval +0.059 to +0.123); against the recipe below +0.029 (95% interval +0.022 to +0.037), 91 pictures up and 9 down. <b>Picture by picture it is better than their maps on 61 and worse on 39</b> (the recipe: 45 and 55); median difference +0.007 (the recipe's -0.005); more than 0.1 ahead on 29, more than 0.1 behind on 0. Where both methods score at least 0.7 (59 pictures) the difference is +0.004 (-0.005 to +0.014), ahead on 27; the recipe was -0.012 there. By number of maps: 3 or 4, +0.144 (+0.090 to +0.201); 5 or 6, +0.094 (+0.037 to +0.160); 7 to 10, +0.007 (-0.007 to +0.030). The far points are gone from most pictures: exact box over the sampled one on 15 (was 45). By the rule written first: ahead in the mean; clearly ahead picture by picture. <b>How firm the count is:</b> 61 of 100 by the count the rule names; 56 ahead and 35 behind by more than 0.002, 9 closer than that; the second scorer counts 58 ahead and 42 behind, and 61 is exactly the bar for \"clearly\". Read it as ahead on a clear majority, not as a settled 61. On the pictures the published method solves best (their maps at 0.85 or more, 27 pictures) ours is still behind, -0.009 (-0.016 to -0.003), ahead on 9: that gap halved (it was -0.021) and did not close. The second scorer, which shares no code with the authors', reads these maps 0.785 against 0.696: +0.088 (+0.059 to +0.120), ahead on 58 pictures. Cost 15.8 CPU minutes a picture in all, against 55 GPU minutes.</p><p class=\"dim\">Limits of this step. It is the fifth reading of the benchmark's 100 pictures by this method family, and the lead was suggested by their per-picture numbers; the setting was fixed on practice pictures and held on new ones before the run. The method is no longer gradient-free: signature, search, the recipe's two passes, then gradient descent. The scorer is still our CPU rebuild of the authors' evaluation. The maps sent to the authors on 20 December are the recipe's, below, and stay as sent; these are a second file.</p><p class=\"dim\"><b>Below: the rerun of 19 December and the run of 18 December, as written then.</b></p><p><b class=\"ok\">Confirmed on the authors' own picture files (19 December): ahead of the published method on its own table.</b> Garrett (19 December): \"if there is a potential to show we did something better than anything known and there is an open call to do exactly that then we should continue.\" The run below had one step owed: its two added passes read our own drawing of each picture, because this thread cannot reach the authors' host. A second thread on a machine that can fetched their 100 picture files (checksums match), and the rule for the rerun was committed before any file was read: nothing changes but the input picture, one run, confirmed only if the interval against their maps stays above zero, otherwise the win is withdrawn. Their files match our drawings at a mean F1 of 0.975 a picture (median 0.986, lowest 0.865).</p><p><b class=\"ok\">Reading their files, the recipe scores 0.742</b> (IoU 0.612) against <b>0.682</b> (0.562) for their published maps: +0.060 (95% interval +0.033 to +0.090), win and stretch bars met; better on 45 pictures and worse on 55; IoU +0.049 (+0.025 to +0.076). By number of maps: 3 or 4, +0.102 (+0.055 to +0.153); 5 or 6, +0.066 (+0.015 to +0.124); 7 to 10, -0.005 (-0.019 to +0.016). Against the run on our drawings: +0.005 (95% interval -0.001 to +0.010). Against the frozen method: +0.094 (95% interval +0.076 to +0.113). The shape is the same: median difference -0.005, 63 of 100 within 0.05, ours more than 0.1 ahead on 23 pictures and more than 0.1 behind on 0. The second scorer, which shares no code with the authors', reads these maps 0.749 against 0.696: +0.052 (+0.025 to +0.081). An independent copy on a second machine (its own download of the authors' files, a fresh clone and build) returned the same maps on all 100 pictures and the same score, 0.742: the run repeats exactly. That is reproducibility, not new evidence, since code and seeds are the same. Cost 12.1 CPU minutes a picture.</p><p class=\"dim\"><b>Below: the run of 18 December, as written then.</b></p><p><b class=\"ok\">The last lead holds: ahead of the published method on its own table.</b> Garrett (17 December): \"if there is only one lead (big if) then you may as well follow it so we can focus on the tool knowing that we exhausted all avenues.\" There was one mechanism and five ways to act on it. The benchmark does not score a method's maps where the method put them: it re-places every code by the box of its own point cloud, then compares. Our search never saw that step. Its loss compared the candidate where it stood in the picture, so one stray map cost it little, and the same stray map then moved and shrank the whole drawing when the benchmark re-placed it. The verification had shown the size of this: the same maps scored 0.725 left in the picture's frame and 0.633 once re-placed.</p><p><b>Bars first, and fresh pictures.</b> The leads, a compute cap (30 CPU minutes a picture), a gate and the verdict rule were committed before any lead was tried. Every choice was made on 24 new pictures drawn from the authors' own sampler, never on the benchmark's 100, and scored the authors' way. A recipe could go to the benchmark only if it gained at least 0.04 F1 over the frozen method there with the interval above zero; the benchmark run was allowed once.</p><p><b>On the practice pictures</b> the frozen method scores 0.626. <b>The selection rule of 15 December does not repeat</b>: +0.001 (-0.030 to +0.032); with the fit measured after placement it gains +0.030, real and under the gate. <b>Putting the placement step inside the search's loss works</b>: a short second search from the frozen result gains +0.071 (+0.041 to +0.108), a finer last pass on top +0.083 (+0.043 to +0.126), better on 21 of 24. 6 recipes passed the gate; the best was within 0.01 of this one at twice the cost, so this one was frozen and committed: signature, then search, then two passes with the placement inside the loss, the second on a 256-cell grid (12.1 CPU minutes a picture).</p><p><b class=\"ok\">The one benchmark run: ahead, and by more than the stretch bar.</b> On the authors' 100 pictures, their scoring, the recipe scores <b>0.738</b> (IoU 0.607) against <b>0.682</b> (0.562) for their published maps: +0.056 (95% interval +0.029 to +0.084), better on 44 pictures and worse on 56; IoU +0.045 (+0.021 to +0.070). By number of maps: 3 or 4, +0.098 (+0.049 to +0.150); 5 or 6, +0.057 (+0.010 to +0.110); 7 to 10, -0.006 (-0.018 to +0.011). On the full view +0.055, on the zoomed patches +0.056. The lead is in the mean, not in the count: on the typical picture the two are within a few hundredths (median difference -0.005; 64 of 100 within 0.05), their maps a little ahead on more of those, while on 24 pictures ours is more than 0.1 ahead and on 0 more than 0.1 behind. Ours fails less often; it is not better picture for picture. Against the frozen method the recipe gains +0.089 (95% interval +0.070 to +0.110) here; the practice pictures had said +0.083. A second scorer that shares no code with the authors' (our earlier one, every method placed by its own cloud's box) reads the same maps 0.746 against 0.696: +0.050 (+0.023 to +0.079), the same verdict. The scorer is the one calibrated on 16 December, which reproduces all four of the authors' published rows within 0.016.</p>",
+ "rest": "<p><b>After the gradient polish (25 December).</b> The paragraphs below were written for the recipe before it and still hold for that recipe. What changes: the method's last step now descends a gradient, so it is no longer derivative-free; it costs 16 CPU minutes a picture; it is ahead on a clear majority of pictures and not only in the mean; and this is the fifth reading of the benchmark's pictures. For the tool the lesson is the same one, sharper: draw the candidate the way the judge draws it, and when the search stalls a pixel or two off, follow the gradient of that same loss.</p><p><b>What this means.</b> On the benchmark's own table, in its own units, a classical search started from a self-similarity signature now scores above the published gradient method on average, at 12 CPU minutes against 55 GPU minutes. After the false win of 15 December this one was held to more: bars and recipe committed first, settings from fresh pictures, the authors' own scoring, a second scorer. It could be written up as a short note, with the limits below stated in it. The step that was owed, rerunning the two added passes on the authors' picture files, is now done (above), and the result stands on their files. The question is now closed as Garrett asked: every lead on the list was run to its end on fresh pictures, the one that survived got its one run, and the work goes to the tool. The part worth keeping for the tool is plain: score a candidate the way it will be judged. Placing the candidate by its own box inside the loss makes a stray map expensive, which is what an editor that fits maps to a drawing wants too.</p><p class=\"dim\">Limits. This method family has now been read four times on the benchmark's 100 pictures (the frozen run, the selection rule, this recipe on our drawings, this recipe on their files), and the leads were suggested by the benchmark's aggregate numbers; the settings were chosen on fresh pictures only, and the gain there predicted the gain here. On 18 December the two added passes saw the true code drawn at the benchmark's 1,024 pixels by our renderer, a stand-in for the authors' picture file; the rerun of 19 December read the authors' files themselves and is the result to quote (the frozen method's first stage read their files from the start); the search reads only that picture's pixels. The 18 December run was resumed once: the machine restarted at picture 60 of the second pass, finished pictures were kept and the rest run with the same seeds. The six random patches a picture are our draw of their sampler, the same draw for every method; their GPU renderer is replaced by the CPU one checked on 16 December. Views never filled to 50 million points after 4 billion: 1 of the recipe's 700 on their files, 2 of theirs. Their method always returns 10 maps; so does ours.</p>",
+ "rows": [
+  {
+   "label": "Their published maps (gradient descent through a renderer)",
+   "cls": "",
+   "f1": 0.6820632049959303,
+   "iou": 0.5621867826871614,
+   "pub": "0.691 / 0.572",
+   "full": 0.7200787654786481,
+   "by": [
+    0.610968849604517,
+    0.6537585711350866,
+    0.8133320776995104
+   ],
+   "cost": "55 GPU min",
+   "diff": "",
+   "dcls": ""
+  },
+  {
+   "label": "Ours, the recipe with the gradient polish (25 December)",
+   "cls": "ok",
+   "f1": 0.7719145711881296,
+   "iou": 0.6493655247168028,
+   "pub": "",
+   "full": 0.815038618452124,
+   "by": [
+    0.7550464873993707,
+    0.7476615135757463,
+    0.8205972673911293
+   ],
+   "cost": "15.8 CPU min",
+   "diff": "+0.090 (+0.059 to +0.123)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Ours, the same recipe reading the authors' picture files (19 December)",
+   "cls": "",
+   "f1": 0.7424202469412151,
+   "iou": 0.6116636181703364,
+   "pub": "",
+   "full": 0.778959249352431,
+   "by": [
+    0.7127820493806274,
+    0.7195776645227142,
+    0.8081871154819463
+   ],
+   "cost": "12.1 CPU min",
+   "diff": "+0.060 (+0.033 to +0.090)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Ours, the recipe reading our drawings of the pictures (18 December)",
+   "cls": "",
+   "f1": 0.7378813818369077,
+   "iou": 0.6068082825152782,
+   "pub": "",
+   "full": 0.7754768979210657,
+   "by": [
+    0.7085064997840155,
+    0.7111622404910366,
+    0.8071434558111057
+   ],
+   "cost": "12.1 CPU min",
+   "diff": "+0.056 (+0.029 to +0.084)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Ours as verified on 16 December: signature, then search",
+   "cls": "",
+   "f1": 0.6488922341828012,
+   "iou": 0.5133830640669602,
+   "pub": "",
+   "full": 0.6608153211077561,
+   "by": [
+    0.6154525317387658,
+    0.6054719334866149,
+    0.7407424487634526
+   ],
+   "cost": "8.6 CPU min",
+   "diff": "-0.033 (-0.061 to -0.006)",
+   "dcls": "bad"
+  },
+  {
+   "label": "The selection rule of 15 December (does not repeat on fresh pictures)",
+   "cls": "dim",
+   "f1": 0.6767810618009243,
+   "iou": 0.5468179579200686,
+   "pub": "",
+   "full": 0.681069191477067,
+   "by": [
+    0.6756591065891598,
+    0.6359358876000744,
+    0.7192511366532957
+   ],
+   "cost": "13 CPU min",
+   "diff": "-0.005 (-0.042 to +0.034)",
+   "dcls": "dim"
+  },
+  {
+   "label": "Their evolutionary baseline",
+   "cls": "",
+   "f1": 0.6135733645038055,
+   "iou": 0.4832718847620933,
+   "pub": "0.621 / 0.492",
+   "full": 0.5901627681064758,
+   "by": [
+    0.5174752900228354,
+    0.6027036264685411,
+    0.7636196242011645
+   ],
+   "cost": "180 min",
+   "diff": "-0.068 (-0.081 to -0.056)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Ours: the plain search from a random start",
+   "cls": "",
+   "f1": 0.5228187151296858,
+   "iou": 0.3988546806606256,
+   "pub": "",
+   "full": 0.4938630294035387,
+   "by": [
+    0.4420521008974237,
+    0.5186590680353841,
+    0.6439507000776087
+   ],
+   "cost": "4.5 CPU min",
+   "diff": "-0.159 (-0.194 to -0.128)",
+   "dcls": "bad"
+  }
+ ],
+ "practice": [
+  {
+   "label": "The frozen method: signature, then search",
+   "f1": 0.6264276800439391,
+   "iou": 0.5071370365554452,
+   "by": [
+    0.5029762610875365,
+    0.695170372398671,
+    0.7340441576269257
+   ],
+   "cost": "8.6 min",
+   "gate": "",
+   "cls": "",
+   "diff": "",
+   "dcls": "dim"
+  },
+  {
+   "label": "Signature alone",
+   "f1": 0.39668278145221847,
+   "iou": 0.3407578984098862,
+   "by": [
+    0.2003739679236407,
+    0.6253138236590025,
+    0.44849290142911713
+   ],
+   "cost": "3.8 min",
+   "gate": "",
+   "cls": "",
+   "diff": "-0.230 (-0.326 to -0.135)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Search from a random start",
+   "f1": 0.5251762365644921,
+   "iou": 0.42556922412049164,
+   "by": [
+    0.38660838966269767,
+    0.5334259786097783,
+    0.7148805615217693
+   ],
+   "cost": "3.9 min",
+   "gate": "",
+   "cls": "",
+   "diff": "-0.101 (-0.186 to -0.032)",
+   "dcls": "bad"
+  },
+  {
+   "label": "Lead A: the 15 December rule, keep the best of the three by fit in the picture's frame",
+   "f1": 0.6278673816571824,
+   "iou": 0.5136568752453282,
+   "by": [
+    0.46396082682266054,
+    0.7263825845734772,
+    0.7635043999330616
+   ],
+   "cost": "12.5 min",
+   "gate": "",
+   "cls": "",
+   "diff": "+0.001 (-0.030 to +0.032)",
+   "dcls": "dim"
+  },
+  {
+   "label": "Lead A2: the same rule, fit measured after the benchmark's placement",
+   "f1": 0.6561821621944074,
+   "iou": 0.5404838825368891,
+   "by": [
+    0.5131360588500319,
+    0.7566054062951686,
+    0.7601104942998971
+   ],
+   "cost": "12.5 min",
+   "gate": "",
+   "cls": "",
+   "diff": "+0.030 (+0.011 to +0.052)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Lead E: the frozen result, then a short search with the placement inside the loss",
+   "f1": 0.6974377312098979,
+   "iou": 0.576620560073986,
+   "by": [
+    0.5699754752018539,
+    0.8011733378149106,
+    0.7757910617592342
+   ],
+   "cost": "9.8 min",
+   "gate": "passes",
+   "cls": "",
+   "diff": "+0.071 (+0.041 to +0.108)",
+   "dcls": "ok"
+  },
+  {
+   "label": "The random-start result, then the same short search",
+   "f1": 0.6602022337464067,
+   "iou": 0.5431967802009959,
+   "by": [
+    0.5127834686974592,
+    0.7477630273323139,
+    0.7832396759447101
+   ],
+   "cost": "5.2 min",
+   "gate": "",
+   "cls": "",
+   "diff": "+0.034 (-0.000 to +0.073)",
+   "dcls": "dim"
+  },
+  {
+   "label": "Best of the signature and the two rows above",
+   "f1": 0.7036526573766378,
+   "iou": 0.5860517906531048,
+   "by": [
+    0.5623192286756762,
+    0.8124875067498278,
+    0.7967227061476789
+   ],
+   "cost": "15.0 min",
+   "gate": "passes",
+   "cls": "",
+   "diff": "+0.077 (+0.044 to +0.116)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Lead E in full: the whole search under the new loss, from the signature",
+   "f1": 0.6888115580189864,
+   "iou": 0.5735074823976821,
+   "by": [
+    0.5324331850199294,
+    0.7919390413151443,
+    0.8090817504357669
+   ],
+   "cost": "7.8 min",
+   "gate": "passes",
+   "cls": "",
+   "diff": "+0.062 (+0.025 to +0.098)",
+   "dcls": "ok"
+  },
+  {
+   "label": "The whole search under the new loss, from a random start",
+   "f1": 0.6431970589968246,
+   "iou": 0.5284570913259002,
+   "by": [
+    0.4773064981187263,
+    0.7327946730831424,
+    0.7905859604506469
+   ],
+   "cost": "3.8 min",
+   "gate": "",
+   "cls": "",
+   "diff": "+0.017 (-0.022 to +0.058)",
+   "dcls": "dim"
+  },
+  {
+   "label": "Best of the signature and the two rows above",
+   "f1": 0.6969203148714836,
+   "iou": 0.5806990299948546,
+   "by": [
+    0.5448563028390041,
+    0.797899121930767,
+    0.8131758107157426
+   ],
+   "cost": "11.6 min",
+   "gate": "passes",
+   "cls": "",
+   "diff": "+0.070 (+0.041 to +0.103)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Leads E and B: the short search, then a finer pass on a 256-cell grid (the recipe frozen)",
+   "f1": 0.7092438839665349,
+   "iou": 0.5911353800359116,
+   "by": [
+    0.5726300341721062,
+    0.8110026931309328,
+    0.8026477173656065
+   ],
+   "cost": "12.6 min",
+   "gate": "passes",
+   "cls": "ok",
+   "diff": "+0.083 (+0.043 to +0.126)",
+   "dcls": "ok"
+  },
+  {
+   "label": "Lead D: best of every candidate above",
+   "f1": 0.7146387673411922,
+   "iou": 0.5977644465877808,
+   "by": [
+    0.5721421589700324,
+    0.8173145135184496,
+    0.8155296045513062
+   ],
+   "cost": "25.5 min",
+   "gate": "passes",
+   "cls": "",
+   "diff": "+0.088 (+0.052 to +0.131)",
+   "dcls": "ok"
+  }
+ ],
+ "cols": [
+  "Their maps",
+  "Ours, 16 December",
+  "Recipe, our drawings",
+  "Recipe, their files",
+  "With the gradient polish",
+  "Ours minus theirs"
+ ],
+ "pictures": [
+  [
+   0,
+   3,
+   0.784,
+   0.509,
+   0.82,
+   0.821,
+   0.857,
+   0.073
+  ],
+  [
+   1,
+   3,
+   0.75,
+   0.711,
+   0.725,
+   0.735,
+   0.742,
+   -0.008
+  ],
+  [
+   2,
+   3,
+   0.761,
+   0.718,
+   0.757,
+   0.758,
+   0.814,
+   0.053
+  ],
+  [
+   3,
+   3,
+   0.392,
+   0.48,
+   0.611,
+   0.624,
+   0.636,
+   0.244
+  ],
+  [
+   4,
+   3,
+   0.926,
+   0.856,
+   0.896,
+   0.887,
+   0.911,
+   -0.015
+  ],
+  [
+   5,
+   3,
+   0.836,
+   0.769,
+   0.828,
+   0.836,
+   0.835,
+   -0.001
+  ],
+  [
+   6,
+   3,
+   0.413,
+   0.411,
+   0.668,
+   0.668,
+   0.774,
+   0.361
+  ],
+  [
+   7,
+   3,
+   0.288,
+   0.347,
+   0.418,
+   0.455,
+   0.504,
+   0.216
+  ],
+  [
+   8,
+   3,
+   0.837,
+   0.754,
+   0.793,
+   0.792,
+   0.791,
+   -0.046
+  ],
+  [
+   9,
+   3,
+   0.722,
+   0.58,
+   0.642,
+   0.65,
+   0.652,
+   -0.07
+  ],
+  [
+   10,
+   3,
+   0.337,
+   0.497,
+   0.815,
+   0.759,
+   0.825,
+   0.488
+  ],
+  [
+   11,
+   3,
+   0.153,
+   0.299,
+   0.565,
+   0.526,
+   0.616,
+   0.463
+  ],
+  [
+   12,
+   3,
+   0.982,
+   0.967,
+   0.971,
+   0.971,
+   0.978,
+   -0.004
+  ],
+  [
+   13,
+   3,
+   0.276,
+   0.611,
+   0.707,
+   0.746,
+   0.791,
+   0.515
+  ],
+  [
+   14,
+   3,
+   0.507,
+   0.586,
+   0.678,
+   0.673,
+   0.805,
+   0.298
+  ],
+  [
+   15,
+   3,
+   0.44,
+   0.676,
+   0.706,
+   0.795,
+   0.838,
+   0.398
+  ],
+  [
+   16,
+   3,
+   0.587,
+   0.574,
+   0.592,
+   0.62,
+   0.628,
+   0.041
+  ],
+  [
+   17,
+   3,
+   0.903,
+   0.602,
+   0.864,
+   0.853,
+   0.898,
+   -0.005
+  ],
+  [
+   18,
+   3,
+   0.596,
+   0.513,
+   0.594,
+   0.589,
+   0.715,
+   0.119
+  ],
+  [
+   19,
+   3,
+   0.161,
+   0.626,
+   0.698,
+   0.615,
+   0.696,
+   0.535
+  ],
+  [
+   20,
+   3,
+   0.691,
+   0.612,
+   0.647,
+   0.722,
+   0.853,
+   0.163
+  ],
+  [
+   21,
+   4,
+   0.78,
+   0.696,
+   0.722,
+   0.718,
+   0.75,
+   -0.03
+  ],
+  [
+   22,
+   4,
+   0.874,
+   0.789,
+   0.803,
+   0.8,
+   0.808,
+   -0.067
+  ],
+  [
+   23,
+   4,
+   0.229,
+   0.184,
+   0.463,
+   0.485,
+   0.535,
+   0.306
+  ],
+  [
+   24,
+   4,
+   0.875,
+   0.809,
+   0.828,
+   0.831,
+   0.84,
+   -0.035
+  ],
+  [
+   25,
+   4,
+   0.454,
+   0.614,
+   0.703,
+   0.712,
+   0.773,
+   0.319
+  ],
+  [
+   26,
+   4,
+   0.709,
+   0.652,
+   0.674,
+   0.671,
+   0.684,
+   -0.025
+  ],
+  [
+   27,
+   4,
+   0.922,
+   0.886,
+   0.883,
+   0.899,
+   0.911,
+   -0.011
+  ],
+  [
+   28,
+   4,
+   0.267,
+   0.532,
+   0.634,
+   0.651,
+   0.726,
+   0.459
+  ],
+  [
+   29,
+   4,
+   0.284,
+   0.386,
+   0.575,
+   0.602,
+   0.65,
+   0.366
+  ],
+  [
+   30,
+   4,
+   0.907,
+   0.868,
+   0.881,
+   0.885,
+   0.908,
+   0.001
+  ],
+  [
+   31,
+   4,
+   0.436,
+   0.397,
+   0.512,
+   0.525,
+   0.532,
+   0.096
+  ],
+  [
+   32,
+   4,
+   0.71,
+   0.687,
+   0.727,
+   0.737,
+   0.731,
+   0.021
+  ],
+  [
+   33,
+   4,
+   0.743,
+   0.679,
+   0.723,
+   0.708,
+   0.759,
+   0.017
+  ],
+  [
+   34,
+   4,
+   0.301,
+   0.118,
+   0.24,
+   0.284,
+   0.249,
+   -0.052
+  ],
+  [
+   35,
+   4,
+   0.413,
+   0.44,
+   0.584,
+   0.595,
+   0.71,
+   0.296
+  ],
+  [
+   36,
+   4,
+   0.64,
+   0.604,
+   0.756,
+   0.74,
+   0.77,
+   0.13
+  ],
+  [
+   37,
+   5,
+   0.626,
+   0.509,
+   0.58,
+   0.571,
+   0.573,
+   -0.053
+  ],
+  [
+   38,
+   5,
+   0.241,
+   0.218,
+   0.466,
+   0.49,
+   0.449,
+   0.208
+  ],
+  [
+   39,
+   5,
+   0.965,
+   0.91,
+   0.96,
+   0.959,
+   0.966,
+   0.001
+  ],
+  [
+   40,
+   5,
+   0.094,
+   0.222,
+   0.547,
+   0.494,
+   0.651,
+   0.557
+  ],
+  [
+   41,
+   5,
+   0.965,
+   0.929,
+   0.962,
+   0.962,
+   0.963,
+   -0.002
+  ],
+  [
+   42,
+   5,
+   0.336,
+   0.492,
+   0.58,
+   0.608,
+   0.694,
+   0.358
+  ],
+  [
+   43,
+   5,
+   0.717,
+   0.638,
+   0.634,
+   0.643,
+   0.659,
+   -0.058
+  ],
+  [
+   44,
+   5,
+   0.799,
+   0.721,
+   0.757,
+   0.757,
+   0.788,
+   -0.01
+  ],
+  [
+   45,
+   5,
+   0.657,
+   0.5,
+   0.59,
+   0.559,
+   0.598,
+   -0.059
+  ],
+  [
+   46,
+   5,
+   0.444,
+   0.499,
+   0.685,
+   0.645,
+   0.707,
+   0.263
+  ],
+  [
+   47,
+   5,
+   0.746,
+   0.566,
+   0.675,
+   0.71,
+   0.731,
+   -0.015
+  ],
+  [
+   48,
+   5,
+   0.794,
+   0.771,
+   0.775,
+   0.779,
+   0.782,
+   -0.012
+  ],
+  [
+   49,
+   5,
+   0.769,
+   0.658,
+   0.74,
+   0.799,
+   0.801,
+   0.032
+  ],
+  [
+   50,
+   5,
+   0.871,
+   0.237,
+   0.808,
+   0.789,
+   0.831,
+   -0.04
+  ],
+  [
+   51,
+   6,
+   0.842,
+   0.813,
+   0.808,
+   0.812,
+   0.818,
+   -0.025
+  ],
+  [
+   52,
+   6,
+   0.908,
+   0.838,
+   0.892,
+   0.895,
+   0.906,
+   -0.002
+  ],
+  [
+   53,
+   6,
+   0.603,
+   0.741,
+   0.758,
+   0.763,
+   0.857,
+   0.254
+  ],
+  [
+   54,
+   6,
+   0.822,
+   0.833,
+   0.857,
+   0.851,
+   0.863,
+   0.041
+  ],
+  [
+   55,
+   6,
+   0.765,
+   0.747,
+   0.79,
+   0.788,
+   0.806,
+   0.04
+  ],
+  [
+   56,
+   6,
+   0.686,
+   0.682,
+   0.725,
+   0.745,
+   0.834,
+   0.147
+  ],
+  [
+   57,
+   6,
+   0.776,
+   0.746,
+   0.756,
+   0.761,
+   0.76,
+   -0.016
+  ],
+  [
+   58,
+   6,
+   0.787,
+   0.58,
+   0.768,
+   0.778,
+   0.802,
+   0.015
+  ],
+  [
+   59,
+   6,
+   0.736,
+   0.588,
+   0.742,
+   0.769,
+   0.793,
+   0.057
+  ],
+  [
+   60,
+   6,
+   0.8,
+   0.795,
+   0.865,
+   0.86,
+   0.881,
+   0.081
+  ],
+  [
+   61,
+   6,
+   0.155,
+   0.44,
+   0.559,
+   0.714,
+   0.713,
+   0.558
+  ],
+  [
+   62,
+   6,
+   0.675,
+   0.631,
+   0.683,
+   0.689,
+   0.698,
+   0.023
+  ],
+  [
+   63,
+   6,
+   0.554,
+   0.459,
+   0.584,
+   0.551,
+   0.602,
+   0.047
+  ],
+  [
+   64,
+   6,
+   0.414,
+   0.595,
+   0.656,
+   0.67,
+   0.736,
+   0.322
+  ],
+  [
+   65,
+   6,
+   0.412,
+   0.204,
+   0.422,
+   0.456,
+   0.422,
+   0.009
+  ],
+  [
+   66,
+   7,
+   0.73,
+   0.598,
+   0.685,
+   0.682,
+   0.735,
+   0.005
+  ],
+  [
+   67,
+   7,
+   0.88,
+   0.815,
+   0.86,
+   0.865,
+   0.875,
+   -0.006
+  ],
+  [
+   68,
+   7,
+   0.871,
+   0.863,
+   0.878,
+   0.878,
+   0.889,
+   0.019
+  ],
+  [
+   69,
+   7,
+   0.915,
+   0.783,
+   0.9,
+   0.892,
+   0.907,
+   -0.008
+  ],
+  [
+   70,
+   7,
+   0.901,
+   0.853,
+   0.857,
+   0.861,
+   0.87,
+   -0.031
+  ],
+  [
+   71,
+   7,
+   0.957,
+   0.94,
+   0.953,
+   0.953,
+   0.955,
+   -0.002
+  ],
+  [
+   72,
+   7,
+   0.824,
+   0.787,
+   0.806,
+   0.799,
+   0.802,
+   -0.023
+  ],
+  [
+   73,
+   7,
+   0.895,
+   0.883,
+   0.885,
+   0.887,
+   0.897,
+   0.002
+  ],
+  [
+   74,
+   8,
+   0.914,
+   0.836,
+   0.907,
+   0.909,
+   0.92,
+   0.006
+  ],
+  [
+   75,
+   8,
+   0.93,
+   0.839,
+   0.919,
+   0.921,
+   0.925,
+   -0.005
+  ],
+  [
+   76,
+   8,
+   0.782,
+   0.497,
+   0.767,
+   0.763,
+   0.772,
+   -0.01
+  ],
+  [
+   77,
+   8,
+   0.889,
+   0.863,
+   0.882,
+   0.878,
+   0.892,
+   0.002
+  ],
+  [
+   78,
+   8,
+   0.698,
+   0.678,
+   0.715,
+   0.719,
+   0.723,
+   0.025
+  ],
+  [
+   79,
+   8,
+   0.499,
+   0.377,
+   0.469,
+   0.462,
+   0.495,
+   -0.004
+  ],
+  [
+   80,
+   9,
+   0.77,
+   0.737,
+   0.764,
+   0.762,
+   0.779,
+   0.009
+  ],
+  [
+   81,
+   9,
+   0.408,
+   0.585,
+   0.606,
+   0.656,
+   0.686,
+   0.278
+  ],
+  [
+   82,
+   9,
+   0.697,
+   0.678,
+   0.653,
+   0.676,
+   0.7,
+   0.003
+  ],
+  [
+   83,
+   9,
+   0.979,
+   0.963,
+   0.974,
+   0.977,
+   0.98,
+   0.001
+  ],
+  [
+   84,
+   9,
+   0.896,
+   0.772,
+   0.87,
+   0.88,
+   0.89,
+   -0.006
+  ],
+  [
+   85,
+   9,
+   0.866,
+   0.757,
+   0.84,
+   0.84,
+   0.846,
+   -0.02
+  ],
+  [
+   86,
+   9,
+   0.784,
+   0.763,
+   0.787,
+   0.786,
+   0.788,
+   0.005
+  ],
+  [
+   87,
+   9,
+   0.704,
+   0.678,
+   0.708,
+   0.735,
+   0.746,
+   0.042
+  ],
+  [
+   88,
+   10,
+   0.769,
+   0.372,
+   0.773,
+   0.734,
+   0.754,
+   -0.015
+  ],
+  [
+   89,
+   10,
+   0.765,
+   0.562,
+   0.738,
+   0.726,
+   0.744,
+   -0.021
+  ],
+  [
+   90,
+   10,
+   0.749,
+   0.698,
+   0.755,
+   0.754,
+   0.757,
+   0.008
+  ],
+  [
+   91,
+   10,
+   0.946,
+   0.923,
+   0.941,
+   0.939,
+   0.948,
+   0.002
+  ],
+  [
+   92,
+   10,
+   0.906,
+   0.868,
+   0.894,
+   0.898,
+   0.893,
+   -0.013
+  ],
+  [
+   93,
+   10,
+   0.908,
+   0.873,
+   0.902,
+   0.903,
+   0.917,
+   0.008
+  ],
+  [
+   94,
+   10,
+   0.754,
+   0.641,
+   0.721,
+   0.704,
+   0.712,
+   -0.042
+  ],
+  [
+   95,
+   4,
+   0.827,
+   0.816,
+   0.824,
+   0.821,
+   0.828,
+   0.002
+  ],
+  [
+   96,
+   4,
+   0.503,
+   0.571,
+   0.653,
+   0.658,
+   0.691,
+   0.188
+  ],
+  [
+   97,
+   4,
+   0.749,
+   0.723,
+   0.822,
+   0.758,
+   0.901,
+   0.153
+  ],
+  [
+   98,
+   4,
+   0.971,
+   0.94,
+   0.943,
+   0.948,
+   0.956,
+   -0.015
+  ],
+  [
+   99,
+   4,
+   0.727,
+   0.761,
+   0.813,
+   0.817,
+   0.842,
+   0.115
+  ]
+ ]
+}

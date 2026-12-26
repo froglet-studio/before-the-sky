@@ -1,0 +1,118 @@
+{
+ "written": "committed 2026-12-25T19:12:50+00:00 (652b9b3), before any of these leads was tried or timed",
+ "ask": "Garrett, 25 December: \"Continue on all research threads\"",
+ "where_we_stand": "On the benchmark (authors' files, authors' scoring as rebuilt): recipe 0.742 against 0.682 for the published maps, +0.060 (+0.033 to +0.090). The lead is in the mean only: better on 45 pictures, worse on 55, median -0.005. On the 62 pictures where the published maps score at least 0.7, the recipe is 0.015 behind on average; on the 27 where they score at least 0.85 it is 0.021 behind and ahead on 1. The deficit there is largest in the full view (-0.032) and smallest at zoom 4 to 8 (-0.008), and both methods sit well under a second drawing of the true maps (0.98). So the recipe is right in layout and soft at the picture's own pixels: its last pass sees a 256-cell grid blurred by 1.5 and 4 cells, 6 to 16 pixels of the 1,024 it is scored at. No reply from the authors yet (mail of 20 December).",
+ "question": "Can the recipe be made at least as good as the published method picture by picture, not only on average, without reading anything but the input picture?",
+ "leads": {
+  "Z1_512": "a third pass of the same search (placement in the loss) on a 512-cell grid",
+  "Z2_1024": "Z1, then a fourth pass on the full 1,024-cell grid",
+  "Z3_1024_direct": "the 1,024-cell pass straight after the recipe, without the 512 step (tried only if Z2 passes, to see whether the step is needed)",
+  "Z4_per_map": "a pass that refines one map at a time (six numbers) instead of all ten at once, at the finest grid that passed",
+  "Z5_control_budget": "control: the same number of extra evaluations at the recipe's own 256 cells, to tell resolution from budget"
+ },
+ "settings": "evaluations, walkers and step sizes of each pass are fixed by timing on one practice picture before anything is scored, to fit the cap; they are written into sharp_recipe.json with the choice",
+ "compute_cap": "as in bars.json: at most 30 CPU minutes a picture on one core in total, signature and every pass included (the recipe uses 12.6)",
+ "practice_set": "the 24 practice pictures of bars.json (seeds 31000 to 31023). They have already chosen the recipe among 13, so a gain seen there is provisional",
+ "gate_1_practice": "a lead passes if its F1, scored the authors' way (their_score.py), is at least 0.010 above the recipe's (b_both, 0.709) with the paired 95% bootstrap interval above zero. Of those that pass and fit the cap the highest is chosen (the cheaper if two are within 0.005)",
+ "gate_2_new_pictures": "the one chosen recipe is then run once on 24 NEW codes from the authors' sampler (fresh.py, seeds 32000 to 32023, names fdb_1100 on), never seen by any choice. It goes to the benchmark only if its paired interval against the recipe is above zero there too",
+ "benchmark_run": "once, from the stored results of the rerun on the authors' files, reading the authors' picture files (LEAD2_PICTURES), the same view draw (seed 20261216) and scorer (../verify/); arm name sharp",
+ "verdict": {
+  "mean": "paired 95% bootstrap interval over the 100 pictures of the new recipe minus the published maps (20000 resamples): must stay above zero, or the new recipe is not adopted",
+  "picture_by_picture": "ahead if the new recipe is better than the published maps on more than half of the 100 pictures; clearly ahead if on at least 61 (two-sided sign test at 5%); level if on 40 to 60; still behind if on fewer than 40",
+  "also_reported": "against the recipe; the 27 and 62 well-solved pictures; by number of maps; full view and zoomed views apart; IoU; cost a picture; the second scorer"
+ },
+ "stop": "if no lead passes gate 1, or the chosen one fails gate 2, there is no benchmark run and the question is closed as: ahead in the mean, level picture by picture",
+ "disclosed": "this would be the fifth reading of the benchmark's 100 pictures by this method family. The lead was suggested by the benchmark's per-picture and per-view numbers (above). The maps already sent to the authors (bench_png_codes.json at e84b2d5) stay as sent; a new result is a second file, not a replacement",
+ "amended": {
+  "written": "committed 2026-12-25T19:18:42+00:00 (f5e063f), after a calibration of the loss's drawing and before any lead was run or scored",
+  "calibration": "For the recipe's maps on 8 practice pictures, the loss's own drawing at 1,024 pixels (2.6 million points, sharp.py fidelity) matches the benchmark-style drawing of the SAME maps (50 million points, own first-batch box) at F1 0.87 on average; with 0.6 million points 0.81; mixing in equal map weights makes it worse (0.81 at half, 0.66 at equal), so that idea is dropped before use. The loss's drawing is under-filled (68 to 95% of the judge's pixels), so a search under it is blind beyond that and can be pushed to over-fill. Two benchmark-style drawings of the same maps with different random numbers agree at 0.92 on average and as low as 0.68: where a candidate has rare far points, the sampled box that places it changes with the draw (longer side 0.93 to 1.11 of the other draw's).",
+  "consequence": "Z1 to Z5 as written would inherit the under-filled drawing. They are replaced by leads that draw the candidate the judge's way inside the loss (judge_draw.c: 25,000 walkers, first-batch box, any point turns a pixel on), fast enough to search under.",
+  "leads": {
+   "K1_judge_f1": "a last pass of the same CMA-ES search whose loss is 1 - F1 at the input picture's own 1,024 pixels, the candidate drawn the judge's way, averaged over two draws so that a candidate whose box depends on the draw is penalised",
+   "K2_judge_blur": "the same drawing with the frozen search's blurred squared difference (1.5 and 4 pixels), to tell the drawing from the measure",
+   "K3_per_map": "K1 or K2, whichever is better, refining one map at a time",
+   "K5_control_budget": "control: the same wall time spent on more evaluations of the recipe's own 256-cell loss"
+  },
+  "unchanged": "the practice set, gate 1 (+0.010 with the interval above zero), gate 2 (24 new codes), the cap (30 CPU minutes a picture in total), the one benchmark run, the verdict and the stopping rule",
+  "pilot": "settings (steps drawn, evaluations, step size) are picked on the first 8 practice pictures by a quick in-process check (a fresh benchmark-style drawing against the input, full view only), then fixed for the run on all 24 that the gate reads"
+ },
+ "amended_2": {
+  "written": "before the collage lead was run (see this file's commit)",
+  "why": "the first four pilot pictures of K1 gained 0, +0.011, +0.015 and +0.023 in a fresh full-view drawing: real but small, and the judge-drawn loss costs 0.3 s an evaluation, so few evaluations fit the cap in 60 dimensions. A look at the recipe's maps on three practice pictures showed they are near true maps or their compositions on one (errors of 0.03 to 0.05 of the frame, 12 to 25 pixels) and a different code for the same set on the other two.",
+  "lead": {
+   "C1_collage": "a last pass under the collage loss: 1 - F1 between the input picture and the union of its images under the candidate's maps, at 1,024 pixels. Exact (no sampling, no placement noise) and about ten times cheaper, so the search gets ten times the evaluations. A collage is fooled by near-identity maps, so the pass is held to a box around its start and its result is kept only if the judge's drawing (three draws) is not worse",
+   "C2_collage_then_judge": "C1 followed by K1"
+  },
+  "unchanged": "gates, cap, verdict and stopping rule"
+ },
+ "amended_3": {
+  "written": "2026-12-25T20:07+00:00 (see this file's commit). H1 was run before this entry was written (noted here so the order is plain); R was written down while its first pilot ran and before any of its results were read.",
+  "pilots_so_far": "On the first 8 practice pictures, by a fresh full-view benchmark-style drawing (start 0.7243): K1 +0.0095 (up on 4 of 8, 471 s), C1 worse (7 of 8 reverted by the guard), H1 (below) +0.0076 (6 of 8 kept, 559 s). None is near what gate 1 needs.",
+  "finding": "The recipe's maps are fitted to the one fixed random drawing its search used. On fdb_1000 the recipe's loss is 0.15 on the drawing the search saw and 0.29 on a fresh drawing with the same settings. K1 and H1 show the same thing from the other side: each drives its own fixed drawing's loss down by a third to a half and a fresh drawing barely moves.",
+  "leads": {
+   "H1_hybrid": "the recipe's loss at 256 cells plus the collage loss (sharp.HLoss), 6000 evaluations, sigma 0.02; kept only if two full benchmark-style drawings are not worse",
+   "R_redraw": "the recipe's own loss, but every generation of the search is scored on a NEW drawing (the same one for all candidates of that generation), and the pass returns the mean of the search's final distribution, not its best sample (sharp.search_redraw, QLoss drawn in C: judge_draw.c attr_draw). R1: 256 cells, 32,000 walkers, 6000 evaluations, sigma 0.01. R2: 512 cells, 128,000 walkers, 3000 evaluations, sigma 0.005. Kept only if two full benchmark-style drawings (random numbers the search never used) are not worse."
+  },
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_4": {
+  "written": "2026-12-25T20:37+00:00 (see this file's commit), while the first pilot of X ran and before any of its results were read",
+  "pilots_so_far": "Steadier reading (mean of 6 fresh benchmark-style drawings, sharp.py read) on the first 8 practice pictures: recipe 0.7271, K1 +0.006, H1 +0.002, R1 (redraw, 256 cells) +0.006; R2 (512 cells) matched R1 on its first four pictures at twice the cost and was stopped. Pruning maps by the judge's drawing removes at most one map and changes nothing. A uniform shrink of every map about its fixed point makes things worse. Local polishing of any kind is worth under +0.01.",
+  "finding": {
+   "what": "The recipe's maps throw rare far points. The exact bounding box of a map set's attractor can be computed without sampling (its support function obeys h(u) = max_i [t_i.u + h(L_i^T u)]; judge_draw.c exact_box, about 1 ms, checked on the Sierpinski triangle). For the TRUE maps the exact box is the box a benchmark drawing samples (ratio 1.000 to 1.007 on 7 of 8 practice pictures, 1.045 on one). For the recipe's maps it is 1.2, 1.8, 2.8 and 7.2 times the sampled box on 4 of the 8, and on those the box the benchmark places a drawing by moves 3 to 11% from one drawing to the next (true maps: under 1% on 7 of 8).",
+   "on_the_benchmark": "A diagnostic only (maps, no scores re-read, nothing chosen with it): of the 100 benchmark pictures the exact box is more than 1.02 times the sampled one on 2 for the true maps, 2 for the published maps and 44 for ours (more than 1.2 times on 0, 0 and 18); the sampled box moves more than 0.5% between drawings on 9, 11 and 50. Among the 58 pictures where both methods score at least 0.7: where our box is steady (18) we are 0.004 behind, where it moves (40) 0.015 behind.",
+   "why": "the recipe's loss places a candidate by its own sampled cloud (0.64 million points), which rarely meets such points, so they cost nothing in the search; the benchmark's box comes from 5 million points and meets them sometimes."
+  },
+  "lead": {
+   "X_exact_box": "the redraw search (R1's settings: 256 cells, 32,000 walkers, 6000 evaluations, sigma 0.01) with the candidate placed by its attractor's EXACT box in place of its sampled one (sharp.XLoss), so a far point always costs. Kept only if two full benchmark-style drawings are not worse. Variants if X1 is short: a longer or two-stage search, or the same placement in the recipe's own two passes."
+  },
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_5": {
+  "written": "2026-12-25T20:58+00:00 (see this file's commit), as the first pilot of G started and before its results were read. A two-picture trial of the gradient step WITHOUT the exact box had been read before this was written: fdb_1002 0.869 -> 0.907, fdb_1004 0.933 -> 0.921 (four fresh benchmark-style drawings).",
+  "pilots_so_far": "X1 (the redraw search placed by the exact box, one pass from the recipe's maps): the exact box comes in to the sampled one on all four pictures that had far points (13.8 -> 1.8, 6.9 -> 2.3, 3.5 -> 1.6, 1.8 -> 1.5), but the benchmark-style reading comes back level, not better (3 of 8 kept by the guard, mean of kept +0.009; unguarded -0.002). X2 (a second such pass) moves the loss by 2% and the reading not at all. So the far points can be removed, and the search under a 256-cell loss then stalls at the same fit.",
+  "reading": "CMA-ES in sixty dimensions with a few thousand evaluations places the maps to within 12 to 25 pixels of 1,024 and no closer. The published method descends a gradient. The remaining gap on pictures both methods solve looks like precision, not the loss.",
+  "lead": {
+   "G_gradient": "a last pass by gradient (grad.py): the searches' own loss (blurred squared difference of the placed drawing from the input) made differentiable with bilinear counts and a soft cell, its exact gradient in the maps by reverse mode along every walker's path with the random picks held fixed, Adam with the picks redrawn each step. Placed by the attractor's exact box (grad.extremes), and the gradient runs through the box along the path of maps that reaches each extreme point, so a far point is pulled in along the path that makes it. G1: 300 steps at 256 cells (16,000 walkers, step 0.003 falling to a tenth), then 120 steps at 512 cells (48,000 walkers, step 0.0007). Kept only if two full benchmark-style drawings are not worse.",
+   "note": "With this the method is no longer gradient-free: signature, then CMA-ES, then a gradient polish. Any write-up must say so; the maps sent to the authors on Dec 20 came from the gradient-free recipe and stay as sent."
+  },
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_6": {
+  "written": "2026-12-25T21:33+00:00 (see this file's commit). Records pilots G1 to G5, which were read before this entry, and the variants G6 and G7, which were started at 21:32 and not yet read.",
+  "pilots_so_far": {
+   "reading": "judge's reading = 1 - F1 of two full benchmark-style drawings against the input picture (the guard's own numbers, random numbers no step used); start 0.2778 on the first 8 practice pictures, 0.1382 on the four best-solved of them (fdb_1000, 1002, 1004, 1005).",
+   "G1_exact_box": "0.2778 -> 0.2619 guarded, 0.2698 unguarded, 3 of 8 kept, 129 s. Pulls every far point in, but then draws three pictures too large: the exact box reaches further than the box a benchmark drawing samples, so a shape placed by it is laid too small in the loss and comes out too big in the benchmark.",
+   "G2_benchmark_box_with_penalty": "placed by the box of a benchmark first batch (judge_draw.c box_walk, redrawn each step, gradient along the walker's path that made each side), plus 0.5 * (exact longer side / sampled longer side - 1): 0.2778 -> 0.2523 guarded, 0.2540 unguarded, 5 of 8 kept, 176 s. The largest gain of any pass (+0.094, +0.067, +0.039 on three pictures), and the benchmark-style F1 no longer moves between drawings (fdb_1000: 0.782 / 0.797 / 0.816 before, 0.798 / 0.799 / 0.803 after).",
+   "G3_benchmark_box_no_penalty": "0.2778 -> 0.2530 guarded, 0.2548 unguarded, 6 of 8 kept, 171 s: the penalty is not what does it.",
+   "over_fill": "after G2 the four best-solved pictures are drawn too full (precision 0.70 to 0.91, recall 0.91 to 0.99): with kappa 1 a cell holding a fifth of a point counts as a fifth on, the benchmark with 80 times the points sees it fully on, so the loss under-counts the fringe and the descent inflates the shape.",
+   "G4_kappa_5": "on the four best-solved: 0.1382 -> 0.1236, 4 of 4 kept, 179 s; better than kappa 1 on the three blob-like pictures, worse on the thin one (fdb_1002: 0.886 against 0.908).",
+   "G5_twice_the_steps": "600 steps at 256 cells and 300 at 512 (step 0.001), kappa 1: 0.1382 -> 0.1208, 4 of 4 kept, 437 s."
+  },
+  "variants_running": {
+   "G6": "G5 with kappa 5 in its second stage",
+   "G7": "G5, then a third stage at the benchmark's own 1,024 pixels: 200,000 walkers (8 million points), 60 steps of 0.0004, blurs 1 and 2.5 pixels, the count blurred by 0.7 pixel, kappa 6 = 50 million / 8 million, which is the benchmark's own rule for a pixel at that depth"
+  },
+  "choice_rule": "the one setting run on all 24 practice pictures for gate 1 is the variant with the best judge's reading on the four best-solved pilot pictures among those within the cap, because those are the pictures the question is about; ties go to the cheaper.",
+  "unchanged": "gates, cap, practice and validation sets, benchmark rule, verdict and stop rule are as first written"
+ },
+ "amended_7": {
+  "written": "2026-12-25T21:52+00:00 (see this file's commit), after the last pilots were read and before the chosen plan was run on any picture outside the pilot's eight",
+  "last_pilots": "on the four best-solved pilot pictures, judge's reading from 0.1382: G6 (kappa 5 in the second stage) 0.1172; G5 then G7 (third stage with the count blurred) 0.1121 guarded, 0.1217 unguarded (the thin picture got worse and was reverted); G5 then G8 (third stage, no blur of the count) 0.1121, all four better and kept (F1 0.869 -> 0.912, 0.797 -> 0.820, 0.930 -> 0.942, 0.851 -> 0.878); G5 then G9 (third stage of 150 steps) 0.1098 for 92 s more. The heavy halves of the loss were moved to C in between (grad.py check: the same numbers to 2e-14), so times fell about 2.5 times.",
+  "chosen": "G5 then G8, by the choice rule of amended_6 with this file's own tie width of 0.005: G9 is 0.0023 better and dearer, so the cheaper one stands.",
+  "plan": "256:16000:600:0.003:::judge:0.5+512:48000:300:0.001:::judge:0.5+1024:200000:60:0.0004:1,2.5:6:judge:0.5",
+  "command": "python3 grad.py polish <codes.json> <the recipe's results> <out dir> <plan>   (kept only if two full benchmark-style drawings are not worse than the recipe's)",
+  "the_method_then": "signature, then CMA-ES search (the frozen method), then the recipe's two CMA-ES passes with the benchmark's placement in the loss, then this gradient polish in three stages. No longer gradient-free.",
+  "next": "gate 1 on all 24 practice pictures (their_score.py, reference b_both), then gate 2 on new_codes.json, then the one benchmark run, as first written"
+ },
+ "result": {
+  "written": "2026-12-26T02:20+00:00, after the one benchmark run",
+  "gate_1": "passed: +0.029 (+0.014 to +0.046), 21 up, 3 down (sharp_gate1.json)",
+  "gate_2": "passed: +0.020 (+0.010 to +0.030), 19 up, 5 down (sharp_gate2.json)",
+  "benchmark": "sharp 0.772 / 0.649 against their maps 0.682 / 0.562: +0.090 (+0.059 to +0.123); against the recipe +0.029 (+0.022 to +0.037), 91 up, 9 down (sharp_bench.json)",
+  "verdict_by_the_rule": "ahead in the mean; clearly ahead picture by picture",
+  "how_firm": "61 of 100 by the count the rule names; 56 ahead and 35 behind by more than 0.002, 9 closer than that; the second scorer counts 58 ahead and 42 behind. 61 is exactly the bar for 'clearly'; read as ahead on a clear majority, not a settled 61.",
+  "still_behind": "on the 27 pictures where their maps score at least 0.85: -0.009 (-0.016 to -0.003), ahead on 9 (the recipe: -0.021, ahead on 1)",
+  "not_done": "no variant was tried after the gates; the maps sent to the authors on 20 December are unchanged; nothing new has been sent"
+ }
+}

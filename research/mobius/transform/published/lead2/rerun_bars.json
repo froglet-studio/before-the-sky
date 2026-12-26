@@ -1,0 +1,16 @@
+{
+  "written": "2026-12-19 20:34 UTC, before any of the authors' picture files was read for this rerun",
+  "ask": "Garrett, 19 December: \"yes if there is a potential to show we did something better than anything known and there is an open call to do exactly that then we should continue\"",
+  "why": "The run of 18 December (README 2c) gave the recipe's two added passes our own drawing of each true code as the input picture, because this thread cannot reach the authors' host. Before any outside claim the passes must read the authors' picture files, as the frozen method's first stage already did.",
+  "what_changes": "only the input picture of the two added passes: the authors' fdb_K.png (grey above zero, rows flipped, in the code's window, exactly as ../run.py read it), through LEAD2_PICTURES. The recipe (frozen_recipe.json), its commands, its seeds, the start maps (the frozen method's run of 15 December on their files) and every setting stay as they were.",
+  "scoring": "as on 18 December: ../verify/verify.py render and score, the same view draw (seed 20261216), against the stored drawings of the true maps and of their published maps; arm name lead2png",
+  "verdict": {
+    "measure": "per-picture mean F1 over the seven views, recipe on their files minus their maps, paired 95% bootstrap interval over the 100 pictures, 20000 resamples",
+    "confirmed": "lower end above zero (the win bar of bars.json); stretch if the difference is also at least 0.05",
+    "not_confirmed": "interval holds zero: the claim of 2c is withdrawn to 'level', whatever the stand-in run said",
+    "reversed": "upper end below zero: behind, and 2c is corrected"
+  },
+  "also_reported": "the paired difference from the stand-in run of 18 December; how well their files match our drawings (F1 a picture at 1,024 pixels); by number of maps; IoU; pictures better and worse; the second scorer (../lead_score.py)",
+  "rules": "one run; no setting may be changed after their files are read; if a file is not 1,024 by 1,024 or cannot be read, stop and report rather than adapt",
+  "disclosed": "the fourth reading of the benchmark's 100 pictures by this method family, and the stand-in run's result is known; this rerun can confirm or withdraw that result, it cannot improve it by choice"
+}
